@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dr. Simi · rig</title>
+<style>
+  :root { --bg:#f4f1ec; --panel:#ffffff; --ink:#23201c; --muted:#7a7166; --accent:#d9692e; --line:#e4ded5; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#16140f; --panel:#221f19; --ink:#f2ede6; --muted:#a39a8d; --accent:#f08a52; --line:#3a352c; }
+  }
+  :root[data-theme="dark"] { --bg:#16140f; --panel:#221f19; --ink:#f2ede6; --muted:#a39a8d; --accent:#f08a52; --line:#3a352c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: system-ui, "Segoe UI", sans-serif; }
+  #app { display:grid; grid-template-columns: 1fr 300px; height:100vh; }
+  #view { position:relative; min-height:0; overflow:hidden; background:#8e9196; }
+  #view canvas { display:block; width:100%; height:100%; }
+  aside { background:var(--panel); border-left:1px solid var(--line); padding:16px; overflow:auto; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { font-size:13px; color:var(--muted); margin:0 0 12px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:18px 0 8px; }
+  button { font:inherit; font-size:14px; border:1px solid var(--line); background:transparent; color:var(--ink); padding:8px 12px; border-radius:8px; cursor:pointer; margin:0 6px 6px 0; }
+  button:hover, button.active { border-color:var(--accent); color:var(--accent); }
+  textarea { width:100%; min-height:64px; font:inherit; font-size:14px; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:8px; padding:8px; resize:vertical; }
+  input[type=range] { width:100%; accent-color: var(--accent); }
+  input[type=range]:disabled { opacity:.4; }
+  .row { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  .ctl { margin:6px 0 10px; font-size:13px; color:var(--muted); }
+  .ctl span { color:var(--ink); }
+  label.part { display:flex; align-items:center; gap:8px; padding:5px 0; font-size:14px; cursor:pointer; }
+  label.part input { accent-color: var(--accent); }
+  #status { position:absolute; left:16px; bottom:16px; font-size:13px; color:#1d1f22; max-width:90%; }
+  @media (max-width: 720px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 62vh auto; height:auto; min-height:100vh; }
+    aside { border-left:none; border-top:1px solid var(--line); }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view"><div id="status">Cargando modelo…</div></div>
+  <aside>
+    <h1>Dr. Simi · rig</h1>
+    <p class="sub">Arrastra para girar, rueda para acercar.</p>
+
+    <h2>Expresiones</h2>
+    <div id="expr">
+      <div class="ctl" id="exprWRow"><label for="exprW">Peso de la expresión <span id="exprWVal">0</span>%</label>
+        <input id="exprW" type="range" min="0" max="100" step="1" value="0" disabled></div>
+    </div>
+    <button id="idle">Reposo</button>
+
+    <h2>Control de boca</h2>
+    <div class="ctl">abrir boca <span id="vOpen">0.00</span><input id="cOpen" type="range" min="0" max="0.5" step="0.01" value="0"></div>
+    <div class="ctl">labio superior <span id="vLip">0.00</span><input id="cLip" type="range" min="-0.03" max="0.04" step="0.005" value="0"></div>
+    <div class="ctl">comisuras <span id="vCorner">0.00</span><input id="cCorner" type="range" min="-0.04" max="0.04" step="0.005" value="0"></div>
+    <div class="ctl">lengua <span id="vTongue">0.00</span><input id="cTongue" type="range" min="-0.4" max="0.4" step="0.02" value="0"></div>
+
+    <h2>Lipsync (texto)</h2>
+    <textarea id="speakText">Hola, soy Dr. Simi. ¿Te gustan mis expresiones? ¡Mira qué bonitas!</textarea>
+    <p class="sub">Etiquetas: [feliz] [triste:0.6] [enojado] [sorpresa] [miedo] [asco] [pensativo] [guino] [neutro]. Intensidad de 0 a 1. Sin etiqueta: neutro.</p>
+    <div class="row">
+      <button id="speakBtn">Hablar texto</button>
+      <button id="stopBtn">Parar</button>
+    </div>
+    <div class="row">velocidad <span id="speedVal">0.90</span>x</div>
+    <input id="speed" type="range" min="0.6" max="1.6" step="0.05" value="0.9">
+
+    <h2>Física</h2>
+    <label class="part"><input id="physOn" type="checkbox" checked> bigote, pelitos y orejas</label>
+    <div class="ctl">fuerza <span id="vGain">1.00</span><input id="cGain" type="range" min="0" max="2" step="0.05" value="1"></div>
+
+    <div id="partsWrap">
+    <h2>Elementos</h2>
+    <div id="parts"></div>
+    </div>
+
+    <h2>Vista</h2>
+    <div class="ctl">despiece <span id="vExplode">0.00</span><input id="cExplode" type="range" min="0" max="1" step="0.01" value="0"></div>
+    <button id="reset">Restablecer vista</button>
+    <button id="bones">Mostrar huesos</button>
+    <button id="pause">Pausar</button>
+  </aside>
+</div>
+
+<script src="emotive.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const view = document.getElementById('view');
+const status = document.getElementById('status');
+const EXPR_LABELS = {
+  feliz: 'Feliz', triste: 'Triste', enojado: 'Enojado', sorpresa: 'Sorpresa',
+  miedo: 'Miedo', asco: 'Asco', pensativo: 'Pensativo', guino: 'Guiño',
+  boca_o: 'O chica', boca_cerrada: 'Labios cerrados', sonrisa_cerrada: 'Sonrisa cerrada',
+  boca_larga: 'Boca larga', boca_corta: 'Boca corta',
+};
+const HOME = { pos: new THREE.Vector3(0, 0.75, 2.6), target: new THREE.Vector3(0, 0.45, 0) };
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+view.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
+camera.position.copy(HOME.pos);
+scene.add(camera);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(HOME.target);
+controls.enableDamping = true;
+controls.minDistance = 1.2;
+controls.maxDistance = 5;
+controls.update();
+
+// lights travel with the camera, so the face stays lit while the view moves
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a4c, 1.1));
+const key = new THREE.DirectionalLight(0xffffff, 1.9); key.position.set(-1.2, 1.6, 2.5); camera.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(2.0, 0.4, 2.0); camera.add(fill);
+key.target.position.copy(HOME.target); fill.target.position.copy(HOME.target);
+scene.add(key.target, fill.target);
+
+function resize() {
+  const w = view.clientWidth, h = Math.max(view.clientHeight, 1);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+let model = null, mixer = null, skeleton = null, paused = false;
+let exprAction = null, exprName = null, exprIntensity = 1, idleAction = null;
+const exprW = document.getElementById('exprW'), exprWVal = document.getElementById('exprWVal');   // weight slider of the held expression
+const actions = {};
+const bones = [];                 // every bone, with its rest transform
+let jawRest = null, tongueRest = null;   // rest rotations of the jaw and tongue bones (see applyControls)
+const clock = new THREE.Clock();
+const _dq = new THREE.Quaternion(), _pos = new THREE.Vector3(), _acc = new THREE.Vector3(), _q = new THREE.Quaternion();
+const _rel = new THREE.Quaternion();
+const AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
+const FADE = 0.25;                // crossfade time of expressions and of the idle motion (s)
+const EXPR_KEYS = ['feliz', 'triste', 'enojado', 'sorpresa', 'miedo', 'asco', 'pensativo', 'guino', 'neutro'];
+const MOUTH_KEYS = ['boca_o', 'boca_cerrada', 'sonrisa_cerrada', 'boca_larga', 'boca_corta'];
+const { parseEmotiveText } = window.Emotive;   // emotive.js is loaded by a classic script before this module
+
+new GLTFLoader().load(
+  'model/head_rigged.glb',
+  (gltf) => {
+    model = gltf.scene;
+    scene.add(model);
+    model.traverse((o) => {
+      if (o.isBone) bones.push({ b: o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() });
+    });
+    const restQ = (name) => { const r = bones.find((x) => x.b.name === name); return r ? r.q : null; };
+    jawRest = restQ('jaw');
+    tongueRest = restQ('tongue');
+    mixer = new THREE.AnimationMixer(model);
+    for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+    idleAction = actions.idle;
+    idleAction.play();
+    buildExpressions();
+    applyNativeMaterials();
+    buildParts();
+    buildExplode();
+    buildSprings();
+    skeleton = new THREE.SkeletonHelper(model);
+    skeleton.visible = false;
+    scene.add(skeleton);
+    if (!warnShown) status.textContent = '';   // a warning from a speak made before the load stays visible
+  },
+  undefined,
+  (err) => {
+    status.textContent = 'No se pudo cargar el modelo (' + err.message + '). Abre la página con: node serve.js';
+  }
+);
+
+const boneNamed = (n) => (model ? model.getObjectByName(n) : null);
+
+// ---------- expressions: held poses, crossfaded ----------
+// An expression is held on its own. While it is active, the idle action (head sway and eye blink) is faded out, so
+// the expression's values reach the face at full strength instead of being averaged with the idle pose. The idle
+// clock stops once it has faded out (the sway and the blink pause during the hold) and it fades back in when the
+// expression ends. Invariant: idle is faded out only while exprAction is set.
+function buildExpressions() {
+  const box = document.getElementById('expr');
+  for (const name of Object.keys(EXPR_LABELS)) {
+    if (!actions[name]) continue;
+    const b = document.createElement('button');
+    b.textContent = EXPR_LABELS[name];
+    b.dataset.expr = name;
+    b.addEventListener('click', () => toggleExpression(name));
+    box.insertBefore(b, document.getElementById('exprWRow'));   // the buttons stay above the weight slider
+  }
+}
+
+// Weight ramps. Every change of the idle or of an expression weight is a linear ramp over FADE seconds (the same
+// 0.25 s as a fadeIn/fadeOut) that starts from the weight on screen. three.js fades always start from a fixed 0 or 1,
+// so an interrupted fade made the face jump; here nothing jumps. A ramp that ends at 0 disables its action, which
+// freezes its clock: the idle sway and blink pause while an expression is held.
+const ramps = new Map();                     // action -> { from, to, t }
+
+function rampWeight(action, to) {
+  if (!action) return;
+  const live = action.isRunning();           // false for an action never played (its default weight is 1) and once faded out
+  const from = live ? action.getEffectiveWeight() : 0;
+  if (!live && to <= 0) return;              // already off
+  action.enabled = true;
+  action.play();
+  action.setEffectiveWeight(from);
+  ramps.set(action, { from, to, t: 0 });
+}
+
+function updateRamps(dt) {
+  for (const [action, r] of ramps) {
+    r.t = Math.min(1, r.t + dt / FADE);
+    action.setEffectiveWeight(r.from + (r.to - r.from) * r.t);
+    if (r.t >= 1) {
+      ramps.delete(action);
+      if (r.to <= 0) action.enabled = false;   // faded out: the clock stops until the next ramp in
+    }
+  }
+}
+
+const looped = new Set();                    // expression and mouth-shape actions set to loop (first play)
+
+// plays an expression at the given strength: the idle and the expression before it fade out, the new one fades in
+function playExpression(name, intensity) {
+  const next = actions[name];
+  if (!next || !(intensity > 0)) return;
+  if (!looped.has(next)) { next.setLoop(THREE.LoopRepeat, Infinity); looped.add(next); }   // the held face never stops
+  if (exprAction && exprAction !== next) rampWeight(exprAction, 0);
+  rampWeight(idleAction, 0);
+  rampWeight(next, intensity);
+  exprAction = next; exprName = name; exprIntensity = intensity;
+  markActive();
+  syncWeight();
+}
+
+function toggleExpression(name) {
+  const next = actions[name];
+  if (!next) return;
+  if (exprAction === next) { returnToIdle(); return; }
+  playExpression(name, 1);
+}
+
+function returnToIdle() {
+  if (!exprAction) return;                  // already idle
+  rampWeight(exprAction, 0);
+  rampWeight(idleAction, 1);
+  exprAction = null; exprName = null; exprIntensity = 1;
+  markActive();
+  syncWeight();
+}
+
+// lipsync tags: 'neutro', or an intensity of 0, is the idle face; any other expression crossfades in at its intensity
+function setExpression(name, intensity = 1) {
+  if (name === 'neutro' || !(intensity > 0)) { returnToIdle(); return; }
+  const next = actions[name];
+  if (!next) return;
+  if (next === exprAction) {
+    if (intensity !== exprIntensity) { rampWeight(next, intensity); exprIntensity = intensity; syncWeight(); }   // from the strength on screen
+    return;
+  }
+  playExpression(name, intensity);
+}
+
+function markActive() {
+  document.querySelectorAll('#expr button').forEach((b) => b.classList.toggle('active', exprAction === actions[b.dataset.expr]));
+}
+
+// the slider shows the held expression's intensity in percent; it is disabled while the face is idle
+function syncWeight() {
+  const on = exprAction !== null;
+  exprW.disabled = !on;
+  exprW.value = on ? Math.round(exprIntensity * 100) : 0;
+  exprWVal.textContent = String(exprW.value);
+}
+// a slider move sets the held expression's weight at once (no ramp); 0 is the idle face
+exprW.addEventListener('input', () => {
+  const v = Number(exprW.value);
+  if (v <= 0) { returnToIdle(); return; }
+  if (!exprAction) return;
+  ramps.delete(exprAction);                  // cancels a ramp still running on this expression
+  exprAction.setEffectiveWeight(v / 100);
+  exprIntensity = v / 100;
+  syncWeight();
+});
+document.getElementById('idle').addEventListener('click', returnToIdle);
+
+// ---------- mouth controls: added on top of whatever pose is playing ----------
+const ctl = { open: 0, lip: 0, corner: 0, tongue: 0 };
+const bindCtl = (id, key, label, digits = 2) => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    ctl[key] = Number(el.value);
+    document.getElementById(label).textContent = ctl[key].toFixed(digits);
+  });
+};
+bindCtl('cOpen', 'open', 'vOpen');
+bindCtl('cLip', 'lip', 'vLip', 3);
+bindCtl('cCorner', 'corner', 'vCorner', 3);
+bindCtl('cTongue', 'tongue', 'vTongue');
+
+// ---------- lipsync ----------
+// Each phoneme keeps its own length: vowels are longer than consonants, a space is a short closed pause, and
+// punctuation makes longer pauses. The mouth never jumps: it glides towards the next viseme, so neighbouring
+// shapes overlap the way a real mouth does. '!' and '?' add emphasis (brows lift, '?' tilts the head), and the
+// head bobs gently while speaking.
+
+// Viseme targets. sy/sx scale the mouth interior, jaw/tongue are angles, lip/corner are offsets.
+const VIS = {
+  v_rest: { sy: 0.15, sx: 1.00, jaw: 0.00,  lip: 0.000,  corner: 0.000, tongue: 0.00 },
+  v_mbp:  { sy: 0.02, sx: 1.00, jaw: 0.00,  lip: -0.006, corner: 0.000, tongue: 0.00 },
+  v_aa:   { sy: 2.00, sx: 1.00, jaw: 0.32,  lip: 0.000,  corner: 0.000, tongue: 0.20 },
+  v_ee:   { sy: 1.00, sx: 1.30, jaw: 0.15,  lip: 0.000,  corner: 0.010, tongue: -0.10 },
+  v_oo:   { sy: 1.50, sx: 0.60, jaw: 0.28,  lip: -0.012, corner: 0.000, tongue: 0.10 },
+  v_uu:   { sy: 0.90, sx: 0.45, jaw: 0.10,  lip: -0.012, corner: 0.000, tongue: 0.05 },
+  v_fv:   { sy: 0.45, sx: 1.20, jaw: 0.06,  lip: -0.010, corner: 0.000, tongue: 0.00 },
+  v_ltd:  { sy: 0.70, sx: 1.20, jaw: 0.07,  lip: 0.000,  corner: 0.000, tongue: -0.35 },
+  v_ss:   { sy: 0.60, sx: 1.30, jaw: 0.08,  lip: 0.000,  corner: 0.000, tongue: -0.20 },
+};
+const REST = VIS.v_rest;
+
+// vowels: [viseme, ms, amplitude]. Accented vowels are stressed: a little longer and bigger.
+const VOW = {
+  a: ['v_aa', 150, 1], á: ['v_aa', 175, 1.15], e: ['v_ee', 150, 1], é: ['v_ee', 175, 1.15],
+  i: ['v_ee', 130, 0.85], í: ['v_ee', 155, 1.1], o: ['v_oo', 150, 1], ó: ['v_oo', 175, 1.15],
+  u: ['v_uu', 140, 1], ú: ['v_uu', 165, 1.1], ü: ['v_uu', 140, 1],
+};
+// consonants: [viseme, ms]. Plosives are short, nasals and fricatives longer.
+const CONS = {
+  b: ['v_mbp', 60], p: ['v_mbp', 60], m: ['v_mbp', 85], f: ['v_fv', 105], v: ['v_fv', 105],
+  s: ['v_ss', 105], z: ['v_ss', 105], x: ['v_ss', 110], j: ['v_ss', 105],
+  t: ['v_ltd', 60], d: ['v_ltd', 60], n: ['v_ltd', 85], l: ['v_ltd', 80], r: ['v_ltd', 80],
+  k: ['v_ltd', 60], q: ['v_ltd', 60], g: ['v_ltd', 60], c: ['v_ltd', 60], ñ: ['v_ltd', 85],
+  y: ['v_ee', 70], w: ['v_uu', 70], h: ['v_rest', 40],
+};
+const PAUSE = { space: 90, comma: 220, end: 380, newline: 340 };
+
+function phonemes(text) {
+  const s = text.toLowerCase();
+  const out = [];
+  let seed = 7;                                  // deterministic jitter, so the same text always sounds the same
+  const jitter = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return 0.92 + 0.16 * (seed / 0x7fffffff); };
+  const push = (v, ms, extra = {}) => out.push({ v, ms: ms * jitter(), amp: 1, ...extra });
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i], nx = s[i + 1] || '', pair = ch + nx;
+    if (ch === '\n') { push('v_rest', PAUSE.newline); i++; continue; }
+    if (/\s/.test(ch)) {
+      if (out.length && out[out.length - 1].v !== 'v_rest') push('v_rest', PAUSE.space);
+      i++; continue;
+    }
+    if ('.!?…'.includes(ch)) {
+      push('v_rest', PAUSE.end, { emph: ch === '!' ? 'x' : ch === '?' ? 'q' : null });
+      i++; continue;
+    }
+    if (',;:'.includes(ch)) { push('v_rest', PAUSE.comma); i++; continue; }
+    if (VOW[ch]) { const [v, ms, amp] = VOW[ch]; push(v, ms, { amp }); i++; continue; }
+    if (pair === 'ch') { push('v_ss', 110); i += 2; continue; }
+    if (pair === 'll') { push('v_ltd', 80); i += 2; continue; }
+    if (pair === 'rr') { push('v_ltd', 110); i += 2; continue; }
+    if (pair === 'qu') { push('v_ltd', 60); i += 2; continue; }                  // the u is silent: "que"
+    if (pair === 'gu' && 'eéií'.includes(s[i + 2] || '')) { push('v_ltd', 60); i += 2; continue; }
+    if ((ch === 'c' || ch === 'g') && 'eéií'.includes(nx)) {                     // soft c and g
+      push(ch === 'c' ? 'v_ss' : 'v_ss', 105); i++; continue;
+    }
+    if (CONS[ch]) { const [v, ms] = CONS[ch]; push(v, ms); i++; continue; }
+    i++;
+  }
+  return out;
+}
+
+let seq = [], seqPos = 0, seqClock = 0, speaking = false;
+let lipW = 0, emph = 0, qTilt = 0, tSpeak = 0;
+const cur = { ...REST };                         // smoothed mouth state, follows the viseme targets
+const RATE = () => Number(document.getElementById('speed').value);
+
+// Expression tags ([expr] or [expr:0.6], see emotive.js) split the text into segments. Each segment is spoken with
+// the same phoneme timings, and its expression starts when the clock reaches the segment (segs[].start).
+let segs = [], segPos = 0;
+let warnShown = false;
+function showWarnings(list) {
+  if (!list.length && !warnShown) return;
+  warnShown = list.length > 0;
+  status.textContent = list.join(' · ');
+}
+
+function speak(text) {
+  const wasSpeaking = speaking;
+  const { segments, warnings } = parseEmotiveText(text, EXPR_KEYS, MOUTH_KEYS);
+  showWarnings(warnings);
+  seq = []; segs = [];
+  let t = 0;
+  for (const sg of segments) {
+    const list = phonemes(sg.text);
+    if (!list.length) continue;                  // nothing audible (digits, symbols): no expression change either
+    segs.push({ start: t, expr: sg.expr, intensity: sg.intensity });
+    for (const p of list) { p.start = t; t += p.ms; p.end = t; seq.push(p); }
+  }
+  seqPos = 0; segPos = 0; seqClock = 0;
+  speaking = seq.length > 0;
+  if (wasSpeaking && !speaking) returnToIdle();
+}
+
+function stopSpeak() {
+  const wasSpeaking = speaking;
+  speaking = false; seq = []; segs = [];
+  if (wasSpeaking) returnToIdle();               // the speech owned the face: it goes back to idle
+}
+
+function updateLipsync(dt) {
+  let target = REST, amp = 1, lipT = 0, emphT = 0, qT = 0;
+  if (speaking) {
+    seqClock += dt * 1000 * RATE();              // the rate scales the time, not the phoneme lengths
+    tSpeak += dt;
+    while (seqPos < seq.length && seqClock >= seq[seqPos].end) seqPos++;
+    while (segPos < segs.length && seqClock >= segs[segPos].start) {
+      const sg = segs[segPos++];
+      setExpression(sg.expr, sg.intensity);
+    }
+    if (seqPos >= seq.length) { speaking = false; returnToIdle(); }
+    else {
+      const p = seq[seqPos];
+      target = VIS[p.v]; amp = p.amp;
+      lipT = p.v === 'v_rest' ? 0 : 1;           // pauses and spaces give the mouth back to the expression (see applyControls)
+      if (p.emph === 'x') emphT = 1;
+      else if (p.emph === 'q') { emphT = 0.6; qT = 1; }
+    }
+  }
+  // the mouth opens quickly on a voiced phoneme and closes quickly on a pause, so the expression's mouth shows between words
+  lipW += (lipT - lipW) * (1 - Math.exp(-dt * (lipT ? 12 : 30)));
+  emph += (emphT - emph) * (1 - Math.exp(-dt * 8));
+  qTilt += (qT - qTilt) * (1 - Math.exp(-dt * 8));
+  const k = 1 - Math.exp(-dt * 18);              // about 55 ms to glide to a new shape
+  const tg = {
+    sy: REST.sy + (target.sy - REST.sy) * amp,
+    sx: REST.sx + (target.sx - REST.sx) * amp,
+    jaw: target.jaw * amp, lip: target.lip, corner: target.corner, tongue: target.tongue,
+  };
+  for (const key of Object.keys(cur)) cur[key] += (tg[key] - cur[key]) * k;
+}
+
+document.getElementById('speakBtn').addEventListener('click', () => speak(document.getElementById('speakText').value));
+document.getElementById('stopBtn').addEventListener('click', stopSpeak);
+document.getElementById('speed').addEventListener('input', (e) => {
+  document.getElementById('speedVal').textContent = Number(e.target.value).toFixed(2);
+});
+
+// ---------- secondary motion: spring-damper on the mustache lobes, the hair strands and the ear tips ----------
+// Each spring reads the motion of a driver point (the mouth for the lobes, the strand's own pivot for the hairs,
+// the ear for the ear tips), turns its acceleration into the bone's own frame and swings the bone around its
+// root. The bones are rigid pieces, so the shape never stretches.
+const SPRING_DEFS = [
+  // frame null: the lobes react to the mouth's world motion, so head sway also pulls on the tips
+  // max 0.06 rad keeps the outer tip of a lobe (about 0.34 m long) within about 2 cm of travel
+  { bone: 'mus_L', drive: 'mouth', frame: null, k: 22, c: 3.5, gain: 0.22, max: 0.06 },
+  { bone: 'mus_R', drive: 'mouth', frame: null, k: 22, c: 3.5, gain: 0.22, max: 0.06 },
+  // lp: first-order low-pass (Hz) on the driver acceleration. Speech bobs at about 2.4 Hz and would pin the
+  // strands at the clamp; the low-pass and the softer k keep them moving without saturating.
+  { bone: 'hair_L_1', drive: 'hair_L_1', frame: null, k: 15, c: 5, gain: 1.8, max: 0.22, lp: 0.5 },
+  { bone: 'hair_L_2', drive: 'hair_L_2', frame: null, k: 15, c: 5, gain: 1.8, max: 0.22, lp: 0.5 },
+  { bone: 'hair_L_3', drive: 'hair_L_3', frame: null, k: 15, c: 5, gain: 1.8, max: 0.22, lp: 0.5 },
+  { bone: 'hair_R_1', drive: 'hair_R_1', frame: null, k: 15, c: 5, gain: 1.8, max: 0.22, lp: 0.5 },
+  { bone: 'hair_R_2', drive: 'hair_R_2', frame: null, k: 15, c: 5, gain: 1.8, max: 0.22, lp: 0.5 },
+  { bone: 'hair_R_3', drive: 'hair_R_3', frame: null, k: 15, c: 5, gain: 1.8, max: 0.22, lp: 0.5 },
+  { bone: 'etip_L', drive: 'ear_L', frame: null, k: 30, c: 4, gain: 1.2, max: 0.15 },
+  { bone: 'etip_R', drive: 'ear_R', frame: null, k: 30, c: 4, gain: 1.2, max: 0.15 },
+];
+let springs = [];
+const clampTo = (v, m) => Math.max(-m, Math.min(m, v));
+
+function buildSprings() {
+  springs = SPRING_DEFS.map((d) => {
+    const b = boneNamed(d.bone), drv = boneNamed(d.drive);
+    if (!b || !drv) return null;
+    return { ...d, b, drv, prevPos: new THREE.Vector3(), prevVel: new THREE.Vector3(), primed: false,
+             ax: 0, az: 0, vx: 0, vz: 0, fx: 0, fz: 0 };
+  }).filter(Boolean);
+}
+
+function samplePosition(s, out) {
+  s.drv.getWorldPosition(out);
+  if (s.frame === 'head') boneNamed('head').worldToLocal(out);
+  return out;
+}
+
+function updateSprings(dt, gainScale) {
+  const h = Math.min(Math.max(dt, 1 / 120), 1 / 30);
+  for (const s of springs) {
+    samplePosition(s, _pos);
+    if (!s.primed) { s.prevPos.copy(_pos); s.primed = true; }
+    const vel = _pos.clone().sub(s.prevPos).divideScalar(h);
+    const acc = vel.clone().sub(s.prevVel).divideScalar(h);
+    s.prevPos.copy(_pos); s.prevVel.copy(vel);
+    s.b.getWorldQuaternion(_q).invert();
+    _acc.copy(acc).applyQuaternion(_q);   // acceleration seen from the bone
+    let inX = _acc.x, inZ = _acc.z;
+    if (s.lp) {                           // optional low-pass on the driver (see SPRING_DEFS)
+      const a = 1 - Math.exp(-h * 2 * Math.PI * s.lp);
+      s.fx += (_acc.x - s.fx) * a; s.fz += (_acc.z - s.fz) * a;
+      inX = s.fx; inZ = s.fz;
+    }
+    const g = s.gain * gainScale;
+    const tx = -inZ * g, tz = inX * g;
+    s.vx += (-s.k * (s.ax - tx) - s.c * s.vx) * h; s.ax += s.vx * h;
+    s.vz += (-s.k * (s.az - tz) - s.c * s.vz) * h; s.az += s.vz * h;
+    s.ax = clampTo(s.ax, s.max); s.az = clampTo(s.az, s.max);
+    _dq.setFromEuler(new THREE.Euler(s.ax, 0, s.az));
+    s.b.quaternion.multiply(_dq);
+  }
+}
+
+const physOn = document.getElementById('physOn');
+let gainScale = 1;
+document.getElementById('cGain').addEventListener('input', (e) => {
+  gainScale = Number(e.target.value);
+  document.getElementById('vGain').textContent = gainScale.toFixed(2);
+});
+
+// ---------- native three.js materials ----------
+// The GLB's own materials are replaced by three.js materials, picked by the material name each piece carries.
+// Skin is a physical material with a fine pore bump, a light clear coat and a soft sheen; hair has a fibre bump;
+// the three hair strands per side are plain black on every face.
+function noiseTexture(size, contrast, repeatY = 1) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  const img = g.createImageData(size, size);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 128 + (Math.random() - 0.5) * contrast;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1, repeatY);
+  return t;
+}
+
+function applyNativeMaterials() {
+  const pores = noiseTexture(256, 70, 1);
+  const fibres = noiseTexture(256, 140, 10);
+  const mats = {
+    piel: new THREE.MeshPhysicalMaterial({ name: 'piel', color: 0xf0b48a, roughness: 0.5,
+      clearcoat: 0.18, clearcoatRoughness: 0.45, sheen: 0.35, sheenColor: new THREE.Color(0xffd6b5),
+      sheenRoughness: 0.55, bumpMap: pores, bumpScale: 0.4 }),
+    bigote: new THREE.MeshPhysicalMaterial({ name: 'bigote', color: 0xf4f1ec, roughness: 0.7,
+      sheen: 0.6, sheenColor: new THREE.Color(0xffffff), sheenRoughness: 0.4, bumpMap: fibres, bumpScale: 1.0 }),
+    cejas: new THREE.MeshPhysicalMaterial({ name: 'cejas', color: 0xefebe4, roughness: 0.7,
+      sheen: 0.6, sheenColor: new THREE.Color(0xffffff), sheenRoughness: 0.4, bumpMap: fibres, bumpScale: 1.0 }),
+    ojo: new THREE.MeshPhysicalMaterial({ name: 'ojo', color: 0x050506, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 }),
+    cabello: new THREE.MeshStandardMaterial({ name: 'cabello', color: 0x000000, roughness: 0.45 }),
+    boca: new THREE.MeshPhysicalMaterial({ name: 'boca', color: 0x610d12, roughness: 0.45,
+      sheen: 0.2, sheenColor: new THREE.Color(0xff9aa0) }),
+    cavidad: new THREE.MeshPhysicalMaterial({ name: 'cavidad', color: 0xc85d66, roughness: 0.5,
+      sheen: 0.25, sheenColor: new THREE.Color(0xffb0b5) }),
+  };
+  model.traverse((o) => {
+    if (o.isMesh && o.material && mats[o.material.name]) o.material = mats[o.material.name];
+  });
+}
+
+// ---------- parts ----------
+function buildParts() {
+  const box = document.getElementById('parts');
+  const meshes = [];
+  model.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  meshes.sort((a, b) => a.name.localeCompare(b.name));
+  if (meshes.length < 2) { document.getElementById('partsWrap').hidden = true; return; }
+  for (const m of meshes) {
+    const lab = document.createElement('label');
+    lab.className = 'part';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    // the eye-socket skin pieces are hidden by default: the animated eye spheres are the only eyes.
+    // They can be shown again from this list.
+    const hidden = ['cabeza_1', 'cabeza_2'].includes(m.name);
+    cb.checked = !hidden;
+    m.visible = !hidden;
+    cb.addEventListener('change', () => { m.visible = cb.checked; });
+    lab.append(cb, document.createTextNode(m.name.replace(/_mesh$/, '').replaceAll('_', ' ')));
+    box.append(lab);
+  }
+}
+
+// ---------- exploded view: every mesh piece moves away from the head centre ----------
+// Each piece keeps its own rest position; the slider only adds an offset along its direction from the centre.
+const EXPLODE_CENTRE = new THREE.Vector3(0, 0.44, 0);
+const EXPLODE_DISTANCE = 0.22;   // world units at slider = 1
+let explodeMeshes = [];   // { attr, orig, dirLocal }: the rest positions of every mesh and where it moves
+
+// A Blender piece with several materials is several meshes in the viewer. They move together as one piece:
+// the unit is the node that sits directly under the rig (or under the model root).
+function buildExplode() {
+  model.updateMatrixWorld(true);
+  const rig = model.getObjectByName('Rig') || model;
+  const unitOf = (m) => { let u = m; while (u.parent && u.parent !== rig && u.parent !== model) u = u.parent; return u; };
+  const units = new Map();
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    const u = unitOf(o);
+    if (!units.has(u)) units.set(u, []);
+    units.get(u).push(o);
+  });
+  for (const [, meshes] of units) {
+    const box = new THREE.Box3();
+    for (const m of meshes) box.expandByObject(m);
+    const centre = box.getCenter(new THREE.Vector3());
+    let dirW = centre.clone().sub(EXPLODE_CENTRE);
+    if (dirW.length() < 0.02) dirW.set(0, -1, 0.3);   // a piece at the centre goes forward
+    dirW.normalize();
+    for (const m of meshes) {
+      // skinned meshes are moved in their rest space (the bones keep posing them), so the direction goes
+      // through the inverse of each mesh's rest rotation
+      const invRot = new THREE.Matrix4().extractRotation(m.matrixWorld).invert();
+      const dirLocal = dirW.clone().applyMatrix4(invRot).normalize();
+      const attr = m.geometry.attributes.position;
+      explodeMeshes.push({ attr, orig: attr.array.slice(), dirLocal });
+      m.frustumCulled = false;   // the moved geometry leaves its original bounding sphere
+    }
+  }
+  console.info('explode pieces', explodeMeshes.length);
+}
+
+function applyExplode(amount) {
+  const d = amount * EXPLODE_DISTANCE;
+  for (const e of explodeMeshes) {
+    const a = e.attr.array, o = e.orig;
+    const dx = e.dirLocal.x * d, dy = e.dirLocal.y * d, dz = e.dirLocal.z * d;
+    for (let i = 0; i < a.length; i += 3) {
+      a[i] = o[i] + dx; a[i + 1] = o[i + 1] + dy; a[i + 2] = o[i + 2] + dz;
+    }
+    e.attr.needsUpdate = true;
+  }
+}
+
+document.getElementById('cExplode').addEventListener('input', (e) => {
+  const amount = Number(e.target.value);
+  document.getElementById('vExplode').textContent = amount.toFixed(2);
+  applyExplode(amount);
+});
+
+document.getElementById('reset').addEventListener('click', () => {
+  camera.position.copy(HOME.pos);
+  controls.target.copy(HOME.target);
+  controls.update();
+});
+document.getElementById('bones').addEventListener('click', (e) => {
+  if (!skeleton) return;
+  skeleton.visible = !skeleton.visible;
+  e.currentTarget.classList.toggle('active', skeleton.visible);
+});
+document.getElementById('pause').addEventListener('click', (e) => {
+  paused = !paused;
+  e.currentTarget.textContent = paused ? 'Reanudar' : 'Pausar';
+});
+
+// the angle about AX that the mixer holds on a bone, relative to its rest rotation (the expression's own value)
+function heldAngle(bone, rest) {
+  _rel.copy(rest).invert().multiply(bone.quaternion);
+  const s = _rel.w < 0 ? -1 : 1;             // quaternion sign: take the short way round
+  return 2 * Math.atan2(s * _rel.x, s * _rel.w);
+}
+
+// Mouth, tongue, lips, corners, brows and head, applied on top of the clip that is playing.
+// Combine rule (expression + lipsync), written here after the mixer:
+//  - the expression owns the held face: brows, corners, eyes and head stay the clip's, lipsync only adds its small
+//    corner and lip offsets (VIS corner, lip) and the speech head bob;
+//  - the mouth opening (mouth scale, jaw, tongue) is the expression's between words (lipW = 0), and lipsync takes it
+//    over while a phoneme is voiced (lipW = 1). The jaw and tongue angles are replaced, not stacked, so a held
+//    expression with its own jaw does not open twice;
+//  - the manual sliders (ctl) stay additive on top of both.
+// The VIS values are not changed by this rule.
+function applyControls() {
+  const jaw = boneNamed('jaw'), lip = boneNamed('lip_U'), tongue = boneNamed('tongue');
+  const cL = boneNamed('corner_L'), cR = boneNamed('corner_R'), mouth = boneNamed('mouth');
+  const bL = boneNamed('brow_L'), bR = boneNamed('brow_R'), head = boneNamed('head');
+
+  if (mouth) {
+    mouth.scale.x = mouth.scale.x * (1 - lipW) + cur.sx * lipW;
+    mouth.scale.y = mouth.scale.y * (1 - lipW) + cur.sy * lipW;
+  }
+  if (jaw && jawRest) {
+    const a = heldAngle(jaw, jawRest) * (1 - lipW) + cur.jaw * lipW + ctl.open;
+    jaw.quaternion.copy(jawRest).multiply(_dq.setFromAxisAngle(AX, a));
+  }
+  if (tongue && tongueRest) {
+    const a = heldAngle(tongue, tongueRest) * (1 - lipW) + cur.tongue * lipW + ctl.tongue;
+    tongue.quaternion.copy(tongueRest).multiply(_dq.setFromAxisAngle(AX, a));
+  }
+  const lp = ctl.lip + cur.lip * lipW;
+  if (lip && lp) lip.position.y += lp;
+  const co = ctl.corner + cur.corner * lipW;
+  if (cL && co) cL.position.y += co;
+  if (cR && co) cR.position.y += co;
+
+  // expression while speaking: brows lift on '!' and '?', '?' tilts the head, and the head bobs gently
+  if (bL) bL.position.y += 0.025 * emph;
+  if (bR) bR.position.y += 0.025 * emph;
+  if (head) {
+    _dq.setFromAxisAngle(AX, Math.sin(tSpeak * Math.PI * 2 * 2.4) * 0.02 * lipW); head.quaternion.multiply(_dq);
+    _dq.setFromAxisAngle(AZ, 0.07 * qTilt); head.quaternion.multiply(_dq);
+  }
+}
+
+// ---------- frame loop ----------
+// Every frame: bones go back to rest, the mixer writes the clip, then the lipsync, the mouth controls and the
+// springs add on top. Without the reset, the additive offsets would pile up from frame to frame.
+function tick() {
+  const dt = clock.getDelta();
+  if (mixer && !paused) {
+    for (const r of bones) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); r.b.scale.copy(r.s); }
+    updateRamps(dt);                             // before the mixer, so the new weights apply this frame
+    mixer.update(dt);
+    updateLipsync(dt);
+    applyControls();
+    if (physOn.checked) updateSprings(dt, gainScale);
+    else for (const s of springs) { s.ax = s.az = s.vx = s.vz = s.fx = s.fz = 0; s.primed = false; }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+
+// debug hook for tests (read-only): current expression, idle weight, speaking flag and mouth scale
+window.simiState = () => ({
+  expr: exprName || 'neutro',
+  idleWeight: idleAction ? idleAction.getEffectiveWeight() : 0,
+  exprWeight: exprAction ? exprAction.getEffectiveWeight() : 0,
+  speaking,
+  mouthY: boneNamed('mouth')?.scale.y ?? null,
+});
+
+</script>
+</body>
+</html>
