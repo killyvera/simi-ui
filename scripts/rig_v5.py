@@ -267,7 +267,7 @@ MATS = {
     'cejas': image_mat("cejas", HAIR_IMG, 0.6, tint=(0.80, 0.76, 0.70)),
     'ojo': solid_mat("ojo", (0.02, 0.02, 0.025), 0.12),
     'cabello': solid_mat("cabello", (0.05, 0.05, 0.055), 0.35),
-    'boca': solid_mat("boca", (0.663, 0.306, 0.340), 0.5),    # the tongue (boca_interior): D5969E, a darker pink, linear values
+    'boca': solid_mat("boca", (0.76, 0.37, 0.41), 0.5),    # the tongue (boca_interior): the palate pink, a touch lighter, linear values
     'cavidad': solid_mat("cavidad", (0.78, 0.36, 0.40), 0.45), # mouth-cavity polygons of the face mesh: tongue colour, a bit lighter
 }
 # eye faces of the original mesh are skin now; the clean eye ellipsoid sits on top of them
