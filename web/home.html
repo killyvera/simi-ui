@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dr. Simi · Inicio</title>
 <link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="ui2.css">
 <script type="importmap">
 { "imports": {
   "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -12,7 +13,8 @@
 } }
 </script>
 </head>
-<body>
+<body class="space">
+<div class="space-bg" aria-hidden="true"><div class="sky"></div><i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><div class="stars"></div><div class="stars s2"></div></div>
 <canvas id="stage"></canvas>
 <div id="hint">Haz click en Simi</div>
 <script type="module">
@@ -20,12 +22,16 @@ import { createRadialMenu } from './radial-menu.js';
 import { createStage, toast, openGlobe, closeGlobe } from './stage.js';
 import { loadSimi } from './simi-lite.js';
 import { createChat } from './chat.js';
+import { kpiRespond, KPI_CHIPS } from './kpi.js';
+import { createSummary } from './summary.js';
 
 const { THREE, renderer, scene, camera, ndc, faceCircle } = createStage(document.getElementById('stage'));
 const hint = document.getElementById('hint');
 const items = () => [
   { id: 'map', label: 'Mapa', icon: '🗺️' },
   { id: 'chat', label: 'Chat IA', icon: '💬' },
+  { id: 'kpi', label: 'KPI', icon: '📈' },
+  { id: 'summary', label: 'Resumen', icon: '📋' },
   { id: 'mic', label: 'Hablar', icon: '🎤' },
 ];
 const menu = createRadialMenu({
@@ -37,14 +43,15 @@ const menu = createRadialMenu({
 });
 
 // Simi se acomoda en pantalla: al centro en la home, a la izquierda y mas chico con el mapa detras
-let simi = null, chat = null, mapOn = false, chatSide = false;
+let simi = null, chat = null, kpi = null, summary = null, mapOn = false;
+const sides = new Set();   // paneles que piden a Simi hacerse a un lado (chat, kpi, summary)
 const clock = new THREE.Clock();
 const mouse = { x: 0, y: 0 };
 const pose = { x: 0, y: 0.45, s: 1, yaw: 0 };   // valores actuales (se suavizan hacia el objetivo)
 const half = () => 3.2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));   // semialto visible (mundo) a la distancia de Simi
 const target = () => {
-  if (!(mapOn || chatSide)) return { x: 0, y: 0.45, s: 1, yaw: null };
-  // con mapa o chat Simi se hace a un lado: a la izquierda en horizontal, arriba en vertical (movil)
+  if (!(mapOn || sides.size)) return { x: 0, y: 0.45, s: 1, yaw: null };
+  // con mapa o un panel Simi se hace a un lado: a la izquierda en horizontal, arriba en vertical (movil)
   if (innerHeight > innerWidth) return { x: 0, y: 0.45 + half() * 0.52, s: 0.5, yaw: 0.2 };
   return { x: -Math.max(0.55, half() * camera.aspect * 0.62), y: 0.45, s: 0.62, yaw: 0.35 };
 };
@@ -60,7 +67,10 @@ loadSimi().then((s) => {
   s.root.position.set(0, 0.45, 0);   // el centro de la cara a la altura del objetivo de la cámara
   s.model.position.set(0, -0.45, 0);
   scene.add(s.root);
-  chat = createChat(s, { onLayout: (m) => { chatSide = m === 'side'; } });
+  const layout = (key) => (m) => { if (m === 'side') sides.add(key); else sides.delete(key); };
+  chat = createChat(s, { onLayout: layout('chat') });
+  kpi = createChat(s, { onLayout: layout('kpi'), title: 'KPI · Dr. Simi (demo)', placeholder: 'Pregunta por un KPI…', chips: KPI_CHIPS, respond: kpiRespond });
+  summary = createSummary(s, { onLayout: layout('summary') });
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta(), t = clock.elapsedTime, k = 1 - Math.exp(-dt * 3.5);   // suavizado independiente del fps
     s.update(dt);
@@ -86,16 +96,24 @@ addEventListener('pointermove', (e) => {
 addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
 addEventListener('click', (e) => {
   const moved = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5;   // arrastrar el mapa no es click en Simi
-  if (!simi || moved || e.target.closest('.rmenu-item, #chatBar, #chatWin, #globe button, .mapboxgl-ctrl') || !simi.pick(ndc(e), camera)) return;
+  if (!simi || moved || e.target.closest('.rmenu-item, .chatBar, .chatChips, .chatWin, .sumWin, #globe button, .mapboxgl-ctrl') || !simi.pick(ndc(e), camera)) return;
   hint.style.opacity = 0;
   if (!menu.isOpen) simi.expr('feliz', 1.5);
   menu.toggle();
 });
 
+// un solo panel a la vez (el mapa puede quedar detras)
+const panels = () => ({ chat, kpi, summary });
+function openPanel(name, opts) {
+  for (const [n, p] of Object.entries(panels())) if (n !== name) p.close();
+  panels()[name].open(opts);
+}
 function select(id) {
   if (id === 'map') { if (mapOn) closeGlobe(); else showMap(); }
-  else if (id === 'chat') chat.open();
-  else if (id === 'mic') chat.open({ listen: true });
+  else if (id === 'chat') openPanel('chat');
+  else if (id === 'kpi') openPanel('kpi');
+  else if (id === 'summary') openPanel('summary');
+  else if (id === 'mic') openPanel('chat', { listen: true });
 }
 </script>
 </body>
