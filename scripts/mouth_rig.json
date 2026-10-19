@@ -120,5 +120,16 @@
     "x0": 0.04,
     "ancho": 0.13,
     "fuerza": 0.4
+  },
+  "relajar": {
+    "_ayuda": "Reparte los vertices de la boca de forma uniforme sin cambiar la forma (relajacion tangencial sobre la superficie original). pasadas/alfa: cuanto se mueven; suavizar: 0 solo reparte, >0 tambien suaviza la forma (curvas); el borde de la cavidad solo se desliza a lo largo del borde.",
+    "activar": true,
+    "pasadas": 20,
+    "alfa": 0.6,
+    "suavizar": 0.35,
+    "borde": false,
+    "z_min": 0.05,
+    "x_fin": 0.075,
+    "x_caida": 0.03
   }
 }

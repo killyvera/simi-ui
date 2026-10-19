@@ -623,6 +623,10 @@ def face_parents(obj, src_me):
             hit = intersect_point_tri(c, t[0], t[1], t[2])
             if hit is not None and (hit - c).length < 2e-4:
                 parent = fi; break
+        if parent is None:                           # a relaxed face may lie a little outside its original triangle: take the nearest centre
+            _co, fi, _d = kd_f.find(c)
+            if _d < 0.012:
+                parent = fi
         if parent is None:
             continue
         ck = "%s,%s,%s" % (key_num(c.x), key_num(c.y), key_num(c.z))
@@ -630,6 +634,109 @@ def face_parents(obj, src_me):
         if ck != pk:
             out[ck] = pk
     return out
+
+
+# ---------- 6c. mouth relaxation: an even distribution of vertices ----------
+# The tripo mesh has uneven triangles around the mouth (long slivers, clumps of vertices), which stretch and fold when the lips move.
+# Every vertex of the region moves a fraction of the way to the mean of its neighbours and goes back onto the original surface, so
+# the shape is kept and only the spacing changes (tangential relaxation). Vertices on the rim of the cavity (the boundary between
+# the cavity and the skin materials) only slide along the rim. Vertices closer than 1.2 mm are one welded vertex (the unwelded slit of
+# the cavity is closed), and the faces keep their order, so web/model/face_parents.json can map each moved face to its original key.
+# Parameters: scripts/mouth_rig.json -> "relajar".
+_rl = {'activar': True, 'pasadas': 12, 'alfa': 0.5, 'suavizar': 0.0, 'borde': False, 'beautify': True, 'x_fin': 0.14, 'x_caida': 0.05, 'z_min': 0.10, 'z_max': 0.33, **MOUTH_CFG.get('relajar', {})}
+
+
+def beautify_region(bm, mask):
+    """Flip the edges of the region that improve the triangles (maximum minimum angle). Only edges whose two faces share a material, and
+    that are not on the rim, so the cavity / skin boundary and the materials stay as they were."""
+    bm.edges.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    faces = [f for f in bm.faces if len(f.verts) == 3 and mask(f.calc_center_median()) > 0.15]
+    fset = set(faces)
+    edges = [e for e in {e for f in faces for e in f.edges}
+             if len(e.link_faces) == 2 and all(lf in fset for lf in e.link_faces)
+             and e.link_faces[0].material_index == e.link_faces[1].material_index]
+    bmesh.ops.beautify_fill(bm, faces=faces, edges=edges, use_restrict_tag=False, method='ANGLE')
+    bm.normal_update()
+
+
+def relax_mouth(obj):
+    from mathutils.bvhtree import BVHTree
+    me_ = obj.data
+    bm = bmesh.new(); bm.from_mesh(me_); bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    bvh = BVHTree.FromBMesh(bm)                  # the surface to stay on (before any move)
+    kd_v = KDTree(len(bm.verts))
+    for v in bm.verts:
+        kd_v.insert(v.co, v.index)
+    kd_v.balance()
+    group = list(range(len(bm.verts)))           # welded groups: coincident copies move together
+    def find(a):
+        while group[a] != a:
+            group[a] = group[group[a]]; a = group[a]
+        return a
+    for v in bm.verts:
+        for (_c, j, _d) in kd_v.find_range(v.co, 1e-5):
+            ra, rb = find(v.index), find(j)
+            if ra != rb:
+                group[max(ra, rb)] = min(ra, rb)
+    members = {}
+    for v in bm.verts:
+        members.setdefault(find(v.index), []).append(v.index)
+    def mask(co):
+        mx = 1.0 - sstep((abs(co.x) - _rl['x_fin']) / _rl['x_caida'])
+        mz = sstep((co.z - _rl['z_min']) / 0.04) * (1.0 - sstep((co.z - _rl['z_max']) / 0.04))
+        my = 1.0 - sstep((co.y + 0.08) / 0.03)
+        return mx * mz * my
+    # rim = boundary between materials (cavity / skin) or an open edge, judged on the WELDED edges (a UV seam is not an open edge)
+    wedge = {}
+    for f in bm.faces:
+        for e in f.edges:
+            ka, kb = sorted((find(e.verts[0].index), find(e.verts[1].index)))
+            if ka != kb:
+                wedge.setdefault((ka, kb), set()).add((f.index, f.material_index))
+    rim, rim_nbr, nbr = set(), {}, {}
+    for (ka, kb), fs_ in wedge.items():
+        nbr.setdefault(ka, set()).add(kb); nbr.setdefault(kb, set()).add(ka)
+        if len({fi for fi, _m in fs_}) < 2 or len({m for _fi, m in fs_}) > 1:
+            rim.add(ka); rim.add(kb)
+            rim_nbr.setdefault(ka, set()).add(kb); rim_nbr.setdefault(kb, set()).add(ka)
+    pos = {gid: bm.verts[members[gid][0]].co.copy() for gid in members}
+    norm = {gid: bm.verts[members[gid][0]].normal.copy() for gid in members}
+    movable = [gid for gid in members if mask(pos[gid]) > 0.0]
+    moved = 0
+    beautify = bool(_rl['beautify'])
+    if beautify:
+        beautify_region(bm, mask)
+        bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    for _it in range(int(_rl['pasadas'])):
+        new = {}
+        for gid in movable:
+            m = mask(pos[gid]) * _rl['alfa']
+            ns = rim_nbr[gid] if gid in rim else nbr[gid]
+            if gid in rim and not _rl['borde']:
+                continue                          # the rim stays where it is (sliding it made tiny faces at the corners)
+            if gid in rim and len(ns) < 2:
+                continue                          # an isolated end of the rim stays where it is
+            if not ns:
+                continue
+            avg = sum((pos[o] for o in ns), Vector()) / len(ns)
+            d = avg - pos[gid]
+            if gid not in rim:
+                n_ = norm[gid]
+                d = d - n_ * d.dot(n_) * (1.0 - _rl['suavizar'])   # tangential only (suavizar > 0 also smooths the shape)
+            tgt = pos[gid] + d * m
+            hit = bvh.find_nearest(tgt)
+            new[gid] = hit[0] if hit[0] is not None else tgt
+        for gid, p in new.items():
+            pos[gid] = p
+        moved = len(new)
+    for gid, ms in members.items():
+        for i in ms:
+            bm.verts[i].co = pos[gid]
+    if beautify:
+        beautify_region(bm, mask)               # the vertices moved: flip the edges again so the triangles stay as equilateral as possible
+    bm.to_mesh(me_); bm.free(); me_.update()
+    for p in me_.polygons: p.use_smooth = True
+    print("RELAX mouth: movable groups", len(movable), "rim", len(rim), "passes", _rl['pasadas'])
 
 
 # ---------- 6. skin objects, one per group (their own faces only) ----------
@@ -700,6 +807,8 @@ for g in range(G):
     if names[g] == 'cabeza_3' and REFINE_ON:
         origv = refine_mouth(obj, origv)
     if names[g] == 'cabeza_3':
+        if _rl['activar']:
+            relax_mouth(obj)
         FACE_PARENTS = face_parents(obj, me)
         print("FACE PARENTS", len(FACE_PARENTS))
     objs[names[g]] = ('skin', obj, origv)
