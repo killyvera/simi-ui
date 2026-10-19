@@ -26,8 +26,7 @@ const hint = document.getElementById('hint');
 const items = () => [
   { id: 'map', label: 'Mapa', icon: '🗺️' },
   { id: 'chat', label: 'Chat IA', icon: '💬' },
-  { id: 'demo', label: 'Demo avatar', icon: '🧍' },
-  { id: 'viewer', label: 'Visor / rig', icon: '🔧' },
+  { id: 'mic', label: 'Hablar', icon: '🎤' },
 ];
 const menu = createRadialMenu({
   items: items(),
@@ -38,14 +37,17 @@ const menu = createRadialMenu({
 });
 
 // Simi se acomoda en pantalla: al centro en la home, a la izquierda y mas chico con el mapa detras
-let simi = null, chat = null, mapOn = false;
+let simi = null, chat = null, mapOn = false, chatSide = false;
 const clock = new THREE.Clock();
 const mouse = { x: 0, y: 0 };
-const pose = { x: 0, s: 1, yaw: 0 };   // valores actuales (se suavizan hacia el objetivo)
-const halfW = () => 3.2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-const target = () => (mapOn
-  ? { x: -Math.max(0.55, halfW() * 0.62), s: 0.62, yaw: 0.35 }
-  : { x: 0, s: 1, yaw: null });
+const pose = { x: 0, y: 0.45, s: 1, yaw: 0 };   // valores actuales (se suavizan hacia el objetivo)
+const half = () => 3.2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));   // semialto visible (mundo) a la distancia de Simi
+const target = () => {
+  if (!(mapOn || chatSide)) return { x: 0, y: 0.45, s: 1, yaw: null };
+  // con mapa o chat Simi se hace a un lado: a la izquierda en horizontal, arriba en vertical (movil)
+  if (innerHeight > innerWidth) return { x: 0, y: 0.45 + half() * 0.52, s: 0.5, yaw: 0.2 };
+  return { x: -Math.max(0.55, half() * camera.aspect * 0.62), y: 0.45, s: 0.62, yaw: 0.35 };
+};
 
 function showMap() {
   mapOn = true; menu.setLabel('map', 'Cerrar mapa', '🏠'); hint.style.opacity = 0;
@@ -58,14 +60,15 @@ loadSimi().then((s) => {
   s.root.position.set(0, 0.45, 0);   // el centro de la cara a la altura del objetivo de la cámara
   s.model.position.set(0, -0.45, 0);
   scene.add(s.root);
-  chat = createChat(s);
+  chat = createChat(s, { onLayout: (m) => { chatSide = m === 'side'; } });
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta(), t = clock.elapsedTime, k = 1 - Math.exp(-dt * 3.5);   // suavizado independiente del fps
     s.update(dt);
     const g = target();
     pose.x += (g.x - pose.x) * k;
+    pose.y += (g.y - pose.y) * k;
     pose.s += (g.s - pose.s) * k;
-    s.root.position.set(pose.x, 0.45 + Math.sin(t * 1.3) * 0.04, 0);   // flota
+    s.root.position.set(pose.x, pose.y + Math.sin(t * 1.3) * 0.04 * pose.s, 0);   // flota
     s.root.scale.setScalar(pose.s);
     const yaw = g.yaw ?? mouse.x * 0.4;   // sigue al puntero; con el mapa mira hacia el
     s.root.rotation.y += (yaw - s.root.rotation.y) * 0.05;
@@ -83,7 +86,7 @@ addEventListener('pointermove', (e) => {
 addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
 addEventListener('click', (e) => {
   const moved = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5;   // arrastrar el mapa no es click en Simi
-  if (!simi || moved || e.target.closest('.rmenu-item, #chat, #globe button, .mapboxgl-ctrl') || !simi.pick(ndc(e), camera)) return;
+  if (!simi || moved || e.target.closest('.rmenu-item, #chatBar, #chatWin, #globe button, .mapboxgl-ctrl') || !simi.pick(ndc(e), camera)) return;
   hint.style.opacity = 0;
   if (!menu.isOpen) simi.expr('feliz', 1.5);
   menu.toggle();
@@ -92,8 +95,7 @@ addEventListener('click', (e) => {
 function select(id) {
   if (id === 'map') { if (mapOn) closeGlobe(); else showMap(); }
   else if (id === 'chat') chat.open();
-  else if (id === 'demo') location.href = 'demo-avatar.html';
-  else if (id === 'viewer') location.href = 'index.html';
+  else if (id === 'mic') chat.open({ listen: true });
 }
 </script>
 </body>

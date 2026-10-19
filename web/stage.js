@@ -77,7 +77,7 @@ export async function openGlobe(onClose) {
     mapboxgl.accessToken = token;
     const map = new mapboxgl.Map({
       container: 'globeMap', style: 'mapbox://styles/mapbox/satellite-streets-v12', projection: 'globe',
-      center: [-102.5, 23.6], zoom: Math.min(3.6, Math.max(0.8, Math.log2(innerHeight / 512) + 1.4)), pitch: 0, padding: { left: Math.round(innerWidth * 0.18) },   // deja sitio a Simi a la izquierda
+      center: [-102.5, 23.6], zoom: Math.min(3.6, Math.max(0.8, Math.log2(innerHeight / 512) + 1.4)), pitch: 0, padding: innerHeight > innerWidth ? { top: Math.round(innerHeight * 0.28) } : { left: Math.round(innerWidth * 0.18) },   // deja sitio a Simi a la izquierda
     });
     map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     map.on('style.load', () => map.setFog({ color: 'rgb(186,210,235)', 'high-color': 'rgb(36,92,223)', 'horizon-blend': 0.03, 'space-color': 'rgb(8,10,20)', 'star-intensity': 0.7 }));
