@@ -64,7 +64,7 @@
     <div class="ctl">abrir boca <span id="vOpen">0.00</span><input id="cOpen" type="range" min="0" max="0.5" step="0.01" value="0"></div>
     <div class="ctl">labio superior <span id="vLip">0.00</span><input id="cLip" type="range" min="-0.03" max="0.04" step="0.005" value="0"></div>
     <div class="ctl">comisuras <span id="vCorner">0.00</span><input id="cCorner" type="range" min="-0.04" max="0.04" step="0.005" value="0"></div>
-    <div class="ctl">redondeo (ovoide) <span id="vRound">1.00</span><input id="cRound" type="range" min="0" max="2" step="0.05" value="1"></div>
+    <div class="ctl">redondeo (ovoide) <span id="vRound">1.00</span><input id="cRound" type="range" min="0" max="1" step="0.05" value="1"></div>
     <div class="ctl">lengua <span id="vTongue">0.00</span><input id="cTongue" type="range" min="-0.4" max="0.4" step="0.02" value="0"></div>
 
     <h2>Lipsync (texto)</h2>
@@ -634,6 +634,8 @@ function applyNativeMaterials() {
       sheen: 0.6, sheenColor: new THREE.Color(0xffffff), sheenRoughness: 0.4, bumpMap: fibres, bumpScale: 1.0 }),
     ojo: new THREE.MeshPhysicalMaterial({ name: 'ojo', color: 0x050506, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 }),
     cabello: new THREE.MeshStandardMaterial({ name: 'cabello', color: 0x000000, roughness: 0.45 }),
+    lengua: new THREE.MeshPhysicalMaterial({ name: 'lengua', color: 0xa04a58, roughness: 0.4,
+      sheen: 0.3, sheenColor: new THREE.Color(0xff9aa6) }),
     boca: new THREE.MeshPhysicalMaterial({ name: 'boca', color: 0xb4626c, roughness: 0.45,
       sheen: 0.2, sheenColor: new THREE.Color(0xffc4c9) }),
     cavidad: new THREE.MeshPhysicalMaterial({ name: 'cavidad', color: 0xc85d66, roughness: 0.5,
@@ -899,8 +901,11 @@ function addWorld(bone, dx, dy, dz) {   // Blender world displacement -> the bon
   _ov.set(dx, dz, -dy).applyQuaternion(_pq);
   bone.position.add(_ov);
 }
+// Every shape key influence is kept in 0..1: beyond 1 a key over-extrapolates (the oval squeeze turns the width negative and the mesh
+// collapses), so the sum of the controls and the viseme values can never push a key past its authored shape.
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
 function shapeMouthOval(jaw) {
-  const k = ctl.round;
+  const k = clamp01(ctl.round);
   if (!model || !jaw || !jawRest) return;
   if (!ovalMeshes) {
     ovalMeshes = [];
@@ -908,17 +913,17 @@ function shapeMouthOval(jaw) {
   }
   const a = Math.max(0, heldAngle(jaw, jawRest));
   const rnd = (cur.round || 0) * lipW;                     // extra roundness a viseme asks for (the O)
-  const infl = Math.max(Math.min(1, a / OVAL_JAW), rnd) * k;
+  const infl = clamp01(Math.max(clamp01(a / OVAL_JAW), rnd) * k);
   for (const m of ovalMeshes) m.morphTargetInfluences[m.morphTargetDictionary.oval] = infl;
-  const arc = (cur.arc || 0) * lipW * k;                    // upper-lip arch: only the visemes that ask for it (the O)
+  const arc = clamp01((cur.arc || 0) * lipW * k);                    // upper-lip arch: only the visemes that ask for it (the O)
   for (const m of ovalMeshes) if (m.morphTargetDictionary.arco !== undefined) m.morphTargetInfluences[m.morphTargetDictionary.arco] = arc;
   // closed lips: the "cerrar" key joins the rims of the opening, full at jaw 0 and gone from CLOSE_JAW up
-  const cl = Math.max(0, 1 - a / CLOSE_JAW) * k;
+  const cl = clamp01(1 - a / CLOSE_JAW) * k;
   for (const m of ovalMeshes) if (m.morphTargetDictionary.cerrar !== undefined) m.morphTargetInfluences[m.morphTargetDictionary.cerrar] = cl;
   // width: the mouth scale x of the clip or viseme drives the pucker (x < 1: o, u) and the wide (x > 1: ee) shape keys
   const mouth = boneNamed('mouth');
   const sx = mouth ? mouth.scale.x : 1;
-  const pu = Math.min(1, Math.max(0, 1 - sx) / 0.45) * k, wi = Math.min(1, Math.max(0, sx - 1) / 0.3) * k;
+  const pu = clamp01(Math.max(0, 1 - sx) / 0.45) * k, wi = clamp01(Math.max(0, sx - 1) / 0.3) * k;
   for (const m of ovalMeshes) {
     const d = m.morphTargetDictionary;
     if (d.pucker !== undefined) m.morphTargetInfluences[d.pucker] = pu;
@@ -1000,31 +1005,34 @@ tick();
 window.simiDebug = {
   visemes: () => Object.keys(VIS),
   hold: (name) => { heldViseme = name && VIS[name] ? name : null; },
-  focus: (d = 0.75) => { controls.target.set(0, 0.2, 0.25); camera.position.set(0, 0.2, 0.25 + d); controls.update(); },   // frame the mouth from the front
+  focus: (d = 0.75, az = 0) => { const r = az * Math.PI / 180; controls.target.set(0, 0.2, 0.25); camera.position.set(Math.sin(r) * d, 0.2, 0.25 + Math.cos(r) * d); controls.update(); },   // az: 0 front, 90 right side   // frame the mouth from the front
   // test helpers: setup() hides the mustache and the tongue volume and frames the mouth, wire(on) toggles triangles and vertices,
   // sheet(list, cols, crop) freezes each viseme, snaps the canvas and shows the crops as a grid over the page
-  setup: () => {
+  setup: (hideTongue = true) => {
     const hide = (t) => { const l = [...document.querySelectorAll('label.part')].find((x) => x.textContent.trim() === t); if (l) { const cb = l.querySelector('input'); if (cb.checked) { cb.checked = false; cb.dispatchEvent(new Event('change')); } } };
-    hide('bigote L'); hide('bigote R'); hide('bigote, pelitos y orejas'); hide('boca interior');
+    hide('bigote L'); hide('bigote R'); hide('bigote, pelitos y orejas'); if (hideTongue) hide('boca interior');
     window.simiDebug.focus(0.3); window.simiDebug.step(10);
   },
   wire: (on) => { for (const id of ['wireOn', 'vtxOn']) { const w = document.getElementById(id); if (w.checked !== on) { w.checked = on; w.dispatchEvent(new Event('change')); } } },
-  sheet: async (list, cols = 2, crop = [154, 202, 300, 250]) => {
+  sheet: async (list, cols = 2, crop = [154, 202, 300, 250], views = [0], sideCrop = [55, 150, 300, 250]) => {
     const shots = {};
     // a name that starts with v_ is a viseme; anything else is an expression clip (held for 40 frames)
     for (const n of list) {
       if (n.startsWith('v_')) { window.simiDebug.expr('neutro'); window.simiDebug.hold(n); window.simiDebug.step(3); }
       else { window.simiDebug.hold(null); window.simiDebug.expr(n); window.simiDebug.step(45); }
       shots[n] = window.simiDebug.snap();
+      for (const az of views.slice(1)) { window.simiDebug.focus(0.3, az); window.simiDebug.step(2); shots[n + '@' + az] = window.simiDebug.snap(); }
+      if (views.length > 1) { window.simiDebug.focus(0.3, views[0]); window.simiDebug.step(2); }
     }
     window.simiDebug.hold(null); window.simiDebug.expr('neutro');
     document.getElementById('_sheet')?.remove();
     const d = document.createElement('div'); d.id = '_sheet';
     d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#14120f;display:grid;grid-template-columns:repeat(' + cols + ',1fr);gap:6px;padding:6px;align-content:start;overflow:hidden';
-    for (const n of list) {
+    for (const n of Object.keys(shots)) {
       const im = new Image(); im.src = shots[n]; await im.decode();
-      const cv = document.createElement('canvas'); cv.width = crop[2]; cv.height = crop[3];
-      cv.getContext('2d').drawImage(im, crop[0], crop[1], crop[2], crop[3], 0, 0, crop[2], crop[3]);
+      const cr = n.includes('@') ? sideCrop : crop;
+      const cv = document.createElement('canvas'); cv.width = cr[2]; cv.height = cr[3];
+      cv.getContext('2d').drawImage(im, cr[0], cr[1], cr[2], cr[3], 0, 0, cr[2], cr[3]);
       cv.style.cssText = 'width:100%;border-radius:4px';
       const w = document.createElement('div'); w.style.cssText = 'position:relative;color:#fff;font:600 13px system-ui';
       const t = document.createElement('div'); t.textContent = n; t.style.cssText = 'position:absolute;left:6px;top:4px;background:#000a;padding:2px 6px;border-radius:3px';

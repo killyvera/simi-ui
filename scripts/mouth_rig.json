@@ -75,13 +75,14 @@
     "lados_x": 0.075
   },
   "oval": {
-    "_ayuda": "Forma ovoide al abrir la boca (shape key). jaw: angulo de apertura en que actua al 100% (igualar OVAL_JAW de index.html). min_ancho: ancho relativo en los extremos (1 = sin efecto). centro: altura del punto mas ancho (-1 abajo, 1 arriba). x_fin/caida: hasta donde llega por los lados.",
+    "_ayuda": "Forma ovoide al abrir la boca (shape key). jaw: angulo de apertura en que actua al 100% (igualar OVAL_JAW de index.html). min_ancho: ancho relativo abajo (1 = sin efecto). centro: altura del punto mas ancho (-1 abajo, 1 arriba; 1 = solo se estrecha hacia abajo, sin tirar de las comisuras). x_fin/caida: hasta donde llega por los lados; fade: cuanto se extiende por encima y debajo de la abertura.",
     "jaw": 0.45,
-    "min_ancho": 0.55,
+    "min_ancho": 0.62,
     "fuerza": 1,
-    "x_fin": 0.13,
-    "caida": 0.07,
-    "centro": 0.3
+    "x_fin": 0.12,
+    "caida": 0.11,
+    "centro": 1,
+    "fade": 0.14
   },
   "ancho": {
     "_ayuda": "Shape keys de ancho. pucker: cuanto se frunce (O, U); avance: cuanto salen los labios hacia adelante; wide: cuanto se ensancha (E, I).",
@@ -98,9 +99,9 @@
   "cierre": {
     "_ayuda": "Shape key que une los labios en reposo y en M B P. fuerza: 1 = cierre total (sin rendija); x_fin/caida: hasta donde llega por los lados; fade: cuanto se extiende por la piel junto al borde.",
     "fuerza": 0.92,
-    "x_fin": 0.1,
-    "caida": 0.04,
-    "fade": 0.02
+    "x_fin": 0,
+    "caida": 0.1,
+    "fade": 0.03
   },
   "arco": {
     "_ayuda": "Curva el labio superior (O, U, A). caida: cuanto bajan los lados del labio respecto al centro (m); x_arco: ancho del arco; z_min/z_fade: banda del labio superior.",

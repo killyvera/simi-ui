@@ -391,6 +391,7 @@ MATS = {
     'ojo': solid_mat("ojo", (0.02, 0.02, 0.025), 0.12),
     'cabello': solid_mat("cabello", (0.05, 0.05, 0.055), 0.35),
     'boca': solid_mat("boca", (0.76, 0.37, 0.41), 0.5),    # the tongue (boca_interior): the palate pink, a touch lighter, linear values
+    'lengua': solid_mat("lengua", (0.62, 0.24, 0.29), 0.4),   # the tongue: deeper red than the cavity, so it reads as its own volume
     'cavidad': solid_mat("cavidad", (0.78, 0.36, 0.40), 0.45), # mouth-cavity polygons of the face mesh: tongue colour, a bit lighter
 }
 FACE_OVERRIDES = {}
@@ -766,7 +767,10 @@ def ellipsoid(name, center, radii, material, tilt_deg=0.0):
 
 eye_L = ellipsoid('ojo_L', (-0.10, -0.235, 0.585), (0.043, 0.03, 0.062), MATS['ojo'], -15)
 eye_R = ellipsoid('ojo_R', (0.10, -0.235, 0.585), (0.043, 0.03, 0.062), MATS['ojo'], -15)
-interior = ellipsoid('boca_interior', (0.0, -0.228, 0.20), (0.105, 0.032, 0.03), MATS['boca'])   # the red tongue: longer than before, kept inside the mouth
+# the tongue: long and flat, lying on the floor of the mouth, root at the back and tip towards the lips. Its front stays behind the lips
+# (the lip skin is at y -0.27, the tip at -0.245) so it never pokes out or covers them; its top (z 0.203) stays under the line where the
+# closed lips meet (0.215). A child of the jaw: it goes down with the chin.
+interior = ellipsoid('boca_interior', (0.0, -0.185, 0.203), (0.066, 0.066, 0.026), MATS['lengua'])
 RIGID = {'ojo_L': 'eye_L', 'ojo_R': 'eye_R', 'boca_interior': 'mouth'}
 rigid_objs = [('ojo_L', eye_L), ('ojo_R', eye_R), ('boca_interior', interior)]
 
@@ -824,8 +828,8 @@ BONES = [
     ('head', (0, 0, 0.12), (0, 0, 0.85), 'root'),
     ('jaw', (0, 0.12, 0.26), (0, -0.22, 0.2), 'head'),
     ('mouth', (0, -0.225, 0.21), (0, -0.225, 0.26), 'jaw'),
-    ('tongue', (0, -0.24, 0.19), (0, -0.31, 0.19), 'jaw'),
-    ('tongue_tip', (0, -0.31, 0.19), (0, -0.36, 0.19), 'tongue'),
+    ('tongue', (0, -0.125, 0.186), (0, -0.195, 0.186), 'jaw'),          # root at the back of the tongue: the tip swings
+    ('tongue_tip', (0, -0.195, 0.186), (0, -0.245, 0.186), 'tongue'),
     ('lip_U', (0, -0.30, 0.30), (0, -0.30, 0.345), 'head'),
     ('corner_L', (-0.125, -0.245, 0.235), (-0.125, -0.245, 0.275), 'head'),
     ('corner_R', (0.125, -0.245, 0.235), (0.125, -0.245, 0.275), 'head'),
@@ -920,17 +924,16 @@ for oname, bname in RIGID.items():
     mod = obj.modifiers.new("Armature", 'ARMATURE'); mod.object = arm
     obj.parent = arm
 
-# the visible tongue is the red volume on the mouth: it follows the mouth scale (60%) and the tongue rotation (40%)
+# the tongue follows the jaw (its bone is a child of the jaw) and swings from its root: the root half is on the tongue bone, the front
+# half blends to the tip bone, so it can curl. No share on the mouth bone: the mouth scale only opens the lips.
 bi = bpy.data.objects['boca_interior']
+bi.vertex_groups.remove(bi.vertex_groups['mouth'])
 g_tongue = bi.vertex_groups.new(name='tongue')
 g_tip = bi.vertex_groups.new(name='tongue_tip')
 for v in bi.data.vertices:
-    # the front of the tongue (more negative y) also follows the tip bone, so it can curl
-    t = min(max((-v.co.y - 0.228) / 0.12, 0.0), 1.0)
-    tip = 0.6 * t
-    rest = 1.0 - tip
-    bi.vertex_groups['mouth'].add([v.index], 0.25 * rest, 'REPLACE')
-    g_tongue.add([v.index], 0.75 * rest, 'REPLACE')
+    t = min(max((-v.co.y - 0.125) / 0.12, 0.0), 1.0)
+    tip = 0.95 * sstep(t)
+    g_tongue.add([v.index], 1.0 - tip, 'REPLACE')
     if tip > 1e-4:
         g_tip.add([v.index], tip, 'REPLACE')
 
@@ -1144,7 +1147,7 @@ EXPRESSIONS = {
         'corner_L': {'loc': (0, -0.02, 0)}, 'corner_R': {'loc': (0, -0.02, 0)},
         'eye_L': {'scl': (1, 0.55, 1)}, 'eye_R': {'scl': (1, 0.55, 1)},
         'jaw': {'rot': (0.22, 0, 0)}, 'mouth': {'scl': (1, 1.6, 1)},
-        'tongue': {'rot': (0.6, 0, 0)}, 'tongue_tip': {'rot': (0.5, 0, 0)},
+        'tongue': {'rot': (0.25, 0, 0)}, 'tongue_tip': {'rot': (0.2, 0, 0)},
     },
     # reference: one brow up, mouth small and to the side (the hand is not modelled)
     'pensativo': {
@@ -1225,9 +1228,12 @@ def hold_tongue(jaw_angle):
     return {'loc': v, 'rot': (jaw_angle, 0, 0)}
 
 
-# the open-mouth expressions hold the tongue still: it does not drop below the chin when the jaw opens
-for nm in ('sorpresa', 'miedo'):
-    EXPRESSIONS[nm]['tongue'] = hold_tongue(EXPRESSIONS[nm]['jaw']['rot'][0])
+# the tongue is a child of the jaw and lies on the floor of the mouth: it goes down with the chin but stays nearly level, so it turns
+# back by 85 % of the jaw angle (a tongue that tilts with the jaw hides its tip behind the lower lip). hold_tongue is no longer used
+for _nm, _poses in EXPRESSIONS.items():
+    _j = _poses.get('jaw', {}).get('rot', (0.0,))[0]
+    if _j > 0.05 and 'tongue' not in _poses:
+        _poses['tongue'] = {'rot': (0.85 * _j, 0, 0)}
 for name, poses in EXPRESSIONS.items():
     clip_loop(name, poses)
 for name, poses in VISEMES.items():
@@ -1249,7 +1255,7 @@ print("ACTIONS", sorted(ACTIONS))
 # opening height (full width at mid-height, narrower at the top and bottom), with a smooth fade outside the mouth. The viewer
 # sets its influence from the jaw angle (jaw / OVAL_JAW), so closed and half-open mouths are untouched. Parameters:
 # scripts/mouth_rig.json -> "oval" (jaw, min_ancho, fuerza, x_fin, caida).
-_ov = {'jaw': 0.45, 'min_ancho': 0.55, 'fuerza': 1.0, 'x_fin': 0.13, 'caida': 0.07, 'centro': 0.3, **MOUTH_CFG.get('oval', {})}
+_ov = {'jaw': 0.45, 'min_ancho': 0.5, 'fuerza': 1.0, 'x_fin': 0.12, 'caida': 0.11, 'centro': 1.0, 'fade': 0.14, **MOUTH_CFG.get('oval', {})}
 OVAL_JAW = float(_ov['jaw'])
 
 
@@ -1280,6 +1286,8 @@ def build_oval_key():
     zc, hh = (z_up + z_low) / 2.0, max(1e-4, (z_up - z_low) / 2.0)
     for o in targets:
         sk = o.shape_key_add(name='oval', from_mix=False)
+        if o is interior:
+            continue                         # the tongue keeps its shape: the oval squeezed it into a needle when the jaw is wide open
         pz = posed_of[o.name]
         n_moved = 0
         for i, v in enumerate(o.data.vertices):
@@ -1293,7 +1301,7 @@ def build_oval_key():
             t = max(-1.0, min(1.0, (P.z - zc) / hh))
             c0 = _ov['centro']                  # height of the widest point, -1 bottom .. 1 top (the corners sit above the middle)
             u = (t - c0) / (1.0 - c0) if t > c0 else (t - c0) / (1.0 + c0)
-            g = _ov['min_ancho'] + (1.0 - _ov['min_ancho']) * math.sqrt(max(0.0, 1.0 - u * u))
+            g = _ov['min_ancho'] + (1.0 - _ov['min_ancho']) * max(0.0, 1.0 - u * u)   # parabola: finite slope, the sqrt profile cut the mesh at the ends
             sk.data[i].co = v.co + Vector((-v.co.x * m * (1.0 - g) * _ov['fuerza'], 0.0, 0.0))
             n_moved += 1
         print("OVAL key", o.name, "moved", n_moved, "of", len(o.data.vertices), "opening z", round(z_low, 3), round(z_up, 3), "jaw", OVAL_JAW)
@@ -1370,6 +1378,11 @@ def build_close_key():
             continue
         sk.data[i].co = v.co + Vector((0.0, 0.0, -dz * f))
         n_moved += 1
+    # the tongue sinks under the lips when they close, so it never shows through or covers them
+    sk_t = interior.shape_key_add(name='Basis', from_mix=False) if interior.data.shape_keys is None else None
+    sk_t = interior.shape_key_add(name='cerrar', from_mix=False)
+    for i, v in enumerate(interior.data.vertices):
+        sk_t.data[i].co = v.co + Vector((0.0, 0.0, -0.04))
     print("CLOSE key moved", n_moved, "columns", len(cols))
     reset_pose()
 
