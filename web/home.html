@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dr. Simi · Inicio</title>
+<link rel="stylesheet" href="ui.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+  "ray-menu": "./vendor/ray-menu.mjs"
+} }
+</script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<ray-menu variant="bubble" radius="110" inner-radius="34"></ray-menu>
+<div id="hint">Haz click en Simi</div>
+<script type="module">
+import 'ray-menu';
+import { createStage, toast, openMap } from './stage.js';
+import { loadSimi } from './simi-lite.js';
+import { createChat } from './chat.js';
+
+const { THREE, renderer, scene, camera, ndc } = createStage(document.getElementById('stage'));
+const menu = document.querySelector('ray-menu');
+const hint = document.getElementById('hint');
+menu.items = [
+  { id: 'map', label: 'Mapa', icon: '🗺️' },
+  { id: 'chat', label: 'Chat IA', icon: '💬' },
+  { id: 'demo', label: 'Demo avatar', icon: '🧍' },
+  { id: 'viewer', label: 'Visor / rig', icon: '🔧' },
+];
+
+let simi = null, chat = null;
+const clock = new THREE.Clock();
+const mouse = { x: 0, y: 0 };
+
+loadSimi().then((s) => {
+  simi = s;
+  s.root.position.set(0, 0.45, 0);   // el centro de la cara a la altura del objetivo de la cámara
+  s.model.position.set(0, -0.45, 0);
+  scene.add(s.root);
+  chat = createChat(s);
+  renderer.setAnimationLoop(() => {
+    const dt = clock.getDelta(), t = clock.elapsedTime;
+    s.update(dt);
+    s.root.position.y = 0.45 + Math.sin(t * 1.3) * 0.04;   // flota
+    s.root.rotation.y += (mouse.x * 0.4 - s.root.rotation.y) * 0.05;   // sigue al puntero
+    s.root.rotation.x += (-mouse.y * 0.2 - s.root.rotation.x) * 0.05;
+    renderer.render(scene, camera);
+  });
+}).catch((e) => toast('No se pudo cargar el modelo: ' + e.message + '. Sirve la carpeta web/ por http.'));
+
+addEventListener('pointermove', (e) => {
+  const p = ndc(e); mouse.x = p.x; mouse.y = p.y;
+  if (simi) document.body.style.cursor = simi.pick(p, camera) ? 'pointer' : '';
+});
+
+document.getElementById('stage').addEventListener('click', (e) => {
+  if (!simi || menu.isOpen || !simi.pick(ndc(e), camera)) return;
+  hint.style.opacity = 0;
+  simi.expr('feliz', 1.5);
+  const { clientX: x, clientY: y } = e;
+  setTimeout(() => menu.open(x, y));   // tras el click: ray-menu cierra el menú con el click que lo abre
+});
+
+menu.addEventListener('ray-select', (e) => {
+  const id = e.detail?.item?.id ?? e.detail?.id;
+  if (id === 'map') openMap();
+  else if (id === 'chat') chat.open();
+  else if (id === 'demo') location.href = 'demo-avatar.html';
+  else if (id === 'viewer') location.href = 'index.html';
+});
+</script>
+</body>
+</html>

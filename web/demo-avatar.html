@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dr. Simi · Demo agente</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  #home { position:fixed; left:16px; top:16px; z-index:10; color:var(--ink); text-decoration:none; font-size:14px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 12px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+  "ray-menu": "./vendor/ray-menu.mjs"
+} }
+</script>
+</head>
+<body>
+<a id="home" href="home.html">← Inicio</a>
+<canvas id="stage"></canvas>
+<ray-menu variant="bubble" radius="110" inner-radius="34"></ray-menu>
+<div id="hint">Arrastra a Simi con el click sostenido · haz click en su nariz o en él para ver el menú</div>
+<script type="module">
+import 'ray-menu';
+import { createStage, toast } from './stage.js';
+import { loadSimi } from './simi-lite.js';
+import { createChat } from './chat.js';
+
+const { THREE, renderer, scene, camera, ndc } = createStage(document.getElementById('stage'));
+const canvas = document.getElementById('stage');
+const menu = document.querySelector('ray-menu');
+const hint = document.getElementById('hint');
+menu.items = [
+  { id: 'say', label: 'Saludar', icon: '👋' },
+  { id: 'chat', label: 'Chat IA', icon: '💬' },
+  { id: 'feliz', label: 'Feliz', icon: '😄' },
+  { id: 'sorpresa', label: 'Sorpresa', icon: '😮' },
+  { id: 'enojado', label: 'Enojado', icon: '😠' },
+  { id: 'home', label: 'Inicio', icon: '🏠' },
+];
+
+// suelo con sombra falsa: un disco que se encoge al subir la cabeza
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = -0.3;
+scene.add(shadow);
+
+let simi = null, chat = null;
+const clock = new THREE.Clock();
+const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);   // plano de arrastre, frente a la cámara
+const ray = new THREE.Raycaster(), tmp = new THREE.Vector3();
+const vel = new THREE.Vector3();
+const base = new THREE.Vector3(0, 0.45, 0);
+let drag = null;   // { id, x0, y0, off, moved, nose }
+
+loadSimi().then((s) => {
+  simi = s;
+  s.model.position.set(0, -0.45, 0);
+  s.root.position.copy(base);
+  scene.add(s.root);
+  chat = createChat(s);
+  renderer.setAnimationLoop(() => {
+    const dt = Math.min(clock.getDelta(), 0.05);
+    s.update(dt);
+    s.model.position.y = -0.45 + Math.sin(clock.elapsedTime * 1.3) * 0.02;   // respira; la posición del arrastre no cambia
+    // inclina la cabeza según la velocidad del arrastre
+    s.root.rotation.z += (-vel.x * 0.5 - s.root.rotation.z) * 0.15;
+    s.root.rotation.x += (vel.y * 0.5 - s.root.rotation.x) * 0.15;
+    vel.multiplyScalar(0.85);
+    const h = Math.max(0, s.root.position.y + 0.3);
+    shadow.position.x = s.root.position.x; shadow.position.z = s.root.position.z;
+    shadow.scale.setScalar(Math.max(0.4, 1.2 - h * 0.5));
+    shadow.material.opacity = Math.max(0.08, 0.3 - h * 0.1);
+    renderer.render(scene, camera);
+  });
+}).catch((e) => toast('No se pudo cargar el modelo: ' + e.message));
+
+function onPlane(e, out) {
+  const p = ndc(e);
+  ray.setFromCamera(new THREE.Vector2(p.x, p.y), camera);
+  plane.constant = -simi.root.position.z;
+  return ray.ray.intersectPlane(plane, out);
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (!simi || e.button > 0 || menu.isOpen) return;
+  const hit = simi.pick(ndc(e), camera);
+  if (!hit) return;
+  canvas.setPointerCapture(e.pointerId);
+  const p = onPlane(e, new THREE.Vector3());
+  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, off: p.sub(simi.root.position), moved: false, nose: hit.nose };
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!simi) return;
+  if (!drag) { canvas.style.cursor = simi.pick(ndc(e), camera) ? 'grab' : ''; return; }
+  if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
+  if (!drag.moved) { drag.moved = true; menu.close(); hint.style.opacity = 0; canvas.style.cursor = 'grabbing'; simi.expr('sorpresa', 0); }
+  const p = onPlane(e, tmp);
+  if (!p) return;
+  const next = p.sub(drag.off);
+  next.x = THREE.MathUtils.clamp(next.x, -1.6, 1.6);
+  next.y = THREE.MathUtils.clamp(next.y, -0.1, 1.6);
+  vel.add(next.clone().sub(simi.root.position).multiplyScalar(0.5));
+  simi.root.position.set(next.x, next.y, simi.root.position.z);
+});
+
+function endDrag(e) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  canvas.style.cursor = '';
+  if (d.moved) { simi.expr('feliz', 1.2); return; }
+  // click sin arrastre: nariz o cuerpo abren el menú
+  if (d.nose) simi.expr('sorpresa', 1);
+  const { clientX: x, clientY: y } = e;
+  setTimeout(() => menu.open(x, y));   // tras el click: ray-menu cierra el menú con el click que lo abre
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', () => { drag = null; });
+
+menu.addEventListener('ray-select', (e) => {
+  const id = e.detail?.item?.id ?? e.detail?.id;
+  if (id === 'say') simi.say('[feliz] ¡Hola! Soy Simi, tu agente. Arrástrame por la escena.', () => simi.expr('neutro'));
+  else if (id === 'chat') chat.open();
+  else if (id === 'home') location.href = 'home.html';
+  else simi.expr(id, 2.5);
+});
+</script>
+</body>
+</html>

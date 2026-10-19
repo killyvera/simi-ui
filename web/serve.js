@@ -14,6 +14,7 @@ const types = {
   '.glb': 'model/gltf-binary',
   '.json': 'application/json',
   '.png': 'image/png',
+  '.mjs': 'text/javascript; charset=utf-8',
 };
 
 // face overrides of the face editor (web/editor.html): {"faces": {"bx,by,bz": "material"}} in scripts/face_overrides.json
@@ -70,6 +71,42 @@ function saveFaces(req, res) {
   });
 }
 
+// chat con IA: la clave ANTHROPIC_API_KEY vive solo en el servidor. Sin clave, respuestas simuladas.
+const CHAT_MODEL = process.env.CHAT_MODEL || 'claude-haiku-5-5';
+const SYSTEM = 'Eres Dr. Simi, un agente 3D simpático. Responde en español, en 1 a 3 frases cortas. '
+  + 'Empieza con una etiqueta de emoción entre corchetes: [feliz], [triste], [enojado], [sorpresa], [miedo], [asco], [pensativo] o [guino].';
+const SIMULATED = ['[feliz] ¡Hola! Estoy en modo simulado, pero me alegra charlar contigo.', '[pensativo] Hmm, buena pregunta. Con una clave de IA podría contestarte de verdad.', '[guino] Pídeme que te enseñe el mapa desde el menú.'];
+let simN = 0;
+
+function chat(req, res) {
+  const chunks = []; let size = 0, tooBig = false;
+  req.on('data', (c) => {
+    size += c.length;
+    if (size > MAX_BODY) { tooBig = true; sendJson(res, 413, { ok: false, error: 'cuerpo demasiado grande' }); req.destroy(); }
+    else chunks.push(c);
+  });
+  req.on('end', async () => {
+    if (tooBig) return;
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return sendJson(res, 400, { error: 'el cuerpo no es JSON' }); }
+    const msgs = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
+    const ok = msgs.length && msgs.every((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 2000);
+    if (!ok) return sendJson(res, 400, { error: 'messages inválido' });
+    const key = process.env.ANTHROPIC_API_KEY;
+    if (!key) return sendJson(res, 200, { reply: SIMULATED[simN++ % SIMULATED.length], simulated: true });
+    try {
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({ model: CHAT_MODEL, max_tokens: 300, system: SYSTEM, messages: msgs }),
+      });
+      const data = await r.json();
+      if (!r.ok) return sendJson(res, 502, { error: (data.error && data.error.message) || ('API ' + r.status) });
+      sendJson(res, 200, { reply: data.content.map((b) => b.text || '').join('') });
+    } catch (e) { sendJson(res, 502, { error: e.message }); }
+  });
+}
+
 http.createServer((req, res) => {
   let urlPath;
   try {
@@ -93,7 +130,15 @@ http.createServer((req, res) => {
     }
     return sendJson(res, 405, { ok: false, error: 'método no permitido' });
   }
-  const file = path.join(root, urlPath === '/' ? 'index.html' : urlPath);
+  if (urlPath === '/api/chat') {
+    if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
+    if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: 'método no permitido' });
+    if (req.headers.origin !== undefined && !ALLOWED_ORIGINS.has(req.headers.origin)) {
+      return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
+    }
+    return chat(req, res);
+  }
+  const file = path.join(root, urlPath === '/' ? 'home.html' : urlPath);
   if (file !== root && !file.startsWith(root + path.sep)) {
     res.writeHead(403);
     return res.end('Forbidden');

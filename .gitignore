@@ -9,3 +9,6 @@ renders/
 __pycache__/
 *.pyc
 node_modules/
+
+# geojson.io local (scripts/setup-geojsonio.cmd)
+tools/

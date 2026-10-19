@@ -1,0 +1,106 @@
+// simi-lite.js: cargador ligero de Dr. Simi para la home y la demo (el visor completo sigue en index.html).
+// Carga el GLB, aplica materiales simples, reproduce idle y expresiones, y "habla" con el clip `hablar`.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const EXPRS = ['feliz', 'triste', 'enojado', 'sorpresa', 'miedo', 'asco', 'pensativo', 'guino'];
+const FADE = 0.25;
+
+function materials() {
+  const phys = (o) => new THREE.MeshPhysicalMaterial(o);
+  return {
+    piel: phys({ color: 0xf0b48a, roughness: 0.5, clearcoat: 0.18, clearcoatRoughness: 0.45, sheen: 0.35, sheenColor: new THREE.Color(0xffd6b5), sheenRoughness: 0.55 }),
+    bigote: phys({ color: 0xf4f1ec, roughness: 0.7, sheen: 0.6, sheenColor: new THREE.Color(0xffffff) }),
+    cejas: phys({ color: 0xefebe4, roughness: 0.7, sheen: 0.6, sheenColor: new THREE.Color(0xffffff) }),
+    ojo: phys({ color: 0x050506, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 }),
+    cabello: new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.45 }),
+    lengua: phys({ color: 0xa04a58, roughness: 0.4 }),
+    boca: phys({ color: 0xb4626c, roughness: 0.45 }),
+    cavidad: phys({ color: 0xc85d66, roughness: 0.5 }),
+  };
+}
+
+/** Carga a Simi. Devuelve { root, pick, nosePosition, expr, say, stop, update }. */
+export function loadSimi(url = 'model/head_rigged.glb') {
+  return new Promise((resolve, reject) => {
+    new GLTFLoader().load(url, (gltf) => {
+      const root = new THREE.Group();
+      const model = gltf.scene;
+      root.add(model);
+      const mats = materials();
+      const meshes = [];
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        if (o.material && mats[o.material.name]) o.material = mats[o.material.name];
+        if (o.name === 'cabeza_1' || o.name === 'cabeza_2') o.visible = false;   // ojos animados: las cuencas ocultas
+        o.frustumCulled = false;   // malla con huesos: el bounding box de reposo no sirve
+        if (o.visible) meshes.push(o);
+      });
+
+      const mixer = new THREE.AnimationMixer(model);
+      const actions = {};
+      for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+      const idle = actions.idle;
+      if (idle) idle.play();
+
+      let current = null, holdTimer = 0, speakTimer = 0;
+      const fadeTo = (a) => {
+        if (current === a) return;
+        if (current) current.fadeOut(FADE);
+        current = a;
+        if (a) a.reset().setEffectiveWeight(1).fadeIn(FADE).play();
+        if (idle) { if (a) idle.fadeOut(FADE); else idle.reset().fadeIn(FADE).play(); }
+      };
+
+      /** Expresión sostenida `secs` segundos (0 = hasta la siguiente). */
+      function expr(name, secs = 2.5) {
+        const a = actions[name];
+        clearTimeout(holdTimer);
+        if (!a || name === 'neutro') { fadeTo(null); return; }
+        a.setLoop(THREE.LoopRepeat, Infinity);
+        fadeTo(a);
+        if (secs > 0) holdTimer = setTimeout(() => fadeTo(null), secs * 1000);
+      }
+
+      /** Habla: mueve la boca con el clip `hablar` mientras dura el texto; las etiquetas [feliz] fijan la expresión. */
+      function say(text, onEnd) {
+        stop();
+        const first = (text.match(/\[([a-zñ_]+)(?::[\d.,]+)?\]/i) || [])[1];
+        const clean = text.replace(/\[[^\]]*\]/g, '').trim();
+        const secs = Math.min(20, Math.max(1.2, clean.length * 0.065));
+        const talk = actions.hablar;
+        if (talk) { talk.setLoop(THREE.LoopRepeat, Infinity); talk.reset().fadeIn(FADE).play(); }
+        if (first && EXPRS.includes(first.toLowerCase())) expr(first.toLowerCase(), secs);
+        speakTimer = setTimeout(() => {
+          if (talk) talk.fadeOut(FADE);
+          if (onEnd) onEnd();
+        }, secs * 1000);
+        return secs;
+      }
+      function stop() {
+        clearTimeout(speakTimer);
+        if (actions.hablar) actions.hablar.fadeOut(FADE);
+      }
+
+      const ray = new THREE.Raycaster();
+      const _v = new THREE.Vector2();
+      /** Raycast desde coordenadas normalizadas (-1..1). Devuelve { hit, nose } o null. */
+      function pick(ndc, camera) {
+        _v.set(ndc.x, ndc.y);
+        ray.setFromCamera(_v, camera);
+        const hits = ray.intersectObjects(meshes, false);
+        if (!hits.length) return null;
+        return { hit: hits[0], nose: hits[0].object.name.startsWith('nariz') || hits[0].object.parent?.name === 'nariz' };
+      }
+      const nariz = model.getObjectByName('nariz');
+      const _box = new THREE.Box3();
+      function nosePosition(target = new THREE.Vector3()) {
+        if (!nariz) return target.set(0, 0.45, 0.45).applyMatrix4(root.matrixWorld);
+        root.updateMatrixWorld(true);
+        _box.setFromObject(nariz).getCenter(target);
+        return target;
+      }
+      resolve({ root, model, pick, nosePosition, expr, say, stop, actions, update: (dt) => mixer.update(dt) });
+    }, undefined, reject);
+  });
+}

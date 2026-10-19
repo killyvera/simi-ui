@@ -1,1 +1,1 @@
-{"version":"0.0.1","configurations":[{"name":"web","runtimeExecutable":"npx","runtimeArgs":["-y","http-server","web","-p","8765","-c-1"],"port":8765}]}
+{"version":"0.0.1","configurations":[{"name":"web","runtimeExecutable":"npx","runtimeArgs":["-y","http-server","web","-p","8765","-c-1"],"port":8765},{"name":"home","runtimeExecutable":"node","runtimeArgs":["web/serve.js"],"port":8080},{"name":"geojsonio","runtimeExecutable":"npm","runtimeArgs":["--prefix","tools/geojson.io","run","dev","--","--host","127.0.0.1","--port","5173"],"port":5173}]}
