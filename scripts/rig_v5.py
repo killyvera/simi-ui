@@ -1226,7 +1226,7 @@ print("ACTIONS", sorted(ACTIONS))
 # opening height (full width at mid-height, narrower at the top and bottom), with a smooth fade outside the mouth. The viewer
 # sets its influence from the jaw angle (jaw / OVAL_JAW), so closed and half-open mouths are untouched. Parameters:
 # scripts/mouth_rig.json -> "oval" (jaw, min_ancho, fuerza, x_fin, caida).
-_ov = {'jaw': 0.45, 'min_ancho': 0.55, 'fuerza': 1.0, 'x_fin': 0.13, 'caida': 0.07, 'centro': 0.3, **MOUTH_CFG.get('oval', {})}
+_ov = {'jaw': 0.45, 'min_ancho': 0.55, 'fuerza': 1.0, 'x_fin': 0.12, 'caida': 0.11, 'centro': 0.3, **MOUTH_CFG.get('oval', {})}
 OVAL_JAW = float(_ov['jaw'])
 
 
@@ -1262,7 +1262,7 @@ def build_oval_key():
         for i, v in enumerate(o.data.vertices):
             P = pz[i]
             mx = 1.0 - sstep((abs(P.x) - _ov['x_fin']) / _ov['caida'])
-            mz = 1.0 - sstep((abs(P.z - zc) - hh) / 0.04)
+            mz = 1.0 - sstep((abs(P.z - zc) - hh) / 0.08)
             my = 1.0 - sstep((P.y + 0.08) / 0.04)
             m = mx * mz * my
             if m <= 0.0:
@@ -1281,17 +1281,16 @@ def build_width_keys():
     """Two more shape keys on the face and the inner ellipsoid: 'pucker' pulls the mouth width in and pushes the lips forward
     (o, u), 'wide' stretches it (ee). The viewer sets them from the mouth scale x of the clip or viseme (x < 1 pucker, x > 1 wide).
     Rest-pose masks: the mouth band, fading out towards the cheeks and the chin."""
-    cfg = {'pucker': 0.5, 'avance': 0.014, 'wide': 0.3, 'x_fin': 0.15, 'caida': 0.08, 'z_min': 0.10, 'z_max': 0.34, **MOUTH_CFG.get('ancho', {})}
+    cfg = {'pucker': 0.42, 'avance': 0.008, 'wide': 0.3, 'rx': 0.19, 'rz': 0.13, 'zc': 0.215, **MOUTH_CFG.get('ancho', {})}
     for o in (objs['cabeza_3'][1], interior):
         sk_p = o.shape_key_add(name='pucker', from_mix=False)
         sk_w = o.shape_key_add(name='wide', from_mix=False)
         n = 0
         for i, v in enumerate(o.data.vertices):
             c = v.co
-            mx = 1.0 - sstep((abs(c.x) - cfg['x_fin']) / cfg['caida'])
-            mz = sstep((c.z - cfg['z_min']) / 0.06) * (1.0 - sstep((c.z - cfg['z_max']) / 0.06))
+            r2 = (c.x / cfg['rx']) ** 2 + ((c.z - cfg['zc']) / cfg['rz']) ** 2     # smooth radial falloff: no edge to pinch the skin
             my = 1.0 - sstep((c.y + 0.10) / 0.05)
-            m = mx * mz * my
+            m = (max(0.0, 1.0 - r2) ** 2) * my
             if m <= 0.0:
                 continue
             core = 1.0 - sstep((abs(c.x) - 0.06) / 0.06)
@@ -1301,8 +1300,82 @@ def build_width_keys():
         print("WIDTH keys", o.name, "moved", n)
 
 
+def build_close_key():
+    """'cerrar': at the idle pose the lips still leave a 0.02 gap (the cavity shows as a pink patch). This shape key brings the
+    rim of the opening together: per column of the mouth, the vertices between the upper and the lower rim collapse towards
+    the middle line (the lips meet), and the skin next to the rim follows with a smooth fade, so no triangle folds over.
+    The viewer sets its influence from the jaw angle (full at 0, none from CLOSE_JAW up). Parameters: "cierre" in mouth_rig.json."""
+    cfg = {'fuerza': 0.92, 'x_fin': 0.10, 'caida': 0.04, 'fade': 0.02, 'col': 0.012, **MOUTH_CFG.get('cierre', {})}
+    face = objs['cabeza_3'][1]
+    me_f = face.data
+    cav_slots = {i for i, m in enumerate(me_f.materials) if m and m.name == 'cavidad'}
+    reset_pose()
+    arm.animation_data.action = ACTIONS['idle']
+    bpy.context.scene.frame_set(0)
+    bpy.context.view_layer.update()
+    ev = face.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me_e = ev.to_mesh()
+    posed = [(face.matrix_world @ v.co).copy() for v in me_e.vertices]
+    ev.to_mesh_clear()
+    # rim of the opening per column of x: lowest and highest cavity vertex in front of the back wall
+    cav_v = {v for p in me_f.polygons if p.material_index in cav_slots for v in p.vertices}
+    cols = {}
+    for v in cav_v:
+        P = posed[v]
+        if P.y < -0.19:
+            k = int(round(P.x / cfg['col']))
+            lo, hi = cols.get(k, (9.0, -9.0))
+            cols[k] = (min(lo, P.z), max(hi, P.z))
+    sk = face.shape_key_add(name='cerrar', from_mix=False)
+    n_moved = 0
+    for i, v in enumerate(me_f.vertices):
+        P = posed[i]
+        k = int(round(P.x / cfg['col']))
+        if k not in cols:
+            ks = [kk for kk in cols if abs(kk - k) <= 2]
+            if not ks:
+                continue
+            k = min(ks, key=lambda kk: abs(kk - k))
+        lo, hi = cols[k]
+        zm, h = (lo + hi) / 2.0, max(1e-4, (hi - lo) / 2.0)
+        dz = P.z - zm
+        mx = 1.0 - sstep((abs(P.x) - cfg['x_fin']) / cfg['caida'])
+        my = 1.0 - sstep((P.y + 0.10) / 0.05)
+        f = cfg['fuerza'] * mx * my * (1.0 - sstep((abs(dz) - h) / cfg['fade']))
+        if f <= 0.0:
+            continue
+        sk.data[i].co = v.co + Vector((0.0, 0.0, -dz * f))
+        n_moved += 1
+    print("CLOSE key moved", n_moved, "columns", len(cols))
+    reset_pose()
+
+
+def build_arc_key():
+    """'arco': rounds the upper lip. The rim of the upper lip is a flat line, so an O or an A has a straight top. This key
+    lowers the lip towards its sides as a parabola (centre stays, the sides come down by 'caida'), so the top of the opening
+    is an arc and the corners sit lower, like a circle. Rest-pose mask: the upper lip band, fading out towards the cheeks and
+    the nose. The viewer sets its influence from the pucker (o, u) and, a little, from the jaw (a)."""
+    cfg = {'caida': 0.022, 'x_arco': 0.10, 'z_min': 0.235, 'z_fade': 0.275, **MOUTH_CFG.get('arco', {})}
+    face = objs['cabeza_3'][1]
+    sk = face.shape_key_add(name='arco', from_mix=False)
+    n = 0
+    for i, v in enumerate(face.data.vertices):
+        c = v.co
+        mx = 1.0 - sstep((abs(c.x) - cfg['x_arco']) / 0.07)
+        mz = sstep((c.z - cfg['z_min']) / 0.01) * (1.0 - sstep((c.z - cfg['z_fade']) / 0.03))
+        my = 1.0 - sstep((c.y + 0.10) / 0.05)
+        m = mx * mz * my
+        if m <= 0.0:
+            continue
+        sk.data[i].co = c + Vector((0.0, 0.0, -cfg['caida'] * min(1.0, (c.x / cfg['x_arco']) ** 2) * m))
+        n += 1
+    print("ARC key moved", n)
+
+
 build_oval_key()
 build_width_keys()
+build_close_key()
+build_arc_key()
 arm.animation_data.action = ACTIONS['idle']
 reset_pose()
 

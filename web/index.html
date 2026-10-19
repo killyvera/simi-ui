@@ -360,7 +360,7 @@ const VIS = {
   v_mbp:  { sy: 0.02, sx: 1.00, jaw: 0.00,  lip: -0.006, corner: 0.000, tongue: 0.00 },
   v_aa:   { sy: 2.00, sx: 1.08, jaw: 0.21,  lip: 0.000,  corner: 0.000, tongue: 0.20 },
   v_ee:   { sy: 1.00, sx: 1.16, jaw: 0.10,  lip: 0.000,  corner: 0.010, tongue: -0.10 },
-  v_oo:   { sy: 1.50, sx: 0.60, jaw: 0.17,  lip: -0.012, corner: 0.000, tongue: 0.10 },
+  v_oo:   { sy: 1.50, sx: 0.60, jaw: 0.11,  lip: -0.012, corner: 0.000, tongue: 0.10 },
   v_uu:   { sy: 0.90, sx: 0.45, jaw: 0.07,  lip: -0.012, corner: 0.000, tongue: 0.05 },
   v_fv:   { sy: 0.45, sx: 1.20, jaw: 0.06,  lip: -0.010, corner: 0.000, tongue: 0.00 },
   v_ltd:  { sy: 0.70, sx: 1.20, jaw: 0.07,  lip: 0.000,  corner: 0.000, tongue: -0.35 },
@@ -888,6 +888,7 @@ function heldAngle(bone, rest) {
 // jaw open by OVAL_JAW rad. Its influence follows the jaw angle, so a closed or half-open mouth is untouched. A narrow mouth
 // (mouth scale x below 1: o, u) also pulls the corners and side lips in, a wide one (ee) pushes them out.
 // ctl.round scales the whole effect (0 = off).
+const CLOSE_JAW = 0.04;           // jaw angle (rad) where the closed-lips key has faded out
 const OVAL_JAW = 0.45;            // must match "oval.jaw" in scripts/mouth_rig.json (default 0.45)
 const _ov = new THREE.Vector3(), _pq = new THREE.Quaternion();
 let ovalMeshes = null;
@@ -906,8 +907,16 @@ function shapeMouthOval(jaw) {
     model.traverse((o) => { if (o.isMesh && o.morphTargetDictionary && o.morphTargetDictionary.oval !== undefined) ovalMeshes.push(o); });
   }
   const a = Math.max(0, heldAngle(jaw, jawRest));
-  const infl = Math.min(1, a / OVAL_JAW) * k;
+  const mouthB = boneNamed('mouth');
+  const sx0 = mouthB ? mouthB.scale.x : 1;
+  const pu0 = Math.min(1, Math.max(0, 1 - sx0) / 0.45);          // pucker amount (o, u)
+  const infl = Math.max(Math.min(1, a / OVAL_JAW), pu0 * 0.85) * k;   // a puckered mouth is round even with a small jaw
   for (const m of ovalMeshes) m.morphTargetInfluences[m.morphTargetDictionary.oval] = infl;
+  const arc = Math.max(pu0, 0.45 * Math.min(1, a / 0.25)) * k;      // the upper lip arches for o, u and a little for a
+  for (const m of ovalMeshes) if (m.morphTargetDictionary.arco !== undefined) m.morphTargetInfluences[m.morphTargetDictionary.arco] = arc;
+  // closed lips: the "cerrar" key joins the rims of the opening, full at jaw 0 and gone from CLOSE_JAW up
+  const cl = Math.max(0, 1 - a / CLOSE_JAW) * k;
+  for (const m of ovalMeshes) if (m.morphTargetDictionary.cerrar !== undefined) m.morphTargetInfluences[m.morphTargetDictionary.cerrar] = cl;
   // width: the mouth scale x of the clip or viseme drives the pucker (x < 1: o, u) and the wide (x > 1: ee) shape keys
   const mouth = boneNamed('mouth');
   const sx = mouth ? mouth.scale.x : 1;
@@ -982,6 +991,33 @@ tick();
 window.simiDebug = {
   visemes: () => Object.keys(VIS),
   hold: (name) => { heldViseme = name && VIS[name] ? name : null; },
+  focus: (d = 0.75) => { controls.target.set(0, 0.2, 0.25); camera.position.set(0, 0.2, 0.25 + d); controls.update(); },   // frame the mouth from the front
+  // test helpers: setup() hides the mustache and the tongue volume and frames the mouth, wire(on) toggles triangles and vertices,
+  // sheet(list, cols, crop) freezes each viseme, snaps the canvas and shows the crops as a grid over the page
+  setup: () => {
+    const hide = (t) => { const l = [...document.querySelectorAll('label.part')].find((x) => x.textContent.trim() === t); if (l) { const cb = l.querySelector('input'); if (cb.checked) { cb.checked = false; cb.dispatchEvent(new Event('change')); } } };
+    hide('bigote L'); hide('bigote R'); hide('bigote, pelitos y orejas'); hide('boca interior');
+    window.simiDebug.focus(0.3); window.simiDebug.step(10);
+  },
+  wire: (on) => { for (const id of ['wireOn', 'vtxOn']) { const w = document.getElementById(id); if (w.checked !== on) { w.checked = on; w.dispatchEvent(new Event('change')); } } },
+  sheet: async (list, cols = 2, crop = [154, 202, 300, 250]) => {
+    const shots = {};
+    for (const n of list) { window.simiDebug.hold(n); window.simiDebug.step(3); shots[n] = window.simiDebug.snap(); }
+    window.simiDebug.hold(null);
+    document.getElementById('_sheet')?.remove();
+    const d = document.createElement('div'); d.id = '_sheet';
+    d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#14120f;display:grid;grid-template-columns:repeat(' + cols + ',1fr);gap:6px;padding:6px;align-content:start;overflow:hidden';
+    for (const n of list) {
+      const im = new Image(); im.src = shots[n]; await im.decode();
+      const cv = document.createElement('canvas'); cv.width = crop[2]; cv.height = crop[3];
+      cv.getContext('2d').drawImage(im, crop[0], crop[1], crop[2], crop[3], 0, 0, crop[2], crop[3]);
+      cv.style.cssText = 'width:100%;border-radius:4px';
+      const w = document.createElement('div'); w.style.cssText = 'position:relative;color:#fff;font:600 13px system-ui';
+      const t = document.createElement('div'); t.textContent = n; t.style.cssText = 'position:absolute;left:6px;top:4px;background:#000a;padding:2px 6px;border-radius:3px';
+      w.append(cv, t); d.append(w);
+    }
+    document.body.append(d);
+  },
   step: (n = 3) => { for (let i = 0; i < n; i++) frame(1 / 30); },   // advance the animation by hand (the pane can pause requestAnimationFrame)
   snap: () => {
     if (vtxList.length) vtxSync();

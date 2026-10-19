@@ -78,20 +78,37 @@
     "jaw": 0.45,
     "min_ancho": 0.55,
     "fuerza": 1,
-    "x_fin": 0.13,
-    "caida": 0.07,
+    "x_fin": 0.12,
+    "caida": 0.11,
     "centro": 0.3
   },
   "ancho": {
-    "_ayuda": "Shape keys de ancho. pucker: cuanto se frunce (O, U); avance: cuanto salen los labios hacia adelante; wide: cuanto se ensancha (E, I).",
-    "pucker": 0.5,
-    "avance": 0.014,
-    "wide": 0.3
+    "_ayuda": "Shape keys de ancho con caida radial suave. pucker: cuanto se frunce (O, U); avance: labios hacia adelante; wide: cuanto se ensancha (E, I); rx/rz: radio horizontal y vertical de la zona; zc: altura del centro.",
+    "pucker": 0.42,
+    "avance": 0.008,
+    "wide": 0.3,
+    "rx": 0.19,
+    "rz": 0.13,
+    "zc": 0.215
   },
   "malla": {
     "_ayuda": "Subdivide las aristas largas de la zona de la boca para repartir bien los vertices. largo: arista maxima (m); pasadas: veces que se repite; activar: false vuelve a la malla original.",
     "activar": true,
     "largo": 0.03,
     "pasadas": 3
+  },
+  "cierre": {
+    "_ayuda": "Shape key que une los labios en reposo y en M B P. fuerza: 1 = cierre total (sin rendija); x_fin/caida: hasta donde llega por los lados; fade: cuanto se extiende por la piel junto al borde.",
+    "fuerza": 0.92,
+    "x_fin": 0.1,
+    "caida": 0.04,
+    "fade": 0.02
+  },
+  "arco": {
+    "_ayuda": "Curva el labio superior (O, U, A). caida: cuanto bajan los lados del labio respecto al centro (m); x_arco: ancho del arco; z_min/z_fade: banda del labio superior.",
+    "caida": 0.011,
+    "x_arco": 0.13,
+    "z_min": 0.235,
+    "z_fade": 0.275
   }
 }
