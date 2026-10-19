@@ -21,8 +21,18 @@ export function createStage(canvas) {
   };
   addEventListener('resize', resize);
   resize();
+  // circulo (px) que ocupa la carita en pantalla: centro del grupo y un radio en el mundo proyectado
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+  const faceCircle = (root, worldR = 0.42) => {
+    root.updateWorldMatrix(true, false);
+    _a.setFromMatrixPosition(root.matrixWorld);
+    _b.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(worldR * root.scale.x).add(_a);
+    _a.project(camera); _b.project(camera);
+    const x = (_a.x + 1) / 2 * innerWidth, y = (1 - _a.y) / 2 * innerHeight;
+    return { x, y, r: Math.hypot((_b.x - _a.x) / 2 * innerWidth, (_b.y - _a.y) / 2 * innerHeight) };
+  };
   const ndc = (e) => ({ x: (e.clientX / innerWidth) * 2 - 1, y: -(e.clientY / innerHeight) * 2 + 1 });
-  return { THREE, renderer, scene, camera, ndc };
+  return { THREE, renderer, scene, camera, ndc, faceCircle };
 }
 
 let toastTimer = 0;

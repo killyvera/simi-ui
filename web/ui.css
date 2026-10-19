@@ -11,7 +11,6 @@ canvas#stage { position:fixed; z-index:30; pointer-events:none; inset:0; width:1
 #toast.show { opacity:1; }
 #toast code { background:var(--line); padding:1px 5px; border-radius:4px; }
 
-ray-menu { --ray-bg: var(--panel); --ray-text: var(--ink); --ray-accent: var(--accent); z-index:40; pointer-events:none; }
 
 #chat { position:fixed; right:16px; bottom:16px; width:min(360px, calc(100vw - 32px)); height:min(480px, 70vh); display:none; flex-direction:column; background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:0 10px 40px #0004; z-index:40; overflow:hidden; }
 #chat.open { display:flex; }
@@ -30,3 +29,14 @@ ray-menu { --ray-bg: var(--panel); --ray-text: var(--ink); --ray-accent: var(--a
 #globe.on { opacity:1; visibility:visible; transition:opacity .7s ease; }
 #globeMap { position:absolute; inset:0; }
 #globe > button { position:absolute; top:16px; right:16px; z-index:2; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--ink); font-size:18px; cursor:pointer; }
+
+/* menu circular alrededor de la carita (radial-menu.js) */
+.rmenu { position:fixed; inset:0; z-index:40; pointer-events:none; }
+.rmenu-ring { position:absolute; left:var(--cx); top:var(--cy); transform:translate(-50%,-50%) scale(.6); border:2px dashed var(--accent); border-radius:50%; opacity:0; transition:opacity .3s, transform .35s cubic-bezier(.2,.9,.3,1.2); }
+.rmenu.open .rmenu-ring { opacity:.6; transform:translate(-50%,-50%) scale(1); }
+.rmenu-item { position:absolute; left:var(--cx); top:var(--cy); width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--ink); box-shadow:0 4px 16px #0003; cursor:pointer; pointer-events:none; opacity:0; transform:translate(0,0) scale(.3); transition:opacity .2s, transform .35s cubic-bezier(.2,.9,.3,1.2); transition-delay:calc(var(--i, 0) * 40ms); display:flex; align-items:center; justify-content:center; padding:0; font:inherit; }
+.rmenu.open .rmenu-item { pointer-events:auto; opacity:1; transform:translate(var(--x), var(--y)) scale(1); }
+.rmenu-item:hover, .rmenu-item:focus-visible { border-color:var(--accent); outline:none; transform:translate(var(--x), var(--y)) scale(1.12); }
+.rmenu-item .ic { font-size:24px; line-height:1; }
+.rmenu-item .lb { position:absolute; top:100%; margin-top:4px; font-size:12px; white-space:nowrap; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:1px 7px; opacity:0; transition:opacity .15s; pointer-events:none; }
+.rmenu-item:hover .lb, .rmenu-item:focus-visible .lb { opacity:1; }

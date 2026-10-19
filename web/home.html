@@ -8,31 +8,34 @@
 <script type="importmap">
 { "imports": {
   "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
-  "ray-menu": "./vendor/ray-menu.mjs"
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
 } }
 </script>
 </head>
 <body>
 <canvas id="stage"></canvas>
-<ray-menu variant="bubble" radius="110" inner-radius="34"></ray-menu>
 <div id="hint">Haz click en Simi</div>
 <script type="module">
-import 'ray-menu';
+import { createRadialMenu } from './radial-menu.js';
 import { createStage, toast, openGlobe, closeGlobe } from './stage.js';
 import { loadSimi } from './simi-lite.js';
 import { createChat } from './chat.js';
 
-const { THREE, renderer, scene, camera, ndc } = createStage(document.getElementById('stage'));
-const menu = document.querySelector('ray-menu');
+const { THREE, renderer, scene, camera, ndc, faceCircle } = createStage(document.getElementById('stage'));
 const hint = document.getElementById('hint');
-const items = (mapOn) => [
-  { id: 'map', label: mapOn ? 'Cerrar mapa' : 'Mapa', icon: mapOn ? '🏠' : '🗺️' },
+const items = () => [
+  { id: 'map', label: 'Mapa', icon: '🗺️' },
   { id: 'chat', label: 'Chat IA', icon: '💬' },
   { id: 'demo', label: 'Demo avatar', icon: '🧍' },
   { id: 'viewer', label: 'Visor / rig', icon: '🔧' },
 ];
-menu.items = items(false);
+const menu = createRadialMenu({
+  items: items(),
+  getCircle: () => faceCircle(simi.root),
+  keepOpenFor: (e) => simi && simi.pick(ndc(e), camera),   // un click sobre la carita lo maneja la home (abre/cierra)
+  showRing: true,   // el radio visible; ponerlo en false para apagarlo
+  onSelect: (item) => select(item.id),
+});
 
 // Simi se acomoda en pantalla: al centro en la home, a la izquierda y mas chico con el mapa detras
 let simi = null, chat = null, mapOn = false;
@@ -45,9 +48,9 @@ const target = () => (mapOn
   : { x: 0, s: 1, yaw: null });
 
 function showMap() {
-  mapOn = true; menu.items = items(true); hint.style.opacity = 0;
+  mapOn = true; menu.setLabel('map', 'Cerrar mapa', '🏠'); hint.style.opacity = 0;
   simi.say('[feliz] ¡Aquí está México!', () => simi.expr('neutro'));
-  openGlobe(() => { mapOn = false; menu.items = items(false); });
+  openGlobe(() => { mapOn = false; menu.setLabel('map', 'Mapa', '🗺️'); });
 }
 
 loadSimi().then((s) => {
@@ -80,20 +83,18 @@ addEventListener('pointermove', (e) => {
 addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
 addEventListener('click', (e) => {
   const moved = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5;   // arrastrar el mapa no es click en Simi
-  if (!simi || menu.isOpen || moved || e.target.closest('ray-menu, #chat, #globe button, .mapboxgl-ctrl') || !simi.pick(ndc(e), camera)) return;
+  if (!simi || moved || e.target.closest('.rmenu-item, #chat, #globe button, .mapboxgl-ctrl') || !simi.pick(ndc(e), camera)) return;
   hint.style.opacity = 0;
-  simi.expr('feliz', 1.5);
-  const { clientX: x, clientY: y } = e;
-  setTimeout(() => menu.open(x, y));   // tras el click: ray-menu cierra el menú con el click que lo abre
+  if (!menu.isOpen) simi.expr('feliz', 1.5);
+  menu.toggle();
 });
 
-menu.addEventListener('ray-select', (e) => {
-  const id = e.detail?.item?.id ?? e.detail?.id;
+function select(id) {
   if (id === 'map') { if (mapOn) closeGlobe(); else showMap(); }
   else if (id === 'chat') chat.open();
   else if (id === 'demo') location.href = 'demo-avatar.html';
   else if (id === 'viewer') location.href = 'index.html';
-});
+}
 </script>
 </body>
 </html>

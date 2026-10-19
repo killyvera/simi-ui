@@ -12,34 +12,37 @@
 <script type="importmap">
 { "imports": {
   "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
-  "ray-menu": "./vendor/ray-menu.mjs"
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
 } }
 </script>
 </head>
 <body>
 <a id="home" href="home.html">← Inicio</a>
 <canvas id="stage"></canvas>
-<ray-menu variant="bubble" radius="110" inner-radius="34"></ray-menu>
 <div id="hint">Arrastra a Simi con el click sostenido · haz click en su nariz o en él para ver el menú</div>
 <script type="module">
-import 'ray-menu';
+import { createRadialMenu } from './radial-menu.js';
 import { createStage, toast } from './stage.js';
 import { loadSimi } from './simi-lite.js';
 import { createChat } from './chat.js';
 
-const { THREE, renderer, scene, camera, ndc } = createStage(document.getElementById('stage'));
+const { THREE, renderer, scene, camera, ndc, faceCircle } = createStage(document.getElementById('stage'));
 const canvas = document.getElementById('stage');
-const menu = document.querySelector('ray-menu');
 const hint = document.getElementById('hint');
-menu.items = [
+const menu = createRadialMenu({
+  items: [
   { id: 'say', label: 'Saludar', icon: '👋' },
   { id: 'chat', label: 'Chat IA', icon: '💬' },
   { id: 'feliz', label: 'Feliz', icon: '😄' },
   { id: 'sorpresa', label: 'Sorpresa', icon: '😮' },
   { id: 'enojado', label: 'Enojado', icon: '😠' },
   { id: 'home', label: 'Inicio', icon: '🏠' },
-];
+],
+  getCircle: () => faceCircle(simi.root),
+  keepOpenFor: (e) => simi && simi.pick(ndc(e), camera),
+  showRing: true,   // el radio visible; ponerlo en false para apagarlo
+  onSelect: (item) => select(item.id),
+});
 
 // suelo con sombra falsa: un disco que se encoge al subir la cabeza
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
@@ -84,7 +87,7 @@ function onPlane(e, out) {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (!simi || e.button > 0 || menu.isOpen) return;
+  if (!simi || e.button > 0) return;
   const hit = simi.pick(ndc(e), camera);
   if (!hit) return;
   canvas.setPointerCapture(e.pointerId);
@@ -111,21 +114,19 @@ function endDrag(e) {
   const d = drag; drag = null;
   canvas.style.cursor = '';
   if (d.moved) { simi.expr('feliz', 1.2); return; }
-  // click sin arrastre: nariz o cuerpo abren el menú
-  if (d.nose) simi.expr('sorpresa', 1);
-  const { clientX: x, clientY: y } = e;
-  setTimeout(() => menu.open(x, y));   // tras el click: ray-menu cierra el menú con el click que lo abre
+  // click sin arrastre: nariz o cuerpo abren (o cierran) el menu
+  if (d.nose && !menu.isOpen) simi.expr('sorpresa', 1);
+  menu.toggle();
 }
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', () => { drag = null; });
 
-menu.addEventListener('ray-select', (e) => {
-  const id = e.detail?.item?.id ?? e.detail?.id;
+function select(id) {
   if (id === 'say') simi.say('[feliz] ¡Hola! Soy Simi, tu agente. Arrástrame por la escena.', () => simi.expr('neutro'));
   else if (id === 'chat') chat.open();
   else if (id === 'home') location.href = 'home.html';
   else simi.expr(id, 2.5);
-});
+}
 </script>
 </body>
 </html>
