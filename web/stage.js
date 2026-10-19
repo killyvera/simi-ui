@@ -36,11 +36,20 @@ export function toast(html, ms = 6000) {
 
 const MAPBOX = 'https://unpkg.com/mapbox-gl@3.9.0/dist/';
 const loadOnce = (el) => new Promise((ok, fail) => { el.onload = ok; el.onerror = () => fail(new Error('no se pudo cargar ' + (el.src || el.href))); document.head.appendChild(el); });
-let globe = null;
+let globe = null, onGlobeClose = null;
+export const globeOpen = () => !!globe && globe.classList.contains('on');
+
+/** Cierra el globo con fundido (el mapa queda cargado para reabrirlo al instante). */
+export function closeGlobe() {
+  if (!globeOpen()) return;
+  globe.classList.remove('on');
+  if (onGlobeClose) onGlobeClose();
+}
 
 /** Globo 3D de Mapbox a pantalla completa, sobre la misma página, enfocado en México. */
-export async function openGlobe() {
-  if (globe) { globe.style.display = 'block'; return; }
+export async function openGlobe(onClose) {
+  onGlobeClose = onClose || null;
+  if (globe) { globe.classList.add('on'); return; }
   try {
     const { token } = await (await fetch('/api/map-token')).json();
     if (!token) throw new Error('falta el token de Mapbox (MAPBOX_TOKEN o tools/geojson.io/.env)');
@@ -50,18 +59,20 @@ export async function openGlobe() {
     globe.id = 'globe';
     globe.innerHTML = '<div id="globeMap"></div><button type="button" aria-label="Cerrar mapa">✕</button>';
     document.body.appendChild(globe);
-    globe.querySelector('button').addEventListener('click', () => { globe.style.display = 'none'; });
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && globe.style.display !== 'none') globe.style.display = 'none'; });
+    requestAnimationFrame(() => globe.classList.add('on'));
+    globe.querySelector('button').addEventListener('click', closeGlobe);
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGlobe(); });
     mapboxgl.accessToken = token;
     const map = new mapboxgl.Map({
       container: 'globeMap', style: 'mapbox://styles/mapbox/satellite-streets-v12', projection: 'globe',
-      center: [-102.5, 23.6], zoom: Math.min(3.6, Math.max(0.8, Math.log2(innerHeight / 512) + 1.4)), pitch: 0,
+      center: [-102.5, 23.6], zoom: Math.min(3.6, Math.max(0.8, Math.log2(innerHeight / 512) + 1.4)), pitch: 0, padding: { left: Math.round(innerWidth * 0.18) },   // deja sitio a Simi a la izquierda
     });
     map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     map.on('style.load', () => map.setFog({ color: 'rgb(186,210,235)', 'high-color': 'rgb(36,92,223)', 'horizon-blend': 0.03, 'space-color': 'rgb(8,10,20)', 'star-intensity': 0.7 }));
     map.on('error', (e) => toast('Mapa: ' + (e.error && e.error.message || 'error'), 8000));
   } catch (e) {
     globe?.remove(); globe = null;
+    if (onGlobeClose) onGlobeClose();
     toast('No se pudo abrir el mapa: ' + e.message, 9000);
   }
 }

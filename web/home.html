@@ -19,23 +19,36 @@
 <div id="hint">Haz click en Simi</div>
 <script type="module">
 import 'ray-menu';
-import { createStage, toast, openGlobe } from './stage.js';
+import { createStage, toast, openGlobe, closeGlobe } from './stage.js';
 import { loadSimi } from './simi-lite.js';
 import { createChat } from './chat.js';
 
 const { THREE, renderer, scene, camera, ndc } = createStage(document.getElementById('stage'));
 const menu = document.querySelector('ray-menu');
 const hint = document.getElementById('hint');
-menu.items = [
-  { id: 'map', label: 'Mapa', icon: '🗺️' },
+const items = (mapOn) => [
+  { id: 'map', label: mapOn ? 'Cerrar mapa' : 'Mapa', icon: mapOn ? '🏠' : '🗺️' },
   { id: 'chat', label: 'Chat IA', icon: '💬' },
   { id: 'demo', label: 'Demo avatar', icon: '🧍' },
   { id: 'viewer', label: 'Visor / rig', icon: '🔧' },
 ];
+menu.items = items(false);
 
-let simi = null, chat = null;
+// Simi se acomoda en pantalla: al centro en la home, a la izquierda y mas chico con el mapa detras
+let simi = null, chat = null, mapOn = false;
 const clock = new THREE.Clock();
 const mouse = { x: 0, y: 0 };
+const pose = { x: 0, s: 1, yaw: 0 };   // valores actuales (se suavizan hacia el objetivo)
+const halfW = () => 3.2 * Math.tan(THREE.MathUtils.degToRad(17.5)) * camera.aspect;
+const target = () => (mapOn
+  ? { x: -Math.max(0.55, halfW() * 0.62), s: 0.62, yaw: 0.35 }
+  : { x: 0, s: 1, yaw: null });
+
+function showMap() {
+  mapOn = true; menu.items = items(true); hint.style.opacity = 0;
+  simi.say('[feliz] ¡Aquí está México!', () => simi.expr('neutro'));
+  openGlobe(() => { mapOn = false; menu.items = items(false); });
+}
 
 loadSimi().then((s) => {
   simi = s;
@@ -44,22 +57,30 @@ loadSimi().then((s) => {
   scene.add(s.root);
   chat = createChat(s);
   renderer.setAnimationLoop(() => {
-    const dt = clock.getDelta(), t = clock.elapsedTime;
+    const dt = clock.getDelta(), t = clock.elapsedTime, k = 1 - Math.exp(-dt * 3.5);   // suavizado independiente del fps
     s.update(dt);
-    s.root.position.y = 0.45 + Math.sin(t * 1.3) * 0.04;   // flota
-    s.root.rotation.y += (mouse.x * 0.4 - s.root.rotation.y) * 0.05;   // sigue al puntero
-    s.root.rotation.x += (-mouse.y * 0.2 - s.root.rotation.x) * 0.05;
+    const g = target();
+    pose.x += (g.x - pose.x) * k;
+    pose.s += (g.s - pose.s) * k;
+    s.root.position.set(pose.x, 0.45 + Math.sin(t * 1.3) * 0.04, 0);   // flota
+    s.root.scale.setScalar(pose.s);
+    const yaw = g.yaw ?? mouse.x * 0.4;   // sigue al puntero; con el mapa mira hacia el
+    s.root.rotation.y += (yaw - s.root.rotation.y) * 0.05;
+    s.root.rotation.x += (-mouse.y * 0.2 * (mapOn ? 0.3 : 1) - s.root.rotation.x) * 0.05;
     renderer.render(scene, camera);
   });
 }).catch((e) => toast('No se pudo cargar el modelo: ' + e.message + '. Sirve la carpeta web/ por http.'));
 
+// el canvas no recibe eventos (deja pasar al mapa); Simi se detecta con raycast sobre la ventana
+let down = null;
 addEventListener('pointermove', (e) => {
   const p = ndc(e); mouse.x = p.x; mouse.y = p.y;
   if (simi) document.body.style.cursor = simi.pick(p, camera) ? 'pointer' : '';
 });
-
-document.getElementById('stage').addEventListener('click', (e) => {
-  if (!simi || menu.isOpen || !simi.pick(ndc(e), camera)) return;
+addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+addEventListener('click', (e) => {
+  const moved = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5;   // arrastrar el mapa no es click en Simi
+  if (!simi || menu.isOpen || moved || e.target.closest('ray-menu, #chat, #globe button, .mapboxgl-ctrl') || !simi.pick(ndc(e), camera)) return;
   hint.style.opacity = 0;
   simi.expr('feliz', 1.5);
   const { clientX: x, clientY: y } = e;
@@ -68,7 +89,7 @@ document.getElementById('stage').addEventListener('click', (e) => {
 
 menu.addEventListener('ray-select', (e) => {
   const id = e.detail?.item?.id ?? e.detail?.id;
-  if (id === 'map') openGlobe();
+  if (id === 'map') { if (mapOn) closeGlobe(); else showMap(); }
   else if (id === 'chat') chat.open();
   else if (id === 'demo') location.href = 'demo-avatar.html';
   else if (id === 'viewer') location.href = 'index.html';
