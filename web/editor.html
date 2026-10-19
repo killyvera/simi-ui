@@ -241,6 +241,9 @@ const chainVisible = (o) => {
 };
 const partName = (o) => o.name || '(sin nombre)';
 
+let faceParents = {};   // child face key -> original face key (web/model/face_parents.json, written by the build)
+try { faceParents = await (await fetch('model/face_parents.json', { cache: 'no-store' })).json(); } catch (e) { faceParents = {}; }
+
 // One triangle of a cabeza_3 primitive. The key is the centre of the triangle in Blender coordinates
 // (bx = x, by = -z, bz = y of the glTF position), which is the key rig_v5.py computes for the same face.
 // The corners are the rest pose (the glTF position attribute), not the posed skin.
@@ -248,9 +251,11 @@ function triRecord(mesh, t) {
   const geo = mesh.geometry, pos = geo.attributes.position, idx = geo.index;
   const ids = [0, 1, 2].map((k) => (idx ? idx.getX(3 * t + k) : 3 * t + k));
   const P = ids.map((i) => new THREE.Vector3().fromBufferAttribute(pos, i));
-  const key = fmt(mean3(P[0].x, P[1].x, P[2].x)) + ','
+  const rawKey = fmt(mean3(P[0].x, P[1].x, P[2].x)) + ','
     + fmt(-mean3(P[0].z, P[1].z, P[2].z)) + ','
     + fmt(mean3(P[0].y, P[1].y, P[2].y));
+  // the build refines the mouth (rig_v5.py, 6b): a refined triangle carries the key of the original face it came from
+  const key = faceParents[rawKey] || rawKey;
   const N = new THREE.Vector3().crossVectors(
     new THREE.Vector3().subVectors(P[1], P[0]), new THREE.Vector3().subVectors(P[2], P[0]));
   if (N.lengthSq() > 0) N.normalize(); else N.set(0, 1, 0);

@@ -87,5 +87,11 @@
     "pucker": 0.5,
     "avance": 0.014,
     "wide": 0.3
+  },
+  "malla": {
+    "_ayuda": "Subdivide las aristas largas de la zona de la boca para repartir bien los vertices. largo: arista maxima (m); pasadas: veces que se repite; activar: false vuelve a la malla original.",
+    "activar": true,
+    "largo": 0.03,
+    "pasadas": 3
   }
 }

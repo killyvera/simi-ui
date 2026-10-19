@@ -530,7 +530,86 @@ def cut_cavity_front(obj, origv, idx_of):
     return origv
 
 
+# ---------- 6b. mouth refinement: an even distribution of vertices ----------
+# The cavity and the lip band are long thin triangles (0.08 long, 0.01 wide), so a jaw drop spreads their vertices far apart and
+# the lips look faceted. Every edge longer than REFINE_LEN inside the mouth region is split at its midpoint (a few passes), after
+# the materials are assigned, so every new face keeps the material of its parent. New vertices get the average of the two
+# end weights. Parameters: scripts/mouth_rig.json -> "malla". Each new face is mapped to the original face it came from
+# (web/model/face_parents.json), so the face editor keeps its saved assignments.
+_rf = {'activar': True, 'largo': 0.02, 'pasadas': 4, **MOUTH_CFG.get('malla', {})}
+REFINE_ON, REFINE_LEN, REFINE_PASSES = bool(_rf['activar']), float(_rf['largo']), int(_rf['pasadas'])
+REFINE_BOX = ((-0.12, 0.12), (-0.40, -0.08), (0.14, 0.30))
+
+
+def in_refine_box(c):
+    return (REFINE_BOX[0][0] <= c.x <= REFINE_BOX[0][1] and REFINE_BOX[1][0] <= c.y <= REFINE_BOX[1][1]
+            and REFINE_BOX[2][0] <= c.z <= REFINE_BOX[2][1])
+
+
+def refine_mouth(obj, origv):
+    me_ = obj.data
+    bm = bmesh.new(); bm.from_mesh(me_)
+    n_before = len(bm.verts)
+    for _pass in range(REFINE_PASSES):
+        bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table()
+        sel, mids = [], []
+        for e in bm.edges:
+            a, b = e.verts
+            mid = (a.co + b.co) * 0.5
+            if e.calc_length() > REFINE_LEN and in_refine_box(mid):
+                sel.append(e); mids.append((mid, origv[a.index], origv[b.index]))
+        if not sel:
+            break
+        n_old = len(bm.verts)
+        bmesh.ops.subdivide_edges(bm, edges=sel, cuts=1, use_grid_fill=True, use_single_edge=False)
+        bm.verts.ensure_lookup_table()
+        origv = list(origv) + [-1] * (len(bm.verts) - len(origv))
+        for v in bm.verts:
+            if v.index < n_old:
+                continue
+            _m, a, b = min(mids, key=lambda c: (c[0] - v.co).length_squared)
+            FINAL.append({bone: 0.5 * FINAL[a].get(bone, 0.0) + 0.5 * FINAL[b].get(bone, 0.0)
+                          for bone in set(FINAL[a]) | set(FINAL[b])})
+            origv[v.index] = len(FINAL) - 1
+        bmesh.ops.triangulate(bm, faces=list(bm.faces))
+        # triangulate may add no vertices, but keep the list the size of the mesh
+        origv = list(origv) + [-1] * (len(bm.verts) - len(origv))
+    bm.to_mesh(me_); bm.free(); me_.update()
+    for p in me_.polygons: p.use_smooth = True
+    print("REFINE mouth: vertices", n_before, "->", len(me_.vertices), "faces", len(me_.polygons))
+    return origv
+
+
+def face_parents(obj, src_me):
+    """child face key -> key of the original face that contains it (only the keys that changed)."""
+    from mathutils.geometry import intersect_point_tri
+    kd_f = KDTree(len(src_me.polygons))
+    for p in src_me.polygons:
+        kd_f.insert(p.center, p.index)
+    kd_f.balance()
+    out = {}
+    for p in obj.data.polygons:
+        c = p.center
+        parent = None
+        for (_co, fi, _d) in kd_f.find_n(c, 10):
+            sp = src_me.polygons[fi]
+            if len(sp.vertices) != 3:
+                continue
+            t = [src_me.vertices[v].co for v in sp.vertices]
+            hit = intersect_point_tri(c, t[0], t[1], t[2])
+            if hit is not None and (hit - c).length < 2e-4:
+                parent = fi; break
+        if parent is None:
+            continue
+        ck = "%s,%s,%s" % (key_num(c.x), key_num(c.y), key_num(c.z))
+        pk = face_key(parent)
+        if ck != pk:
+            out[ck] = pk
+    return out
+
+
 # ---------- 6. skin objects, one per group (their own faces only) ----------
+FACE_PARENTS = {}
 objs = {}
 for g in range(G):
     keep = {i for i in range(NF) if face_group[i] == g}
@@ -594,6 +673,11 @@ for g in range(G):
     for p in obj.data.polygons: p.use_smooth = True
     if names[g] == 'cabeza_3' and CUT_FRONT_EDGE:
         origv = cut_cavity_front(obj, origv, idx_of)
+    if names[g] == 'cabeza_3' and REFINE_ON:
+        origv = refine_mouth(obj, origv)
+    if names[g] == 'cabeza_3':
+        FACE_PARENTS = face_parents(obj, me)
+        print("FACE PARENTS", len(FACE_PARENTS))
     objs[names[g]] = ('skin', obj, origv)
 # keys of the override file that match no face of the original mesh (typo or stale key) are reported
 ALL_FACE_KEYS = {face_key(fi) for fi in range(NF)}
@@ -1234,6 +1318,9 @@ arm.select_set(True)
 bpy.context.view_layer.objects.active = arm
 bpy.ops.export_scene.gltf(filepath=OUT_GLB, export_format='GLB', use_selection=True,
                           export_animations=True, export_animation_mode='ACTIONS', export_apply=False)
+# child face key -> original face key, so the face editor (web/editor.html) keeps its saved assignments on the refined mesh
+with open(os.path.join(os.path.dirname(OUT_GLB), "face_parents.json"), "w", encoding="utf-8") as fh:
+    json.dump(FACE_PARENTS, fh)
 with open(OUT_GLB, 'rb') as fh: data = fh.read()
 jlen = struct.unpack('<I', data[12:16])[0]
 j = json.loads(data[20:20 + jlen])
