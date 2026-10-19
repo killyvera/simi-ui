@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "C:/Users/sisdvera/AppData/Local/Microsoft/WinGet/Links/uvx.exe",
+      "args": [
+        "--python",
+        "3.12",
+        "blender-mcp"
+      ],
+      "env": {
+        "UV_PYTHON_INSTALL_DIR": "C:/tools/uvpython"
+      }
+    }
+  }
+}
