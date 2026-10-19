@@ -30,6 +30,12 @@
   #parts label { display:flex; align-items:center; gap:6px; min-width:0; font-size:13px; cursor:pointer; }
   #parts label span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #parts input { margin:0; flex:none; accent-color:var(--accent); }
+  [hidden] { display:none !important; }
+  .seg { display:flex; gap:6px; margin-bottom:8px; }
+  .seg button { flex:1; margin:0; }
+  .rrow { display:flex; align-items:center; gap:8px; font-size:13px; margin:4px 0 8px; }
+  .rrow input { flex:1; min-width:0; margin:0; accent-color:var(--accent); }
+  .rrow span { width:44px; text-align:right; font-variant-numeric:tabular-nums; }
   #status { position:absolute; left:16px; bottom:16px; font-size:13px; color:#1d1f22; background:rgba(244,241,236,.92); padding:6px 10px; border-radius:8px; max-width:90%; }
   @media (max-width: 720px) {
     #app { grid-template-columns: 1fr; grid-template-rows: 62vh auto; height:auto; min-height:100vh; }
@@ -63,6 +69,17 @@
     <button id="skinOnly">Solo piel</button>
 
     <h2>Material</h2>
+    <div class="seg">
+      <button id="modeClic" class="active" aria-pressed="true">Clic</button>
+      <button id="modePincel" aria-pressed="false">Pincel</button>
+    </div>
+    <div id="brushCtl" hidden>
+      <div class="rrow"><label for="radius">Radio</label><input type="range" id="radius" min="0.002" max="0.08" step="0.001" value="0.02"><span id="radiusVal">0.020</span></div>
+      <div class="meta">Arrastra sobre la piel para seleccionar triángulos. Mayús + arrastrar quita de la selección.</div>
+      <button id="brushClear">Quitar selección</button>
+      <button id="brushErase">Borrar asignación de la selección</button>
+    </div>
+    <div class="meta">Seleccionados: <b id="selCount">0</b> triángulos. Con selección, los materiales se aplican a toda ella.</div>
     <div id="palette"></div>
     <button id="clearOne">Quitar asignación de esta cara</button>
 
@@ -113,6 +130,12 @@ const dirtyEl = document.getElementById('dirty');
 const selInfo = document.getElementById('selInfo');
 const vertsEl = document.getElementById('verts');
 const saveBtn = document.getElementById('save');
+const selCountEl = document.getElementById('selCount');
+const modeClicBtn = document.getElementById('modeClic');
+const modePincelBtn = document.getElementById('modePincel');
+const brushCtl = document.getElementById('brushCtl');
+const radiusIn = document.getElementById('radius');
+const radiusVal = document.getElementById('radiusVal');
 
 // ---------- three.js scene (same camera, light and renderer setup as index.html) ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -170,6 +193,11 @@ const selDots = [0, 1, 2].map(() => new THREE.Mesh(new THREE.SphereGeometry(0.00
   new THREE.MeshBasicMaterial({ color: SEL_HEX, toneMapped: false })));
 selGroup.add(selFace, selEdge, ...selDots);
 
+// the brush selection: one lifted yellow mesh over every triangle of every selected key (rebuilt when the selection changes)
+let brushMesh = null;
+const brushMat = new THREE.MeshBasicMaterial({ color: SEL_HEX, side: THREE.DoubleSide, toneMapped: false,
+  polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+
 // ---------- state ----------
 let model = null;
 const cab3 = [];              // the primitives of cabeza_3: the only pick targets
@@ -180,6 +208,11 @@ let overrides = {};           // face key -> material name: the map that is save
 let loaded = false;           // the saved map was read; saving before that would overwrite the file
 let dirty = false;
 let sel = null;               // the selected triangle record
+const cab3Recs = [];          // every triangle record of cabeza_3, for the brush
+const selKeys = new Set();    // the brush selection: face keys (every triangle with a key is selected with it)
+let brushMode = false;        // false: Clic, true: Pincel
+let brushRadius = 0.02;       // brush radius, Blender units
+let stroke = null;            // the brush stroke in progress: { id, remove }
 const palBtns = new Map();
 
 // ---------- helpers ----------
@@ -214,7 +247,8 @@ function triRecord(mesh, t) {
       .add(new THREE.Vector3().fromBufferAttribute(na, ids[2]));
     if (s.dot(N) < 0) N.negate();
   }
-  return { key, mesh, ids, P, N };
+  const C = P[0].clone().add(P[1]).add(P[2]).multiplyScalar(1 / 3);   // rest centroid in the mesh local space (the brush measures to it)
+  return { key, mesh, ids, P, N, C };
 }
 
 function indexMesh(mesh) {
@@ -226,6 +260,7 @@ function indexMesh(mesh) {
     const group = tris.get(r.key);
     if (group.length) dupKeys++;
     group.push(r);
+    cab3Recs.push(r);
     nTris++;
   }
 }
@@ -270,7 +305,7 @@ function showSel() {
   for (const [n, b] of palBtns) b.classList.toggle('active', mat === n);
   if (!sel) {
     selGroup.visible = false;
-    selInfo.textContent = 'Ningún triángulo seleccionado.';
+    selInfo.textContent = selKeys.size ? 'Selección de pincel activa (ver Material).' : 'Ningún triángulo seleccionado.';
     vertsEl.replaceChildren();
     return;
   }
@@ -300,6 +335,7 @@ function showSel() {
 
 function updateInfo() {
   countEl.textContent = String(Object.keys(overrides).length);
+  selCountEl.textContent = String(selKeys.size);
   dirtyEl.textContent = dirty ? '(sin guardar)' : '';
   saveBtn.disabled = !loaded;
 }
@@ -312,6 +348,7 @@ function changed() {
 
 // ---------- editing ----------
 function assign(name) {
+  if (selKeys.size) { assignSelection(name); return; }
   if (!sel) { say('Primero haz clic en un triángulo del modelo.'); return; }
   overrides[sel.key] = name;
   dirty = true;
@@ -326,6 +363,95 @@ function clearOne() {
   dirty = true;
   changed();
   say('Asignación quitada de la cara ' + sel.key + '. Guarda para conservar el cambio.');
+}
+
+// ---------- brush: paints a selection of triangles (keys) on cabeza_3 ----------
+// keys of the cabeza_3 triangles whose rest centroid lies within r of a world point; each mesh is measured in its own local space
+function keysNear(worldPt, r) {
+  const out = new Set();
+  const r2 = r * r;
+  const locals = new Map();                       // the point in the local space of each mesh (the inverse is built once per mesh)
+  for (const rec of cab3Recs) {
+    let lp = locals.get(rec.mesh);
+    if (!lp) { lp = rec.mesh.worldToLocal(worldPt.clone()); locals.set(rec.mesh, lp); }
+    if (lp.distanceToSquared(rec.C) <= r2) out.add(rec.key);
+  }
+  return out;
+}
+
+// the brush overlay: every triangle of every selected key, lifted like the other overlays
+function rebuildBrush() {
+  if (brushMesh) { overlay.remove(brushMesh); brushMesh.geometry.dispose(); brushMesh = null; }
+  const pos = [];
+  for (const k of selKeys) pos.push(...groupPositions(k, LIFT));
+  if (pos.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    brushMesh = new THREE.Mesh(g, brushMat);
+    overlay.add(brushMesh);
+  }
+  showSel();
+  updateInfo();
+}
+
+// one brush dab under the pointer: adds the triangles near the hit point (or removes them while Shift is held)
+function paintAt(e) {
+  if (!cab3.length) return;
+  const hit = rayHit(e);
+  if (!hit) return;
+  if (!cab3.includes(hit.object)) { say('Delante hay ' + partName(hit.object) + ': ocúltalo en Partes o pinta sobre la piel'); return; }
+  if (sel) { sel = null; showSel(); }            // the brush takes over from the single triangle
+  let n = 0;
+  for (const k of keysNear(hit.point, brushRadius)) {
+    if (stroke.remove) { if (selKeys.delete(k)) n++; }
+    else if (!selKeys.has(k)) { selKeys.add(k); n++; }
+  }
+  if (n) rebuildBrush();
+  say(selKeys.size + ' triángulos seleccionados. Mayús + arrastrar quita.');
+}
+
+function endStroke() {
+  if (stroke && canvas.hasPointerCapture(stroke.id)) canvas.releasePointerCapture(stroke.id);
+  stroke = null;
+  controls.enabled = true;
+}
+
+// the palette with a selection: the material goes to every selected key
+function assignSelection(name) {
+  if (!MAT_HEX.has(name) || !selKeys.size) return 0;
+  for (const k of selKeys) overrides[k] = name;
+  dirty = true;
+  changed();
+  say(selKeys.size + ' triángulos asignados a ' + name + '. Guarda para conservarlos.');
+  return selKeys.size;
+}
+
+// "Borrar asignación de la selección": the saved overrides of the selected keys go
+function eraseSelection() {
+  if (!selKeys.size) { say('No hay selección.'); return; }
+  let n = 0;
+  for (const k of selKeys) if (Object.prototype.hasOwnProperty.call(overrides, k)) { delete overrides[k]; n++; }
+  if (!n) { say('Ninguna cara de la selección tiene asignación.'); return; }
+  dirty = true;
+  changed();
+  say(n + ' asignaciones quitadas de la selección. Guarda para conservar el cambio.');
+}
+
+function clearSelection() {
+  if (!selKeys.size) { say('No hay selección.'); return; }
+  selKeys.clear();
+  rebuildBrush();
+  say('Selección quitada.');
+}
+
+function setMode(pincel) {
+  brushMode = pincel;
+  modeClicBtn.classList.toggle('active', !pincel);
+  modePincelBtn.classList.toggle('active', pincel);
+  modeClicBtn.setAttribute('aria-pressed', String(!pincel));
+  modePincelBtn.setAttribute('aria-pressed', String(pincel));
+  brushCtl.hidden = !pincel;
+  say(pincel ? 'Modo pincel: arrastra sobre la piel. Mayús + arrastrar quita.' : 'Modo clic: haz clic en un triángulo.');
 }
 
 // ---------- load and save (web/serve.js, scripts/face_overrides.json) ----------
@@ -382,25 +508,42 @@ async function save() {
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let press = null;
+// Pincel press: the capture phase on the view runs before OrbitControls sees the event, so the orbit stays off for the stroke
+view.addEventListener('pointerdown', (e) => {
+  if (!brushMode || e.button !== 0 || e.target !== canvas) return;
+  controls.enabled = false;
+  canvas.setPointerCapture(e.pointerId);
+  stroke = { id: e.pointerId, remove: e.shiftKey };
+  paintAt(e);
+}, true);
 canvas.addEventListener('pointerdown', (e) => { press = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button }; });
+canvas.addEventListener('pointermove', (e) => { if (stroke && e.pointerId === stroke.id) paintAt(e); });
 canvas.addEventListener('pointerup', (e) => {
+  if (stroke) { if (e.pointerId === stroke.id) endStroke(); return; }
   const p = press;
   press = null;
-  if (!p || p.b !== 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 5 || performance.now() - p.t > 600) return;
+  if (brushMode || !p || p.b !== 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 5 || performance.now() - p.t > 600) return;
   pick(e);
 });
+canvas.addEventListener('lostpointercapture', (e) => { if (stroke && e.pointerId === stroke.id) endStroke(); });
 
-function pick(e) {
-  if (!cab3.length) return;
+// the nearest visible part under the pointer: the click and the brush both use it
+function rayHit(e) {
   const r = canvas.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   // only parts that are visible, with all their parents; the nearest hit decides
   const targets = parts.map((p) => p.mesh).filter((m) => chainVisible(m));
-  const hit = raycaster.intersectObjects(targets, false)[0];
+  return raycaster.intersectObjects(targets, false)[0];
+}
+
+function pick(e) {
+  if (!cab3.length) return;
+  const hit = rayHit(e);
   if (!hit) { say('Nada de cabeza_3 bajo el cursor.'); return; }
   if (!cab3.includes(hit.object)) { say('Delante hay ' + partName(hit.object) + ': ocúltalo en Partes o haz clic en la piel'); return; }
   sel = triRecord(hit.object, hit.faceIndex);
+  if (selKeys.size) { selKeys.clear(); rebuildBrush(); }   // a single pick replaces the brush selection
   showSel();
   say('Triángulo ' + sel.key + ' seleccionado.');
 }
@@ -441,6 +584,14 @@ for (const [name, hex] of MATERIALS) {
   palBtns.set(name, b);
 }
 document.getElementById('clearOne').addEventListener('click', clearOne);
+modeClicBtn.addEventListener('click', () => setMode(false));
+modePincelBtn.addEventListener('click', () => setMode(true));
+radiusIn.addEventListener('input', () => {
+  brushRadius = parseFloat(radiusIn.value);
+  radiusVal.textContent = brushRadius.toFixed(3);
+});
+document.getElementById('brushClear').addEventListener('click', clearSelection);
+document.getElementById('brushErase').addEventListener('click', eraseSelection);
 saveBtn.addEventListener('click', save);
 document.getElementById('reset').addEventListener('click', () => {
   camera.position.copy(HOME.pos);
@@ -488,6 +639,21 @@ tick();
 
 // debug hook for tests (read-only)
 window.editorState = () => ({ cab3: cab3.length, triangles: nTris, keys: tris.size, dupKeys, overrides: Object.keys(overrides).length, loaded, dirty, selected: sel ? sel.key : null });
+
+// test hook for the browser check (read-only except the calls below): the brush and the palette without the mouse
+window.editorDebug = {
+  // Blender point (bx, by, bz) is glTF (x, y, z) = (bx, bz, -by), the map of the face keys; adds the triangles near it, as the brush does
+  selectAt(x, y, z, radius) {
+    if (!model || !cab3.length) return selKeys.size;
+    const r = Number.isFinite(radius) ? radius : brushRadius;
+    for (const k of keysNear(model.localToWorld(new THREE.Vector3(x, z, -y)), r)) selKeys.add(k);
+    rebuildBrush();
+    return selKeys.size;
+  },
+  selectedCount: () => selKeys.size,
+  overrideCount: () => Object.keys(overrides).length,
+  applyToSelection: (material) => assignSelection(material),
+};
 </script>
 </body>
 </html>
