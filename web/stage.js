@@ -34,13 +34,34 @@ export function toast(html, ms = 6000) {
   toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 
-/** Abre el mapa (geojson.io local, :5173). Si no está arrancado, explica cómo instalarlo. */
-export async function openMap() {
-  const url = 'http://127.0.0.1:5173/';
+const MAPBOX = 'https://unpkg.com/mapbox-gl@3.9.0/dist/';
+const loadOnce = (el) => new Promise((ok, fail) => { el.onload = ok; el.onerror = () => fail(new Error('no se pudo cargar ' + (el.src || el.href))); document.head.appendChild(el); });
+let globe = null;
+
+/** Globo 3D de Mapbox a pantalla completa, sobre la misma página, enfocado en México. */
+export async function openGlobe() {
+  if (globe) { globe.style.display = 'block'; return; }
   try {
-    await fetch(url, { mode: 'no-cors' });
-    window.open(url, '_blank', 'noopener');
+    const { token } = await (await fetch('/api/map-token')).json();
+    if (!token) throw new Error('falta el token de Mapbox (MAPBOX_TOKEN o tools/geojson.io/.env)');
+    const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: MAPBOX + 'mapbox-gl.css' });
+    await Promise.all([loadOnce(css), loadOnce(Object.assign(document.createElement('script'), { src: MAPBOX + 'mapbox-gl.js' }))]);
+    globe = document.createElement('div');
+    globe.id = 'globe';
+    globe.innerHTML = '<div id="globeMap"></div><button type="button" aria-label="Cerrar mapa">✕</button>';
+    document.body.appendChild(globe);
+    globe.querySelector('button').addEventListener('click', () => { globe.style.display = 'none'; });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && globe.style.display !== 'none') globe.style.display = 'none'; });
+    mapboxgl.accessToken = token;
+    const map = new mapboxgl.Map({
+      container: 'globeMap', style: 'mapbox://styles/mapbox/satellite-streets-v12', projection: 'globe',
+      center: [-102.5, 23.6], zoom: Math.min(3.6, Math.max(0.8, Math.log2(innerHeight / 512) + 1.4)), pitch: 0,
+    });
+    map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+    map.on('style.load', () => map.setFog({ color: 'rgb(186,210,235)', 'high-color': 'rgb(36,92,223)', 'horizon-blend': 0.03, 'space-color': 'rgb(8,10,20)', 'star-intensity': 0.7 }));
+    map.on('error', (e) => toast('Mapa: ' + (e.error && e.error.message || 'error'), 8000));
   } catch (e) {
-    toast('geojson.io local no está en marcha. Ejecuta <code>scripts\\setup-geojsonio.cmd</code> la primera vez y luego <code>scripts\\map.cmd</code>.', 9000);
+    globe?.remove(); globe = null;
+    toast('No se pudo abrir el mapa: ' + e.message, 9000);
   }
 }

@@ -71,6 +71,16 @@ function saveFaces(req, res) {
   });
 }
 
+// token PUBLICO de Mapbox (pk.): variable MAPBOX_TOKEN o el .env de tools/geojson.io
+function mapToken() {
+  if (process.env.MAPBOX_TOKEN) return process.env.MAPBOX_TOKEN;
+  try {
+    const env = fs.readFileSync(path.join(root, '..', 'tools', 'geojson.io', '.env'), 'utf8');
+    const m = env.match(/^VITE_PUBLIC_MAPBOX_TOKEN=(pk\.\S+)/m);
+    return m ? m[1] : '';
+  } catch (e) { return ''; }
+}
+
 // chat con IA: la clave ANTHROPIC_API_KEY vive solo en el servidor. Sin clave, respuestas simuladas.
 const CHAT_MODEL = process.env.CHAT_MODEL || 'claude-haiku-5-5';
 const SYSTEM = 'Eres Dr. Simi, un agente 3D simpático. Responde en español, en 1 a 3 frases cortas. '
@@ -129,6 +139,10 @@ http.createServer((req, res) => {
       return saveFaces(req, res);
     }
     return sendJson(res, 405, { ok: false, error: 'método no permitido' });
+  }
+  if (urlPath === '/api/map-token') {
+    if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
+    return sendJson(res, 200, { token: mapToken() });
   }
   if (urlPath === '/api/chat') {
     if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });

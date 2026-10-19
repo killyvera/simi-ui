@@ -19,7 +19,7 @@
 <div id="hint">Haz click en Simi</div>
 <script type="module">
 import 'ray-menu';
-import { createStage, toast, openMap } from './stage.js';
+import { createStage, toast, openGlobe } from './stage.js';
 import { loadSimi } from './simi-lite.js';
 import { createChat } from './chat.js';
 
@@ -68,7 +68,7 @@ document.getElementById('stage').addEventListener('click', (e) => {
 
 menu.addEventListener('ray-select', (e) => {
   const id = e.detail?.item?.id ?? e.detail?.id;
-  if (id === 'map') openMap();
+  if (id === 'map') openGlobe();
   else if (id === 'chat') chat.open();
   else if (id === 'demo') location.href = 'demo-avatar.html';
   else if (id === 'viewer') location.href = 'index.html';
