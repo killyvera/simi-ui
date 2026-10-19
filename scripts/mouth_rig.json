@@ -148,7 +148,7 @@
     "borde_u": 1,
     "borde_p": 3,
     "pasadas": 20,
-    "x_fin": 0.14,
+    "x_fin": 0.2,
     "z_max": 0.21
   }
 }
