@@ -71,6 +71,40 @@ function saveFaces(req, res) {
   });
 }
 
+// biblioteca de expresiones del animador (web/animador.html): {"items":[...]} en web/model/expresiones.json
+const LIB_FILE = path.join(root, 'model', 'expresiones.json');
+const MAX_LIB = 16 * 1024 * 1024;
+function readLib(res) {
+  fs.readFile(LIB_FILE, 'utf8', (err, text) => {
+    if (err && err.code === 'ENOENT') return sendJson(res, 200, { items: [] });
+    if (err) return sendJson(res, 500, { ok: false, error: err.message });
+    try { const doc = JSON.parse(text); sendJson(res, 200, { items: Array.isArray(doc.items) ? doc.items : [] }); }
+    catch (e) { sendJson(res, 500, { ok: false, error: 'expresiones.json no es JSON válido' }); }
+  });
+}
+function saveLib(req, res) {
+  if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return sendJson(res, 415, { ok: false, error: 'hace falta Content-Type application/json' });
+  const chunks = []; let size = 0, tooBig = false;
+  req.on('data', (c) => {
+    if (tooBig) return;
+    size += c.length;
+    if (size > MAX_LIB) { tooBig = true; return sendJson(res, 413, { ok: false, error: 'demasiado grande' }); }
+    chunks.push(c);
+  });
+  req.on('end', () => {
+    if (tooBig) return;
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return sendJson(res, 400, { ok: false, error: 'el cuerpo no es JSON' }); }
+    const items = body && body.items;
+    const ok = Array.isArray(items) && items.every((it) => it && typeof it.id === 'string' && typeof it.name === 'string' && it.json && typeof it.json === 'object');
+    if (!ok) return sendJson(res, 400, { ok: false, error: 'items debe ser una lista de { id, name, json }' });
+    fs.writeFile(LIB_FILE, JSON.stringify({ items }) + '\n', 'utf8', (err) => {
+      if (err) return sendJson(res, 500, { ok: false, error: err.message });
+      sendJson(res, 200, { ok: true, count: items.length });
+    });
+  });
+}
+
 // token PUBLICO de Mapbox (pk.): variable MAPBOX_TOKEN o el .env de tools/geojson.io
 function mapToken() {
   if (process.env.MAPBOX_TOKEN) return process.env.MAPBOX_TOKEN;
@@ -137,6 +171,15 @@ http.createServer((req, res) => {
         return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
       }
       return saveFaces(req, res);
+    }
+    return sendJson(res, 405, { ok: false, error: 'método no permitido' });
+  }
+  if (urlPath === '/api/expresiones') {
+    if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
+    if (req.method === 'GET') return readLib(res);
+    if (req.method === 'POST') {
+      if (req.headers.origin !== undefined && !ALLOWED_ORIGINS.has(req.headers.origin)) return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
+      return saveLib(req, res);
     }
     return sendJson(res, 405, { ok: false, error: 'método no permitido' });
   }

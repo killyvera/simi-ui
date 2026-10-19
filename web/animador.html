@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dr. Simi · animador de expresiones</title>
+<style>
+  :root { --bg:#17150f; --panel:#221f19; --panel2:#2a2620; --ink:#f2ede6; --muted:#a39a8d; --accent:#f08a52; --line:#3a352c;
+          --row-a:#26231d; --row-b:#2b2822; --row-group:#35302a; --row-sel:rgba(240,138,82,.18); --grid:rgba(255,255,255,.04); --grid-major:rgba(255,255,255,.12); --ok:#7ee0a0; }
+  * { box-sizing: border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:13px system-ui, "Segoe UI", sans-serif; overflow:hidden; }
+  button, select, input, textarea { font:inherit; color:var(--ink); }
+  button { background:transparent; border:1px solid var(--line); border-radius:7px; padding:5px 10px; cursor:pointer; white-space:nowrap; }
+  button:hover { border-color:var(--accent); }
+  button.on, button.active { border-color:var(--accent); color:var(--accent); background:rgba(240,138,82,.1); }
+  button:disabled { opacity:.4; cursor:default; }
+  button.rec.on { color:#ff6b6b; border-color:#ff6b6b; background:rgba(255,107,107,.12); }
+  select, input[type=text], input[type=number], textarea { background:#171510; border:1px solid var(--line); border-radius:6px; padding:4px 6px; }
+  input[type=number] { width:100%; min-width:0; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  textarea { width:100%; resize:vertical; }
+  [hidden] { display:none !important; }
+  h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:14px 0 6px; }
+  h2:first-child { margin-top:0; }
+  .muted { color:var(--muted); font-size:12px; line-height:1.45; }
+  .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:4px 0; }
+  .row > label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+  .grow { flex:1; min-width:0; }
+  kbd { background:#171510; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; font-size:11px; }
+
+  #app { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:44px minmax(0,1fr) var(--tlh, 300px); height:100vh; }
+  #top { display:flex; align-items:center; gap:8px; padding:0 10px; overflow-x:auto; overflow-y:hidden; background:var(--panel); border-bottom:1px solid var(--line); }
+  #top > * { flex:none; }
+  #top .title { font-weight:600; margin-right:4px; white-space:nowrap; }
+  #top .grow { flex:1 1 0; }
+  #top .sep { width:1px; height:22px; background:var(--line); margin:0 4px; }
+  #projName { width:180px; }
+  #main { display:grid; grid-template-columns:270px 1fr 310px; min-height:0; }
+  aside { background:var(--panel); overflow:auto; padding:12px; min-height:0; }
+  #left { border-right:1px solid var(--line); }
+  #right { border-left:1px solid var(--line); }
+  #view { position:relative; min-width:0; min-height:0; overflow:hidden; background:#8e9196; }
+  #view canvas { display:block; width:100%; height:100%; }
+  #vpTools { position:absolute; left:10px; top:10px; display:flex; gap:6px; flex-wrap:wrap; max-width:calc(100% - 20px); }
+  #vpTools .grp { display:flex; gap:4px; background:rgba(34,31,25,.88); padding:4px; border-radius:9px; }
+  #vpTools button { padding:4px 9px; }
+  #status { position:absolute; left:10px; bottom:10px; max-width:calc(100% - 20px); font-size:12.5px; color:#1d1f22; background:rgba(244,241,236,.93); padding:5px 10px; border-radius:8px; pointer-events:none; }
+  #hud { position:absolute; left:50%; top:96px; transform:translateX(-50%); width:max-content; max-width:min(620px, 92%); text-align:center; background:rgba(34,31,25,.92); color:var(--ink); padding:6px 12px; border-radius:9px; font-size:12.5px; pointer-events:none; }
+  #selBox { position:absolute; border:1px dashed #fff; background:rgba(240,138,82,.15); pointer-events:none; }
+  #circleCur { position:absolute; border:1.5px solid #fff; border-radius:50%; pointer-events:none; transform:translate(-50%,-50%); box-shadow:0 0 0 1px rgba(0,0,0,.4); }
+
+  .tabs { display:flex; gap:4px; margin-bottom:10px; }
+  .tabs button { flex:1; }
+  .card { border:1px solid var(--line); border-radius:9px; background:var(--panel2); overflow:hidden; display:flex; flex-direction:column; }
+  .gal { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .card img, .card .ph { width:100%; aspect-ratio:5/4; object-fit:cover; display:block; background:#8e9196; }
+  .card .info { padding:6px 8px; }
+  .card .nm { font-weight:600; font-size:12.5px; }
+  .card .ds { font-size:11px; color:var(--muted); line-height:1.3; margin-top:2px; min-height:28px; }
+  .card .bt { display:flex; gap:4px; padding:0 8px 8px; }
+  .card .bt button { flex:1; padding:3px 4px; font-size:12px; }
+  .card .del { flex:none !important; width:26px; }
+  .card.cur { border-color:var(--accent); }
+
+  .xyz { display:grid; grid-template-columns:44px 1fr 1fr 1fr; gap:4px; align-items:center; margin:3px 0; }
+  .xyz span { color:var(--muted); font-size:12px; }
+  .rrow { display:grid; grid-template-columns:86px 1fr 46px; gap:6px; align-items:center; margin:4px 0; }
+  .rrow output { text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); font-size:12px; }
+  .shape { display:grid; grid-template-columns:auto 1fr auto auto; gap:6px; align-items:center; padding:5px; border:1px solid var(--line); border-radius:8px; margin:4px 0; }
+  .shape.act { border-color:var(--accent); background:rgba(240,138,82,.08); }
+  .shape input[type=text] { min-width:0; }
+  .shape .w { grid-column:1 / -1; }
+  .pill { display:inline-block; padding:1px 7px; border-radius:99px; background:#171510; border:1px solid var(--line); font-size:11px; color:var(--muted); }
+
+  /* linea de tiempo */
+  #tl { display:flex; flex-direction:column; min-height:0; background:var(--panel); border-top:1px solid var(--line); position:relative; }
+  #tlSplit { position:absolute; left:0; right:0; top:-4px; height:8px; cursor:ns-resize; z-index:5; }
+  #tlBar { display:flex; align-items:center; gap:5px; padding:6px 8px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+  #tlBar button { padding:3px 8px; }
+  #tlBar input[type=number] { width:62px; }
+  #tlBar .sep { width:1px; height:20px; background:var(--line); margin:0 3px; }
+  #tlBody { flex:1; min-height:0; display:flex; flex-direction:column; }
+  #tlHead { display:flex; height:28px; flex:none; border-bottom:1px solid var(--line); }
+  #tlHeadL { width:230px; flex:none; border-right:1px solid var(--line); padding:6px 8px; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+  #tlHeadR { flex:1; min-width:0; overflow:hidden; }
+  #tlScroll { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; display:flex; align-items:flex-start; }
+  #tlLabels { width:230px; flex:none; border-right:1px solid var(--line); position:sticky; left:0; }
+  #tlRight { flex:1; min-width:0; }
+  #tlCanvas { display:block; cursor:default; }
+  .lrow { height:24px; display:flex; align-items:center; gap:4px; padding:0 6px; border-bottom:1px solid rgba(255,255,255,.04); cursor:pointer; user-select:none; }
+  .lrow.group, .lrow.shapes { background:var(--row-group); font-weight:600; }
+  .lrow.sel { background:var(--row-sel); }
+  .lrow .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lrow .dot { width:9px; height:9px; border-radius:50%; flex:none; }
+  .lrow .tg { width:14px; text-align:center; color:var(--muted); flex:none; }
+  .lrow .ic { border:0; padding:0 3px; font-size:12px; color:var(--muted); background:none; }
+  .lrow .ic.off { opacity:.35; }
+  .lrow .ic:hover { color:var(--accent); }
+  .lrow.indent { padding-left:22px; }
+  .lrow .has { width:6px; height:6px; background:var(--accent); border-radius:1px; transform:rotate(45deg); flex:none; }
+
+  @media (max-width: 1000px) { #main { grid-template-columns:220px 1fr 260px; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <span class="title">Animador de expresiones</span>
+    <input id="projName" type="text" value="Expresión nueva" aria-label="Nombre">
+    <button id="btnNew" title="Proyecto vacío">Nuevo</button>
+    <button id="btnLib" title="Guardar en Mis expresiones (galería)">Guardar en galería</button>
+    <button id="btnSave" title="Descargar el proyecto como JSON">Exportar proyecto</button>
+    <button id="btnLoad">Importar</button><input id="fileLoad" type="file" accept=".json,application/json" hidden>
+    <button id="btnClip" title="Descargar un AnimationClip de three.js (JSON)">Exportar clip</button>
+    <span class="sep"></span>
+    <button id="btnUndo" title="Ctrl+Z">↶ Deshacer</button>
+    <button id="btnRedo" title="Ctrl+Y">↷ Rehacer</button>
+    <span class="sep"></span>
+    <button id="modePose" class="on" title="Tab: alternar">Pose (huesos)</button>
+    <button id="modeVert" title="Tab: alternar">Vértices</button>
+    <span class="grow"></span>
+    <span class="muted" id="topInfo"></span>
+  </header>
+
+  <div id="main">
+    <aside id="left">
+      <h2>Galería de expresiones</h2>
+      <p class="muted">Cargar reemplaza el proyecto; Insertar pone la expresión en el cabezal sin borrar lo demás.</p>
+      <h2>Animadas</h2><div class="gal" id="galAnim"></div>
+      <h2>Mis expresiones</h2><div class="gal" id="galMine"></div><p class="muted" id="mineEmpty">Aún no hay ninguna. Usa «Guardar en galería».</p>
+      <h2>Poses base del modelo</h2><div class="gal" id="galBase"></div>
+    </aside>
+
+    <div id="view">
+      <div id="vpTools">
+        <div class="grp" id="poseTools">
+          <button id="gMove" class="on" title="G: mover">Mover</button>
+          <button id="gRot" title="R: rotar">Rotar</button>
+          <button id="gScale" title="S: escalar">Escalar</button>
+          <button id="gSpace" title="Ejes del gizmo">Ejes: mundo</button>
+          <button id="gHandles" class="on" title="Mostrar los puntos de los huesos">Puntos</button>
+        </div>
+        <div class="grp"><button id="vReset" title="Cámara de inicio">Vista</button><button id="vFace" title="Acerca la cámara a la cara">Cara</button></div>
+        <div class="grp" id="vertTools" hidden>
+          <button data-tool="select" class="on" title="1: clic, o arrastrar para caja">Seleccionar</button>
+          <button data-tool="circle" title="2 o C: pincel de selección (Mayús quita)">Pincel selección</button>
+          <button data-tool="grab" title="3: arrastra los vértices bajo el pincel">Mover</button>
+          <button data-tool="smooth" title="4: suaviza">Suavizar</button>
+          <button data-tool="inflate" title="5: infla (Ctrl desinfla)">Inflar</button>
+        </div>
+        <div class="grp" id="vertTools2" hidden>
+          <button id="vProp" title="O: edición proporcional (vértices cercanos)">Proporcional (O)</button>
+          <button id="vMirror" title="Simetría en X">Simetría X</button>
+          <button id="vWire" class="on" title="Malla">Malla</button>
+          <button id="vXray" title="Seleccionar a través">Rayos X</button>
+        </div>
+      </div>
+      <div id="hud" hidden></div>
+      <div id="circleCur" hidden></div>
+      <div id="status">Cargando modelo…</div>
+    </div>
+
+    <aside id="right">
+      <div class="tabs" id="tabsR">
+        <button data-tab="obj" class="active">Objeto</button>
+        <button data-tab="vert">Vértices</button>
+        <button data-tab="lip">Lipsync</button>
+      </div>
+
+      <section id="panObj">
+        <h2>Objeto seleccionado</h2>
+        <div id="objName" class="muted">Ninguno. Haz clic en un punto del modelo o en una capa de la línea de tiempo.</div>
+        <div id="objFields" hidden>
+          <div class="xyz"><span>Posición</span><input type="number" step="0.001" data-f="p0"><input type="number" step="0.001" data-f="p1"><input type="number" step="0.001" data-f="p2"></div>
+          <div class="xyz"><span>Rotación °</span><input type="number" step="1" data-f="r0"><input type="number" step="1" data-f="r1"><input type="number" step="1" data-f="r2"></div>
+          <div class="xyz"><span>Escala</span><input type="number" step="0.01" data-f="s0"><input type="number" step="0.01" data-f="s1"><input type="number" step="0.01" data-f="s2"></div>
+          <div class="row"><button id="objReset">Volver al reposo</button><button id="objKey">◆ Clave (K)</button></div>
+        </div>
+        <h2>Fotogramas seleccionados</h2>
+        <div id="keyInfo" class="muted">Ninguno. Haz clic en un rombo de la línea de tiempo (Mayús suma, arrastra para caja).</div>
+        <div id="keyFields" hidden>
+          <div class="rrow"><span>Tiempo (s)</span><input type="number" id="keyTime" step="0.01" min="0"><span></span></div>
+          <div class="rrow"><span>Interpolación</span><select id="keyEase"><option value="linear">Lineal</option><option value="smooth">Suave</option><option value="step">Escalón</option></select><span></span></div>
+          <div class="row"><button id="keyDel">Borrar</button><button id="keyDup">Duplicar al cabezal</button></div>
+        </div>
+        <h2>Atajos</h2>
+        <p class="muted"><kbd>Espacio</kbd> reproducir · <kbd>K</kbd> clave · <kbd>←</kbd><kbd>→</kbd> cuadro · <kbd>G</kbd><kbd>R</kbd><kbd>S</kbd> mover, rotar, escalar · <kbd>Tab</kbd> pose/vértices · <kbd>Supr</kbd> borrar claves · <kbd>Ctrl+C/V</kbd> copiar/pegar claves · <kbd>Ctrl+Z</kbd> deshacer · doble clic en una fila: clave en ese instante.</p>
+      </section>
+
+      <section id="panVert" hidden>
+        <h2>Modo vértices</h2>
+        <div class="row"><button id="vEnter">Entrar al modo vértices (Tab)</button></div>
+        <p class="muted">Edita sobre la pose actual. Lo que muevas se guarda en la <b>capa de forma</b> activa y se anima con su peso en la línea de tiempo.</p>
+
+        <h2>Capas de forma</h2>
+        <div id="shapeList"></div>
+        <div class="row"><button id="shapeAdd">+ Nueva capa</button></div>
+
+        <h2>Partes</h2>
+        <div id="partsList" class="muted"></div>
+
+        <h2>Pincel y edición proporcional</h2>
+        <div class="rrow"><span>Radio</span><input type="range" id="brushR" min="0.004" max="0.2" step="0.002" value="0.04"><output id="brushRv">0.040</output></div>
+        <div class="rrow"><span>Fuerza</span><input type="range" id="brushS" min="0.02" max="1" step="0.02" value="0.5"><output id="brushSv">0.50</output></div>
+        <div class="rrow"><span>Selección (px)</span><input type="range" id="circR" min="6" max="120" step="1" value="32"><output id="circRv">32</output></div>
+        <div class="rrow"><span>Caída</span><select id="falloff"></select><span></span></div>
+        <p class="muted"><kbd>O</kbd> activa o desactiva los vértices cercanos. Con <kbd>G</kbd>/<kbd>S</kbd>/<kbd>R</kbd> la rueda cambia el radio. <kbd>[</kbd> <kbd>]</kbd> cambian el radio del pincel.</p>
+
+        <h2>Selección</h2>
+        <div id="selInfo" class="muted">0 vértices seleccionados.</div>
+        <div class="row"><button id="selAll">Todo (A)</button><button id="selNone">Nada</button><button id="selInv">Invertir</button><button id="selGrow">+ Crecer</button><button id="selShrink">− Reducir</button></div>
+        <div id="oneVtx" hidden>
+          <h2>Vértice (desplazamiento en reposo)</h2>
+          <div class="xyz"><span>Δ</span><input type="number" step="0.001" data-v="0"><input type="number" step="0.001" data-v="1"><input type="number" step="0.001" data-v="2"></div>
+          <div class="muted" id="oneBase"></div>
+        </div>
+        <div class="row"><button id="selReset">Restablecer selección</button><button id="selSmooth">Suavizar selección</button></div>
+        <h2>Mover con gizmo</h2>
+        <div class="row"><label><input type="checkbox" id="vGizmo" checked> Mostrar gizmo en la selección</label></div>
+      </section>
+
+      <section id="panLip" hidden>
+        <h2>Texto</h2>
+        <textarea id="lipText" rows="4">[feliz] Hola, soy Dr. Simi. [sorpresa] ¿Te gustan mis expresiones? [feliz] ¡Mira qué bonitas!</textarea>
+        <p class="muted">Etiquetas de expresión opcionales: [feliz] [triste:0.6] [enojado] [sorpresa] [miedo] [asco] [pensativo] [guino] [neutro].</p>
+        <div class="rrow"><span>Inicio (s)</span><input type="number" id="lipStart" value="0" min="0" step="0.05"><span></span></div>
+        <div class="rrow"><span>Velocidad</span><input type="range" id="lipRate" min="0.6" max="1.6" step="0.05" value="0.9"><output id="lipRateV">0.90</output></div>
+        <div class="rrow"><span>Apertura</span><input type="range" id="lipGain" min="0.3" max="1.6" step="0.05" value="1"><output id="lipGainV">1.00</output></div>
+        <div class="row"><label><input type="checkbox" id="lipGest" checked> Gestos (cejas en ! y ?, cabeza)</label></div>
+        <div class="row"><label><input type="checkbox" id="lipTags" checked> Poner las etiquetas como expresión</label></div>
+        <div class="row"><button id="lipPrev">▶ Previsualizar</button><button id="lipBake">Hornear a fotogramas</button><button id="lipClear">Quitar vista previa</button></div>
+        <div id="lipInfo" class="muted"></div>
+
+        <h2>Acomodar la boca</h2>
+        <p class="muted">Actúan sobre los fotogramas de mandíbula, lengua, boca, labios y comisuras (de los horneados o los tuyos).</p>
+        <div class="rrow"><span>Desfase (s)</span><input type="range" id="fxShift" min="-0.3" max="0.3" step="0.01" value="0"><output id="fxShiftV">0.00</output></div>
+        <div class="row"><button id="fxShiftGo">Aplicar desfase</button></div>
+        <div class="rrow"><span>Apertura ×</span><input type="range" id="fxOpen" min="0.4" max="1.6" step="0.05" value="1"><output id="fxOpenV">1.00</output></div>
+        <div class="row"><button id="fxOpenGo">Aplicar apertura</button></div>
+        <div class="row"><button id="fxSmooth">Suavizar</button><button id="fxSimplify">Simplificar claves</button></div>
+        <label class="muted row"><input type="checkbox" id="fxRange"> Solo desde el cabezal en adelante</label>
+      </section>
+    </aside>
+  </div>
+
+  <section id="tl">
+    <div id="tlSplit" title="Arrastra para cambiar la altura"></div>
+    <div id="tlBar">
+      <button id="tStart" title="Inicio (Inicio)">⏮</button>
+      <button id="tPrev" title="Cuadro anterior (←)">◀</button>
+      <button id="tPlay" title="Espacio">▶ Reproducir</button>
+      <button id="tNext" title="Cuadro siguiente (→)">▶</button>
+      <button id="tEnd" title="Final (Fin)">⏭</button>
+      <label>t <input type="number" id="tTime" step="0.01" min="0" value="0"> s</label>
+      <span class="pill" id="tFrame">cuadro 0</span>
+      <span class="sep"></span>
+      <label>duración <input type="number" id="tDur" step="0.1" min="0.1" value="2"> s</label>
+      <label>fps <select id="tFps"><option>24</option><option selected>30</option><option>60</option></select></label>
+      <label><input type="checkbox" id="tLoop" checked> bucle</label>
+      <span class="sep"></span>
+      <button id="tAuto" class="rec on" title="Cada cambio con el gizmo pone una clave">● Auto-clave</button>
+      <button id="tKey" title="K o I: clave en los objetos seleccionados">◆ Clave</button>
+      <button id="chP" class="on" title="Canal de posición">P</button><button id="chR" class="on" title="Canal de rotación">R</button><button id="chS" class="on" title="Canal de escala">S</button>
+      <label><input type="checkbox" id="tAnchor" checked> anclar reposo en 0</label>
+      <span class="sep"></span>
+      <button id="tDel" title="Supr">Borrar claves</button>
+      <select id="tEase" title="Interpolación de las claves seleccionadas"><option value="">interpolación…</option><option value="linear">Lineal</option><option value="smooth">Suave</option><option value="step">Escalón</option></select>
+      <button id="tFit">Ajustar</button>
+      <label><input type="checkbox" id="tOnly"> solo con claves</label>
+    </div>
+    <div id="tlBody">
+      <div id="tlHead"><div id="tlHeadL">Capas</div><div id="tlHeadR"><canvas id="tlRuler"></canvas></div></div>
+      <div id="tlScroll"><div id="tlLabels"></div><div id="tlRight"><canvas id="tlCanvas"></canvas></div></div>
+    </div>
+  </section>
+</div>
+
+<script src="emotive.js"></script>
+<script type="module" src="animador.js"></script>
+</body>
+</html>
