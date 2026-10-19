@@ -1226,7 +1226,7 @@ print("ACTIONS", sorted(ACTIONS))
 # opening height (full width at mid-height, narrower at the top and bottom), with a smooth fade outside the mouth. The viewer
 # sets its influence from the jaw angle (jaw / OVAL_JAW), so closed and half-open mouths are untouched. Parameters:
 # scripts/mouth_rig.json -> "oval" (jaw, min_ancho, fuerza, x_fin, caida).
-_ov = {'jaw': 0.45, 'min_ancho': 0.55, 'fuerza': 1.0, 'x_fin': 0.12, 'caida': 0.11, 'centro': 0.3, **MOUTH_CFG.get('oval', {})}
+_ov = {'jaw': 0.45, 'min_ancho': 0.55, 'fuerza': 1.0, 'x_fin': 0.13, 'caida': 0.07, 'centro': 0.3, **MOUTH_CFG.get('oval', {})}
 OVAL_JAW = float(_ov['jaw'])
 
 
@@ -1262,7 +1262,7 @@ def build_oval_key():
         for i, v in enumerate(o.data.vertices):
             P = pz[i]
             mx = 1.0 - sstep((abs(P.x) - _ov['x_fin']) / _ov['caida'])
-            mz = 1.0 - sstep((abs(P.z - zc) - hh) / 0.08)
+            mz = 1.0 - sstep((abs(P.z - zc) - hh) / 0.04)
             my = 1.0 - sstep((P.y + 0.08) / 0.04)
             m = mx * mz * my
             if m <= 0.0:
@@ -1281,16 +1281,17 @@ def build_width_keys():
     """Two more shape keys on the face and the inner ellipsoid: 'pucker' pulls the mouth width in and pushes the lips forward
     (o, u), 'wide' stretches it (ee). The viewer sets them from the mouth scale x of the clip or viseme (x < 1 pucker, x > 1 wide).
     Rest-pose masks: the mouth band, fading out towards the cheeks and the chin."""
-    cfg = {'pucker': 0.42, 'avance': 0.008, 'wide': 0.3, 'rx': 0.19, 'rz': 0.13, 'zc': 0.215, **MOUTH_CFG.get('ancho', {})}
+    cfg = {'pucker': 0.5, 'avance': 0.014, 'wide': 0.3, 'x_fin': 0.15, 'caida': 0.08, 'z_min': 0.10, 'z_max': 0.34, **MOUTH_CFG.get('ancho', {})}
     for o in (objs['cabeza_3'][1], interior):
         sk_p = o.shape_key_add(name='pucker', from_mix=False)
         sk_w = o.shape_key_add(name='wide', from_mix=False)
         n = 0
         for i, v in enumerate(o.data.vertices):
             c = v.co
-            r2 = (c.x / cfg['rx']) ** 2 + ((c.z - cfg['zc']) / cfg['rz']) ** 2     # smooth radial falloff: no edge to pinch the skin
+            mx = 1.0 - sstep((abs(c.x) - cfg['x_fin']) / cfg['caida'])
+            mz = sstep((c.z - cfg['z_min']) / 0.06) * (1.0 - sstep((c.z - cfg['z_max']) / 0.06))
             my = 1.0 - sstep((c.y + 0.10) / 0.05)
-            m = (max(0.0, 1.0 - r2) ** 2) * my
+            m = mx * mz * my
             if m <= 0.0:
                 continue
             core = 1.0 - sstep((abs(c.x) - 0.06) / 0.06)

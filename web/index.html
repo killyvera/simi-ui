@@ -356,11 +356,11 @@ bindCtl('cRound', 'round', 'vRound');
 
 // Viseme targets. sy/sx scale the mouth interior, jaw/tongue are angles, lip/corner are offsets.
 const VIS = {
-  v_rest: { sy: 0.15, sx: 1.00, jaw: 0.00,  lip: 0.000,  corner: 0.000, tongue: 0.00 },
+  v_rest: { sy: 0.15, sx: 1.00, jaw: 0.00,  lip: 0.000,  corner: 0.000, tongue: 0.00, round: 0, arc: 0 },
   v_mbp:  { sy: 0.02, sx: 1.00, jaw: 0.00,  lip: -0.006, corner: 0.000, tongue: 0.00 },
   v_aa:   { sy: 2.00, sx: 1.08, jaw: 0.21,  lip: 0.000,  corner: 0.000, tongue: 0.20 },
   v_ee:   { sy: 1.00, sx: 1.16, jaw: 0.10,  lip: 0.000,  corner: 0.010, tongue: -0.10 },
-  v_oo:   { sy: 1.50, sx: 0.60, jaw: 0.11,  lip: -0.012, corner: 0.000, tongue: 0.10 },
+  v_oo:   { sy: 1.50, sx: 0.60, jaw: 0.11,  lip: -0.012, corner: 0.000, tongue: 0.10, round: 0.5, arc: 1 },
   v_uu:   { sy: 0.90, sx: 0.45, jaw: 0.07,  lip: -0.012, corner: 0.000, tongue: 0.05 },
   v_fv:   { sy: 0.45, sx: 1.20, jaw: 0.06,  lip: -0.010, corner: 0.000, tongue: 0.00 },
   v_ltd:  { sy: 0.70, sx: 1.20, jaw: 0.07,  lip: 0.000,  corner: 0.000, tongue: -0.35 },
@@ -485,7 +485,7 @@ function updateLipsync(dt) {
     sx: REST.sx + (target.sx - REST.sx) * amp,
     jaw: target.jaw * amp, lip: target.lip, corner: target.corner, tongue: target.tongue,
   };
-  for (const key of Object.keys(cur)) cur[key] += (tg[key] - cur[key]) * k;
+  for (const key of Object.keys(cur)) cur[key] += ((tg[key] || 0) - cur[key]) * k;
 }
 
 document.getElementById('speakBtn').addEventListener('click', () => speak(document.getElementById('speakText').value));
@@ -907,12 +907,10 @@ function shapeMouthOval(jaw) {
     model.traverse((o) => { if (o.isMesh && o.morphTargetDictionary && o.morphTargetDictionary.oval !== undefined) ovalMeshes.push(o); });
   }
   const a = Math.max(0, heldAngle(jaw, jawRest));
-  const mouthB = boneNamed('mouth');
-  const sx0 = mouthB ? mouthB.scale.x : 1;
-  const pu0 = Math.min(1, Math.max(0, 1 - sx0) / 0.45);          // pucker amount (o, u)
-  const infl = Math.max(Math.min(1, a / OVAL_JAW), pu0 * 0.85) * k;   // a puckered mouth is round even with a small jaw
+  const rnd = (cur.round || 0) * lipW;                     // extra roundness a viseme asks for (the O)
+  const infl = Math.max(Math.min(1, a / OVAL_JAW), rnd) * k;
   for (const m of ovalMeshes) m.morphTargetInfluences[m.morphTargetDictionary.oval] = infl;
-  const arc = Math.max(pu0, 0.45 * Math.min(1, a / 0.25)) * k;      // the upper lip arches for o, u and a little for a
+  const arc = (cur.arc || 0) * lipW * k;                    // upper-lip arch: only the visemes that ask for it (the O)
   for (const m of ovalMeshes) if (m.morphTargetDictionary.arco !== undefined) m.morphTargetInfluences[m.morphTargetDictionary.arco] = arc;
   // closed lips: the "cerrar" key joins the rims of the opening, full at jaw 0 and gone from CLOSE_JAW up
   const cl = Math.max(0, 1 - a / CLOSE_JAW) * k;
