@@ -10,12 +10,31 @@
 """
 import bpy, bmesh, math, os, json, struct, sys, re
 from collections import Counter
+from decimal import Decimal, ROUND_HALF_UP
 from mathutils import Vector
 from mathutils.kdtree import KDTree
 
 sys.path.insert(0, r"C:\code\simiagente-3d\scripts")
 import segment_lib as S
 import textures_lib as T
+
+# face overrides saved by the face editor (web/editor.html, through web/serve.js): {"faces": {"bx,by,bz": material}}.
+# The file is optional: a missing or empty file changes nothing. Material names are checked against MATS below.
+try:
+    _HERE = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    _HERE = r"C:\code\simiagente-3d\scripts"
+OVERRIDE_FILE = os.path.join(_HERE, "face_overrides.json")
+FACE_OVERRIDES_RAW = {}
+if os.path.exists(OVERRIDE_FILE):
+    with open(OVERRIDE_FILE, "r", encoding="utf-8") as fh:
+        _txt = fh.read()
+    if _txt.strip():
+        _doc = json.loads(_txt)
+        if isinstance(_doc, dict) and isinstance(_doc.get("faces"), dict):
+            FACE_OVERRIDES_RAW = _doc["faces"]
+        else:
+            print("OVERRIDE WARN", OVERRIDE_FILE, "has no faces object: no overrides applied")
 
 OUT_GLB = r"C:\code\simiagente-3d\web\model\head_rigged.glb"
 BLEND = r"C:\code\simiagente-3d\source\dr_simi_v5.blend"
@@ -270,9 +289,35 @@ MATS = {
     'boca': solid_mat("boca", (0.76, 0.37, 0.41), 0.5),    # the tongue (boca_interior): the palate pink, a touch lighter, linear values
     'cavidad': solid_mat("cavidad", (0.78, 0.36, 0.40), 0.45), # mouth-cavity polygons of the face mesh: tongue colour, a bit lighter
 }
+FACE_OVERRIDES = {}
+for _k, _m in FACE_OVERRIDES_RAW.items():
+    if isinstance(_m, str) and _m in MATS:
+        FACE_OVERRIDES[_k] = _m
+    else:
+        print("OVERRIDE unknown material", _k, repr(_m), "ignored")
+print("OVERRIDES", len(FACE_OVERRIDES), "valid of", len(FACE_OVERRIDES_RAW), "from", OVERRIDE_FILE)
 # eye faces of the original mesh are skin now; the clean eye ellipsoid sits on top of them
 MOUTH_BOX = ((-0.11, 0.11), (-0.30, -0.10), (0.15, 0.30))   # x, y, z of the mouth opening (y reaches the back wall of the cavity)
-FRONT_LIP_Y = -0.19   # cavity faces in front of this y are the lip edge, which moves with the jaw: they become skin
+FRONT_LIP_Y = -0.21   # cavity faces in front of this y are the chin and lip skin, which moves with the jaw: they become skin
+# the lower rim of the cavity is one straight line: inside the cavity ellipse and the mouth band (y -0.21..-0.10),
+# faces below LIP_CUT_Z are skin and faces between LIP_CUT_Z and LIP_FILL_TOP are cavity (pink). No teeth, no spikes.
+# the straight part of the lower rim: measured on the cavity faces, the pink bottom is flat at z 0.196..0.199 for |x| <= 0.07
+# and curves up beyond it. The rule only touches that straight part, so the curved ends keep their triangles
+LIP_X, LIP_CUT_Z, LIP_FILL_TOP = 0.07, 0.1955, 0.225   # the tooth tips reach about z 0.213 in the render
+CAVITY_CENTRE_Z, CAVITY_RX, CAVITY_RZ = 0.2235, 0.106, 0.047
+
+
+def in_cavity_band(c):
+    dx, dz = c.x / CAVITY_RX, (c.z - CAVITY_CENTRE_Z) / CAVITY_RZ
+    return dx * dx + dz * dz <= 1.0 and -0.21 <= c.y <= -0.10
+
+
+def in_lip_cut(c):
+    return in_cavity_band(c) and abs(c.x) <= LIP_X and c.z < LIP_CUT_Z
+
+
+def in_lip_fill(c):
+    return in_cavity_band(c) and abs(c.x) <= LIP_X and LIP_CUT_Z <= c.z <= LIP_FILL_TOP
 ISLAND_MIN = 4   # cavity components with at least this many faces are kept: the L-shaped side pieces (4 and 5 faces) stay pink; only the 1 and 2 face flakes become skin
 
 
@@ -294,6 +339,27 @@ def face_material(lab, role, centre, stray=False):
     if lab == 'boca' and in_mouth_box(centre) and not stray:
         return 'cavidad'                       # mouth-cavity polygons of the face mesh, inside the mouth box
     return 'piel'
+
+
+def key_num(v):
+    """One coordinate of a face key: 4 decimals, an exact tie goes away from zero (ROUND_HALF_UP). The face editor's
+    toFixed(4) rounds the same way (%.4f would round ties to even and disagree). +0.0 turns -0.0 into 0.0."""
+    return str(Decimal(v + 0.0).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
+
+
+def face_key(fi):
+    """Key of an original face: the mean of its vertices in Blender coordinates, 4 decimals each (key_num). The face
+    editor computes the same key from the glTF positions (web/editor.html, fmt and mean3)."""
+    vs = me.polygons[fi].vertices
+    c = sum((me.vertices[v].co for v in vs), Vector()) / len(vs)
+    return "%s,%s,%s" % (key_num(c.x), key_num(c.y), key_num(c.z))
+
+
+def override_for(obj_name, fi):
+    """Saved material of a face of cabeza_3 from face_overrides.json, or None. Only cabeza_3 takes overrides."""
+    if obj_name != 'cabeza_3' or not FACE_OVERRIDES:
+        return None
+    return FACE_OVERRIDES.get(face_key(fi))
 
 
 def cavity_components(polys, cand):
@@ -363,19 +429,34 @@ for g in range(G):
         if any(face_lab[origf[k]] == 'boca' and in_mouth_box(me.polygons[origf[k]].center)
                for k in range(len(origf))):
             print("WARN cavity candidates outside cabeza_3 in group", names[g])
+    skin_set = {fi for fi in origf if names[g] == 'cabeza_3' and in_lip_cut(me.polygons[fi].center)}
+    fill_set = {fi for fi in origf if names[g] == 'cabeza_3' and in_lip_fill(me.polygons[fi].center)} - skin_set
+    stray_orig -= fill_set
     slots, idx_of = [], {}
+    n_ovr = 0                                    # faces of this object whose material comes from face_overrides.json
     for fi in origf:
-        mname = face_material(face_lab[fi], role, me.polygons[fi].center, fi in stray_orig)
+        lab_fi = 'skin' if fi in skin_set else ('boca' if fi in fill_set else face_lab[fi])
+        mname = face_material(lab_fi, role, me.polygons[fi].center, fi in stray_orig)
+        ov = override_for(names[g], fi)
+        if ov is not None:
+            mname = ov; n_ovr += 1
         if mname not in idx_of:
             idx_of[mname] = len(slots); slots.append(MATS[mname])
+    print("OVERRIDE", names[g], "applied", n_ovr)
     obj.data.materials.clear()
     for mat in slots: obj.data.materials.append(mat)
     for k, p in enumerate(obj.data.polygons):
-        p.material_index = idx_of[face_material(face_lab[origf[k]], role, me.polygons[origf[k]].center,
-                                                origf[k] in stray_orig)]
+        lab_k = 'skin' if origf[k] in skin_set else ('boca' if origf[k] in fill_set else face_lab[origf[k]])
+        mname_k = face_material(lab_k, role, me.polygons[origf[k]].center, origf[k] in stray_orig)
+        ov = override_for(names[g], origf[k])
+        p.material_index = idx_of[mname_k if ov is None else ov]
     print("MAT", names[g], dict(Counter(obj.data.materials[p.material_index].name for p in obj.data.polygons)))
     for p in obj.data.polygons: p.use_smooth = True
     objs[names[g]] = ('skin', obj, origv)
+# keys of the override file that match no face of the original mesh (typo or stale key) are reported
+ALL_FACE_KEYS = {face_key(fi) for fi in range(NF)}
+print("OVERRIDE unmatched", sum(1 for k in FACE_OVERRIDES if k not in ALL_FACE_KEYS),
+      [k for k in FACE_OVERRIDES if k not in ALL_FACE_KEYS][:10])
 bpy.data.objects.remove(src, do_unlink=True)
 bpy.data.meshes.remove(me)
 for img_ in list(bpy.data.images):
@@ -852,6 +933,24 @@ MOUTH_SHAPES = {
         # mustache root follows the corner sideways: 30 % of the corner x (S4)
         'mus_L': (0.3 * 0.04, 0, 0), 'mus_R': (0.3 * -0.04, 0, 0)}},
 }
+def hold_tongue(jaw_angle):
+    """Tongue pose that keeps the tongue at its rest place while the jaw opens by jaw_angle (about x, through the jaw head).
+    The tongue is a child of the jaw, so its offset is applied in the jaw frame: the world offset that brings the tongue
+    head back to its rest point is turned back by -jaw_angle. The tongue is also counter-rotated so it stays level."""
+    p = Vector((0.0, 0.12, 0.26))          # jaw head
+    h = Vector((0.0, -0.24, 0.19))         # tongue head at rest
+
+    def rot_x(v, a):
+        return Vector((v.x, v.y * math.cos(a) - v.z * math.sin(a), v.y * math.sin(a) + v.z * math.cos(a)))
+    e = h - (p + rot_x(h - p, jaw_angle))  # world offset that puts the tongue head back on its rest point
+    v = wloc('tongue', rot_x(e, -jaw_angle))
+    # measured: the tongue must turn by +jaw_angle (tip and head return exactly to rest), not by -jaw_angle
+    return {'loc': v, 'rot': (jaw_angle, 0, 0)}
+
+
+# the open-mouth expressions hold the tongue still: it does not drop below the chin when the jaw opens
+for nm in ('sorpresa', 'miedo'):
+    EXPRESSIONS[nm]['tongue'] = hold_tongue(EXPRESSIONS[nm]['jaw']['rot'][0])
 for name, poses in EXPRESSIONS.items():
     clip_loop(name, poses)
 for name, poses in VISEMES.items():

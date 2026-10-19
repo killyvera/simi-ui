@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dr. Simi · editor de caras</title>
+<style>
+  :root { --bg:#f4f1ec; --panel:#221f19; --ink:#f2ede6; --muted:#a39a8d; --accent:#f08a52; --line:#3a352c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:#23201c; font-family: system-ui, "Segoe UI", sans-serif; }
+  #app { display:grid; grid-template-columns: 1fr 320px; height:100vh; }
+  #view { position:relative; min-height:0; overflow:hidden; background:#8e9196; }
+  #view canvas { display:block; width:100%; height:100%; }
+  aside { background:var(--panel); color:var(--ink); border-left:1px solid var(--line); padding:16px; overflow:auto; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { font-size:13px; color:var(--muted); margin:6px 0 10px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:18px 0 8px; }
+  button { font:inherit; font-size:14px; border:1px solid var(--line); background:transparent; color:var(--ink); padding:8px 12px; border-radius:8px; cursor:pointer; margin:0 6px 6px 0; }
+  button:hover, button.active { border-color:var(--accent); color:var(--accent); }
+  button:disabled { opacity:.4; cursor:default; border-color:var(--line); color:var(--ink); }
+  #palette { display:grid; grid-template-columns: 1fr 1fr; gap:6px; }
+  #palette button { display:flex; align-items:center; gap:8px; margin:0; }
+  .sw { width:18px; height:18px; border-radius:4px; border:1px solid #6a6357; flex:none; }
+  .meta { font-size:13px; color:var(--muted); line-height:1.5; }
+  .meta b { color:var(--ink); font-weight:600; }
+  .vrow { display:flex; gap:8px; align-items:flex-start; padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .vdot { width:10px; height:10px; border-radius:50%; background:#ffd400; margin-top:5px; flex:none; }
+  .vrow code { display:block; font-size:12px; color:var(--muted); }
+  #parts { display:grid; grid-template-columns: 1fr 1fr; gap:2px 8px; max-height:200px; overflow:auto; margin-bottom:8px; }
+  #parts label { display:flex; align-items:center; gap:6px; min-width:0; font-size:13px; cursor:pointer; }
+  #parts label span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #parts input { margin:0; flex:none; accent-color:var(--accent); }
+  #status { position:absolute; left:16px; bottom:16px; font-size:13px; color:#1d1f22; background:rgba(244,241,236,.92); padding:6px 10px; border-radius:8px; max-width:90%; }
+  @media (max-width: 720px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 62vh auto; height:auto; min-height:100vh; }
+    aside { border-left:none; border-top:1px solid var(--line); }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="view"><div id="status">Cargando modelo…</div></div>
+  <aside>
+    <h1>Editor de caras</h1>
+    <p class="sub">Arrastra para girar, rueda para acercar. Haz clic en la cabeza para elegir un triángulo de cabeza_3.</p>
+
+    <h2>Triángulo</h2>
+    <div id="selInfo" class="meta">Ningún triángulo seleccionado.</div>
+    <div id="verts"></div>
+
+    <h2>Partes</h2>
+    <div class="meta">Las partes desmarcadas no se ven ni se pueden elegir. No se guarda.</div>
+    <div id="parts"></div>
+    <button id="showAll">Mostrar todas</button>
+    <button id="skinOnly">Solo piel</button>
+
+    <h2>Material</h2>
+    <div id="palette"></div>
+    <button id="clearOne">Quitar asignación de esta cara</button>
+
+    <h2>Asignaciones</h2>
+    <div class="meta">Caras asignadas: <b id="count">0</b> <span id="dirty"></span></div>
+    <button id="save" disabled>Guardar</button>
+    <p class="sub">Después de guardar, ejecuta la build de rig_v5.py para aplicarlas al modelo.</p>
+
+    <h2>Vista</h2>
+    <button id="reset">Restablecer vista</button>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---------- constants ----------
+// the seven materials of the build (rig_v5.py MATS); the colours are the viewer's (index.html, applyNativeMaterials)
+const MATERIALS = [
+  ['piel', 0xf0b48a], ['cavidad', 0xc85d66], ['bigote', 0xf4f1ec], ['cejas', 0xefebe4],
+  ['ojo', 0x050506], ['cabello', 0x000000], ['boca', 0xb4626c],
+];
+const MAT_HEX = new Map(MATERIALS);
+const SEL_HEX = 0xffd400;                          // selection yellow
+const LIFT = 0.0025;                               // overlays sit this far off the surface, along the normal (Blender units)
+const CAB3_NAMES = ['cabeza_3', 'cabeza_3_mesh'];
+const HIDDEN_NAMES = ['cabeza_1', 'cabeza_2'];     // eye-socket skin: hidden in the viewer too
+const f32 = Math.fround;
+// float32 arithmetic, as the build's mathutils Vector does it, so the key matches rig_v5.py
+const mean3 = (a, b, c) => f32(f32(f32(a + b) + c) / 3);
+// the build formats the key with 4 decimals, ties away from zero (rig_v5.py face_key, Decimal ROUND_HALF_UP).
+// toFixed rounds the exact binary value the same way; +0 turns -0 into 0 (Python prints '-0.0000' for -0.0)
+const fmt = (v) => (v + 0).toFixed(4);
+const el = (tag, text, cls) => {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+};
+
+const view = document.getElementById('view');
+const statusEl = document.getElementById('status');
+const say = (t) => { statusEl.textContent = t; };
+const countEl = document.getElementById('count');
+const dirtyEl = document.getElementById('dirty');
+const selInfo = document.getElementById('selInfo');
+const vertsEl = document.getElementById('verts');
+const saveBtn = document.getElementById('save');
+
+// ---------- three.js scene (same camera, light and renderer setup as index.html) ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+view.prepend(renderer.domElement);
+const canvas = renderer.domElement;
+
+const HOME = { pos: new THREE.Vector3(0, 0.75, 2.6), target: new THREE.Vector3(0, 0.45, 0) };
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
+camera.position.copy(HOME.pos);
+scene.add(camera);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.copy(HOME.target);
+controls.enableDamping = true;
+controls.minDistance = 0.3;
+controls.maxDistance = 5;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a4c, 1.1));
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.9); keyLight.position.set(-1.2, 1.6, 2.5); camera.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0xffffff, 0.8); fillLight.position.set(2.0, 0.4, 2.0); camera.add(fillLight);
+keyLight.target.position.copy(HOME.target); fillLight.target.position.copy(HOME.target);
+scene.add(keyLight.target, fillLight.target);
+
+function resize() {
+  const w = view.clientWidth, h = Math.max(view.clientHeight, 1);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// overlays: the saved faces (one mesh, vertex colours) and the selected triangle (yellow until it has a material)
+// they hang off the scene, not off the model, so hiding a part never hides them
+const overlay = new THREE.Group();
+scene.add(overlay);
+let ovrMesh = null;
+const ovrMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+
+const selGroup = new THREE.Group();
+selGroup.visible = false;
+overlay.add(selGroup);
+const selFace = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: SEL_HEX,
+  side: THREE.DoubleSide, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+const selEdge = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: SEL_HEX, toneMapped: false }));
+const selDots = [0, 1, 2].map(() => new THREE.Mesh(new THREE.SphereGeometry(0.0045, 12, 8),
+  new THREE.MeshBasicMaterial({ color: SEL_HEX, toneMapped: false })));
+selGroup.add(selFace, selEdge, ...selDots);
+
+// ---------- state ----------
+let model = null;
+const cab3 = [];              // the primitives of cabeza_3: the only pick targets
+const tris = new Map();       // face key -> [triangle records]; several records when a key repeats
+let nTris = 0;                // triangles of cabeza_3
+let dupKeys = 0;              // triangles that repeat the key of an earlier one
+let overrides = {};           // face key -> material name: the map that is saved
+let loaded = false;           // the saved map was read; saving before that would overwrite the file
+let dirty = false;
+let sel = null;               // the selected triangle record
+const palBtns = new Map();
+
+// ---------- helpers ----------
+const nameIn = (o, names) => {
+  for (let u = o; u; u = u.parent) if (names.includes(u.name)) return true;
+  return false;
+};
+// true when the object and every parent up to the scene are visible
+const chainVisible = (o) => {
+  for (let u = o; u; u = u.parent) if (!u.visible) return false;
+  return true;
+};
+const partName = (o) => o.name || '(sin nombre)';
+
+// One triangle of a cabeza_3 primitive. The key is the centre of the triangle in Blender coordinates
+// (bx = x, by = -z, bz = y of the glTF position), which is the key rig_v5.py computes for the same face.
+// The corners are the rest pose (the glTF position attribute), not the posed skin.
+function triRecord(mesh, t) {
+  const geo = mesh.geometry, pos = geo.attributes.position, idx = geo.index;
+  const ids = [0, 1, 2].map((k) => (idx ? idx.getX(3 * t + k) : 3 * t + k));
+  const P = ids.map((i) => new THREE.Vector3().fromBufferAttribute(pos, i));
+  const key = fmt(mean3(P[0].x, P[1].x, P[2].x)) + ','
+    + fmt(-mean3(P[0].z, P[1].z, P[2].z)) + ','
+    + fmt(mean3(P[0].y, P[1].y, P[2].y));
+  const N = new THREE.Vector3().crossVectors(
+    new THREE.Vector3().subVectors(P[1], P[0]), new THREE.Vector3().subVectors(P[2], P[0]));
+  if (N.lengthSq() > 0) N.normalize(); else N.set(0, 1, 0);
+  const na = geo.attributes.normal;
+  if (na) {   // the normal points out of the head, like the vertex normals
+    const s = new THREE.Vector3().fromBufferAttribute(na, ids[0])
+      .add(new THREE.Vector3().fromBufferAttribute(na, ids[1]))
+      .add(new THREE.Vector3().fromBufferAttribute(na, ids[2]));
+    if (s.dot(N) < 0) N.negate();
+  }
+  return { key, mesh, ids, P, N };
+}
+
+function indexMesh(mesh) {
+  const geo = mesh.geometry;
+  const corners = geo.index ? geo.index.count : geo.attributes.position.count;
+  for (let t = 0; t < Math.floor(corners / 3); t++) {
+    const r = triRecord(mesh, t);
+    if (!tris.has(r.key)) tris.set(r.key, []);
+    const group = tris.get(r.key);
+    if (group.length) dupKeys++;
+    group.push(r);
+    nTris++;
+  }
+}
+
+// corners of a triangle in world space, lifted along its normal
+function worldPts(rec, lift) {
+  const m = rec.mesh.matrixWorld;
+  const n = rec.N.clone().transformDirection(m);
+  return rec.P.map((p) => p.clone().applyMatrix4(m).addScaledVector(n, lift));
+}
+
+// world positions (flat xyz list) of every triangle that carries the key of rec
+function groupPositions(key, lift) {
+  const out = [];
+  for (const rec of tris.get(key) || []) for (const v of worldPts(rec, lift)) out.push(v.x, v.y, v.z);
+  return out;
+}
+
+// the overlay: every triangle of every saved key, in the colour of its material
+function rebuildOverrides() {
+  if (ovrMesh) { overlay.remove(ovrMesh); ovrMesh.geometry.dispose(); ovrMesh = null; }
+  const pos = [], col = [];
+  for (const [k, mat] of Object.entries(overrides)) {
+    const recs = tris.get(k);
+    if (!recs || !MAT_HEX.has(mat)) continue;          // faces without a triangle here are kept in the file, not drawn
+    const c = new THREE.Color(MAT_HEX.get(mat));
+    for (const rec of recs) {
+      for (const v of worldPts(rec, LIFT)) pos.push(v.x, v.y, v.z);
+      for (let i = 0; i < 3; i++) col.push(c.r, c.g, c.b);
+    }
+  }
+  if (!pos.length) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  ovrMesh = new THREE.Mesh(g, ovrMat);
+  overlay.add(ovrMesh);
+}
+
+function showSel() {
+  const mat = sel ? overrides[sel.key] : undefined;
+  for (const [n, b] of palBtns) b.classList.toggle('active', mat === n);
+  if (!sel) {
+    selGroup.visible = false;
+    selInfo.textContent = 'Ningún triángulo seleccionado.';
+    vertsEl.replaceChildren();
+    return;
+  }
+  const group = tris.get(sel.key) || [sel];
+  // the whole key is highlighted: the build gives every triangle with this key the same material
+  selFace.material.color.setHex(MAT_HEX.has(mat) ? MAT_HEX.get(mat) : SEL_HEX);
+  selFace.geometry.dispose();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(groupPositions(sel.key, LIFT), 3));
+  selFace.geometry = g;
+  const edge = worldPts(sel, 2 * LIFT);
+  selEdge.geometry.dispose();
+  selEdge.geometry = new THREE.BufferGeometry().setFromPoints(edge);
+  selDots.forEach((d, i) => d.position.copy(edge[i]));
+  selGroup.visible = true;
+  selInfo.replaceChildren(el('div', 'Clave ' + sel.key), el('div', 'Material: ' + (mat || 'sin asignar')),
+    el('div', group.length > 1 ? group.length + ' triángulos con esta clave (se asignan juntos)' : '1 triángulo'));
+  vertsEl.replaceChildren(...sel.P.map((p, i) => {
+    const row = el('div', undefined, 'vrow');
+    const txt = el('div');
+    txt.append(el('b', 'v' + i + '   índice ' + sel.ids[i]),
+      el('code', 'bx ' + fmt(p.x) + '   by ' + fmt(-p.z) + '   bz ' + fmt(p.y)));
+    row.append(el('span', undefined, 'vdot'), txt);
+    return row;
+  }));
+}
+
+function updateInfo() {
+  countEl.textContent = String(Object.keys(overrides).length);
+  dirtyEl.textContent = dirty ? '(sin guardar)' : '';
+  saveBtn.disabled = !loaded;
+}
+
+function changed() {
+  rebuildOverrides();
+  showSel();
+  updateInfo();
+}
+
+// ---------- editing ----------
+function assign(name) {
+  if (!sel) { say('Primero haz clic en un triángulo del modelo.'); return; }
+  overrides[sel.key] = name;
+  dirty = true;
+  changed();
+  say('Cara ' + sel.key + ' asignada a ' + name + '. Guarda para conservarla.');
+}
+
+function clearOne() {
+  if (!sel) { say('Primero haz clic en un triángulo del modelo.'); return; }
+  if (!Object.prototype.hasOwnProperty.call(overrides, sel.key)) { say('Esta cara no tiene asignación.'); return; }
+  delete overrides[sel.key];
+  dirty = true;
+  changed();
+  say('Asignación quitada de la cara ' + sel.key + '. Guarda para conservar el cambio.');
+}
+
+// ---------- load and save (web/serve.js, scripts/face_overrides.json) ----------
+async function loadOverrides() {
+  try {
+    const r = await fetch('/api/face-overrides', { cache: 'no-store' });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    const faces = j && j.faces && typeof j.faces === 'object' ? j.faces : null;
+    if (!faces) throw new Error('respuesta sin faces');
+    overrides = {};
+    for (const k of Object.keys(faces)) {
+      if (typeof faces[k] !== 'string') throw new Error('valor no válido en ' + k);
+      overrides[k] = faces[k];
+    }
+    loaded = true;
+  } catch (e) {
+    overrides = {};
+    loaded = false;
+    say('No se pudieron leer las asignaciones guardadas (' + e.message + '). Guardar queda desactivado para no borrarlas.');
+  }
+  rebuildOverrides();
+  updateInfo();
+  if (loaded) {
+    const keys = Object.keys(overrides);
+    const orphans = keys.filter((k) => !tris.has(k)).length;
+    say('Listo: ' + nTris + ' triángulos, ' + keys.length + ' asignaciones cargadas'
+      + (orphans ? ', ' + orphans + ' sin triángulo en el modelo (se conservan)' : '')
+      + (dupKeys ? ', ' + dupKeys + ' triángulos con clave repetida' : '') + '.');
+  }
+}
+
+async function save() {
+  if (!loaded) return;
+  saveBtn.disabled = true;
+  say('Guardando…');
+  try {
+    const r = await fetch('/api/face-overrides', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ faces: overrides }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    dirty = false;
+    say('Guardado: ' + j.count + ' asignaciones en scripts/face_overrides.json. Ejecuta la build para aplicarlas.');
+  } catch (e) {
+    say('No se pudo guardar (' + e.message + ').');
+  } finally {
+    updateInfo();
+  }
+}
+
+// ---------- picking: a click (not a drag) selects the triangle under the cursor when the nearest visible part is cabeza_3 ----------
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let press = null;
+canvas.addEventListener('pointerdown', (e) => { press = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button }; });
+canvas.addEventListener('pointerup', (e) => {
+  const p = press;
+  press = null;
+  if (!p || p.b !== 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 5 || performance.now() - p.t > 600) return;
+  pick(e);
+});
+
+function pick(e) {
+  if (!cab3.length) return;
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  // only parts that are visible, with all their parents; the nearest hit decides
+  const targets = parts.map((p) => p.mesh).filter((m) => chainVisible(m));
+  const hit = raycaster.intersectObjects(targets, false)[0];
+  if (!hit) { say('Nada de cabeza_3 bajo el cursor.'); return; }
+  if (!cab3.includes(hit.object)) { say('Delante hay ' + partName(hit.object) + ': ocúltalo en Partes o haz clic en la piel'); return; }
+  sel = triRecord(hit.object, hit.faceIndex);
+  showSel();
+  say('Triángulo ' + sel.key + ' seleccionado.');
+}
+
+// ---------- parts: one checkbox per mesh, checked when the mesh is visible (not saved) ----------
+const partsEl = document.getElementById('parts');
+const parts = [];                                   // { mesh, box } for every mesh of the model
+function setPart(p, on) { p.mesh.visible = on; p.box.checked = on; }
+function buildParts() {
+  partsEl.replaceChildren();
+  parts.length = 0;
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = o.visible;
+    const p = { mesh: o, box };
+    box.addEventListener('change', () => setPart(p, box.checked));
+    const lab = el('label');
+    lab.append(box, el('span', partName(o)));
+    partsEl.append(lab);
+    parts.push(p);
+  });
+}
+// "Mostrar todas" leaves the eye-socket skin (HIDDEN_NAMES) hidden, as the viewer does: it would otherwise block the picks on cabeza_3
+document.getElementById('showAll').addEventListener('click', () => { for (const p of parts) setPart(p, !nameIn(p.mesh, HIDDEN_NAMES)); });
+document.getElementById('skinOnly').addEventListener('click', () => { for (const p of parts) setPart(p, cab3.includes(p.mesh)); });
+
+// ---------- palette ----------
+const pal = document.getElementById('palette');
+for (const [name, hex] of MATERIALS) {
+  const b = el('button');
+  const sw = el('span', undefined, 'sw');
+  sw.style.background = '#' + hex.toString(16).padStart(6, '0');
+  b.append(sw, document.createTextNode(name));
+  b.addEventListener('click', () => assign(name));
+  pal.append(b);
+  palBtns.set(name, b);
+}
+document.getElementById('clearOne').addEventListener('click', clearOne);
+saveBtn.addEventListener('click', save);
+document.getElementById('reset').addEventListener('click', () => {
+  camera.position.copy(HOME.pos);
+  controls.target.copy(HOME.target);
+  controls.update();
+});
+
+// ---------- model ----------
+new GLTFLoader().load(
+  'model/head_rigged.glb',
+  (gltf) => {
+    model = gltf.scene;
+    scene.add(model);
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      if (nameIn(o, HIDDEN_NAMES)) o.visible = false;
+      if (nameIn(o, CAB3_NAMES)) {
+        // the viewer's colours by material name, so the face reads as it does in index.html
+        const base = MAT_HEX.get(o.material && o.material.name);
+        if (base !== undefined) o.material = new THREE.MeshStandardMaterial({ color: base, roughness: 0.5 });
+        cab3.push(o);
+      }
+    });
+    buildParts();
+    if (!cab3.length) { say('No se encontró la malla cabeza_3 en el modelo.'); return; }
+    model.updateMatrixWorld(true);
+    model.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.update(); });
+    for (const m of cab3) indexMesh(m);
+    console.info('cabeza_3: ' + cab3.length + ' primitivas, ' + nTris + ' triangulos, ' + dupKeys + ' claves repetidas');
+    loadOverrides();
+  },
+  undefined,
+  (err) => { say('No se pudo cargar el modelo (' + err.message + '). Abre la página con: node serve.js'); }
+);
+
+showSel();
+updateInfo();
+
+function tick() {
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+
+// debug hook for tests (read-only)
+window.editorState = () => ({ cab3: cab3.length, triangles: nTris, keys: tris.size, dupKeys, overrides: Object.keys(overrides).length, loaded, dirty, selected: sel ? sel.key : null });
+</script>
+</body>
+</html>
