@@ -71,7 +71,8 @@
     "z_linea_boca": 0.2235,
     "soldar_tol": 0.0012,
     "x_fin": 0.26,
-    "x_caida": 0.08
+    "x_caida": 0.08,
+    "lados_x": 0.075
   },
   "oval": {
     "_ayuda": "Forma ovoide al abrir la boca (shape key). jaw: angulo de apertura en que actua al 100% (igualar OVAL_JAW de index.html). min_ancho: ancho relativo en los extremos (1 = sin efecto). centro: altura del punto mas ancho (-1 abajo, 1 arriba). x_fin/caida: hasta donde llega por los lados.",
@@ -107,5 +108,16 @@
     "x_arco": 0.13,
     "z_min": 0.235,
     "z_fade": 0.275
+  },
+  "comisura_jaw": {
+    "_ayuda": "Cuanto sigue la comision a la mandibula (0 = fija, 1 = como el menton). sigma: radio de la zona en metros.",
+    "fuerza": 0.5,
+    "sigma": 0.06
+  },
+  "comisura_suave": {
+    "_ayuda": "Reparte el salto de la mandibula hacia las comisuras. x0: desde donde empieza a bajar el peso de la mandibula (m); ancho: cuanto tarda en llegar al maximo; fuerza: 0 = nada, 1 = la comision queda fija.",
+    "x0": 0.04,
+    "ancho": 0.13,
+    "fuerza": 0.4
   }
 }

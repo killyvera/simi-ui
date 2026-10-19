@@ -176,7 +176,7 @@ new GLTFLoader().load(
     model = gltf.scene;
     scene.add(model);
     model.traverse((o) => {
-      if (o.isBone) bones.push({ b: o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() });
+      if (o.isBone) bones.push({ b: o, p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone(), mp: o.position.clone(), mq: o.quaternion.clone(), ms: o.scale.clone() });
     });
     const restQ = (name) => { const r = bones.find((x) => x.b.name === name); return r ? r.q : null; };
     jawRest = restQ('jaw');
@@ -356,15 +356,15 @@ bindCtl('cRound', 'round', 'vRound');
 
 // Viseme targets. sy/sx scale the mouth interior, jaw/tongue are angles, lip/corner are offsets.
 const VIS = {
-  v_rest: { sy: 0.15, sx: 1.00, jaw: 0.00,  lip: 0.000,  corner: 0.000, tongue: 0.00, round: 0, arc: 0 },
-  v_mbp:  { sy: 0.02, sx: 1.00, jaw: 0.00,  lip: -0.006, corner: 0.000, tongue: 0.00 },
-  v_aa:   { sy: 2.00, sx: 1.08, jaw: 0.21,  lip: 0.000,  corner: 0.000, tongue: 0.20 },
-  v_ee:   { sy: 1.00, sx: 1.16, jaw: 0.10,  lip: 0.000,  corner: 0.010, tongue: -0.10 },
-  v_oo:   { sy: 1.50, sx: 0.60, jaw: 0.11,  lip: -0.012, corner: 0.000, tongue: 0.10, round: 0.5, arc: 1 },
-  v_uu:   { sy: 0.90, sx: 0.45, jaw: 0.07,  lip: -0.012, corner: 0.000, tongue: 0.05 },
-  v_fv:   { sy: 0.45, sx: 1.20, jaw: 0.06,  lip: -0.010, corner: 0.000, tongue: 0.00 },
-  v_ltd:  { sy: 0.70, sx: 1.20, jaw: 0.07,  lip: 0.000,  corner: 0.000, tongue: -0.35 },
-  v_ss:   { sy: 0.60, sx: 1.30, jaw: 0.08,  lip: 0.000,  corner: 0.000, tongue: -0.20 },
+  v_rest: { sy: 0.15, sx: 1.00, jaw: 0.00,  lip: 0.000,  corner: 0.000, tongue: 0.00, round: 0, arc: 0, open: 0 },
+  v_mbp:  { sy: 0.02, sx: 1.00, jaw: 0.00,  lip: -0.006, corner: 0.000, tongue: 0.00, open: 0 },
+  v_aa:   { sy: 2.00, sx: 1.08, jaw: 0.21,  lip: 0.000,  corner: 0.000, tongue: 0.20, open: 1 },
+  v_ee:   { sy: 1.00, sx: 1.16, jaw: 0.10,  lip: 0.000,  corner: 0.010, tongue: -0.10, open: 1 },
+  v_oo:   { sy: 1.50, sx: 0.60, jaw: 0.11,  lip: -0.012, corner: 0.000, tongue: 0.10, round: 0.5, arc: 1, open: 1 },
+  v_uu:   { sy: 0.90, sx: 0.45, jaw: 0.07,  lip: -0.012, corner: 0.000, tongue: 0.05, open: 1 },
+  v_fv:   { sy: 0.45, sx: 1.20, jaw: 0.06,  lip: -0.010, corner: 0.000, tongue: 0.00, open: 0.6 },
+  v_ltd:  { sy: 0.70, sx: 1.20, jaw: 0.07,  lip: 0.000,  corner: 0.000, tongue: -0.35, open: 0.7 },
+  v_ss:   { sy: 0.60, sx: 1.30, jaw: 0.08,  lip: 0.000,  corner: 0.000, tongue: -0.20, open: 0.7 },
 };
 const REST = VIS.v_rest;
 
@@ -926,11 +926,18 @@ function shapeMouthOval(jaw) {
   }
 }
 
+const LIP_BONES = ['lip_U', 'lip_UL', 'lip_UR', 'lip_D', 'lip_DL', 'lip_DR'];
 function applyControls() {
   const jaw = boneNamed('jaw'), lip = boneNamed('lip_U'), tongue = boneNamed('tongue');
   const cL = boneNamed('corner_L'), cR = boneNamed('corner_R'), mouth = boneNamed('mouth');
   const bL = boneNamed('brow_L'), bR = boneNamed('brow_R'), head = boneNamed('head');
 
+  // A held expression and the idle pose carry closed lips. While a phoneme is voiced the lips go to their rest pose (open) by
+  // the amount the viseme asks for (cur.open: 0 closed for m b p and the pauses, 1 open for the vowels).
+  const openAmt = lipW * Math.min(1, Math.max(0, cur.open === undefined ? 1 : cur.open));
+  if (openAmt > 0) {
+    for (const r of bones) if (LIP_BONES.includes(r.b.name)) r.b.position.lerp(r.p, openAmt);
+  }
   if (mouth) {
     mouth.scale.x = mouth.scale.x * (1 - lipW) + cur.sx * lipW;
     mouth.scale.y = mouth.scale.y * (1 - lipW) + cur.sy * lipW;
@@ -965,9 +972,13 @@ function applyControls() {
 // springs add on top. Without the reset, the additive offsets would pile up from frame to frame.
 function frame(dt) {
   if (mixer && !paused) {
-    for (const r of bones) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); r.b.scale.copy(r.s); }
+    // Every frame starts from the pose the mixer wrote last frame (mp, mq, ms), without the lipsync, control and spring offsets
+    // added on top. It must not start from the rest pose: three.js only writes a bone when its clip value changes between
+    // frames, so a constant channel (the jaw, the mouth, the lips and the corners of a held expression) was never applied.
+    for (const r of bones) { r.b.position.copy(r.mp); r.b.quaternion.copy(r.mq); r.b.scale.copy(r.ms); }
     updateRamps(dt);                             // before the mixer, so the new weights apply this frame
     mixer.update(dt);
+    for (const r of bones) { r.mp.copy(r.b.position); r.mq.copy(r.b.quaternion); r.ms.copy(r.b.scale); }
     updateLipsync(dt);
     if (heldViseme) { Object.assign(cur, VIS[heldViseme]); lipW = 1; }
     applyControls();
@@ -1000,8 +1011,13 @@ window.simiDebug = {
   wire: (on) => { for (const id of ['wireOn', 'vtxOn']) { const w = document.getElementById(id); if (w.checked !== on) { w.checked = on; w.dispatchEvent(new Event('change')); } } },
   sheet: async (list, cols = 2, crop = [154, 202, 300, 250]) => {
     const shots = {};
-    for (const n of list) { window.simiDebug.hold(n); window.simiDebug.step(3); shots[n] = window.simiDebug.snap(); }
-    window.simiDebug.hold(null);
+    // a name that starts with v_ is a viseme; anything else is an expression clip (held for 40 frames)
+    for (const n of list) {
+      if (n.startsWith('v_')) { window.simiDebug.expr('neutro'); window.simiDebug.hold(n); window.simiDebug.step(3); }
+      else { window.simiDebug.hold(null); window.simiDebug.expr(n); window.simiDebug.step(45); }
+      shots[n] = window.simiDebug.snap();
+    }
+    window.simiDebug.hold(null); window.simiDebug.expr('neutro');
     document.getElementById('_sheet')?.remove();
     const d = document.createElement('div'); d.id = '_sheet';
     d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#14120f;display:grid;grid-template-columns:repeat(' + cols + ',1fr);gap:6px;padding:6px;align-content:start;overflow:hidden';
@@ -1016,6 +1032,11 @@ window.simiDebug = {
     }
     document.body.append(d);
   },
+  expr: (name) => { setExpression(name, 1); },
+  raw: () => ({ actions, mixer, bones, model }),
+  bone: (n) => { const b = boneNamed(n); return { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() }; },
+  clip: (name, bone) => actions[name].getClip().tracks.filter((t) => t.name.startsWith(bone + '.')).map((t) => ({ n: t.name, v: Array.from(t.values).slice(0, 8) })),
+  info: () => ({ q: boneNamed('jaw').quaternion.toArray(), rest: jawRest && jawRest.toArray(), paused, lipW, speaking, jaw: boneNamed('jaw') && jawRest ? heldAngle(boneNamed('jaw'), jawRest) : null, mouth: boneNamed('mouth')?.scale.toArray(), clips: Object.keys(actions), cur: { ...cur }, act: Object.fromEntries(Object.entries(actions).filter(([k]) => k === 'sorpresa' || k === 'idle').map(([k, a]) => [k, { t: a.time, w: a.getEffectiveWeight(), run: a.isRunning(), en: a.enabled, dur: a.getClip().duration, tracks: a.getClip().tracks.length }])) }),
   step: (n = 3) => { for (let i = 0; i < n; i++) frame(1 / 30); },   // advance the animation by hand (the pane can pause requestAnimationFrame)
   snap: () => {
     if (vtxList.length) vtxSync();

@@ -213,12 +213,18 @@ for v in range(NV):
     fr = sum(1 for f in fs if face_lab[f] == 'bigote' and face_side[f] == 'R')
     lobe_raw[v] = [fl / n, fr / n]
 
+CORNER_JAW = {'fuerza': 0.5, 'sigma': 0.06, **MOUTH_CFG.get('comisura_jaw', {})}
 raw = []
 for i, co in enumerate(ref_co):
     # the jaw moves only the chin: the lips are moved by their own bones, so they can close and make an O
     w = {'jaw': sstep((JAW['z_centre'] - co.z) / JAW['z_ancho']) * sstep((JAW['y_centre'] - co.y) / JAW['y_ancho'])}
     for bone, (c, s, k) in SPOTS.items():
         w[bone] = k * gauss((co.x, co.y, co.z), c, s)
+    # the corners of the mouth follow the jaw part of the way: with the corners fixed and the lower lip dropping with the jaw, the
+    # triangles at the corners stretch into diagonals. Parameters: "comisura_jaw" in mouth_rig.json
+    for _cn in ('corner_L', 'corner_R'):
+        _cc, _cs, _ck = SPOTS[_cn]
+        w['jaw'] = max(w['jaw'], CORNER_JAW['fuerza'] * gauss((co.x, co.y, co.z), _cc, CORNER_JAW['sigma']))
     w['mus_L'], w['mus_R'] = lobe_raw[i]
     raw.append(w)
 kd = KDTree(NV)
@@ -283,8 +289,11 @@ _cur = {wid: dict(smooth[i]) for wid, i in _rep.items()}
 # lower lip end up with the same mixed weights (every lip bone at 0.1-0.2), so the mouth could not open cleanly and the inner
 # mesh was stretched. Inside the mouth region a vertex only averages with neighbours on its own side of the mouth line.
 MOUTH_MID_Z = float(_sm.get('z_linea_boca', 0.2235))
+SIDE_X = float(_sm.get('lados_x', 0.075))
 def _in_mouth_region(co):
-    return abs(co.x) < 0.14 and -0.31 < co.y < -0.08 and 0.14 < co.z < 0.32
+    # only across the middle of the mouth, where the upper and the lower wall are two separate surfaces; at the corners the skin
+    # is one continuous surface and its weights must blend across the line, or the wall folds over there
+    return abs(co.x) < SIDE_X and -0.31 < co.y < -0.08 and 0.14 < co.z < 0.32
 _side = {wid: (ref_co[i].z >= MOUTH_MID_Z) for wid, i in _rep.items() if _in_mouth_region(ref_co[i])}
 _nb_s = {}
 for wid in _rep:
@@ -307,6 +316,7 @@ for _pass in range(MOUTH_SMOOTH_PASSES):
     _cur = _new
 smooth = [_cur[_wv[i]] if _mask[_wv[i]] > 0.0 else smooth[i] for i in range(NV)]
 
+CORNER_EASE = {'x0': 0.05, 'ancho': 0.09, 'fuerza': 0.8, **MOUTH_CFG.get('comisura_suave', {})}
 FINAL = []
 for i in range(NV):
     s = smooth[i]
@@ -323,6 +333,19 @@ for i in range(NV):
     w['lip_U'] = w.get('lip_U', 0.0) + mv * up
     w['lip_D'] = w.get('lip_D', 0.0) + mv * dn
     w['mustache'] = mv * max(0.0, 1.0 - up - dn)
+    # smooth the jump at the corners: the lower lip and the jaw drop together, the corner stays, and the faces between them stretch
+    # up to six times. From CORNER_EASE x0 outwards the jaw-driven weights move to the corner bone, so the drop eases out gradually
+    reg = ((1.0 - sstep((abs(co.x) - 0.15) / 0.05)) * sstep((co.z - 0.09) / 0.07) * (1.0 - sstep((co.z - 0.27) / 0.05))
+           * (1.0 - sstep((co.y + 0.10) / 0.04)))             # smooth edges: a hard border would stretch the faces across it
+    if reg > 0.0:
+        t = sstep((abs(co.x) - CORNER_EASE['x0']) / CORNER_EASE['ancho']) * CORNER_EASE['fuerza'] * reg
+        moved = 0.0
+        for k in ('jaw', 'lip_D', 'lip_DL', 'lip_DR'):
+            m_ = w.get(k, 0.0) * t
+            if m_ > 0.0:
+                w[k] -= m_; moved += m_
+        ck = 'corner_L' if co.x < 0 else 'corner_R'
+        w[ck] = w.get(ck, 0.0) + moved
     total = sum(w.values())
     if total > 1.0:
         w = {k: val / total for k, val in w.items()}
