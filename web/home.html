@@ -42,7 +42,7 @@ let simi = null, chat = null, mapOn = false;
 const clock = new THREE.Clock();
 const mouse = { x: 0, y: 0 };
 const pose = { x: 0, s: 1, yaw: 0 };   // valores actuales (se suavizan hacia el objetivo)
-const halfW = () => 3.2 * Math.tan(THREE.MathUtils.degToRad(17.5)) * camera.aspect;
+const halfW = () => 3.2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
 const target = () => (mapOn
   ? { x: -Math.max(0.55, halfW() * 0.62), s: 0.62, yaw: 0.35 }
   : { x: 0, s: 1, yaw: null });

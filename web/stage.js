@@ -17,6 +17,8 @@ export function createStage(canvas) {
   const resize = () => {
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
+    // en pantallas verticales se abre el campo de vision para que la carita ocupe lo mismo respecto al lado menor
+    camera.fov = camera.aspect >= 1 ? 35 : 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(17.5)) / camera.aspect) * 180 / Math.PI;
     camera.updateProjectionMatrix();
   };
   addEventListener('resize', resize);
