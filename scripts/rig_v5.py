@@ -36,6 +36,14 @@ if os.path.exists(OVERRIDE_FILE):
         else:
             print("OVERRIDE WARN", OVERRIDE_FILE, "has no faces object: no overrides applied")
 
+# mouth weight parameters, editable without touching this script (scripts/mouth_rig.json); every key is optional
+MOUTH_CFG = {}
+_mc = os.path.join(_HERE, "mouth_rig.json")
+if os.path.exists(_mc):
+    with open(_mc, "r", encoding="utf-8") as fh:
+        MOUTH_CFG = json.load(fh)
+    print("MOUTH CONFIG", _mc)
+
 OUT_GLB = r"C:\code\simiagente-3d\web\model\head_rigged.glb"
 BLEND = r"C:\code\simiagente-3d\source\dr_simi_v5.blend"
 RENDERS = r"C:\code\simiagente-3d\renders\v5"
@@ -188,6 +196,10 @@ SPOTS = {  # bone: (centre, sigma, strength)
     'etip_L': ((-0.44, 0.10, 0.48), 0.06, 1.0),
     'etip_R': ((0.44, 0.10, 0.48), 0.06, 1.0),
 }
+for _b, _v in MOUTH_CFG.get('spots', {}).items():
+    if _b in SPOTS and isinstance(_v, list) and len(_v) == 5:
+        SPOTS[_b] = ((_v[0], _v[1], _v[2]), _v[3], _v[4])
+JAW = {'z_centre': 0.20, 'z_ancho': 0.10, 'y_centre': 0.16, 'y_ancho': 0.22, **MOUTH_CFG.get('jaw', {})}
 FIELD_KEYS = ['jaw'] + list(SPOTS) + ['mus_L', 'mus_R']
 lobe_raw = [[0.0, 0.0] for _ in range(NV)]
 vert_faces = [[] for _ in range(NV)]
@@ -204,7 +216,7 @@ for v in range(NV):
 raw = []
 for i, co in enumerate(ref_co):
     # the jaw moves only the chin: the lips are moved by their own bones, so they can close and make an O
-    w = {'jaw': sstep((0.20 - co.z) / 0.10) * sstep((0.16 - co.y) / 0.22)}
+    w = {'jaw': sstep((JAW['z_centre'] - co.z) / JAW['z_ancho']) * sstep((JAW['y_centre'] - co.y) / JAW['y_ancho'])}
     for bone, (c, s, k) in SPOTS.items():
         w[bone] = k * gauss((co.x, co.y, co.z), c, s)
     w['mus_L'], w['mus_R'] = lobe_raw[i]
@@ -225,6 +237,75 @@ for _pass in range(2):
                 acc[key] += kk * smooth[j][key]
         nxt.append({key: acc[key] / wsum for key in FIELD_KEYS})
     smooth = nxt
+
+# topological smoothing of the mouth weights: the fields above are smooth in space, but the mouth is a low-poly mesh with long
+# thin triangles (the cavity), so neighbouring vertices still get different weights and the lips look faceted when they move.
+# Each vertex of the mouth region is blended towards the mean of its edge neighbours (seam copies share one welded vertex).
+# A mask fades the effect out towards the cheeks, so the rest of the face keeps its weights.
+_sm = MOUTH_CFG.get('suavizado', {})
+MOUTH_SMOOTH_PASSES, MOUTH_SMOOTH_A = int(_sm.get('pasadas', 40)), float(_sm.get('fuerza', 0.7))
+# Vertices closer than SEAM_TOL are one welded vertex. The original mesh has an unwelded slit in the cavity (two edge chains
+# 0.0005 apart); with different weights on each side it tore open as soon as the jaw moved.
+SEAM_TOL = float(_sm.get('soldar_tol', 0.0012))
+_uf = list(range(NV))
+def _find(a):
+    while _uf[a] != a:
+        _uf[a] = _uf[_uf[a]]; a = _uf[a]
+    return a
+for i, co in enumerate(ref_co):
+    for (_c, j, _d) in kd.find_range(co, SEAM_TOL):
+        ri, rj = _find(i), _find(j)
+        if ri != rj:
+            _uf[max(ri, rj)] = min(ri, rj)
+_wid = {}
+_wv = [0] * NV
+for i in range(NV):
+    _wv[i] = _wid.setdefault(_find(i), len(_wid))
+_nb = [set() for _ in range(len(_wid))]
+for p in me.polygons:
+    vs = [_wv[v] for v in p.vertices]
+    for a in vs:
+        for b in vs:
+            if a != b:
+                _nb[a].add(b)
+_rep = {}
+for i in range(NV):
+    _rep.setdefault(_wv[i], i)
+_mask = {}
+for wid, i in _rep.items():
+    co = ref_co[i]
+    mx = 1.0 - sstep((abs(co.x) - _sm.get('x_fin', 0.17)) / _sm.get('x_caida', 0.07))
+    mz = sstep((co.z - _sm.get('z_min', 0.05)) / 0.07) * (1.0 - sstep((co.z - _sm.get('z_max', 0.33)) / 0.06))
+    my = 1.0 - sstep((co.y + 0.08) / 0.05)          # not deeper than the back wall of the cavity
+    _mask[wid] = mx * mz * my
+_cur = {wid: dict(smooth[i]) for wid, i in _rep.items()}
+# The cavity is made of long thin triangles that join the upper and the lower rim. Averaging across them made the upper and the
+# lower lip end up with the same mixed weights (every lip bone at 0.1-0.2), so the mouth could not open cleanly and the inner
+# mesh was stretched. Inside the mouth region a vertex only averages with neighbours on its own side of the mouth line.
+MOUTH_MID_Z = float(_sm.get('z_linea_boca', 0.2235))
+def _in_mouth_region(co):
+    return abs(co.x) < 0.14 and -0.31 < co.y < -0.08 and 0.14 < co.z < 0.32
+_side = {wid: (ref_co[i].z >= MOUTH_MID_Z) for wid, i in _rep.items() if _in_mouth_region(ref_co[i])}
+_nb_s = {}
+for wid in _rep:
+    if wid in _side:
+        _nb_s[wid] = [o for o in _nb[wid] if o not in _side or _side[o] == _side[wid]]
+    else:
+        _nb_s[wid] = [o for o in _nb[wid] if o not in _side]
+        if not _nb_s[wid]:
+            _nb_s[wid] = list(_nb[wid])
+for _pass in range(MOUTH_SMOOTH_PASSES):
+    _new = {}
+    for wid, cw in _cur.items():
+        m_ = _mask[wid]
+        nbs = _nb_s[wid]
+        if m_ <= 0.0 or not nbs:
+            _new[wid] = cw; continue
+        a = MOUTH_SMOOTH_A * m_
+        n = len(nbs)
+        _new[wid] = {k: (1 - a) * cw[k] + a * sum(_cur[o][k] for o in nbs) / n for k in FIELD_KEYS}
+    _cur = _new
+smooth = [_cur[_wv[i]] if _mask[_wv[i]] > 0.0 else smooth[i] for i in range(NV)]
 
 FINAL = []
 for i in range(NV):
@@ -299,6 +380,7 @@ print("OVERRIDES", len(FACE_OVERRIDES), "valid of", len(FACE_OVERRIDES_RAW), "fr
 # eye faces of the original mesh are skin now; the clean eye ellipsoid sits on top of them
 MOUTH_BOX = ((-0.11, 0.11), (-0.30, -0.10), (0.15, 0.30))   # x, y, z of the mouth opening (y reaches the back wall of the cavity)
 FRONT_LIP_Y = -0.21   # cavity faces in front of this y are the chin and lip skin, which moves with the jaw: they become skin
+AUTO_LIP_RULES = True    # the automatic lip cut / fill / front-lip rules (False repaints the whole lip as cavity: 308 faces instead of 194)
 # the lower rim of the cavity is one straight line: inside the cavity ellipse and the mouth band (y -0.21..-0.10),
 # faces below LIP_CUT_Z are skin and faces between LIP_CUT_Z and LIP_FILL_TOP are cavity (pink). No teeth, no spikes.
 # the straight part of the lower rim: measured on the cavity faces, the pink bottom is flat at z 0.196..0.199 for |x| <= 0.07
@@ -390,6 +472,64 @@ def cavity_components(polys, cand):
     return comps
 
 
+CUT_FRONT_EDGE = True    # the front rim of the cavity is cut straight (see cut_cavity_front)
+FRONT_CUT_Y = -0.216     # the cut plane: pink behind it, skin in front of it
+
+
+def in_footprint(c):
+    """Centre inside the cavity ellipse seen from the front (x, z), with a small margin."""
+    return (c.x / (CAVITY_RX * 1.05)) ** 2 + ((c.z - CAVITY_CENTRE_Z) / (CAVITY_RZ * 1.15)) ** 2 <= 1.0
+
+
+def cut_cavity_front(obj, origv, idx_of):
+    """The cavity faces are long thin triangles that reach out over the lip, so painting them gives a saw-tooth rim that
+    looks like pink polygons laid over the skin. Every cavity face that crosses the plane y = FRONT_CUT_Y is cut along it
+    (new vertices get the blended skin weights of the edge they lie on), then every cavity face in front of the plane
+    becomes skin. The rim is then one straight line and no face is duplicated."""
+    me_ = obj.data
+    bm = bmesh.new(); bm.from_mesh(me_); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    cav_idx = idx_of['cavidad']
+    crossing = []                                # (point, orig vertex a, orig vertex b, t)
+    geom = set()
+    for f in bm.faces:
+        if f.material_index != cav_idx and not in_footprint(f.calc_center_median()):
+            continue
+        ys = [v.co.y for v in f.verts]
+        if min(ys) < FRONT_CUT_Y < max(ys):
+            geom.add(f)
+            for e in f.edges:
+                a, b = e.verts
+                if (a.co.y - FRONT_CUT_Y) * (b.co.y - FRONT_CUT_Y) < 0:
+                    t = (FRONT_CUT_Y - a.co.y) / (b.co.y - a.co.y)
+                    crossing.append((a.co.lerp(b.co, t), origv[a.index], origv[b.index], t))
+    n_old = len(bm.verts)
+    full = list(geom) + [e for f in geom for e in f.edges] + [v for f in geom for v in f.verts]
+    bmesh.ops.bisect_plane(bm, geom=list(set(full)), dist=1e-7, plane_co=(0, FRONT_CUT_Y, 0), plane_no=(0, 1, 0),
+                           use_snap_center=False, clear_outer=False, clear_inner=False)
+    bm.verts.ensure_lookup_table()
+    origv = list(origv) + [-1] * (len(bm.verts) - len(origv))
+    for v in bm.verts:
+        if v.index < n_old or abs(v.co.y - FRONT_CUT_Y) > 1e-6:
+            continue
+        pt, a, b, t = min(crossing, key=lambda c: (c[0] - v.co).length)
+        FINAL.append({bone: (1 - t) * FINAL[a].get(bone, 0.0) + t * FINAL[b].get(bone, 0.0)
+                      for bone in set(FINAL[a]) | set(FINAL[b])})
+        origv[v.index] = len(FINAL) - 1
+    skin_idx = idx_of['piel']
+    n_skin = n_fill = 0
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if f.material_index == cav_idx and c.y < FRONT_CUT_Y:
+            f.material_index = skin_idx; n_skin += 1
+        elif f.material_index == skin_idx and c.y >= FRONT_CUT_Y and c.y <= -0.10 and in_footprint(c):
+            f.material_index = cav_idx; n_fill += 1       # fills the gaps between the old spikes
+    print("CUT fill faces", n_fill)
+    bm.to_mesh(me_); bm.free(); me_.update()
+    for p in me_.polygons: p.use_smooth = True
+    print("CUT cavity front: new vertices", sum(1 for o in origv if o >= NV), "faces moved to skin", n_skin)
+    return origv
+
+
 # ---------- 6. skin objects, one per group (their own faces only) ----------
 objs = {}
 for g in range(G):
@@ -424,13 +564,13 @@ for g in range(G):
             if not keep:
                 stray_orig.update(origf[k] for k in comp)
         # the front lip edge (y below FRONT_LIP_Y) moves with the jaw: its cavity faces are skin, so no pink patch shows on the chin
-        stray_orig.update(origf[k] for k in cand if me.polygons[origf[k]].center.y < FRONT_LIP_Y)
+        if AUTO_LIP_RULES: stray_orig.update(origf[k] for k in cand if me.polygons[origf[k]].center.y < FRONT_LIP_Y)
     else:
         if any(face_lab[origf[k]] == 'boca' and in_mouth_box(me.polygons[origf[k]].center)
                for k in range(len(origf))):
             print("WARN cavity candidates outside cabeza_3 in group", names[g])
-    skin_set = {fi for fi in origf if names[g] == 'cabeza_3' and in_lip_cut(me.polygons[fi].center)}
-    fill_set = {fi for fi in origf if names[g] == 'cabeza_3' and in_lip_fill(me.polygons[fi].center)} - skin_set
+    skin_set = {fi for fi in origf if AUTO_LIP_RULES and names[g] == 'cabeza_3' and in_lip_cut(me.polygons[fi].center)}
+    fill_set = {fi for fi in origf if AUTO_LIP_RULES and names[g] == 'cabeza_3' and in_lip_fill(me.polygons[fi].center)} - skin_set
     stray_orig -= fill_set
     slots, idx_of = [], {}
     n_ovr = 0                                    # faces of this object whose material comes from face_overrides.json
@@ -452,6 +592,8 @@ for g in range(G):
         p.material_index = idx_of[mname_k if ov is None else ov]
     print("MAT", names[g], dict(Counter(obj.data.materials[p.material_index].name for p in obj.data.polygons)))
     for p in obj.data.polygons: p.use_smooth = True
+    if names[g] == 'cabeza_3' and CUT_FRONT_EDGE:
+        origv = cut_cavity_front(obj, origv, idx_of)
     objs[names[g]] = ('skin', obj, origv)
 # keys of the override file that match no face of the original mesh (typo or stale key) are reported
 ALL_FACE_KEYS = {face_key(fi) for fi in range(NF)}
@@ -734,7 +876,7 @@ def K(bone, f, loc=None, rot=None, scl=None):
 
 
 def clip(name, poses, dur=48):
-    poses = dict(poses)
+    poses = closed_default(dict(poses))
     poses.setdefault('mouth', {'scl': (1, 0.15, 1)})   # closed mouth unless the clip opens it
     new_action(name)
     for bone, ch in poses.items():
@@ -750,7 +892,7 @@ def clip_loop(name, poses, dur=48):
     (c) every other channel exactly as clip() keys it, at 0 and dur, so frame 0 and frame dur are the same pose.
     With dur 48 the head keys are 0 / 24 / 48 and the blink is 38 / 40 / 42."""
     SWAY = (0.015, 0, 0.04)                             # the idle clip's head sway at its frame 24
-    poses = dict(poses)
+    poses = closed_default(dict(poses))
     poses.setdefault('mouth', {'scl': (1, 0.15, 1)})   # closed mouth unless the clip opens it
     poses.setdefault('head', {})
     for e in ('eye_L', 'eye_R'):
@@ -778,6 +920,34 @@ ONE = (1, 1, 1)
 # loc y is the height of the tuft (bone axis = world up), so +y raises the whole brow
 BR_IN_UP, BR_IN_DOWN = 1.0, 1.2
 
+def wloc(bone, d):
+    """World-space displacement -> pose location of this bone (its rest orientation)."""
+    inv = arm.data.bones[bone].matrix_local.to_3x3().inverted()
+    v = inv @ Vector(d)
+    return (v.x, v.y, v.z)
+
+
+# the standard face has the mouth CLOSED: the lips meet (the same displacements as boca_cerrada), the mouth bone is nearly flat
+# and the tongue drops under the lips. Every clip that does not set a lip bone itself keeps them closed.
+CLOSED_LIPS = {
+    'lip_U': (0, 0, -0.0675), 'lip_D': (0, 0, 0.0675),
+    'lip_UL': (0.006, 0, -0.0600), 'lip_UR': (-0.006, 0, -0.0600),
+    'lip_DL': (0.006, 0, 0.0600), 'lip_DR': (-0.006, 0, 0.0600),
+}
+CLOSED_MOUTH = (1, 0.06, 0.4)
+
+
+def closed_default(poses):
+    """Add the closed-mouth lips to a poses dict for every lip bone it leaves alone (not when the jaw opens)."""
+    jaw = poses.get('jaw', {}).get('rot', (0, 0, 0))[0]
+    if jaw > 0.1 or 'mouth' in poses:
+        return poses
+    for b, d in CLOSED_LIPS.items():
+        poses.setdefault(b, {'loc': wloc(b, d)})
+    poses['mouth'] = {'scl': CLOSED_MOUTH}
+    return poses
+
+
 new_action('idle')
 # one head loop: the x and z sway are keyed together, so the z yaw (0.04 rad) is not overwritten by a second loop
 for f, rot in [(0, (0.0, 0, 0.0)), (24, (0.015, 0, 0.04)), (48, (0.0, 0, 0.0))]:
@@ -785,6 +955,11 @@ for f, rot in [(0, (0.0, 0, 0.0)), (24, (0.015, 0, 0.04)), (48, (0.0, 0, 0.0))]:
 for e in ('eye_L', 'eye_R'):
     for f, s in [(0, ONE), (38, ONE), (40, (1, 0.1, 1)), (42, ONE), (48, ONE)]:
         K(e, f, scl=s)
+for b, d in CLOSED_LIPS.items():
+    for f in (0, 48):
+        K(b, f, loc=wloc(b, d))
+for f in (0, 48):
+    K('mouth', f, scl=CLOSED_MOUTH)
 
 new_action('hablar')
 for f, a in [(0, 0.0), (6, 0.12), (12, 0.0), (18, 0.12), (24, 0.0), (30, 0.12), (36, 0.0), (42, 0.12), (48, 0.0)]:
@@ -881,7 +1056,7 @@ EXPRESSIONS = {
 }
 # visemes: mouth scale = opening/width, jaw = chin drop, tongue = tongue tip (x<0 up to the palate, x>0 down)
 VISEMES = {
-    'v_rest': {'mouth': {'scl': (1, 0.15, 1)}, 'jaw': {'rot': (0, 0, 0)}, 'tongue': {'rot': (0, 0, 0)}},
+    'v_rest': {'mouth': {'scl': CLOSED_MOUTH}, 'jaw': {'rot': (0, 0, 0)}, 'tongue': {'rot': (0, 0, 0)}, **{b: {'loc': wloc(b, d)} for b, d in CLOSED_LIPS.items()}},
     'v_mbp': {'mouth': {'scl': (1, 0.02, 1)}, 'jaw': {'rot': (0, 0, 0)}, 'lip_U': {'loc': (0, -0.006, 0)}, 'tongue': {'rot': (0, 0, 0)}},
     'v_aa': {'mouth': {'scl': (1, 2.0, 1)}, 'jaw': {'rot': (0.32, 0, 0)}, 'tongue': {'rot': (0.2, 0, 0)}},
     'v_ee': {'mouth': {'scl': (1.3, 1.0, 1)}, 'jaw': {'rot': (0.15, 0, 0)},
@@ -894,32 +1069,27 @@ VISEMES = {
     'v_ss': {'mouth': {'scl': (1.3, 0.6, 1)}, 'jaw': {'rot': (0.08, 0, 0)},
              'corner_L': {'scl': (1.4, 1, 1)}, 'corner_R': {'scl': (1.4, 1, 1)}, 'tongue': {'rot': (-0.2, 0, 0)}},
 }
-def wloc(bone, d):
-    """World-space displacement -> pose location of this bone (its rest orientation)."""
-    inv = arm.data.bones[bone].matrix_local.to_3x3().inverted()
-    v = inv @ Vector(d)
-    return (v.x, v.y, v.z)
-
-
 # mouth shapes: lip and corner displacements in world space (x: right, y: towards the viewer, z: up)
 MOUTH_SHAPES = {
     # small round O: the lips gather sideways and the opening grows upwards and downwards
-    'boca_o': {'scl': (0.34, 1.25, 0.6), 'jaw': 0.08, 'shape': {
-        'lip_UL': (0.06, 0, 0.01), 'lip_UR': (-0.06, 0, 0.01),
-        'lip_DL': (0.06, 0, -0.01), 'lip_DR': (-0.06, 0, -0.01),
-        'lip_U': (0, 0, 0.025), 'lip_D': (0, 0, -0.025),
-        'corner_L': (0.05, 0, 0), 'corner_R': (-0.05, 0, 0)}},
+    'boca_o': {'scl': (0.55, 0.8, 0.8), 'jaw': 0.05, 'shape': {
+        # a round O about 0.09 wide and 0.08 tall: the corners and the side lips come in evenly, the upper and lower lips
+        # open by the same amount, so the opening is a circle and not a slit
+        'corner_L': (0.04, 0, 0), 'corner_R': (-0.04, 0, 0),
+        'lip_UL': (0.03, 0, 0.03), 'lip_UR': (-0.03, 0, 0.03),
+        'lip_DL': (0.035, 0, 0.0), 'lip_DR': (-0.035, 0, 0.0),
+        'lip_U': (0, 0, 0.03), 'lip_D': (0, 0, -0.03)}},
     # closed lips: the lips meet, and the tongue drops so the mouth interior stays under the lips
     'boca_cerrada': {'scl': (1, 0.06, 0.4), 'shape': {
-        'lip_U': (0, 0, -0.045), 'lip_D': (0, 0, 0.045),
-        'lip_UL': (0.006, 0, -0.04), 'lip_UR': (-0.006, 0, -0.04),
-        'lip_DL': (0.006, 0, 0.04), 'lip_DR': (-0.006, 0, 0.04),
+        'lip_U': (0, 0, -0.0675), 'lip_D': (0, 0, 0.0675),
+        'lip_UL': (0.006, 0, -0.0600), 'lip_UR': (-0.006, 0, -0.0600),
+        'lip_DL': (0.006, 0, 0.0600), 'lip_DR': (-0.006, 0, 0.0600),
         'tongue': (0, 0, -0.02)}},
     # closed-lip smile: corners up and out, lips still together, tongue kept under the lips
     'sonrisa_cerrada': {'scl': (1, 0.06, 0.4), 'shape': {
         'corner_L': (-0.02, 0, 0.05), 'corner_R': (0.02, 0, 0.05),
-        'lip_UL': (-0.01, 0, -0.04), 'lip_UR': (0.01, 0, -0.04), 'lip_U': (0, 0, -0.045),
-        'lip_DL': (-0.008, 0, 0.04), 'lip_DR': (0.008, 0, 0.04), 'lip_D': (0, 0, 0.045),
+        'lip_UL': (-0.01, 0, -0.0600), 'lip_UR': (0.01, 0, -0.0600), 'lip_U': (0, 0, -0.0675),
+        'lip_DL': (-0.008, 0, 0.0600), 'lip_DR': (0.008, 0, 0.0600), 'lip_D': (0, 0, 0.0675),
         'tongue': (0, 0, -0.02)}},
     # long (wide) mouth: corners out, lips stretched sideways. No mustache keys here: they would grow the cheek gap by
     # 0.010 (limit 0.005). boca_corta keeps its mustache keys, where the gap shrinks
@@ -966,9 +1136,99 @@ arm.animation_data.action = ACTIONS['idle']
 reset_pose()
 print("ACTIONS", sorted(ACTIONS))
 
+# ---------- 10b. oval shape key ----------
+# The jaw opens the mouth as a straight-walled box: the lower lip drops as one piece and the corners stay put. 'oval' is a
+# corrective shape key of the face (cabeza_3): at the pose of a wide-open jaw it squeezes the mouth width as an ellipse of the
+# opening height (full width at mid-height, narrower at the top and bottom), with a smooth fade outside the mouth. The viewer
+# sets its influence from the jaw angle (jaw / OVAL_JAW), so closed and half-open mouths are untouched. Parameters:
+# scripts/mouth_rig.json -> "oval" (jaw, min_ancho, fuerza, x_fin, caida).
+_ov = {'jaw': 0.45, 'min_ancho': 0.55, 'fuerza': 1.0, 'x_fin': 0.13, 'caida': 0.07, 'centro': 0.3, **MOUTH_CFG.get('oval', {})}
+OVAL_JAW = float(_ov['jaw'])
+
+
+def build_oval_key():
+    face = objs['cabeza_3'][1]
+    me_f = face.data
+    cav_slots = {i for i, m in enumerate(me_f.materials) if m and m.name == 'cavidad'}
+    targets = [face, interior]                 # the inner ellipsoid (tongue) is squeezed with the wall, or it pokes through
+    for o in targets:
+        o.shape_key_add(name='Basis', from_mix=False)
+    reset_pose()
+    arm.animation_data.action = ACTIONS['idle']
+    bpy.context.scene.frame_set(0)
+    arm.pose.bones['jaw'].rotation_mode = 'XYZ'
+    arm.pose.bones['jaw'].rotation_euler = (OVAL_JAW, 0, 0)
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    posed_of = {}
+    for o in targets:
+        ev = o.evaluated_get(dg)
+        me_e = ev.to_mesh()
+        posed_of[o.name] = [(o.matrix_world @ v.co).copy() for v in me_e.vertices]
+        ev.to_mesh_clear()
+    posed = posed_of[face.name]
+    cav_v = {v for p in me_f.polygons if p.material_index in cav_slots for v in p.vertices}
+    zs = [posed[v].z for v in cav_v if posed[v].y < -0.15]
+    z_up, z_low = max(zs), min(zs)
+    zc, hh = (z_up + z_low) / 2.0, max(1e-4, (z_up - z_low) / 2.0)
+    for o in targets:
+        sk = o.shape_key_add(name='oval', from_mix=False)
+        pz = posed_of[o.name]
+        n_moved = 0
+        for i, v in enumerate(o.data.vertices):
+            P = pz[i]
+            mx = 1.0 - sstep((abs(P.x) - _ov['x_fin']) / _ov['caida'])
+            mz = 1.0 - sstep((abs(P.z - zc) - hh) / 0.04)
+            my = 1.0 - sstep((P.y + 0.08) / 0.04)
+            m = mx * mz * my
+            if m <= 0.0:
+                continue
+            t = max(-1.0, min(1.0, (P.z - zc) / hh))
+            c0 = _ov['centro']                  # height of the widest point, -1 bottom .. 1 top (the corners sit above the middle)
+            u = (t - c0) / (1.0 - c0) if t > c0 else (t - c0) / (1.0 + c0)
+            g = _ov['min_ancho'] + (1.0 - _ov['min_ancho']) * math.sqrt(max(0.0, 1.0 - u * u))
+            sk.data[i].co = v.co + Vector((-v.co.x * m * (1.0 - g) * _ov['fuerza'], 0.0, 0.0))
+            n_moved += 1
+        print("OVAL key", o.name, "moved", n_moved, "of", len(o.data.vertices), "opening z", round(z_low, 3), round(z_up, 3), "jaw", OVAL_JAW)
+    reset_pose()
+
+
+def build_width_keys():
+    """Two more shape keys on the face and the inner ellipsoid: 'pucker' pulls the mouth width in and pushes the lips forward
+    (o, u), 'wide' stretches it (ee). The viewer sets them from the mouth scale x of the clip or viseme (x < 1 pucker, x > 1 wide).
+    Rest-pose masks: the mouth band, fading out towards the cheeks and the chin."""
+    cfg = {'pucker': 0.5, 'avance': 0.014, 'wide': 0.3, 'x_fin': 0.15, 'caida': 0.08, 'z_min': 0.10, 'z_max': 0.34, **MOUTH_CFG.get('ancho', {})}
+    for o in (objs['cabeza_3'][1], interior):
+        sk_p = o.shape_key_add(name='pucker', from_mix=False)
+        sk_w = o.shape_key_add(name='wide', from_mix=False)
+        n = 0
+        for i, v in enumerate(o.data.vertices):
+            c = v.co
+            mx = 1.0 - sstep((abs(c.x) - cfg['x_fin']) / cfg['caida'])
+            mz = sstep((c.z - cfg['z_min']) / 0.06) * (1.0 - sstep((c.z - cfg['z_max']) / 0.06))
+            my = 1.0 - sstep((c.y + 0.10) / 0.05)
+            m = mx * mz * my
+            if m <= 0.0:
+                continue
+            core = 1.0 - sstep((abs(c.x) - 0.06) / 0.06)
+            sk_p.data[i].co = c + Vector((-c.x * m * cfg['pucker'], -cfg['avance'] * m * core, 0.0))
+            sk_w.data[i].co = c + Vector((c.x * m * cfg['wide'], 0.0, 0.0))
+            n += 1
+        print("WIDTH keys", o.name, "moved", n)
+
+
+build_oval_key()
+build_width_keys()
+arm.animation_data.action = ACTIONS['idle']
+reset_pose()
+
 # ---------- 11. export ----------
 bpy.ops.object.select_all(action='DESELECT')
-export_objs = [entry[1] for entry in objs.values()] + [bpy.data.objects[h] for h in HAIR_BONES] + [o for _, o in rigid_objs]
+# the boca_interior ellipsoid lies in front of the cavity faces of cabeza_3 and hides them from the camera, so a colour set on
+# those faces never shows. Off: only the cavity faces of the face mesh are the mouth interior (bones and weights are kept).
+EXPORT_TONGUE_VOLUME = True
+export_objs = ([entry[1] for entry in objs.values()] + [bpy.data.objects[h] for h in HAIR_BONES]
+               + [o for n, o in rigid_objs if EXPORT_TONGUE_VOLUME or n != 'boca_interior'])
 for o in export_objs: o.select_set(True)
 arm.select_set(True)
 bpy.context.view_layer.objects.active = arm

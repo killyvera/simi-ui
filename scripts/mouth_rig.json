@@ -1,0 +1,91 @@
+{
+  "_ayuda": "Parametros de pesos de la boca. Edita y ejecuta scripts/rebuild.cmd (55 s); recarga web/index.html. Todo es opcional: lo que falte usa el valor por defecto del script.",
+  "spots": {
+    "_ayuda": "hueso: [x, y, z, sigma, fuerza]. Sigma mayor = el hueso arrastra una zona mas ancha; fuerza 0..1 = cuanto pesa.",
+    "lip_U": [
+      0,
+      -0.27,
+      0.27,
+      0.06,
+      0.9
+    ],
+    "lip_UL": [
+      -0.07,
+      -0.27,
+      0.245,
+      0.06,
+      1
+    ],
+    "lip_UR": [
+      0.07,
+      -0.27,
+      0.245,
+      0.06,
+      1
+    ],
+    "lip_DL": [
+      -0.07,
+      -0.27,
+      0.165,
+      0.06,
+      1
+    ],
+    "lip_DR": [
+      0.07,
+      -0.27,
+      0.165,
+      0.06,
+      1
+    ],
+    "lip_D": [
+      0,
+      -0.27,
+      0.155,
+      0.06,
+      1
+    ],
+    "corner_L": [
+      -0.13,
+      -0.25,
+      0.24,
+      0.05,
+      1
+    ],
+    "corner_R": [
+      0.13,
+      -0.25,
+      0.24,
+      0.05,
+      1
+    ]
+  },
+  "jaw": {
+    "z_centre": 0.2,
+    "z_ancho": 0.1,
+    "y_centre": 0.16,
+    "y_ancho": 0.22
+  },
+  "suavizado": {
+    "pasadas": 200,
+    "fuerza": 0.9,
+    "z_linea_boca": 0.2235,
+    "soldar_tol": 0.0012,
+    "x_fin": 0.26,
+    "x_caida": 0.08
+  },
+  "oval": {
+    "_ayuda": "Forma ovoide al abrir la boca (shape key). jaw: angulo de apertura en que actua al 100% (igualar OVAL_JAW de index.html). min_ancho: ancho relativo en los extremos (1 = sin efecto). centro: altura del punto mas ancho (-1 abajo, 1 arriba). x_fin/caida: hasta donde llega por los lados.",
+    "jaw": 0.45,
+    "min_ancho": 0.55,
+    "fuerza": 1,
+    "x_fin": 0.13,
+    "caida": 0.07,
+    "centro": 0.3
+  },
+  "ancho": {
+    "_ayuda": "Shape keys de ancho. pucker: cuanto se frunce (O, U); avance: cuanto salen los labios hacia adelante; wide: cuanto se ensancha (E, I).",
+    "pucker": 0.5,
+    "avance": 0.014,
+    "wide": 0.3
+  }
+}

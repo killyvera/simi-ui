@@ -56,12 +56,15 @@
       <div class="ctl" id="exprWRow"><label for="exprW">Peso de la expresión <span id="exprWVal">0</span>%</label>
         <input id="exprW" type="range" min="0" max="100" step="1" value="0" disabled></div>
     </div>
+    <label class="part"><input id="loopOn" type="checkbox" checked> repetir en bucle (loop)</label>
+    <button id="replay">Repetir expresión</button>
     <button id="idle">Reposo</button>
 
     <h2>Control de boca</h2>
     <div class="ctl">abrir boca <span id="vOpen">0.00</span><input id="cOpen" type="range" min="0" max="0.5" step="0.01" value="0"></div>
     <div class="ctl">labio superior <span id="vLip">0.00</span><input id="cLip" type="range" min="-0.03" max="0.04" step="0.005" value="0"></div>
     <div class="ctl">comisuras <span id="vCorner">0.00</span><input id="cCorner" type="range" min="-0.04" max="0.04" step="0.005" value="0"></div>
+    <div class="ctl">redondeo (ovoide) <span id="vRound">1.00</span><input id="cRound" type="range" min="0" max="2" step="0.05" value="1"></div>
     <div class="ctl">lengua <span id="vTongue">0.00</span><input id="cTongue" type="range" min="-0.4" max="0.4" step="0.02" value="0"></div>
 
     <h2>Lipsync (texto)</h2>
@@ -85,6 +88,14 @@
 
     <h2>Vista</h2>
     <div class="ctl">despiece <span id="vExplode">0.00</span><input id="cExplode" type="range" min="0" max="1" step="0.01" value="0"></div>
+    <div class="ctl">piel translúcida <span id="vSss">1.00</span><input id="cSss" type="range" min="0" max="2" step="0.01" value="1"></div>
+    <div class="ctl">zonas finas <span id="vThin">1.00</span><input id="cThin" type="range" min="0" max="3" step="0.01" value="1"></div>
+    <label class="part"><input id="wireOn" type="checkbox"> malla (triángulos)</label>
+    <label class="part"><input id="vtxOn" type="checkbox"> vértices (puntos)</label>
+    <label class="part"><input id="wtOn" type="checkbox"> vista de pesos</label>
+    <button id="hideMus">Ocultar bigote</button>
+    <div class="ctl" id="wtRow" hidden>hueso <select id="wtBone"></select>
+      <div class="meta" style="font-size:12px;margin-top:4px">azul = 0, verde = 0.5, rojo = 1. Mueve la expresión o los sliders para ver cómo se deforma.</div></div>
     <button id="reset">Restablecer vista</button>
     <button id="bones">Mostrar huesos</button>
     <button id="pause">Pausar</button>
@@ -148,6 +159,7 @@ let exprAction = null, exprName = null, exprIntensity = 1, idleAction = null;
 const exprW = document.getElementById('exprW'), exprWVal = document.getElementById('exprWVal');   // weight slider of the held expression
 const actions = {};
 const bones = [];                 // every bone, with its rest transform
+let heldViseme = null;                   // debug: a frozen viseme name (see window.simiDebug)
 let jawRest = null, tongueRest = null;   // rest rotations of the jaw and tongue bones (see applyControls)
 const clock = new THREE.Clock();
 const _dq = new THREE.Quaternion(), _pos = new THREE.Vector3(), _acc = new THREE.Vector3(), _q = new THREE.Quaternion();
@@ -236,13 +248,31 @@ function updateRamps(dt) {
   }
 }
 
-const looped = new Set();                    // expression and mouth-shape actions set to loop (first play)
+// loop on: the held face never stops. Loop off: the clip plays once and stays on its last frame (the pose is the same at
+// both ends of the clip, so the face is held), and "Repetir expresión" plays it again.
+const loopOn = document.getElementById('loopOn');
+function applyLoop(action) {
+  if (loopOn.checked) { action.setLoop(THREE.LoopRepeat, Infinity); action.clampWhenFinished = false; }
+  else { action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; }
+}
+loopOn.addEventListener('change', () => {
+  if (!exprAction) return;
+  applyLoop(exprAction);
+  exprAction.paused = false;
+  if (loopOn.checked) { exprAction.play(); } else { exprAction.reset(); exprAction.play(); exprAction.setEffectiveWeight(exprIntensity); }
+});
+document.getElementById('replay').addEventListener('click', () => {
+  if (!exprAction) return;
+  exprAction.reset(); exprAction.paused = false; exprAction.enabled = true; exprAction.play();
+  exprAction.setEffectiveWeight(exprIntensity);
+});
 
 // plays an expression at the given strength: the idle and the expression before it fade out, the new one fades in
 function playExpression(name, intensity) {
   const next = actions[name];
   if (!next || !(intensity > 0)) return;
-  if (!looped.has(next)) { next.setLoop(THREE.LoopRepeat, Infinity); looped.add(next); }   // the held face never stops
+  applyLoop(next);
+  if (!loopOn.checked) next.reset();            // played once: always from its first frame
   if (exprAction && exprAction !== next) rampWeight(exprAction, 0);
   rampWeight(idleAction, 0);
   rampWeight(next, intensity);
@@ -315,6 +345,8 @@ bindCtl('cOpen', 'open', 'vOpen');
 bindCtl('cLip', 'lip', 'vLip', 3);
 bindCtl('cCorner', 'corner', 'vCorner', 3);
 bindCtl('cTongue', 'tongue', 'vTongue');
+ctl.round = 1;
+bindCtl('cRound', 'round', 'vRound');
 
 // ---------- lipsync ----------
 // Each phoneme keeps its own length: vowels are longer than consonants, a space is a short closed pause, and
@@ -326,10 +358,10 @@ bindCtl('cTongue', 'tongue', 'vTongue');
 const VIS = {
   v_rest: { sy: 0.15, sx: 1.00, jaw: 0.00,  lip: 0.000,  corner: 0.000, tongue: 0.00 },
   v_mbp:  { sy: 0.02, sx: 1.00, jaw: 0.00,  lip: -0.006, corner: 0.000, tongue: 0.00 },
-  v_aa:   { sy: 2.00, sx: 1.00, jaw: 0.32,  lip: 0.000,  corner: 0.000, tongue: 0.20 },
-  v_ee:   { sy: 1.00, sx: 1.30, jaw: 0.15,  lip: 0.000,  corner: 0.010, tongue: -0.10 },
-  v_oo:   { sy: 1.50, sx: 0.60, jaw: 0.28,  lip: -0.012, corner: 0.000, tongue: 0.10 },
-  v_uu:   { sy: 0.90, sx: 0.45, jaw: 0.10,  lip: -0.012, corner: 0.000, tongue: 0.05 },
+  v_aa:   { sy: 2.00, sx: 1.08, jaw: 0.21,  lip: 0.000,  corner: 0.000, tongue: 0.20 },
+  v_ee:   { sy: 1.00, sx: 1.16, jaw: 0.10,  lip: 0.000,  corner: 0.010, tongue: -0.10 },
+  v_oo:   { sy: 1.50, sx: 0.60, jaw: 0.17,  lip: -0.012, corner: 0.000, tongue: 0.10 },
+  v_uu:   { sy: 0.90, sx: 0.45, jaw: 0.07,  lip: -0.012, corner: 0.000, tongue: 0.05 },
   v_fv:   { sy: 0.45, sx: 1.20, jaw: 0.06,  lip: -0.010, corner: 0.000, tongue: 0.00 },
   v_ltd:  { sy: 0.70, sx: 1.20, jaw: 0.07,  lip: 0.000,  corner: 0.000, tongue: -0.35 },
   v_ss:   { sy: 0.60, sx: 1.30, jaw: 0.08,  lip: 0.000,  corner: 0.000, tongue: -0.20 },
@@ -554,13 +586,48 @@ function noiseTexture(size, contrast, repeatY = 1) {
   return t;
 }
 
+// Fake subsurface scattering for the skin, injected into the physical shader (one pass, no extra textures):
+//  - wrap: light bleeds past the terminator, tinted red, so the shadow edge is soft and warm
+//  - thin zones: the curvature of the normal (fwidth) is a proxy for thickness; ears, nose and lids are
+//    thin, so light from behind passes through them and glows red/orange
+const sss = { strength: { value: 1 }, thin: { value: 1 }, color: { value: new THREE.Color(0xff4a22) } };
+function addSkinSSS(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.sssStrength = sss.strength;
+    sh.uniforms.sssThin = sss.thin;
+    sh.uniforms.sssColor = sss.color;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('void main() {', 'uniform float sssStrength;\nuniform float sssThin;\nuniform vec3 sssColor;\nvoid main() {')
+      .replace('#include <opaque_fragment>', `
+        {
+          vec3 sN = normalize(vNormal);
+          float thickness = clamp(length(fwidth(vNormal)) * 40.0 * sssThin, 0.0, 1.0);
+          vec3 sAcc = vec3(0.0);
+          #if NUM_DIR_LIGHTS > 0
+          for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
+            vec3 L = directionalLights[i].direction;
+            float ndl = dot(sN, L);
+            float wrapExtra = clamp((ndl + 0.5) / 1.5, 0.0, 1.0) - clamp(ndl, 0.0, 1.0);
+            vec3 H = normalize(L + sN * 0.6);
+            float back = pow(clamp(dot(geometryViewDir, -H), 0.0, 1.0), 3.0);
+            sAcc += directionalLights[i].color * (wrapExtra * 0.6 + back * (0.25 + thickness * 1.6));
+          }
+          #endif
+          outgoingLight += sAcc * RECIPROCAL_PI * sssColor * diffuseColor.rgb * sssStrength;
+        }
+        #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'skinSSS';
+  return mat;
+}
+
 function applyNativeMaterials() {
   const pores = noiseTexture(256, 70, 1);
   const fibres = noiseTexture(256, 140, 10);
   const mats = {
-    piel: new THREE.MeshPhysicalMaterial({ name: 'piel', color: 0xf0b48a, roughness: 0.5,
+    piel: addSkinSSS(new THREE.MeshPhysicalMaterial({ name: 'piel', color: 0xf0b48a, roughness: 0.5,
       clearcoat: 0.18, clearcoatRoughness: 0.45, sheen: 0.35, sheenColor: new THREE.Color(0xffd6b5),
-      sheenRoughness: 0.55, bumpMap: pores, bumpScale: 0.4 }),
+      sheenRoughness: 0.55, bumpMap: pores, bumpScale: 0.4 })),
     bigote: new THREE.MeshPhysicalMaterial({ name: 'bigote', color: 0xf4f1ec, roughness: 0.7,
       sheen: 0.6, sheenColor: new THREE.Color(0xffffff), sheenRoughness: 0.4, bumpMap: fibres, bumpScale: 1.0 }),
     cejas: new THREE.MeshPhysicalMaterial({ name: 'cejas', color: 0xefebe4, roughness: 0.7,
@@ -651,6 +718,13 @@ function applyExplode(amount) {
   }
 }
 
+for (const [id, vid, u] of [['cSss', 'vSss', sss.strength], ['cThin', 'vThin', sss.thin]]) {
+  document.getElementById(id).addEventListener('input', (e) => {
+    u.value = Number(e.target.value);
+    document.getElementById(vid).textContent = u.value.toFixed(2);
+  });
+}
+
 document.getElementById('cExplode').addEventListener('input', (e) => {
   const amount = Number(e.target.value);
   document.getElementById('vExplode').textContent = amount.toFixed(2);
@@ -666,6 +740,127 @@ document.getElementById('bones').addEventListener('click', (e) => {
   if (!skeleton) return;
   skeleton.visible = !skeleton.visible;
   e.currentTarget.classList.toggle('active', skeleton.visible);
+});
+// ---------- mesh overlay and weight view ----------
+// malla: every skinned mesh gets a wireframe twin that shares its geometry and skeleton, so the triangles deform with the pose.
+// pesos: the vertex colours of every skinned mesh show the weight of one bone (blue 0 .. green .5 .. red 1); the real
+// materials are put back when the view is switched off.
+const skinnedMeshes = () => { const l = []; model && model.traverse((o) => { if (o.isSkinnedMesh && !o.userData.wireTwin) l.push(o); }); return l; };
+const wireTwins = [];
+const wireMat = new THREE.MeshBasicMaterial({ color: 0x1d1f22, wireframe: true, transparent: true, opacity: 0.55, toneMapped: false,
+  polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+document.getElementById('wireOn').addEventListener('change', (e) => {
+  if (e.target.checked && !wireTwins.length) {
+    for (const m of skinnedMeshes()) {
+      const t = new THREE.SkinnedMesh(m.geometry, wireMat);
+      t.morphTargetInfluences = m.morphTargetInfluences; t.morphTargetDictionary = m.morphTargetDictionary;   // the triangles follow the shape keys
+      t.bind(m.skeleton, m.bindMatrix);
+      t.frustumCulled = false; t.userData.wireTwin = true;
+      m.parent.add(t); wireTwins.push({ t, m });
+    }
+  }
+  wireOnNow = e.target.checked; wireSync();
+});
+let wireOnNow = false;
+function wireSync() { for (const w of wireTwins) w.t.visible = wireOnNow && w.m.visible; }
+const wtBone = document.getElementById('wtBone');
+const heat = (v) => {                       // 0 blue, .5 green, 1 red
+  const r = Math.min(Math.max((v - 0.5) * 2, 0), 1), b = Math.min(Math.max(1 - v * 2, 0), 1);
+  return [r, v < 0.5 ? v * 2 : 2 - v * 2, b];
+};
+const wtMats = new Map();                  // mesh -> its real material
+const wtMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+function paintWeights() {
+  const bi = Number(wtBone.value);
+  for (const m of skinnedMeshes()) {
+    const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    if (!si) continue;
+    const bone = m.skeleton.bones.indexOf(bones[bi].b);
+    const col = new Float32Array(si.count * 3);
+    for (let i = 0; i < si.count; i++) {
+      let w = 0;
+      for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === bone) w += sw.getComponent(i, k);
+      const c = bone < 0 ? [0.3, 0.3, 0.3] : heat(Math.min(w, 1));
+      col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2];
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  }
+}
+document.getElementById('wtOn').addEventListener('change', (e) => {
+  document.getElementById('wtRow').hidden = !e.target.checked;
+  if (e.target.checked) {
+    if (!wtBone.options.length) {
+      bones.forEach((x, i) => wtBone.add(new Option(x.b.name, i)));
+      wtBone.value = bones.findIndex((x) => x.b.name === 'jaw');   // the jaw first: it is the bone that deforms the mouth
+    }
+    paintWeights();
+    for (const m of skinnedMeshes()) { wtMats.set(m, m.material); m.material = wtMat; }
+  } else {
+    for (const [m, mat] of wtMats) m.material = mat;
+    wtMats.clear();
+  }
+});
+wtBone.addEventListener('change', paintWeights);
+
+// vértices: one point per vertex, skinned on the CPU every frame (applyBoneTransform) so the points follow the pose.
+// With the weight view on they take the weight colour of the bone; otherwise they are dark points.
+const vtxList = [];
+let vtxOn = false;
+const vtxPatch = (m) => { m.onBeforeCompile = (sh) => {      // pushed a little towards the camera so they do not z-fight with the surface
+  sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z -= 0.0012 * gl_Position.w;'); }; return m; };
+const vtxDark = vtxPatch(new THREE.PointsMaterial({ color: 0x1d1f22, size: 4, sizeAttenuation: false, toneMapped: false }));
+const vtxHeat = vtxPatch(new THREE.PointsMaterial({ vertexColors: true, size: 5, sizeAttenuation: false, toneMapped: false }));
+const _vp = new THREE.Vector3();
+function vtxSync() {
+  for (const v of vtxList) {
+    const m = v.m;
+    v.pts.visible = vtxOn && m.visible;
+    if (!v.pts.visible) continue;
+    const pos = m.geometry.attributes.position, arr = v.pts.geometry.attributes.position.array;
+    const mph = m.geometry.morphAttributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      _vp.fromBufferAttribute(pos, i);
+      if (mph && m.morphTargetInfluences) {   // shape keys (relative deltas) go in before the bones, like the real shader
+        for (let k = 0; k < mph.length; k++) {
+          const inf = m.morphTargetInfluences[k];
+          if (inf) { _vp.x += inf * mph[k].getX(i); _vp.y += inf * mph[k].getY(i); _vp.z += inf * mph[k].getZ(i); }
+        }
+      }
+      m.applyBoneTransform(i, _vp);
+      arr[i * 3] = _vp.x; arr[i * 3 + 1] = _vp.y; arr[i * 3 + 2] = _vp.z;
+    }
+    v.pts.geometry.attributes.position.needsUpdate = true;
+    const col = m.geometry.attributes.color;
+    const heatOn = wtMats.size > 0 && !!col;
+    if (heatOn && v.pts.geometry.attributes.color !== col) v.pts.geometry.setAttribute('color', col);
+    v.pts.material = heatOn ? vtxHeat : vtxDark;
+    v.pts.matrix.copy(m.matrixWorld); v.pts.matrixWorld.copy(m.matrixWorld);
+  }
+}
+document.getElementById('vtxOn').addEventListener('change', (e) => {
+  vtxOn = e.target.checked;
+  if (vtxOn && !vtxList.length) {
+    for (const m of skinnedMeshes()) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(m.geometry.attributes.position.count * 3), 3));
+      const pts = new THREE.Points(g, vtxDark);
+      pts.matrixAutoUpdate = false; pts.frustumCulled = false;
+      scene.add(pts); vtxList.push({ m, pts });
+    }
+  }
+  vtxSync();
+});
+// the mustache lobes hide from the parts list too (its checkboxes), so the mouth area can be worked on
+document.getElementById('hideMus').addEventListener('click', (e) => {
+  const hide = !e.currentTarget.classList.contains('active');
+  e.currentTarget.classList.toggle('active', hide);
+  e.currentTarget.textContent = hide ? 'Mostrar bigote' : 'Ocultar bigote';
+  for (const lab of document.querySelectorAll('#parts label.part')) {
+    if (/^bigote/.test(lab.textContent.trim())) {
+      const cb = lab.querySelector('input');
+      if (cb.checked === hide) cb.click();
+    }
+  }
 });
 document.getElementById('pause').addEventListener('click', (e) => {
   paused = !paused;
@@ -688,6 +883,42 @@ function heldAngle(bone, rest) {
 //    expression with its own jaw does not open twice;
 //  - the manual sliders (ctl) stay additive on top of both.
 // The VIS values are not changed by this rule.
+// Oval mouth. The jaw drops the lower lip as one piece, so an open mouth is a straight-walled box. The GLB carries an "oval"
+// shape key on the face (scripts/rig_v5.py, section 10b) that squeezes the width of the opening as an ellipse at the pose of a
+// jaw open by OVAL_JAW rad. Its influence follows the jaw angle, so a closed or half-open mouth is untouched. A narrow mouth
+// (mouth scale x below 1: o, u) also pulls the corners and side lips in, a wide one (ee) pushes them out.
+// ctl.round scales the whole effect (0 = off).
+const OVAL_JAW = 0.45;            // must match "oval.jaw" in scripts/mouth_rig.json (default 0.45)
+const _ov = new THREE.Vector3(), _pq = new THREE.Quaternion();
+let ovalMeshes = null;
+function addWorld(bone, dx, dy, dz) {   // Blender world displacement -> the bone's parent space
+  if (!bone || !bone.parent) return;
+  bone.parent.updateWorldMatrix(true, false);
+  bone.parent.getWorldQuaternion(_pq).invert();
+  _ov.set(dx, dz, -dy).applyQuaternion(_pq);
+  bone.position.add(_ov);
+}
+function shapeMouthOval(jaw) {
+  const k = ctl.round;
+  if (!model || !jaw || !jawRest) return;
+  if (!ovalMeshes) {
+    ovalMeshes = [];
+    model.traverse((o) => { if (o.isMesh && o.morphTargetDictionary && o.morphTargetDictionary.oval !== undefined) ovalMeshes.push(o); });
+  }
+  const a = Math.max(0, heldAngle(jaw, jawRest));
+  const infl = Math.min(1, a / OVAL_JAW) * k;
+  for (const m of ovalMeshes) m.morphTargetInfluences[m.morphTargetDictionary.oval] = infl;
+  // width: the mouth scale x of the clip or viseme drives the pucker (x < 1: o, u) and the wide (x > 1: ee) shape keys
+  const mouth = boneNamed('mouth');
+  const sx = mouth ? mouth.scale.x : 1;
+  const pu = Math.min(1, Math.max(0, 1 - sx) / 0.45) * k, wi = Math.min(1, Math.max(0, sx - 1) / 0.3) * k;
+  for (const m of ovalMeshes) {
+    const d = m.morphTargetDictionary;
+    if (d.pucker !== undefined) m.morphTargetInfluences[d.pucker] = pu;
+    if (d.wide !== undefined) m.morphTargetInfluences[d.wide] = wi;
+  }
+}
+
 function applyControls() {
   const jaw = boneNamed('jaw'), lip = boneNamed('lip_U'), tongue = boneNamed('tongue');
   const cL = boneNamed('corner_L'), cR = boneNamed('corner_R'), mouth = boneNamed('mouth');
@@ -711,6 +942,8 @@ function applyControls() {
   if (cL && co) cL.position.y += co;
   if (cR && co) cR.position.y += co;
 
+  shapeMouthOval(jaw);
+
   // expression while speaking: brows lift on '!' and '?', '?' tilts the head, and the head bobs gently
   if (bL) bL.position.y += 0.025 * emph;
   if (bR) bR.position.y += 0.025 * emph;
@@ -723,22 +956,40 @@ function applyControls() {
 // ---------- frame loop ----------
 // Every frame: bones go back to rest, the mixer writes the clip, then the lipsync, the mouth controls and the
 // springs add on top. Without the reset, the additive offsets would pile up from frame to frame.
-function tick() {
-  const dt = clock.getDelta();
+function frame(dt) {
   if (mixer && !paused) {
     for (const r of bones) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); r.b.scale.copy(r.s); }
     updateRamps(dt);                             // before the mixer, so the new weights apply this frame
     mixer.update(dt);
     updateLipsync(dt);
+    if (heldViseme) { Object.assign(cur, VIS[heldViseme]); lipW = 1; }
     applyControls();
     if (physOn.checked) updateSprings(dt, gainScale);
     else for (const s of springs) { s.ax = s.az = s.vx = s.vz = s.fx = s.fz = 0; s.primed = false; }
   }
   controls.update();
+  if (vtxList.length) vtxSync();
+  if (wireTwins.length) wireSync();   // a hidden part hides its triangles too
   renderer.render(scene, camera);
+}
+function tick() {
+  frame(clock.getDelta());
   requestAnimationFrame(tick);
 }
 tick();
+
+// debug hook for tests: freeze one viseme (lipW = 1, cur = VIS[name]) and read the canvas back. hold(null) releases it.
+window.simiDebug = {
+  visemes: () => Object.keys(VIS),
+  hold: (name) => { heldViseme = name && VIS[name] ? name : null; },
+  step: (n = 3) => { for (let i = 0; i < n; i++) frame(1 / 30); },   // advance the animation by hand (the pane can pause requestAnimationFrame)
+  snap: () => {
+    if (vtxList.length) vtxSync();
+    if (wireTwins.length) wireSync();
+    renderer.render(scene, camera);
+    return renderer.domElement.toDataURL('image/png');
+  },
+};
 
 // debug hook for tests (read-only): current expression, idle weight, speaking flag and mouth scale
 window.simiState = () => ({
