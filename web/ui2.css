@@ -101,3 +101,13 @@ body.side .chatBar { width:min(44vw, calc(var(--u) * 80)); }
   #pane { left:0; right:0; top:auto; width:auto; height:56vh; padding:0 calc(var(--u) * 3) calc(var(--u) * 3); gap:calc(var(--u) * 1.4); }
   @keyframes winIn { from { opacity:0; transform:translateY(calc(var(--u) * 8)); } }
 }
+
+/* ---------- modo de voz: solo microfono y grafica de audio ---------- */
+.voiceBar { position:fixed; left:var(--bx, 50%); top:calc(50% + var(--u) * 27); z-index:35; transform:translate(-50%, calc(var(--u) * 4)); width:min(86vw, calc(var(--u) * 72)); height:calc(var(--u) * 9.5); min-height:52px; display:flex; align-items:center; gap:calc(var(--u) * 1.6); padding:0 calc(var(--u) * 1.6) 0 calc(var(--u) * 1.4); background:var(--panel); border:1px solid var(--line); border-radius:999px; box-shadow:0 calc(var(--u) * .8) calc(var(--u) * 3) #0004; opacity:0; pointer-events:none; transition:opacity .3s, transform .4s cubic-bezier(.2,.9,.3,1.2), border-color .3s; }
+.voiceBar[data-state] { opacity:1; pointer-events:auto; transform:translate(-50%, 0); }
+.voiceBar[data-state="listening"] { border-color:#6ea0ff; }
+.voiceBar[data-state="speaking"] { border-color:var(--accent); }
+.vmic { flex:none; width:calc(var(--u) * 6.8); height:calc(var(--u) * 6.8); min-width:40px; min-height:40px; border-radius:50%; border:0; background:var(--line); color:var(--ink); font-size:calc(var(--fs) * 1.25); cursor:pointer; transition:background .3s; }
+.voiceBar[data-state="listening"] .vmic { background:#e5484d; color:#fff; animation:pulse 1.2s infinite; }
+.voiceBar[data-state="speaking"] .vmic, .voiceBar[data-state="thinking"] .vmic { background:var(--accent); color:#fff; }
+.voiceBar canvas { flex:1; min-width:0; height:70%; }

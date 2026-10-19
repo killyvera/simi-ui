@@ -24,6 +24,7 @@ import { loadSimi } from './simi-lite.js';
 import { createChat } from './chat.js';
 import { kpiRespond, KPI_CHIPS } from './kpi.js';
 import { createSummary } from './summary.js';
+import { createVoice } from './voice.js';
 
 const { THREE, renderer, scene, camera, ndc, faceCircle } = createStage(document.getElementById('stage'));
 const hint = document.getElementById('hint');
@@ -32,7 +33,7 @@ const items = () => [
   { id: 'chat', label: 'Chat IA', icon: '💬' },
   { id: 'kpi', label: 'KPI', icon: '📈' },
   { id: 'summary', label: 'Resumen', icon: '📋' },
-  { id: 'mic', label: 'Hablar', icon: '🎤' },
+  { id: 'mic', label: 'Voz', icon: '🎤' },
 ];
 const menu = createRadialMenu({
   items: items(),
@@ -43,7 +44,7 @@ const menu = createRadialMenu({
 });
 
 // Simi se acomoda en pantalla: al centro en la home, a la izquierda y mas chico con el mapa detras
-let simi = null, chat = null, kpi = null, summary = null, mapOn = false;
+let simi = null, chat = null, kpi = null, summary = null, voice = null, mapOn = false;
 const sides = new Set();   // paneles que piden a Simi hacerse a un lado (chat, kpi, summary)
 const clock = new THREE.Clock();
 const mouse = { x: 0, y: 0 };
@@ -72,6 +73,7 @@ loadSimi().then((s) => {
   chat = createChat(s, { onLayout: layout('chat') });
   kpi = createChat(s, { onLayout: layout('kpi'), title: 'KPI · Dr. Simi (demo)', placeholder: 'Pregunta por un KPI…', chips: KPI_CHIPS, respond: kpiRespond });
   summary = createSummary(s, { onLayout: layout('summary') });
+  voice = createVoice(s, { onLayout: layout('voice') });
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta(), t = clock.elapsedTime, k = 1 - Math.exp(-dt * 3.5);   // suavizado independiente del fps
     s.update(dt);
@@ -97,14 +99,14 @@ addEventListener('pointermove', (e) => {
 addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
 addEventListener('click', (e) => {
   const moved = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5;   // arrastrar el mapa no es click en Simi
-  if (!simi || moved || e.target.closest('.rmenu-item, .chatBar, .chatChips, .chatWin, .sumWin, #globe button, .mapboxgl-ctrl') || !simi.pick(ndc(e), camera)) return;
+  if (!simi || moved || e.target.closest('.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl') || !simi.pick(ndc(e), camera)) return;
   hint.style.opacity = 0;
   if (!menu.isOpen) simi.expr('feliz', 1.5);
   menu.toggle();
 });
 
 // un solo panel a la vez (el mapa puede quedar detras)
-const panels = () => ({ chat, kpi, summary });
+const panels = () => ({ chat, kpi, summary, voice });
 function openPanel(name, opts) {
   for (const [n, p] of Object.entries(panels())) if (n !== name) p.close();
   panels()[name].open(opts);
@@ -114,7 +116,7 @@ function select(id) {
   else if (id === 'chat') openPanel('chat');
   else if (id === 'kpi') openPanel('kpi');
   else if (id === 'summary') openPanel('summary');
-  else if (id === 'mic') openPanel('chat', { listen: true });
+  else if (id === 'mic') { if (voice.isOpen) voice.close(); else openPanel('voice'); }
 }
 </script>
 </body>

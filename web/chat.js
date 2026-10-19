@@ -12,7 +12,7 @@
 // onLayout('side' | 'center') avisa a la pagina para que acomode a Simi.
 import { getPane } from './stage.js';
 
-async function serverRespond(history) {
+export async function serverRespond(history) {
   const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-12) }) });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || r.status);
