@@ -186,6 +186,7 @@ new GLTFLoader().load(
     idleAction = actions.idle;
     idleAction.play();
     buildExpressions();
+    weldNormals();
     applyNativeMaterials();
     buildParts();
     buildExplode();
@@ -621,6 +622,29 @@ function addSkinSSS(mat) {
   return mat;
 }
 
+// Vertices that sit at the same place (UV seams, the middle line, the cavity / skin boundary) were exported with different normals, which
+// shows as a lighter band or a patch in the shading. Their normals are averaged here, across all the primitives of the face.
+function weldNormals() {
+  const sum = new Map(), metas = [];
+  model.traverse((o) => { if (o.isMesh && /cabeza_3/.test(o.name) && o.geometry.attributes.normal) metas.push(o); });
+  const key = (a, i) => Math.round(a.getX(i) * 20000) + ',' + Math.round(a.getY(i) * 20000) + ',' + Math.round(a.getZ(i) * 20000);
+  for (const o of metas) {
+    const p = o.geometry.attributes.position, n = o.geometry.attributes.normal;
+    for (let i = 0; i < p.count; i++) {
+      const k = key(p, i), s = sum.get(k) || [0, 0, 0];
+      s[0] += n.getX(i); s[1] += n.getY(i); s[2] += n.getZ(i); sum.set(k, s);
+    }
+  }
+  for (const o of metas) {
+    const p = o.geometry.attributes.position, n = o.geometry.attributes.normal;
+    for (let i = 0; i < p.count; i++) {
+      const s = sum.get(key(p, i)), l = Math.hypot(s[0], s[1], s[2]) || 1;
+      n.setXYZ(i, s[0] / l, s[1] / l, s[2] / l);
+    }
+    n.needsUpdate = true;
+  }
+}
+
 function applyNativeMaterials() {
   const pores = noiseTexture(256, 70, 1);
   const fibres = noiseTexture(256, 140, 10);
@@ -928,6 +952,10 @@ function shapeMouthOval(jaw) {
     const d = m.morphTargetDictionary;
     if (d.pucker !== undefined) m.morphTargetInfluences[d.pucker] = pu;
     if (d.wide !== undefined) m.morphTargetInfluences[d.wide] = wi;
+    // pose-space corrections of the wide-open mouth (scripts/rig_v5.py, build_pose_correctives), split by the pucker
+    const open = clamp01(a / OVAL_JAW) * k, puc = clamp01(pu / Math.max(k, 1e-6));
+    if (d.abierto !== undefined) m.morphTargetInfluences[d.abierto] = open * (1 - puc);
+    if (d.abierto_pu !== undefined) m.morphTargetInfluences[d.abierto_pu] = open * puc;
   }
 }
 

@@ -317,6 +317,41 @@ for _pass in range(MOUTH_SMOOTH_PASSES):
 smooth = [_cur[_wv[i]] if _mask[_wv[i]] > 0.0 else smooth[i] for i in range(NV)]
 
 CORNER_EASE = {'x0': 0.05, 'ancho': 0.09, 'fuerza': 0.8, **MOUTH_CFG.get('comisura_suave', {})}
+# ---------- 4b. clean lip weights ----------
+# The smoothing above spreads the lip weights over all the lip bones (every vertex of the rim ends up with 6 or 7 small weights, mixed
+# between the upper bones, which stay with the head, and the lower ones, which go down with the jaw). With the 4 bones per vertex of glTF,
+# neighbours keep different bones and the rim grows spikes. Here, inside the mouth: (1) the lip weight goes to the side of the vertex (lower
+# lip bones below the mouth line, upper ones above, with a short transition), and (2) it is shared by x between two neighbouring bones
+# only (left, centre, right), so a vertex has at most two lower or two upper lip bones.
+LIPS = {'meseta': 0.0, 'converger': 0, 'limpiar': 1, 'linea_z': 0.22, 'ancho': 0.012, 'ancho_lados': 0.045, **MOUTH_CFG.get('labios', {})}
+LIP_LOW = ('lip_DL', 'lip_D', 'lip_DR')
+LIP_UP = ('lip_UL', 'lip_U', 'lip_UR')
+
+
+def lip_clean(w, co):
+    m = ((1.0 - sstep((abs(co.x) - 0.12) / 0.03)) * sstep((co.z - 0.12) / 0.03) * (1.0 - sstep((co.z - 0.32) / 0.03))
+         * (1.0 - sstep((co.y + 0.10) / 0.03)))
+    if m <= 0.0:
+        return w
+    tot = sum(w.get(k, 0.0) for k in LIP_LOW + LIP_UP)
+    if tot <= 0.0:
+        return w
+    # the transition widens towards the corners: in the middle the upper and the lower wall of the mouth are two surfaces, at the sides
+    # it is one continuous wall and its weights must change gradually
+    wd = LIPS['ancho'] + LIPS['ancho_lados'] * sstep((abs(co.x) - 0.03) / 0.06)
+    t = sstep((co.z - (LIPS['linea_z'] - wd)) / (2.0 * wd))                                      # 0 below the mouth line, 1 above it
+    a = sstep(min(1.0, abs(co.x) / 0.07))        # 0 at the centre, 1 at the side bones; smooth (a linear blend kinks the rim into a V at the centre)
+    new = {}
+    for part, bones in ((tot * (1.0 - t), LIP_LOW), (tot * t, LIP_UP)):
+        side = bones[0] if co.x < 0 else bones[2]
+        new[bones[1]] = new.get(bones[1], 0.0) + part * (1.0 - a)
+        new[side] = new.get(side, 0.0) + part * a
+    out = {k: v for k, v in w.items() if k not in LIP_LOW + LIP_UP}
+    for k, v in new.items():
+        out[k] = out.get(k, 0.0) + v
+    return {k: (1.0 - m) * w.get(k, 0.0) + m * out.get(k, 0.0) for k in set(w) | set(out)}
+
+
 FINAL = []
 for i in range(NV):
     s = smooth[i]
@@ -333,6 +368,8 @@ for i in range(NV):
     w['lip_U'] = w.get('lip_U', 0.0) + mv * up
     w['lip_D'] = w.get('lip_D', 0.0) + mv * dn
     w['mustache'] = mv * max(0.0, 1.0 - up - dn)
+    if LIPS['limpiar']:
+        w = lip_clean(w, co)
     # smooth the jump at the corners: the lower lip and the jaw drop together, the corner stays, and the faces between them stretch
     # up to six times. From CORNER_EASE x0 outwards the jaw-driven weights move to the corner bone, so the drop eases out gradually
     reg = ((1.0 - sstep((abs(co.x) - 0.15) / 0.05)) * sstep((co.z - 0.09) / 0.07) * (1.0 - sstep((co.z - 0.27) / 0.05))
@@ -352,6 +389,74 @@ for i in range(NV):
         total = 1.0
     w['head'] = 1.0 - total
     FINAL.append(w)
+
+
+# glTF keeps 4 bones per vertex. The weights are capped here, to the 4 strongest and renormalised, so Blender shows what the viewer shows
+# (with more than 4 the exporter cut the weakest at random between neighbours and the lip rim grew a spike).
+MAX_BONES = int(MOUTH_CFG.get('labios', {}).get('max_huesos', 4))
+def cap_influences(w):
+    items = sorted(((v, k) for k, v in w.items() if v > 1e-4), reverse=True)[:MAX_BONES]
+    tot = sum(v for v, _k in items) or 1.0
+    return {k: v / tot for v, k in items}
+
+
+# ---------- 4c. consistent bone sets ----------
+# glTF keeps only 4 bones per vertex. Cutting each vertex on its own keeps different small bones on neighbouring vertices and shears the
+# faces between them (about 40 flipped faces per pose around the mouth). Here the weights of the mouth are averaged with the neighbours
+# AFTER the cut, then cut again, a few times: the neighbours settle on the same bones. Parameters: "labios" in mouth_rig.json.
+def converge_weights(passes, alpha):
+    capped = {}
+    for wid, i in _rep.items():
+        capped[wid] = cap_influences(FINAL[i])
+    zone = [wid for wid, i in _rep.items()
+            if (1.0 - sstep((abs(ref_co[i].x) - 0.15) / 0.04)) * sstep((ref_co[i].z - 0.10) / 0.04) * (1.0 - sstep((ref_co[i].z - 0.34) / 0.04))
+            * (1.0 - sstep((ref_co[i].y + 0.08) / 0.04)) > 0.0]
+    for _p in range(passes):
+        new = {}
+        for wid in zone:
+            # inside the middle of the mouth the upper and the lower wall are two surfaces: do not average across the opening
+            ns = [o for o in _nb[wid] if wid not in _side or o not in _side or _side[o] == _side[wid]]
+            if not ns:
+                continue
+            acc = {}
+            for o in ns:
+                for b, v in capped[o].items():
+                    acc[b] = acc.get(b, 0.0) + v / len(ns)
+            keys_ = set(capped[wid]) | set(acc)
+            new[wid] = cap_influences({b: (1.0 - alpha) * capped[wid].get(b, 0.0) + alpha * acc.get(b, 0.0) for b in keys_})
+        capped.update(new)
+    for i in range(NV):
+        FINAL[i] = capped[_wv[i]]
+    print("CONVERGE weights: zone", len(zone), "passes", passes)
+
+
+def apply_plateau(plateau):
+    """A plateau of jaw following around the centre of the lower lip. The share that does not follow the jaw (corner, upper bones, head)
+    grows linearly from the centre, which bends the lower rim into a V when the jaw opens. Here it stays small near the centre and grows
+    towards the corners, so the rim is a U. Run after the convergence, which would smear it."""
+    n = 0
+    for i in range(NV):
+        co = ref_co[i]
+        m = ((1.0 - sstep((abs(co.x) - 0.12) / 0.03)) * sstep((co.z - 0.12) / 0.03) * (1.0 - sstep((co.z - 0.32) / 0.03))
+             * (1.0 - sstep((co.y + 0.10) / 0.03)))
+        if m <= 0.0:
+            continue
+        wd = LIPS['ancho'] + LIPS['ancho_lados'] * sstep((abs(co.x) - 0.03) / 0.06)
+        t = sstep((co.z - (LIPS['linea_z'] - wd)) / (2.0 * wd))
+        w = dict(FINAL[i])
+        follow = sum(w.get(k, 0.0) for k in ('jaw', ) + LIP_LOW)
+        g = sstep(abs(co.x) / 0.10)
+        f = plateau * m * (1.0 - t) * (1.0 - g) * max(0.0, 1.0 - follow)
+        if f > 1e-5:
+            w['jaw'] = w.get('jaw', 0.0) + f
+            FINAL[i] = cap_influences(w); n += 1
+    print("PLATEAU lower lip: vertices", n)
+
+
+if LIPS.get('converger', 0):
+    converge_weights(int(LIPS['converger']), float(LIPS.get('alfa_conv', 0.5)))
+if LIPS.get('meseta', 0.0) > 0.0:
+    apply_plateau(float(LIPS['meseta']))
 
 # ---------- 5. materials ----------
 for m in list(bpy.data.materials):
@@ -1011,7 +1116,7 @@ for name, entry in objs.items():
         continue
     groups = {}
     for k, ov in enumerate(origv):
-        for bone, val in FINAL[ov].items():
+        for bone, val in cap_influences(FINAL[ov]).items():
             if val > 1e-4:
                 if bone not in groups:
                     groups[bone] = obj.vertex_groups.new(name=bone)
@@ -1518,10 +1623,160 @@ def build_arc_key():
     print("ARC key moved", n)
 
 
+def build_pose_correctives():
+    """Pose-space correction of the open mouth. With the jaw wide open the lower rim stretches into a V and the lower lip thickens. This
+    evaluates the deformed face at an open pose, smooths the deformed positions in the mouth and chin (Taubin smoothing: it does not
+    shrink; the rim only slides along the rim; the upper and lower wall are not averaged across the opening) and stores the difference as
+    a shape key, turned back into rest space through the inverse of the skin matrix of each vertex. Keys: 'abierto' (jaw only) and
+    'abierto_pu' (jaw with the mouth puckered, as in 'sorpresa'); the viewer sets them from the jaw angle and the pucker.
+    Parameters: scripts/mouth_rig.json -> "correctivo"."""
+    from mathutils import Matrix
+    cfg = {'activar': True, 'pasadas': 20, 'lambda': 0.5, 'mu': -0.53, 'jaw': 0.45, 'pu': 0.67, 'x_fin': 0.14, 'z_min': 0.03, 'z_max': 0.30,
+           'borde_u': 0.85, 'borde_p': 2.0, 'borde_difusion': 40, **MOUTH_CFG.get('correctivo', {})}
+    if not cfg['activar']:
+        return
+    face = objs['cabeza_3'][1]
+    me_f = face.data
+    keys_ = me_f.shape_keys.key_blocks
+    basis = keys_['Basis']
+    n = len(me_f.vertices)
+    # topology: welded groups (coincident vertices move together), neighbours, rim (boundary between materials)
+    kd_c = KDTree(n)
+    for i, v in enumerate(me_f.vertices):
+        kd_c.insert(basis.data[i].co, i)
+    kd_c.balance()
+    grp = list(range(n))
+    def find(a):
+        while grp[a] != a:
+            grp[a] = grp[grp[a]]; a = grp[a]
+        return a
+    for i in range(n):
+        for (_c, j, _d) in kd_c.find_range(basis.data[i].co, 1e-5):
+            ra, rb = find(i), find(j)
+            if ra != rb:
+                grp[max(ra, rb)] = min(ra, rb)
+    members = {}
+    for i in range(n):
+        members.setdefault(find(i), []).append(i)
+    wedge = {}
+    for p in me_f.polygons:
+        vs = p.vertices
+        for k in range(len(vs)):
+            ka, kb = sorted((find(vs[k]), find(vs[(k + 1) % len(vs)])))
+            if ka != kb:
+                wedge.setdefault((ka, kb), set()).add((p.index, p.material_index))
+    nbr, rim_nbr, rim = {}, {}, set()
+    for (ka, kb), fs_ in wedge.items():
+        nbr.setdefault(ka, set()).add(kb); nbr.setdefault(kb, set()).add(ka)
+        if len({f for f, _m in fs_}) < 2 or len({m for _f, m in fs_}) > 1:
+            rim.add(ka); rim.add(kb)
+            rim_nbr.setdefault(ka, set()).add(kb); rim_nbr.setdefault(kb, set()).add(ka)
+    rest_pos = {g: basis.data[ms[0]].co.copy() for g, ms in members.items()}
+    def region(co):
+        return ((1.0 - sstep((abs(co.x) - cfg['x_fin']) / 0.04)) * sstep((co.z - cfg['z_min']) / 0.04)
+                * (1.0 - sstep((co.z - cfg['z_max']) / 0.04)) * (1.0 - sstep((co.y + 0.08) / 0.03)))
+    zone = {g: region(rest_pos[g]) for g in members}
+    zone = {g: m for g, m in zone.items() if m > 0.0}
+    side_of = {g: rest_pos[g].z >= MOUTH_MID_Z for g in members if abs(rest_pos[g].x) < SIDE_X and -0.31 < rest_pos[g].y < -0.08 and 0.14 < rest_pos[g].z < 0.32}
+    vg_names = [g.name for g in face.vertex_groups]
+
+    def correct(jaw, pu, out_name):
+        reset_pose()
+        arm.animation_data.action = None
+        for pb in arm.pose.bones:
+            pb.location = (0, 0, 0); pb.rotation_euler = (0, 0, 0); pb.scale = (1, 1, 1)
+        arm.pose.bones['jaw'].rotation_mode = 'XYZ'
+        arm.pose.bones['jaw'].rotation_euler = (jaw, 0, 0)
+        for k in keys_:
+            if k.name != 'Basis':
+                k.value = 0.0
+        keys_['oval'].value = min(1.0, jaw / OVAL_JAW)
+        keys_['pucker'].value = pu
+        bpy.context.view_layer.update()
+        ev = face.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        me_e = ev.to_mesh()
+        P = [v.co.copy() for v in me_e.vertices]
+        ev.to_mesh_clear()
+        pos = {g: P[ms[0]].copy() for g, ms in members.items()}
+        orig = {g: p.copy() for g, p in pos.items()}
+        for it in range(int(cfg['pasadas'])):
+            for lam in (cfg['lambda'], cfg['mu']):
+                new = {}
+                for g, m in zone.items():
+                    ns = rim_nbr.get(g, set()) if g in rim else nbr.get(g, set())
+                    if g not in rim and g in side_of:
+                        ns = {o for o in ns if o not in side_of or side_of[o] == side_of[g]}
+                    if g in rim and len(ns) < 2:
+                        continue
+                    if not ns:
+                        continue
+                    avg = sum((pos[o] for o in ns), Vector()) / len(ns)
+                    new[g] = pos[g] + (avg - pos[g]) * (lam * m)
+                pos.update(new)
+        # the lower rim: bring it to a U. Its height is set to a parabola through the centre and the corners (a V falls linearly towards the
+        # centre), and the change is spread to the lower wall and the chin by diffusion (the rim and everything above the mouth line stay).
+        if cfg['borde_u'] > 0.0:
+            zmid = sum(pos[g].z for g in rim) / max(1, len(rim))
+            low = [g for g in rim if pos[g].z < zmid and abs(pos[g].x) < 0.13]
+            if len(low) > 4:
+                cen = [pos[g].z for g in low if abs(pos[g].x) < 0.012]
+                z0 = sum(cen) / len(cen) if cen else min(pos[g].z for g in low)
+                W = max(abs(pos[g].x) for g in low)
+                zc = sum(pos[g].z for g in low if abs(pos[g].x) > W - 0.012) / max(1, sum(1 for g in low if abs(pos[g].x) > W - 0.012))
+                dz = {}
+                for g in low:
+                    zt = z0 + (zc - z0) * (abs(pos[g].x) / W) ** cfg['borde_p']
+                    dz[g] = cfg['borde_u'] * (zt - pos[g].z) * (1.0 - sstep((abs(pos[g].x) - (W - 0.02)) / 0.02))   # the corners stay
+                lower = {g for g in zone if g not in rim and pos[g].z < zmid + 0.01}
+                dz_all = {g: 0.0 for g in lower}
+                dz_all.update(dz)
+                for _it in range(int(cfg['borde_difusion'])):
+                    nd = {}
+                    for g in lower:
+                        ns = [o for o in nbr.get(g, ()) if o in dz_all]
+                        if ns:
+                            nd[g] = sum(dz_all[o] for o in ns) / len(ns)
+                    dz_all.update(nd)
+                for g, d_ in dz_all.items():
+                    pos[g] = pos[g] + Vector((0.0, 0.0, d_ * (zone.get(g, 1.0) if g not in rim else 1.0)))
+        # skin matrices: armature space, linear part
+        bone_m = {}
+        for pb in arm.pose.bones:
+            bone_m[pb.name] = pb.matrix @ pb.bone.matrix_local.inverted()
+        sk = face.shape_key_add(name=out_name, from_mix=False)
+        moved = 0
+        for g, ms in members.items():
+            d = pos[g] - orig[g]
+            if d.length < 1e-7:
+                continue
+            for i in ms:
+                M = Matrix(((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)))
+                for gr in me_f.vertices[i].groups:
+                    nm = vg_names[gr.group]
+                    if nm in bone_m:
+                        M = M + bone_m[nm] * gr.weight
+                A = M.to_3x3()
+                try:
+                    corr = A.inverted() @ d
+                except ValueError:
+                    continue
+                sk.data[i].co = basis.data[i].co + corr
+            moved += 1
+        print("CORRECTIVE", out_name, "jaw", jaw, "pucker", pu, "groups moved", moved)
+        reset_pose()
+        for k in keys_:
+            if k.name != 'Basis':
+                k.value = 0.0
+
+    correct(cfg['jaw'], 0.0, 'abierto')
+    correct(cfg['jaw'], cfg['pu'], 'abierto_pu')
+
+
 build_oval_key()
 build_width_keys()
 build_close_key()
 build_arc_key()
+build_pose_correctives()
 arm.animation_data.action = ACTIONS['idle']
 reset_pose()
 

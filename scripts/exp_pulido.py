@@ -76,12 +76,14 @@ def keyvals(a, sx, rnd=0, arc=0):
     keys['oval'].value = max(min(1, a / 0.45), rnd); keys['arco'].value = arc
     keys['pucker'].value = min(1, max(0, 1 - sx) / 0.45); keys['wide'].value = min(1, max(0, sx - 1) / 0.3)
     keys['cerrar'].value = max(0, 1 - a / 0.04)
+    _pu = min(1, max(0, 1 - sx) / 0.45); _op = min(1, a / 0.45)
+    if 'abierto' in keys: keys['abierto'].value = _op * (1 - _pu); keys['abierto_pu'].value = _op * _pu
 def metrics(label):
     c, n = cn()
-    fl = [f for f in range(len(polys)) if inreg(rest_c[polys[f][0]]) and n[f].dot(rest_n[f]) < 0]
+    fl = [f for f in range(len(polys)) if inreg(rest_c[polys[f][0]]) and rest_c[polys[f][0]].y < -0.19 and n[f].dot(rest_n[f]) < 0]   # only the visible front faces
     cr = []
     for e, fs in edge_faces.items():
-        if len(fs) == 2 and inreg(rest_c[e[0]]):
+        if len(fs) == 2 and inreg(rest_c[e[0]]) and rest_c[e[0]].y < -0.19:
             cr.append(math.degrees(n[fs[0]].angle(n[fs[1]], 0)) - math.degrees(rest_n[fs[0]].angle(rest_n[fs[1]], 0)))
     cr.sort(reverse=True); mean = sum(max(0, x) for x in cr) / len(cr)
     return label, len(fl), mean, cr[0]

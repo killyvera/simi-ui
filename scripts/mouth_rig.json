@@ -99,8 +99,8 @@
   "cierre": {
     "_ayuda": "Shape key que une los labios en reposo y en M B P. fuerza: 1 = cierre total (sin rendija); x_fin/caida: hasta donde llega por los lados; fade: cuanto se extiende por la piel junto al borde.",
     "fuerza": 0.92,
-    "x_fin": 0,
-    "caida": 0.1,
+    "x_fin": 0.05,
+    "caida": 0.06,
     "fade": 0.03
   },
   "arco": {
@@ -131,5 +131,24 @@
     "z_min": 0.05,
     "x_fin": 0.075,
     "x_caida": 0.03
+  },
+  "labios": {
+    "_ayuda": "Pesos de los labios. max_huesos: huesos por vertice (glTF admite 4). limpiar: 1 = separa los huesos del labio superior y del inferior segun el lado y los reparte por x entre dos huesos vecinos (sin esto, vertices vecinos conservan huesos distintos y el borde se pica); linea_z: altura de la linea de la boca en reposo; ancho: transicion.",
+    "max_huesos": 4,
+    "limpiar": 1,
+    "linea_z": 0.22,
+    "ancho": 0.012,
+    "ancho_lados": 0.045,
+    "converger": 80,
+    "alfa_conv": 0.6,
+    "meseta": 0
+  },
+  "correctivo": {
+    "_ayuda": "Correccion en el espacio de la pose con la boca muy abierta (shape keys abierto y abierto_pu): suaviza la malla deformada y lleva el borde inferior a una U. borde_u: fuerza (0-1); borde_p: potencia de la curva (2 = parabola, mas = fondo mas plano); borde_difusion: cuanto se propaga a la piel de abajo; pasadas/lambda/mu: suavizado Taubin.",
+    "borde_u": 1,
+    "borde_p": 3,
+    "pasadas": 20,
+    "x_fin": 0.14,
+    "z_max": 0.21
   }
 }
