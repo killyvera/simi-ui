@@ -128,9 +128,11 @@
     "alfa": 0.6,
     "suavizar": 0.35,
     "borde": false,
-    "z_min": 0.05,
-    "x_fin": 0.075,
-    "x_caida": 0.03
+    "z_min": 0,
+    "x_fin": 0.2,
+    "x_caida": 0.03,
+    "taubin": 15,
+    "taubin_fuerza": 1
   },
   "labios": {
     "_ayuda": "Pesos de los labios. max_huesos: huesos por vertice (glTF admite 4). limpiar: 1 = separa los huesos del labio superior y del inferior segun el lado y los reparte por x entre dos huesos vecinos (sin esto, vertices vecinos conservan huesos distintos y el borde se pica); linea_z: altura de la linea de la boca en reposo; ancho: transicion.",

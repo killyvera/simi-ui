@@ -748,7 +748,7 @@ def face_parents(obj, src_me):
 # the cavity and the skin materials) only slide along the rim. Vertices closer than 1.2 mm are one welded vertex (the unwelded slit of
 # the cavity is closed), and the faces keep their order, so web/model/face_parents.json can map each moved face to its original key.
 # Parameters: scripts/mouth_rig.json -> "relajar".
-_rl = {'activar': True, 'pasadas': 12, 'alfa': 0.5, 'suavizar': 0.0, 'borde': False, 'beautify': True, 'x_fin': 0.14, 'x_caida': 0.05, 'z_min': 0.10, 'z_max': 0.33, **MOUTH_CFG.get('relajar', {})}
+_rl = {'activar': True, 'pasadas': 12, 'alfa': 0.5, 'suavizar': 0.0, 'borde': False, 'beautify': True, 'taubin': 0, 'taubin_fuerza': 1.0, 'x_fin': 0.14, 'x_caida': 0.05, 'z_min': 0.10, 'z_max': 0.33, **MOUTH_CFG.get('relajar', {})}
 
 
 def beautify_region(bm, mask):
@@ -834,6 +834,20 @@ def relax_mouth(obj):
         for gid, p in new.items():
             pos[gid] = p
         moved = len(new)
+    # real smoothing of the SHAPE (the projection above keeps the surface, so it never smoothed it): Taubin, lambda | mu, no shrinking.
+    # The rim only moves along the rim; across the opening the walls are not averaged.
+    for _it in range(int(_rl['taubin'])):
+        for lam in (0.5, -0.53):
+            new = {}
+            for gid in movable:
+                ns = rim_nbr.get(gid, set()) if gid in rim else nbr[gid]
+                if len(ns) < (2 if gid in rim else 1):
+                    continue
+                avg = sum((pos[o] for o in ns), Vector()) / len(ns)
+                co_ = pos[gid]
+                corner = sstep((abs(co_.x) - 0.075) / 0.02) * (1.0 - sstep((abs(co_.x) - 0.125) / 0.02)) * sstep((co_.z - 0.18) / 0.02) * (1.0 - sstep((co_.z - 0.26) / 0.02))
+                new[gid] = pos[gid] + (avg - pos[gid]) * (lam * mask(co_) * (1.0 - corner) * _rl['taubin_fuerza'])   # the corners stay: tiny faces there flip
+            pos.update(new)
     for gid, ms in members.items():
         for i in ms:
             bm.verts[i].co = pos[gid]
