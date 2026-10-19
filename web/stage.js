@@ -37,6 +37,13 @@ export function createStage(canvas) {
   return { THREE, renderer, scene, camera, ndc, faceCircle };
 }
 
+/** Panel de la mitad derecha (o inferior en vertical) donde se apilan las ventanas de chat, datos y resumen. */
+export function getPane() {
+  let p = document.getElementById('pane');
+  if (!p) { p = document.createElement('div'); p.id = 'pane'; document.body.appendChild(p); }
+  return p;
+}
+
 let toastTimer = 0;
 export function toast(html, ms = 6000) {
   let t = document.getElementById('toast');

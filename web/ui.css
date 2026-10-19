@@ -14,7 +14,7 @@ canvas#stage { position:fixed; z-index:30; pointer-events:none; inset:0; width:1
 
 /* chat (chat.js): medidas relativas a --u (lado menor de la ventana / 100); el texto nunca baja de 14px */
 :root { --u: min(1vw, 1vh); --fs: max(14px, calc(var(--u) * 2.6)); }
-.chatBar { position:fixed; left:50%; top:calc(50% + var(--u) * 27); z-index:35; transform:translate(-50%, calc(var(--u) * 4)); width:min(86vw, calc(var(--u) * 80)); height:calc(var(--u) * 8.5); min-height:44px; display:flex; align-items:center; gap:calc(var(--u) * 1); padding:0 calc(var(--u) * 1.6); background:var(--panel); border:1px solid var(--line); border-radius:999px; box-shadow:0 calc(var(--u) * .8) calc(var(--u) * 3) #0004; font-size:var(--fs); opacity:0; pointer-events:none; transition:opacity .3s, transform .4s cubic-bezier(.2,.9,.3,1.2), width .45s cubic-bezier(.6,0,.2,1); }
+.chatBar { position:fixed; left:var(--bx, 50%); top:calc(50% + var(--u) * 27); z-index:35; transform:translate(-50%, calc(var(--u) * 4)); width:min(86vw, calc(var(--u) * 80)); height:calc(var(--u) * 8.5); min-height:44px; display:flex; align-items:center; gap:calc(var(--u) * 1); padding:0 calc(var(--u) * 1.6); background:var(--panel); border:1px solid var(--line); border-radius:999px; box-shadow:0 calc(var(--u) * .8) calc(var(--u) * 3) #0004; font-size:var(--fs); opacity:0; pointer-events:none; transition:opacity .3s, transform .4s cubic-bezier(.2,.9,.3,1.2), width .45s cubic-bezier(.6,0,.2,1), left .9s cubic-bezier(.5,0,.2,1), bottom .6s; }
 .chatBar[data-state] { opacity:1; pointer-events:auto; transform:translate(-50%, 0); }
 .chatBar input, .chatWin input { flex:1; min-width:0; font:inherit; color:var(--ink); background:transparent; border:0; outline:0; }
 .chatBar button, .chatWin form button { flex:none; width:calc(var(--u) * 5.6); height:calc(var(--u) * 5.6); min-width:36px; min-height:36px; border-radius:50%; border:0; background:transparent; color:var(--ink); font-size:calc(var(--fs) * 1.1); cursor:pointer; }
@@ -31,22 +31,11 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 .chatBar[data-state="thinking"] input, .chatBar[data-state="thinking"] button { display:none; }
 .chatBar[data-state="thinking"] .dots { display:flex; }
 
-.chatWin { position:fixed; z-index:35; right:calc(var(--u) * 3); top:calc(var(--u) * 5); bottom:calc(var(--u) * 5); width:min(46vw, calc(var(--u) * 85)); display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--line); border-radius:calc(var(--u) * 2.4); box-shadow:0 calc(var(--u) * 1.5) calc(var(--u) * 6) #0005; overflow:hidden; font-size:var(--fs); opacity:0; pointer-events:none; transform:translateX(calc(var(--u) * 8)); transition:opacity .5s .15s, transform .6s .15s cubic-bezier(.2,.9,.3,1); }
-.chatWin.open { opacity:1; pointer-events:auto; transform:none; }
-.chatWin header { display:flex; align-items:center; justify-content:space-between; padding:calc(var(--u) * 1.6) calc(var(--u) * 2.4); border-bottom:1px solid var(--line); font-weight:600; }
-.chatWin header .x { width:auto; height:auto; min-width:0; min-height:0; border:0; background:transparent; color:var(--muted); font-size:var(--fs); cursor:pointer; }
-.chatWin .log { flex:1; overflow:auto; padding:calc(var(--u) * 2); display:flex; flex-direction:column; gap:calc(var(--u) * 1.2); }
-.chatWin form { display:flex; align-items:center; gap:calc(var(--u) * 1); padding:calc(var(--u) * 1.4) calc(var(--u) * 2); border-top:1px solid var(--line); }
 .msg { max-width:85%; padding:.5em .8em; border-radius:1em; line-height:1.4; white-space:pre-wrap; }
 .msg.user { align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:.25em; }
 .msg.bot { align-self:flex-start; background:var(--line); border-bottom-left-radius:.25em; }
 .msg.bot .dots { display:flex; width:auto; padding:.2em .3em; }
 .msg.note { align-self:center; font-size:.8em; color:var(--muted); background:transparent; }
-/* vertical (movil): Simi arriba, la ventana de chat abajo */
-@media (max-aspect-ratio: 1/1) {
-  .chatWin { right:auto; left:50%; top:auto; bottom:calc(var(--u) * 3); width:min(94vw, 560px); height:56vh; transform:translate(-50%, calc(var(--u) * 8)); }
-  .chatWin.open { transform:translate(-50%, 0); }
-}
 
 #globe { position:fixed; inset:0; z-index:25; background:#05070d; opacity:0; visibility:hidden; transition:opacity .7s ease, visibility 0s .7s; }
 #globe.on { opacity:1; visibility:visible; transition:opacity .7s ease; }

@@ -1,14 +1,17 @@
 // chat.js: chat integrado a la escena (IA o KPI). Flujo:
 //   bar       barra de texto bajo la carita (Simi hace una expresion al abrirse)
 //   thinking  al enviar, la barra se transforma en 3 puntos animados y Simi "piensa"
-//   win       al llegar la respuesta Simi se hace a un lado (izquierda; arriba en vertical), aparece la ventana de chat
-//             (a la derecha; abajo en vertical) y Simi dice la respuesta
+//   docked    al llegar la respuesta Simi se centra en la mitad izquierda con la barra de texto debajo, y en la mitad
+//             derecha (el panel #pane) aparece la ventana de chat; Simi dice la respuesta
 // Opciones:
 //   title, placeholder   textos de la ventana y de la barra
-//   chips                preguntas sugeridas (botones) bajo la barra y sobre el cuadro de texto de la ventana
-//   respond(history, q)  async -> { reply, card?, simulated? }; reply puede llevar [expresion]; card es un Node opcional.
-//                        Por defecto habla con /api/chat (serve.js), que guarda la clave en el servidor.
+//   chips                preguntas sugeridas (botones) bajo la barra
+//   respond(history, q)  async -> { reply, data?, simulated? }; reply puede llevar [expresion]. data = { title, node }
+//                        se muestra en una ventana APARTE (no dentro del chat). Por defecto habla con /api/chat
+//                        (serve.js), que guarda la clave en el servidor.
 // onLayout('side' | 'center') avisa a la pagina para que acomode a Simi.
+import { getPane } from './stage.js';
+
 async function serverRespond(history) {
   const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-12) }) });
   const data = await r.json();
@@ -16,8 +19,10 @@ async function serverRespond(history) {
   return { reply: data.reply, simulated: !!data.simulated };
 }
 
-export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi', placeholder = 'Escribe a Simi…', chips = [], respond = serverRespond, welcome = '' } = {}) {
-  const chipHtml = chips.map((c) => `<button type="button" class="chip">${c}</button>`).join('');
+const MAX_DATA = 2;   // ventanas de datos abiertas a la vez
+
+export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi', placeholder = 'Escribe a Simi…', chips = [], respond = serverRespond } = {}) {
+  const pane = getPane();
   const bar = document.createElement('form');
   bar.className = 'chatBar';
   bar.autocomplete = 'off';
@@ -27,27 +32,24 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
     <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>`;
   const chipBar = document.createElement('div');
   chipBar.className = 'chatChips';
-  chipBar.innerHTML = chipHtml;
+  chipBar.innerHTML = chips.map((c) => `<button type="button" class="chip">${c}</button>`).join('');
   const win = document.createElement('section');
-  win.className = 'chatWin';
-  win.innerHTML = `<header><span>${title}</span><button type="button" class="x" aria-label="Cerrar">✕</button></header>
-    <div class="log"></div>
-    <div class="chips">${chipHtml}</div>
-    <form autocomplete="off"><input name="q" placeholder="${placeholder}" maxlength="500" aria-label="${placeholder}">
-      <button type="button" class="mic" aria-label="Dictar por voz">🎤</button><button class="send" aria-label="Enviar">➤</button></form>`;
-  document.body.append(bar, chipBar, win);
+  win.className = 'win chatWin';
+  win.innerHTML = `<header><span>${title}</span><button type="button" class="x" aria-label="Cerrar">✕</button></header><div class="log"></div>`;
+  document.body.append(bar, chipBar);
+  pane.appendChild(win);
   const log = win.querySelector('.log');
-  const winForm = win.querySelector('form');
   const history = [];
-  let state = 'closed';   // closed | bar | thinking | win
+  let state = 'closed';   // closed | bar | thinking | docked
   let waiting = false;
+  const dataWins = [];
 
   const setState = (s) => {
     state = s;
-    if (s === 'bar' || s === 'thinking') bar.dataset.state = s; else delete bar.dataset.state;   // sin atributo = oculta
-    chipBar.classList.toggle('show', s === 'bar');
-    win.classList.toggle('open', s === 'win');
-    onLayout(s === 'win' ? 'side' : 'center');
+    if (s === 'closed') delete bar.dataset.state; else bar.dataset.state = s;   // sin atributo = oculta
+    chipBar.classList.toggle('show', s === 'bar' || s === 'docked');
+    win.classList.toggle('open', s === 'docked');
+    onLayout(s === 'docked' ? 'side' : 'center');
   };
   const add = (cls, content) => {
     const m = document.createElement('div');
@@ -57,16 +59,31 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
     return m;
   };
   const typing = () => { const d = document.createElement('span'); d.className = 'dots'; d.innerHTML = '<i></i><i></i><i></i>'; return d; };
-  const focus = () => (state === 'win' ? winForm : bar).q.focus({ preventScroll: true });
+
+  // ventana de datos (KPI, graficas...) separada del chat, en la mitad derecha
+  function showData({ title: t, node }) {
+    const w = document.createElement('section');
+    w.className = 'win dataWin';
+    w.innerHTML = `<header><span></span><button type="button" class="x" aria-label="Cerrar ventana">✕</button></header><div class="winBody"></div>`;
+    w.querySelector('header span').textContent = t;
+    w.querySelector('.winBody').appendChild(node);
+    w.querySelector('.x').addEventListener('click', () => removeData(w));
+    pane.insertBefore(w, win);
+    dataWins.push(w);
+    requestAnimationFrame(() => w.classList.add('open'));
+    while (dataWins.length > MAX_DATA) removeData(dataWins[0]);
+  }
+  function removeData(w) { w.remove(); const i = dataWins.indexOf(w); if (i >= 0) dataWins.splice(i, 1); }
 
   function open({ listen = false } = {}) {
-    if (state === 'closed') { setState('bar'); simi.expr('feliz', 1.6); if (welcome && !log.children.length) add('bot', welcome); }
-    requestAnimationFrame(focus);
+    if (state === 'closed') { setState('bar'); simi.expr('feliz', 1.6); }
+    requestAnimationFrame(() => bar.q.focus({ preventScroll: true }));
     if (listen) startListening();
   }
   function close() {
     if (state === 'closed') return;
     stopListening(); simi.stop(); simi.expr('neutro');
+    [...dataWins].forEach(removeData);
     setState('closed');
   }
 
@@ -75,8 +92,8 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
     if (!text || waiting) return;
     waiting = true;
     history.push({ role: 'user', content: text });
-    const fromBar = state !== 'win';
-    if (fromBar) { if (welcome && log.children.length === 1) log.firstChild.remove(); setState('thinking'); }
+    const fromBar = state === 'bar';
+    if (fromBar) setState('thinking');
     add('user', text);
     const pending = fromBar ? null : add('bot', typing());
     simi.expr('pensativo', 0);
@@ -85,14 +102,11 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
     waiting = false;
     const shown = res.reply.replace(/\[[^\]]*\]/g, '').trim();
     history.push({ role: 'assistant', content: res.reply });
-    const body = document.createElement('div');
-    body.textContent = shown;
-    if (res.card) body.appendChild(res.card);
-    const msg = pending || add('bot', '');
-    msg.textContent = ''; msg.appendChild(body);
+    if (pending) pending.textContent = shown; else add('bot', shown);
     log.scrollTop = log.scrollHeight;
     if (res.simulated && !log.querySelector('.note')) add('note', 'Modo simulado: define ANTHROPIC_API_KEY y reinicia serve.js para respuestas reales.');
-    if (state !== 'win') { setState('win'); winForm.q.focus({ preventScroll: true }); }
+    if (res.data) showData(res.data);
+    if (state !== 'docked') { setState('docked'); bar.q.focus({ preventScroll: true }); }
     simi.say(res.reply, () => simi.expr('neutro'));
   }
 
@@ -104,13 +118,12 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
     if (rec) return stopListening();
     rec = new SR();
     rec.lang = 'es-MX'; rec.interimResults = true; rec.maxAlternatives = 1;
-    const form = state === 'win' ? winForm : bar;
     document.body.classList.add('listening');
     simi.expr('sorpresa', 1);
     rec.onresult = (e) => {
       const t = [...e.results].map((r) => r[0].transcript).join(' ');
-      form.q.value = t;
-      if (e.results[e.results.length - 1].isFinal) { stopListening(); send(t); form.q.value = ''; }
+      bar.q.value = t;
+      if (e.results[e.results.length - 1].isFinal) { stopListening(); send(t); bar.q.value = ''; }
     };
     rec.onerror = () => stopListening();
     rec.onend = () => stopListening();
@@ -122,11 +135,9 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
     if (r) { r.onend = r.onerror = r.onresult = null; try { r.stop(); } catch (e) { /* ya parado */ } }
   }
 
-  for (const f of [bar, winForm]) {
-    f.addEventListener('submit', (e) => { e.preventDefault(); const t = f.q.value; f.q.value = ''; send(t); });
-    f.querySelector('.mic').addEventListener('click', startListening);
-  }
-  for (const b of [...chipBar.querySelectorAll('.chip'), ...win.querySelectorAll('.chip')]) b.addEventListener('click', () => send(b.textContent));
+  bar.addEventListener('submit', (e) => { e.preventDefault(); const t = bar.q.value; bar.q.value = ''; send(t); });
+  bar.querySelector('.mic').addEventListener('click', startListening);
+  for (const b of chipBar.querySelectorAll('.chip')) b.addEventListener('click', () => send(b.textContent));
   win.querySelector('.x').addEventListener('click', close);
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && state !== 'closed' && state !== 'thinking') close(); });
 

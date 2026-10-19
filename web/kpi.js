@@ -58,21 +58,21 @@ export async function kpiRespond(history, q) {
   const t = norm(q);
   if (/region|estado|mapa|donde|zona|cdmx|jalisco|leon|yucatan/.test(t)) {
     const top = REGIONS[0];
-    return { reply: `[feliz] Las ventas por región: ${top.name} lidera con ${top.v} millones, y Yucatán crece más rápido, ${REGIONS[5].d} por ciento.`, card: regionChart() };
+    return { reply: `[feliz] Las ventas por región: ${top.name} lidera con ${top.v} millones, y Yucatán crece más rápido, ${REGIONS[5].d} por ciento. Te lo muestro en una ventana.`, data: { title: 'Ventas por región', node: regionChart() } };
   }
   if (/todos|resumen|general|panorama|kpis?$|indicadores/.test(t)) {
     const grid = document.createElement('div');
     grid.className = 'kpi-grid';
     KPIS.forEach((k, i) => grid.appendChild(kpiCard(k, { delay: i * 120 })));
-    return { reply: `[feliz] Este es el panorama de ${PERIOD}: todo va en positivo. Para ver el reporte completo abre Resumen en el menú.`, card: grid };
+    return { reply: `[feliz] Este es el panorama de ${PERIOD}: todo va en positivo. Los indicadores están en su ventana; para el reporte completo abre Resumen en el menú.`, data: { title: `Indicadores clave · ${PERIOD}`, node: grid } };
   }
   const hits = KPIS.filter((k) => k.words.some((w) => t.includes(w)));
   if (hits.length) {
     const grid = document.createElement('div');
-    grid.className = 'kpi-grid one';
+    grid.className = hits.length > 1 ? 'kpi-grid' : 'kpi-grid one';
     hits.forEach((k, i) => grid.appendChild(kpiCard(k, { delay: i * 120 })));
     const k = hits[0];
-    return { reply: `[${isGood(k) ? 'feliz' : 'pensativo'}] ${k.say}`, card: grid };
+    return { reply: `[${isGood(k) ? 'feliz' : 'pensativo'}] ${k.say}`, data: { title: hits.map((h) => h.label).join(' · '), node: grid } };
   }
   return { reply: '[pensativo] Ese KPI no está en la demo. Prueba con ventas, clientes, NPS, conversión, tiempo de respuesta, tickets o regiones.' };
 }
