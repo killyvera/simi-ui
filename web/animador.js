@@ -592,18 +592,19 @@ function insertProject(src, t0, name) {
   prj.touch(); app.vs.bump(); syncProjectFields(); commit('Insertar ' + name);
   say('«' + name + '» insertada en ' + t0.toFixed(2) + ' s.');
 }
+const builtin = new Map();   // nombre -> tarjeta de la galeria base; se oculta si guardas una propia con ese nombre
 function buildGalleries() {
   const anim = $('galAnim'), base = $('galBase');
   for (const it of ANIMATED) {
     const prj = projectFromItem(it);
     it.thumb = thumbOf(prj, it.thumb !== undefined && typeof it.thumb === 'number' ? it.thumb : 0);
-    anim.append(card(it, 'anim'));
+    const c = card(it, 'anim'); builtin.set(it.name.toLowerCase(), c); anim.append(c);
   }
   for (const clip of app.clips) {
     if (clip.name.startsWith('v_')) continue;
     const it = { id: 'base_' + clip.name, name: BASE_LABELS[clip.name] || clip.name, desc: 'Pose del modelo (clip «' + clip.name + '»).', clip };
     it.thumb = thumbOf(projectFromItem(it), 0);
-    base.append(card(it, 'base'));
+    const c = card(it, 'base'); builtin.set(it.name.toLowerCase(), c); base.append(c);
   }
   loadLibrary().then(renderMine);
 }
@@ -614,6 +615,8 @@ function renderMine() {
     box.append(card(it, 'mine'));
   }
   $('mineEmpty').hidden = library.length > 0;
+  const mine = new Set(library.map((x) => x.name.toLowerCase()));
+  for (const [n, c] of builtin) c.hidden = mine.has(n);
 }
 async function loadLibrary() {
   try { const r = await fetch('/api/expresiones', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); library = (j.items || []).filter((x) => x && x.json); return; } } catch (e) { /* sin servidor: localStorage */ }
@@ -633,7 +636,14 @@ $('btnLib').onclick = async () => {
   let t = 0, best = -1;   // miniatura: el cuadro con la boca/cejas mas lejos del reposo
   for (let i = 0; i <= 12; i++) { const tt = app.project.duration * i / 12; let s = 0; for (const b of app.project.bones.keys()) for (const ch of ['p', 'q', 's']) { const v = valueAt(b, ch, tt), r = rest.get(b)[ch]; for (let j = 0; j < v.length; j++) s += Math.abs(v[j] - r[j]); } if (s > best) { best = s; t = tt; } }
   const item = { id: 'u' + Date.now().toString(36), name: app.project.name, desc: 'Guardada ' + new Date().toLocaleDateString(), json, thumbT: t, thumb: thumbOf(app.project, t) };
-  library.unshift(item);
+  const same = library.findIndex((x) => x.name.toLowerCase() === item.name.toLowerCase());
+  if (same >= 0) {
+    if (!confirm('Ya existe «' + library[same].name + '» en tu galería. ¿Sobrescribirla?')) return;
+    item.id = library[same].id; library[same] = item;
+  } else {
+    if (builtin.has(item.name.toLowerCase()) && !confirm('«' + item.name + '» es una expresión incluida. Se guardará tu versión y la original se ocultará. ¿Continuar?')) return;
+    library.unshift(item);
+  }
   const where = await saveLibrary();
   renderMine();
   say('«' + item.name + '» guardada en tu galería (' + (where === 'servidor' ? 'archivo web/model/expresiones.json' : 'este navegador') + ').');
