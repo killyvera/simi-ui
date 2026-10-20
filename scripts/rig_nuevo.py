@@ -621,9 +621,9 @@ BONES = [
     ('etip_L', (-0.38, 0.10, 0.48), (-0.47, 0.10, 0.48), 'ear_L'),
     ('etip_R', (0.38, 0.10, 0.48), (0.47, 0.10, 0.48), 'ear_R'),
     # lobes of the mustache: rigid, swing from the midline
-    # the mustache lobes ride on the upper lip: when the lip moves, the whole lobe moves with it, without bending
-    ('mus_L', (-0.05, -0.30, 0.31), (-0.30, -0.27, 0.30), 'lip_U'),
-    ('mus_R', (0.05, -0.30, 0.31), (0.30, -0.27, 0.30), 'lip_U'),
+    # the mustache lobes hang from the head (under the nose): on lip_U they dropped 0.067 with the closed-lips pose and came off the nose
+    ('mus_L', (-0.05, -0.30, 0.31), (-0.30, -0.27, 0.30), 'head'),
+    ('mus_R', (0.05, -0.30, 0.31), (0.30, -0.27, 0.30), 'head'),
 ]
 for key, (bname, root, tail) in HAIR_BONES.items():
     BONES.append((bname, tuple(root), tuple(tail), 'head'))
