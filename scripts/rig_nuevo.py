@@ -437,6 +437,38 @@ if LIPS.get('converger', 0):
 if LIPS.get('meseta', 0.0) > 0.0:
     apply_plateau(float(LIPS['meseta']))
 
+# ---------- 4d. simetria de los pesos ----------
+# Los campos suavizados y la convergencia dejaban la mitad derecha del interior de la boca distinta de la izquierda (un vertice a
+# (0.067, -0.10, 0.21) se movia 0.02 distinto de su espejo y dejaba un punto oscuro). Cada vertice promedia sus pesos con los de su espejo en X
+# (con los huesos L/R cambiados de lado) y se vuelve a cortar a 4 huesos.
+def _mirror_bone(b):
+    if len(b) > 2 and b[-1] in 'LR' and (b[-2] == '_' or b[-3:-1] in ('_U', '_D')):
+        return b[:-1] + ('R' if b[-1] == 'L' else 'L')
+    return b
+
+
+def symmetrize_weights(tol=0.004):
+    kd_m = KDTree(NV)
+    for i, co in enumerate(ref_co):
+        kd_m.insert(co, i)
+    kd_m.balance()
+    out, n = list(FINAL), 0
+    for i, co in enumerate(ref_co):
+        if abs(co.x) < 1e-4:
+            continue
+        _c, j, d = kd_m.find(Vector((-co.x, co.y, co.z)))
+        if d > tol:
+            continue
+        mir = {_mirror_bone(b): v for b, v in FINAL[j].items()}
+        keys_ = set(FINAL[i]) | set(mir)
+        out[i] = cap_influences({b: 0.5 * FINAL[i].get(b, 0.0) + 0.5 * mir.get(b, 0.0) for b in keys_})
+        n += 1
+    FINAL[:] = out
+    print("SYMMETRY weights averaged for", n, "of", NV, "vertices")
+
+
+symmetrize_weights()
+
 # ---------- 5. materials ----------
 for m in list(bpy.data.materials):
     m.user_clear(); bpy.data.materials.remove(m)
@@ -554,7 +586,7 @@ def ellipsoid(name, center, radii, material, tilt_deg=0.0):
 
 
 # la lengua: larga y plana sobre el piso de la boca, raiz atras y punta hacia los labios; hija de la mandibula
-interior = ellipsoid('boca_interior', (0.0, -0.17, 0.178), (0.06, 0.06, 0.018), MATS['lengua'])
+interior = ellipsoid('boca_interior', (0.0, -0.165, 0.184), (0.062, 0.07, 0.022), MATS['lengua'])
 rigid_objs.append(('boca_interior', interior))
 
 # ---------- 8. armature ----------
@@ -1328,6 +1360,49 @@ def export_uv_svg(obj, path, size=2048):
 export_uv_svg(objs['cabeza_3'][1], os.path.join(RENDERS, "uv_cara.svg"))
 print("UV layout", os.path.join(RENDERS, "uv_cara.svg"))
 
+# ---------- 11b. interior de la boca: color por vertice ----------
+# Antes el borde entre la piel y la cavidad era un limite de materiales por cara (dientes de sierra). Ahora la cara es una sola pieza con
+# material 'piel' y el interior de la boca es un color por vertice (COLOR_0): un campo suave de la posicion, asi la linea del labio es
+# un contorno liso, no una cadena de triangulos. El color multiplica el color base de la piel, por eso es el cociente cavidad / piel
+# (en lineal) y el fondo de la boca se oscurece con la profundidad. Las demas piezas de piel llevan blanco.
+def _srgb_lin(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _hex_lin(h):
+    return tuple(_srgb_lin(((h >> s) & 255) / 255.0) for s in (16, 8, 0))
+
+
+SKIN_LIN, CAV_LIN = _hex_lin(0xf0b48a), _hex_lin(0xc85d66)       # los colores de la aplicacion (index.html, simi-lite.js)
+CAV_TINT = tuple(min(1.0, c / s) for c, s in zip(CAV_LIN, SKIN_LIN))
+MOUTH_COLOR = {'cz': 0.2125, 'rx': 0.078, 'rz': 0.052, 'r_fade': 0.10, 'y0': -0.241, 'y_fade': 0.006,
+               'depth0': -0.20, 'depth_w': 0.14, 'depth_dark': 0.55, **MOUTH_CFG.get('color_boca', {})}
+
+
+def mouth_color(co):
+    mc = MOUTH_COLOR
+    r = math.hypot(co.x / mc['rx'], (co.z - mc['cz']) / mc['rz'])
+    c = (1.0 - sstep((r - 1.0) / mc['r_fade'])) * sstep((co.y - mc['y0']) / mc['y_fade'])
+    if c <= 0.0:
+        return (1.0, 1.0, 1.0, 1.0)
+    shade = 1.0 - mc['depth_dark'] * sstep((co.y - mc['depth0']) / mc['depth_w'])
+    return tuple((1.0 - c) + c * t * shade for t in CAV_TINT) + (1.0,)
+
+
+for _nm, _entry in objs.items():
+    _o = _entry[1]
+    if _o.data.materials[0].name not in ('piel', 'cavidad'):
+        continue
+    _attr = _o.data.color_attributes.new(name='Col', type='FLOAT_COLOR', domain='POINT')
+    for _i, _v in enumerate(_o.data.vertices):
+        _attr.data[_i].color = mouth_color(_v.co) if _nm == 'cabeza_3' else (1.0, 1.0, 1.0, 1.0)
+    _o.data.color_attributes.active_color = _attr
+# la cavidad ya no es un material aparte (los calculos de las shape keys la usaron antes): toda la cara sale con 'piel'
+_face = objs['cabeza_3'][1]
+_piel_slot = [i for i, m in enumerate(_face.data.materials) if m and m.name == 'piel'][0]
+for _p in _face.data.polygons:
+    _p.material_index = _piel_slot
+
 # ---------- 12. export ----------
 bpy.ops.object.select_all(action='DESELECT')
 export_objs = ([entry[1] for entry in objs.values()] + [bpy.data.objects[h] for h in HAIR_BONES] + [o for n, o in rigid_objs])
@@ -1335,7 +1410,8 @@ for o in export_objs: o.select_set(True)
 arm.select_set(True)
 bpy.context.view_layer.objects.active = arm
 bpy.ops.export_scene.gltf(filepath=OUT_GLB, export_format='GLB', use_selection=True,
-                          export_animations=True, export_animation_mode='ACTIONS', export_apply=False)
+                          export_animations=True, export_animation_mode='ACTIONS', export_apply=False,
+                          export_vertex_color='ACTIVE')
 with open(os.path.join(os.path.dirname(OUT_GLB), "face_parents.json"), "w", encoding="utf-8") as fh:
     json.dump(FACE_PARENTS, fh)
 with open(OUT_GLB, 'rb') as fh: data = fh.read()

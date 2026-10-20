@@ -6,10 +6,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const EXPRS = ['feliz', 'triste', 'enojado', 'sorpresa', 'miedo', 'asco', 'pensativo', 'guino'];
 const FADE = 0.25;
 
+// el interior de la boca viene como color por vertice (COLOR_0) en la cara; las demas piezas de piel sin color se rellenan de blanco
+function whiteColors(g) { if (!g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); }
 function materials() {
   const phys = (o) => new THREE.MeshPhysicalMaterial(o);
   return {
-    piel: phys({ color: 0xf0b48a, roughness: 0.5, clearcoat: 0.18, clearcoatRoughness: 0.45, sheen: 0.35, sheenColor: new THREE.Color(0xffd6b5), sheenRoughness: 0.55 }),
+    piel: phys({ vertexColors: true, color: 0xf0b48a, roughness: 0.5, clearcoat: 0.18, clearcoatRoughness: 0.45, sheen: 0.35, sheenColor: new THREE.Color(0xffd6b5), sheenRoughness: 0.55 }),
     bigote: phys({ color: 0xf4f1ec, roughness: 0.7, sheen: 0.6, sheenColor: new THREE.Color(0xffffff) }),
     cejas: phys({ color: 0xefebe4, roughness: 0.7, sheen: 0.6, sheenColor: new THREE.Color(0xffffff) }),
     ojo: phys({ color: 0x050506, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 }),
@@ -31,6 +33,7 @@ export function loadSimi(url = 'model/head_rigged.glb') {
       const meshes = [];
       model.traverse((o) => {
         if (!o.isMesh) return;
+        if (o.material && o.material.name === 'piel') whiteColors(o.geometry);
         if (o.material && mats[o.material.name]) o.material = mats[o.material.name];
         if (o.name === 'cabeza_1' || o.name === 'cabeza_2') o.visible = false;   // ojos animados: las cuencas ocultas
         o.frustumCulled = false;   // malla con huesos: el bounding box de reposo no sirve

@@ -88,7 +88,8 @@ function applyMaterials() {
     if (!o.isMesh || !o.material) return;
     const c = SKIN[o.material.name];
     if (c === undefined) return;
-    o.material = new THREE.MeshPhysicalMaterial({ name: o.material.name, color: c, roughness: o.material.name === 'ojo' ? 0.12 : 0.5, clearcoat: o.material.name === 'piel' ? 0.15 : 0, side: THREE.FrontSide });
+    if (o.material.name === 'piel' && !o.geometry.attributes.color) o.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 3).fill(1), 3));   // el interior de la boca es COLOR_0
+    o.material = new THREE.MeshPhysicalMaterial({ name: o.material.name, vertexColors: o.material.name === 'piel', color: c, roughness: o.material.name === 'ojo' ? 0.12 : 0.5, clearcoat: o.material.name === 'piel' ? 0.15 : 0, side: THREE.FrontSide });
   });
 }
 const model_traverse = (fn) => app.model.traverse(fn);

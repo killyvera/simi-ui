@@ -648,11 +648,13 @@ function weldNormals() {
   }
 }
 
+// el interior de la boca viene como color por vertice (COLOR_0) en la cara; las demas piezas de piel sin color se rellenan de blanco
+function whiteColors(g) { if (!g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); }
 function applyNativeMaterials() {
   const pores = noiseTexture(256, 70, 1);
   const fibres = noiseTexture(256, 140, 10);
   const mats = {
-    piel: addSkinSSS(new THREE.MeshPhysicalMaterial({ name: 'piel', color: 0xf0b48a, roughness: 0.5,
+    piel: addSkinSSS(new THREE.MeshPhysicalMaterial({ name: 'piel', vertexColors: true, color: 0xf0b48a, roughness: 0.5,
       clearcoat: 0.18, clearcoatRoughness: 0.45, sheen: 0.35, sheenColor: new THREE.Color(0xffd6b5),
       sheenRoughness: 0.55, bumpMap: pores, bumpScale: 0.4 })),
     bigote: new THREE.MeshPhysicalMaterial({ name: 'bigote', color: 0xf4f1ec, roughness: 0.7,
@@ -669,6 +671,7 @@ function applyNativeMaterials() {
       sheen: 0.25, sheenColor: new THREE.Color(0xffb0b5) }),
   };
   model.traverse((o) => {
+    if (o.isMesh && o.material && o.material.name === 'piel') whiteColors(o.geometry);
     if (o.isMesh && o.material && mats[o.material.name]) o.material = mats[o.material.name];
   });
 }
