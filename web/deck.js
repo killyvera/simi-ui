@@ -129,11 +129,11 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (!drag.active) {
-      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) {   // gesto horizontal: lo tomamos nosotros
+      if (Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy)) {   // gesto horizontal: lo tomamos nosotros (umbral bajo: un toque ligero ya cuenta)
         drag.active = true; interacted = true;
         try { vp.setPointerCapture(e.pointerId); } catch (err) { /* ya capturado */ }
         vp.classList.add('dragging'); stopAnim(); vel = 0; hideHint();
-      } else if (Math.abs(dy) > 10) { drag = null; return; }          // vertical: scroll del navegador dentro de la tarjeta
+      } else if (Math.abs(dy) > 12) { drag = null; return; }          // vertical: scroll del navegador dentro de la tarjeta
       else return;
     }
     const n = items.length;
@@ -142,7 +142,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     else if (raw > n - 1) raw = n - 1 + (raw - (n - 1)) * 0.35;
     pos = raw; apply();
     drag.samples.push({ t: e.timeStamp, x: e.clientX });
-    if (drag.samples.length > 8) drag.samples.shift();
+    if (drag.samples.length > 12) drag.samples.shift();
   });
   function endDrag(e) {
     if (!drag || (e && e.pointerId !== drag.id)) return;
@@ -150,14 +150,20 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     vp.classList.remove('dragging');
     if (!d.active) return;
     suppressClick = true; setTimeout(() => { suppressClick = false; }, 0);
-    const s = d.samples, a = s[0], b = s[s.length - 1];
-    const vx = b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;           // px/ms
+    // velocidad del dedo en los ultimos ~100 ms (px/ms)
+    const s = d.samples, b = s[s.length - 1];
+    const recent = s.filter((p) => b.t - p.t <= 100), a = recent[0];
+    const vx = b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
     const v = (-vx / step) * 1000;                                   // tarjetas/s
-    const proj = pos + v * 0.16;                                     // hacia donde iria con inercia
-    let t = Math.round(proj);
-    const moved = pos - d.pos0;                                      // desplazamiento en tarjetas (+ = hacia la siguiente)
-    if (t === Math.round(d.pos0) && Math.abs(moved) > 0.15) t = Math.round(d.pos0) + Math.sign(moved);   // arrastre corto pero intencionado
-    t = Math.max(Math.round(d.pos0) - 2, Math.min(Math.round(d.pos0) + 2, t));
+    const base = Math.round(d.pos0), moved = pos - d.pos0;           // moved: + = hacia la siguiente
+    const dxPx = Math.abs(moved) * step;
+    let t = Math.round(pos + v * 0.24);                              // hacia donde iria con inercia
+    // Un gesto ligero tiene que bastar: un roce rapido (> 0.15 px/ms) o un arrastre de ~6% de tarjeta / 20 px cambia de tarjeta
+    if (t === base) {
+      if (Math.abs(vx) > 0.15 && Math.abs(moved) > 0.012) t = base + (vx < 0 ? 1 : -1);
+      else if (Math.abs(moved) > 0.06 || dxPx > 20) t = base + Math.sign(moved);
+    }
+    t = Math.max(base - 2, Math.min(base + 2, t));
     animateTo(t, Math.max(-6, Math.min(6, v * 0.5)));
   }
   vp.addEventListener('pointerup', endDrag);
