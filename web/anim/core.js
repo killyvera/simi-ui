@@ -292,7 +292,7 @@ export const ANIMATED = [
     { t: 0, mix: {}, e: 'step' }, { t: 0.1, mix: { miedo: 1 }, ex: { head: A(-0.06), brow_L: { py: 0.02 }, brow_R: { py: 0.02 } }, e: 'smooth' },
     { t: 0.9, mix: { miedo: 0.85 }, ex: { head: A(-0.03) } }, { t: 1.8, mix: { miedo: 0.2 } }] },
   { id: 'guino', name: 'Guiño pícaro', desc: 'Guiña y sonríe de lado.', duration: 1.4, thumb: 0.5, frames: [
-    { t: 0, mix: {} }, { t: 0.15, mix: { guino: 1, feliz: 0.3 } }, { t: 0.8, mix: { guino: 1, feliz: 0.3 } }, { t: 1.2, mix: { feliz: 0.3 } }, { t: 1.4, mix: { feliz: 0.2 } }] },
+    { t: 0, mix: {} }, { t: 0.15, mix: { guino: 1, feliz: 0.3 }, ex: { eye_L: { sy: 'blink' } }, e: 'step' }, { t: 0.7, mix: { guino: 1, feliz: 0.3 } }, { t: 1.2, mix: { feliz: 0.3 } }, { t: 1.4, mix: { feliz: 0.2 } }] },
   { id: 'llanto', name: 'Tristeza temblorosa', desc: 'Triste con el labio inferior temblando.', duration: 2.4, thumb: 1.2, frames: [
     { t: 0, mix: { triste: 0.5 } }, { t: 0.5, mix: { triste: 1 } }, { t: 0.7, mix: { triste: 1 }, ex: { lip_D: { py: -0.006 }, jaw: A(0.025) } }, { t: 0.9, mix: { triste: 1 }, ex: { lip_D: { py: 0.003 } } },
     { t: 1.1, mix: { triste: 1 }, ex: { lip_D: { py: -0.007 }, jaw: A(0.03) } }, { t: 1.3, mix: { triste: 1 }, ex: { lip_D: { py: 0.003 } } }, { t: 1.5, mix: { triste: 1 }, ex: { lip_D: { py: -0.006 }, jaw: A(0.025) } }, { t: 2.4, mix: { triste: 0.8 } }] },

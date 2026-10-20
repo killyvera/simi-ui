@@ -770,7 +770,9 @@ def clip_loop(name, poses, dur=48):
         ch = poses.pop(e)
         sx, sy, sz = ch.get('scl', ONE)
         # parpadeo: los ojos pasan de golpe de abiertos a cerrados y de vuelta (interpolacion CONSTANT), nunca a medias
-        for f, k in ((0, 1.0), (dur - 9, EYE_CLOSED), (dur - 5, 1.0), (dur, 1.0)):
+        # el guino cierra un ojo un momento (frames 12 a 22) y lo vuelve a abrir: ningun ojo se queda cerrado
+        steps = ((0, 1.0), (12, EYE_CLOSED), (22, 1.0), (dur, 1.0)) if ch.get('wink') else ((0, 1.0), (dur - 9, EYE_CLOSED), (dur - 5, 1.0), (dur, 1.0))
+        for f, k in steps:
             K(e, f, scl=(sx, sy * k, sz))
         constant_scale(e)
         for f in (0, dur):
@@ -839,7 +841,6 @@ EXPRESSIONS = {
     'feliz': {
         'corner_L': {'loc': (0, 0.08, 0), 'scl': (1.6, 1, 1)}, 'corner_R': {'loc': (0, 0.08, 0), 'scl': (1.6, 1, 1)},
         'brow_L': {'loc': (0, 0.02, 0)}, 'brow_R': {'loc': (0, 0.02, 0)},
-        'eye_L': {'scl': (1, EYE_CLOSED, 1)}, 'eye_R': {'scl': (1, EYE_CLOSED, 1)},   # ojos felices cerrados
         'mouth': {'scl': (1, 1.8, 1)}, 'jaw': {'rot': (0.2, 0, 0)},
         'ear_L': {'rot': (0, 0, 0.15)}, 'ear_R': {'rot': (0, 0, -0.15)},
         'head': {'rot': (0.04, 0, 0)},
@@ -912,7 +913,7 @@ EXPRESSIONS = {
     },
     # reference: one eye closed, one corner up, mouth open in a smile
     'guino': {
-        'eye_L': {'scl': (1, EYE_CLOSED, 1)},
+        'eye_L': {'wink': True},
         'corner_R': {'loc': (0, 0.025, 0)}, 'brow_L': {'loc': (0, -0.02, 0)},
         'mouth': {'scl': (1, 1.5, 1)}, 'jaw': {'rot': (0.15, 0, 0)},
         'head': {'rot': (0, 0.06, 0)},
