@@ -33,7 +33,7 @@ for _k, _v in {"suavizado": {"z_linea_boca": 0.2125}, "labios": {"linea_z": 0.21
                # shape keys de la boca mas suaves: la ovoide apretaba la piel junto al labio inferior en surcos al abrir al maximo
                "spots": {"corner_L": [-0.13, -0.25, 0.24, 0.075, 1.0], "corner_R": [0.13, -0.25, 0.24, 0.075, 1.0]},
                # solo la U del borde inferior (sin el suavizado Taubin de la zona, que dejaba hoyos junto al menton)
-               "correctivo": {"activar": True, "pasadas": 0, "borde_u": 1.0, "borde_p": 2.0, "borde_difusion": 25},
+               "correctivo": {"activar": True, "pasadas": 30, "solo_borde": True, "lambda": 0.6, "mu": -0.63, "borde_u": 1.0, "borde_p": 2.0, "borde_difusion": 25},
                "oval": {"fuerza": 0.5, "min_ancho": 0.78, "x_fin": 0.08, "caida": 0.22, "fade": 0.22}, "ancho": {"caida": 0.16}}.items():
     MOUTH_CFG.setdefault(_k, {}).update(_v)
 
@@ -1282,6 +1282,8 @@ def build_pose_correctives():
             for lam in (cfg['lambda'], cfg['mu']):
                 new = {}
                 for g, m in zone.items():
+                    if cfg.get('solo_borde') and g not in rim:
+                        continue                      # solo el borde del labio se suaviza: la piel conserva su forma (sin hoyos)
                     ns = rim_nbr.get(g, set()) if g in rim else nbr.get(g, set())
                     if g not in rim and g in side_of:
                         ns = {o for o in ns if o not in side_of or side_of[o] == side_of[g]}
