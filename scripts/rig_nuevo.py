@@ -57,6 +57,41 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=NEW_SRC)
 src = [o for o in bpy.data.objects if o.type == 'MESH'][0]
 me = src.data
+
+# orejas: se conservan las del modelo anterior (source/orejas_v5.glb). Se quitan las dos de la malla nueva (islas a los lados de la
+# cabeza) y se suman las viejas a la misma malla, asi el resto del script las trata como cualquier otra isla.
+EARS_SRC = r"C:\code\simiagente-3d\source\orejas_v5.glb"
+_before = set(bpy.data.objects)
+bpy.ops.import_scene.gltf(filepath=EARS_SRC)
+_ears = [o for o in bpy.data.objects if o not in _before and o.type == 'MESH']
+assert len(_ears) == 2, "faltan las orejas anteriores en " + EARS_SRC
+_bm = bmesh.new(); _bm.from_mesh(me); _bm.verts.ensure_lookup_table()
+_seen = set(); _drop = []
+for _v0 in _bm.verts:
+    if _v0 in _seen: continue
+    _st = [_v0]; _seen.add(_v0); _isl = []
+    while _st:
+        _c = _st.pop(); _isl.append(_c)
+        for _e in _c.link_edges:
+            _o = _e.other_vert(_c)
+            if _o not in _seen: _seen.add(_o); _st.append(_o)
+    _cx = sum(v.co.x for v in _isl) / len(_isl)
+    if abs(_cx) > 0.3 and len(_isl) > 1000:
+        _drop.extend(_isl)
+print("EARS: new-mesh ear vertices removed", len(_drop))
+bmesh.ops.delete(_bm, geom=_drop, context='VERTS')
+for _eo in _ears:
+    _tmp = _eo.data.copy()
+    while _tmp.uv_layers: _tmp.uv_layers.remove(_tmp.uv_layers[0])
+    _tmp.transform(_eo.matrix_world)
+    _bw = bmesh.new(); _bw.from_mesh(_tmp)
+    bmesh.ops.remove_doubles(_bw, verts=list(_bw.verts), dist=1e-5)   # el GLB parte los vertices en las costuras: se sueldan
+    _bw.to_mesh(_tmp); _bw.free()
+    _bm.from_mesh(_tmp)
+    bpy.data.meshes.remove(_tmp)
+_bm.to_mesh(me); _bm.free(); me.update()
+for _eo in _ears:
+    bpy.data.objects.remove(_eo, do_unlink=True)
 NV, NF = len(me.vertices), len(me.polygons)
 ref_co = [v.co.copy() for v in me.vertices]
 face_lab = ['rostro'] * NF      # sin textura no hay etiquetas por color: las piezas salen de las islas
@@ -93,7 +128,7 @@ for g, n, cen in info:
     ax = abs(cen.x); side = 'L' if cen.x < 0 else 'R'
     if g == big: nm = 'cabeza_3'
     elif cen.z > 0.72 and n > 900: nm = 'cejas_' + side
-    elif ax > 0.3 and n > 1000: nm = 'oreja_' + side
+    elif ax > 0.3 and cen.z < 0.56: nm = 'oreja_' + side           # las orejas anteriores: centro mas bajo que los cabellos
     elif ax > 0.25 and n < 500: nm = 'cabello_' + side
     elif cen.z < 0.45 and ax > 0.1 and n > 1200: nm = 'bigote_' + side
     elif n < 450 and ax > 0.05 and 0.5 < cen.z < 0.7: nm = 'ojo_' + side
