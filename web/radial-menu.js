@@ -13,6 +13,8 @@
 //   });
 //   Medidas en u (lado menor de la ventana): ver RADIUS, MIN_GAP, SIZE y MARGIN abajo.
 //   menu.open() / close() / toggle() / add(item) / remove(id) / setItems(list) / setLabel(id, label, icon)
+//   menu.busy  true mientras se despliega o repliega: en ese lapso open/close/toggle y los clics no tienen efecto
+//   menu.phase 'closed' | 'opening' | 'open' | 'closing'
 
 // Todo es relativo a u = lado menor de la ventana (como vmin), asi el menu se ve igual en movil, tablet y PC.
 const RADIUS = 0.36;   // radio del anillo, en u
@@ -38,6 +40,9 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
   document.body.appendChild(root);
   const ring = root.firstChild;
   let list = [...items], nodes = new Map(), open = false, raf = 0;
+  // Fases: closed -> opening -> open -> closing -> closed. Mientras el menu se despliega o se repliega (opening / closing) esta
+  // OCUPADO: no acepta clics ni abrir/cerrar, para no interrumpir la animacion. Solo en 'open' recibe interaccion.
+  let phase = 'closed';
   const angle = new Map();   // id -> angulo actual (grados), suavizado
   let lastNow = 0, snap = true;
   const anim = new Map();   // id -> { p0, t0, dir, delay }  progreso al empezar, instante, sentido (+1 sale, -1 regresa) y desfase
@@ -69,7 +74,7 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
       b.querySelector('.lb').textContent = it.label || it.id;
       b.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (!open || progress(it.id, performance.now()) < READY) return;
+        if (phase !== 'open') return;
         close(); if (onSelect) onSelect(it);
       });
       root.appendChild(b);
@@ -120,9 +125,11 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     // el angulo de cada elemento se acerca suavemente a su objetivo (si el circulo se mueve o cambia el arco libre, se deslizan, no saltan)
     const ks = 1 - Math.exp(-Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) * 10);
     lastNow = now;
-    let sum = 0, active = false;
+    let sum = 0, active = false, minP = Infinity, maxP = -Infinity;
     list.forEach((it, i) => {
       const p = progress(it.id, now);
+      if (p < minP) minP = p;
+      if (p > maxP) maxP = p;
       const a = anim.get(it.id);
       if (p > 0 || (a && a.dir > 0)) active = true;
       sum += p;
@@ -139,9 +146,12 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
       node.style.setProperty('--y', Math.sin(ang) * r + 'px');
       node.style.setProperty('--sc', 0.35 + 0.65 * easeOutCubic(p));
       node.style.opacity = clamp01(p * 4);
-      // un elemento solo recibe clicks si el menu esta abierto y ya salio de detras de la carita; si no, el click pasa a Simi
-      node.style.pointerEvents = open && p >= READY ? 'auto' : 'none';
     });
+    // fin de la animacion: todos desplegados -> open; todos replegados -> closed
+    if (phase === 'opening' && minP >= 1) phase = 'open';
+    else if (phase === 'closing' && maxP <= 0) phase = 'closed';
+    // los elementos solo reciben clics con el menu totalmente desplegado; antes, el clic pasa a lo que haya debajo
+    for (const nd of nodes.values()) nd.style.pointerEvents = phase === 'open' ? 'auto' : 'none';
     snap = false;
     const all = n ? sum / n : 0;
     ring.style.display = debug ? '' : 'none';
@@ -159,7 +169,8 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
   const run = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
 
   function openMenu() {
-    if (open) return;
+    if (phase !== 'closed') return;
+    phase = 'opening';
     open = true;
     const now = performance.now();
     if (!nodes.size) build();
@@ -169,7 +180,8 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     run();
   }
   function close() {
-    if (!open) return;
+    if (phase !== 'open') return;
+    phase = 'closing';
     open = false;
     root.classList.remove('open');
     for (const n of nodes.values()) n.style.pointerEvents = 'none';
@@ -183,18 +195,22 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     build();
     list.forEach((it, i) => { if (!had.has(it.id) || !open) anim.set(it.id, { p0: open ? 0 : progress(it.id, now), t0: now, dir: open ? 1 : -1, delay: open ? i * STAGGER_IN : 0 }); });
     if (open) list.forEach((it) => { if (had.has(it.id)) anim.set(it.id, { p0: 1, t0: now, dir: 1, delay: 0 }); });
+    if (open) phase = 'opening';
     run();
   }
 
   addEventListener('click', (e) => {
-    if (!open || e.target.closest('.rmenu-item') || (keepOpenFor && keepOpenFor(e))) return;
+    if (phase !== 'open' || e.target.closest('.rmenu-item') || (keepOpenFor && keepOpenFor(e))) return;
     close();
   });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
   return {
-    open: openMenu, close, toggle: () => (open ? close() : openMenu()),
+    open: openMenu, close,
+    toggle: () => { if (phase === 'open') close(); else if (phase === 'closed') openMenu(); },   // ocupado (opening/closing): sin efecto
     get isOpen() { return open; },
+    get busy() { return phase === 'opening' || phase === 'closing'; },
+    get phase() { return phase; },
     add(item) { list.push(item); refresh(); },
     remove(id) { list = list.filter((i) => i.id !== id); refresh(); },
     setItems(next) { list = [...next]; refresh(); },
