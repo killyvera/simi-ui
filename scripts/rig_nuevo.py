@@ -31,7 +31,10 @@ if os.path.exists(_mc):
 # la boca de la malla nueva: linea de la boca en z 0.2125 (en la anterior 0.2235) y cierre total de los labios
 for _k, _v in {"suavizado": {"z_linea_boca": 0.2125}, "labios": {"linea_z": 0.2125}, "cierre": {"fuerza": 1.0},
                # shape keys de la boca mas suaves: la ovoide apretaba la piel junto al labio inferior en surcos al abrir al maximo
-               "oval": {"min_ancho": 0.78, "x_fin": 0.08, "caida": 0.22, "fade": 0.22}, "ancho": {"caida": 0.16}}.items():
+               "spots": {"corner_L": [-0.13, -0.25, 0.24, 0.075, 1.0], "corner_R": [0.13, -0.25, 0.24, 0.075, 1.0]},
+               # solo la U del borde inferior (sin el suavizado Taubin de la zona, que dejaba hoyos junto al menton)
+               "correctivo": {"activar": True, "pasadas": 0, "borde_u": 1.0, "borde_p": 2.0, "borde_difusion": 25},
+               "oval": {"fuerza": 0.5, "min_ancho": 0.78, "x_fin": 0.08, "caida": 0.22, "fade": 0.22}, "ancho": {"caida": 0.16}}.items():
     MOUTH_CFG.setdefault(_k, {}).update(_v)
 
 OUT_GLB = os.environ.get("SIMI_OUT", r"C:\code\simiagente-3d\web\model\head_rigged.glb")
@@ -473,7 +476,7 @@ def symmetrize_weights(tol=0.004):
 # Con la boca muy abierta (todos los modificadores al maximo) la piel junto al labio inferior y hacia las comisuras se comprimia en
 # surcos: los pesos de la mandibula y de las comisuras cambian demasiado rapido por alli. Aqui se suavizan (Laplaciano sobre la malla,
 # como "smooth weights" de Blender) en toda la cara de abajo, menos en la abertura y su borde, que conservan sus pesos.
-def smooth_skin_weights(passes=40, alpha=0.6):
+def smooth_skin_weights(passes=160, alpha=0.7):
     cur = {wid: dict(FINAL[i]) for wid, i in _rep.items()}
     mask = {}
     for wid, i in _rep.items():
