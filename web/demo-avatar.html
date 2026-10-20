@@ -41,7 +41,7 @@ const menu = createRadialMenu({
 ],
   getCircle: () => faceCircle(simi.root),
   keepOpenFor: (e) => simi && simi.pick(ndc(e), camera),
-  showRing: true,   // el radio visible; ponerlo en false para apagarlo
+  debug: false,   // true muestra el radio (linea punteada) para depurar
   onSelect: (item) => select(item.id),
 });
 

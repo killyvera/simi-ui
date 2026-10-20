@@ -9,7 +9,7 @@
 //     getCircle: () => ({ x, y, r }),        // centro y radio (px) de lo que rodea; se lee en cada cuadro
 //     onSelect: (item) => {},
 //     keepOpenFor: (event) => false,         // un click aqui no cierra el menu (p. ej. sobre la carita)
-//     showRing: true,                        // dibuja el radio (borrar esta opcion o ponerla en false para apagarlo)
+//     debug: false,                          // true dibuja el radio (linea punteada) para depurar
 //   });
 //   Medidas en u (lado menor de la ventana): ver RADIUS, MIN_GAP, SIZE y MARGIN abajo.
 //   menu.open() / close() / toggle() / add(item) / remove(id) / setItems(list) / setLabel(id, label, icon)
@@ -29,13 +29,15 @@ const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 const easeOutBack = (t) => { const c = 1.35; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // pasa un poco y se asienta
 
-export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor, showRing = true }) {
+export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor, debug = false }) {
   const root = document.createElement('div');
   root.className = 'rmenu';
   root.innerHTML = '<div class="rmenu-ring"></div>';
   document.body.appendChild(root);
   const ring = root.firstChild;
   let list = [...items], nodes = new Map(), open = false, raf = 0;
+  const angle = new Map();   // id -> angulo actual (grados), suavizado
+  let lastNow = 0, snap = true;
   const anim = new Map();   // id -> { p0, t0, dir, delay }  progreso al empezar, instante, sentido (+1 sale, -1 regresa) y desfase
 
   const progress = (id, now) => {
@@ -69,16 +71,33 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     }
   }
 
-  // arco libre: si el circulo esta pegado a un borde de la ventana, los elementos usan solo el lado con sitio
-  function arc(c, R, edge) {
-    const left = c.x - R < edge, right = c.x + R > innerWidth - edge;
-    const top = c.y - R < edge, bottom = c.y + R > innerHeight - edge;
-    let a0 = -90, a1 = 270, closed = true;   // vuelta completa, empezando arriba
-    if (left && !right) { a0 = -90; a1 = 90; closed = false; }
-    else if (right && !left) { a0 = 90; a1 = 270; closed = false; }
-    else if (top && !bottom) { a0 = 0; a1 = 180; closed = false; }
-    else if (bottom && !top) { a0 = 180; a1 = 360; closed = false; }
-    return { a0, a1, closed };
+  // Arco libre: angulos (grados, 0 = derecha, -90 = arriba) cuyo punto del anillo cae dentro de la ventana. Si todo el anillo cabe
+  // devuelve null (vuelta completa); si no, el tramo contiguo mas largo. Es continuo: no hay saltos de "mitad superior" a
+  // "mitad inferior" al cruzar un borde, el arco solo se va acortando.
+  function freeArc(c, R, m) {
+    const ok = new Array(360);
+    let all = true;
+    for (let d = 0; d < 360; d++) {
+      const a = ((d - 90) * Math.PI) / 180, x = c.x + R * Math.cos(a), y = c.y + R * Math.sin(a);
+      ok[d] = x >= m && x <= innerWidth - m && y >= m && y <= innerHeight - m;
+      if (!ok[d]) all = false;
+    }
+    if (all) return null;
+    const s0 = ok.indexOf(false);
+    let best = 0, bestStart = 0, run = 0, runStart = 0;
+    for (let k = 1; k <= 360; k++) {
+      const d = (s0 + k) % 360;
+      if (ok[d]) { if (!run) runStart = d; run++; if (run > best) { best = run; bestStart = runStart; } } else run = 0;
+    }
+    return best ? { from: bestStart - 90, to: bestStart - 90 + best - 1 } : { from: -90, to: -90 };
+  }
+  // reparte n elementos: vuelta completa desde arriba, o centrados en el arco libre sin separarse mas que en la vuelta completa
+  function anglesFor(n, c, R, margin) {
+    const arc = freeArc(c, R, margin), full = 360 / n;
+    if (!arc) return Array.from({ length: n }, (_, i) => -90 + i * full);
+    const step = n > 1 ? Math.min(full, (arc.to - arc.from) / (n - 1)) : 0;
+    const start = (arc.from + arc.to) / 2 - (step * (n - 1)) / 2;
+    return Array.from({ length: n }, (_, i) => start + step * i);
   }
 
   // coloca todo en el instante `now`; devuelve true mientras algun elemento siga en movimiento o visible
@@ -90,16 +109,22 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     root.style.setProperty('--cy', c.y + 'px');
     root.style.setProperty('--s', u * SIZE + 'px');
     ring.style.width = ring.style.height = 2 * R + 'px';
-    const n = list.length, { a0, a1, closed } = arc(c, R, u * (SIZE / 2 + MARGIN));
-    const step = n <= 1 ? 0 : (a1 - a0) / (closed ? n : n - 1);
-    const start = n === 1 ? (a0 + a1) / 2 : a0;
+    const n = list.length;
+    const target = n ? anglesFor(n, c, R, u * (SIZE / 2 + MARGIN)) : [];
+    // el angulo de cada elemento se acerca suavemente a su objetivo (si el circulo se mueve o cambia el arco libre, se deslizan, no saltan)
+    const ks = 1 - Math.exp(-Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) * 10);
+    lastNow = now;
     let sum = 0, active = false;
     list.forEach((it, i) => {
       const p = progress(it.id, now);
       const a = anim.get(it.id);
       if (p > 0 || (a && a.dir > 0)) active = true;
       sum += p;
-      const base = ((start + step * i) * Math.PI) / 180;
+      const t = target[i];
+      let cur = angle.get(it.id);
+      cur = cur === undefined || snap ? t : cur + (((t - cur + 540) % 360) - 180) * ks;
+      angle.set(it.id, cur);
+      const base = (cur * Math.PI) / 180;
       const r = R * easeOutBack(p);                                        // se aleja del centro (con un pequeno rebote)
       const ang = base - TURNS * 2 * Math.PI * (1 - easeOutCubic(p));     // gira hacia su sitio: espiral
       const node = nodes.get(it.id);
@@ -109,8 +134,9 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
       node.style.setProperty('--sc', 0.35 + 0.65 * easeOutCubic(p));
       node.style.opacity = clamp01(p * 4);
     });
+    snap = false;
     const all = n ? sum / n : 0;
-    ring.style.display = showRing ? '' : 'none';
+    ring.style.display = debug ? '' : 'none';
     ring.style.opacity = 0.6 * all;
     ring.style.transform = `translate(-50%, -50%) scale(${0.6 + 0.4 * all})`;
     return active;
@@ -128,6 +154,7 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     const now = performance.now();
     if (!nodes.size) build();
     retarget(1, now);
+    snap = true; lastNow = now;   // el primer cuadro coloca los elementos directamente en su angulo
     root.classList.add('open');   // los elementos reciben clicks
     run();
   }
