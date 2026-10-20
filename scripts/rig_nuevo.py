@@ -767,13 +767,14 @@ def K(bone, f, loc=None, rot=None, scl=None):
 EYE_CLOSED = 0.1     # escala Y de un ojo cerrado. Los ojos solo tienen tres estados: abierto (1), cerrado (0.1) y muy abierto (> 1)
 
 
-def constant_scale(bone):
+def constant_scale(bone, from_frame=0):
     """La escala de los ojos salta de un valor a otro (sin tramos intermedios): nunca quedan entreabiertos."""
     act = arm.animation_data.action
     for fc in act.fcurves:
         if fc.data_path == 'pose.bones["%s"].scale' % bone:
             for kp in fc.keyframe_points:
-                kp.interpolation = 'CONSTANT'
+                if kp.co[0] >= from_frame:
+                    kp.interpolation = 'CONSTANT'
 
 
 def clip(name, poses, dur=48):
@@ -809,10 +810,14 @@ def clip_loop(name, poses, dur=48):
         sx, sy, sz = ch.get('scl', ONE)
         # parpadeo: los ojos pasan de golpe de abiertos a cerrados y de vuelta (interpolacion CONSTANT), nunca a medias
         # el guino cierra un ojo un momento (frames 12 a 22) y lo vuelve a abrir: ningun ojo se queda cerrado
+        pop = ch.get('pop')
         steps = ((0, 1.0), (12, EYE_CLOSED), (22, 1.0), (dur, 1.0)) if ch.get('wink') else ((0, 1.0), (dur - 9, EYE_CLOSED), (dur - 5, 1.0), (dur, 1.0))
         for f, k in steps:
             K(e, f, scl=(sx, sy * k, sz))
-        constant_scale(e)
+        if pop:   # ojos grandes un instante (sorpresa, miedo) y de vuelta a su tamano en pocos cuadros: nunca quedan agrandados
+            for f, k in ((2, pop), (10, 1.0)):
+                K(e, f, scl=(sx * k, sy * k, sz * k))
+        constant_scale(e, 10 if pop else 0)
         for f in (0, dur):
             K(e, f, loc=ch.get('loc'), rot=ch.get('rot'))
     for bone, ch in poses.items():
@@ -874,6 +879,60 @@ for f, a in [(0, 0.0), (6, 0.2), (12, 0.0), (18, 0.2), (24, 0.0), (30, 0.2), (36
     K('tongue', f, rot=(a, 0, 0))
 
 K('mouth', 0, scl=(1, 0.15, 1)); K('mouth', 48, scl=(1, 0.15, 1))   # hablar keeps the mouth closed between bobs
+# ---------- cejas: se deslizan por la frente ----------
+# Las cejas son una pieza rigida por lado (tres huesos: interior, medio, exterior). Subirlas con 'loc' las despegaba de la cabeza: la frente se
+# aleja hacia atras al subir. Aqui cada hueso se mueve a lo largo de la superficie de la piel: baja 'down' (m) desde su sitio de reposo (arriba de
+# la frente) y se desplaza en Y lo que la piel retrocede a esa altura, girando sobre X lo que cambia la pendiente. Asi la ceja no se separa de la
+# cabeza ni cambia de tamano; con down distinto en cada hueso se inclina como en la referencia.
+from mathutils import Matrix
+BROW_Z0 = 0.82
+_face_pts = [v.co.copy() for v in objs['cabeza_3'][1].data.vertices if v.co.y < 0.05 and v.co.z > 0.45]
+
+
+def skin_y(x, z):
+    for r in (0.02, 0.03, 0.045):      # la malla es irregular: se agranda el radio hasta encontrar piel de la frente
+        near = [p.y for p in _face_pts if (p.x - x) ** 2 + (p.z - z) ** 2 < r * r]
+        if near:
+            return sum(sorted(near)[:3]) / len(sorted(near)[:3])    # la piel de delante (y mas negativa)
+    return None
+
+
+def brow_pose(bone, down):
+    h = arm.data.bones[bone].head_local
+    x, z1 = h.x, BROW_Z0 - down
+    y0, y1 = skin_y(x, BROW_Z0), skin_y(x, z1)
+    if y0 is None or y1 is None:
+        return {'loc': (0, 0, 0), 'rot': (0, 0, 0)}
+
+    def slope(z):
+        a_, b_ = skin_y(x, z - 0.05), skin_y(x, z + 0.05)
+        return (b_ - a_) / 0.10 if a_ is not None and b_ is not None else 0.0
+    # la frente es mas vertical abajo que arriba (arriba se curva hacia atras): al bajar la ceja se endereza. Medido en la piel: unos 25 grados cada 0.1 m
+    th = max(-0.2, min(0.3, 2.0 * down))
+    piv = Matrix.Translation((x, y0, BROW_Z0))
+    # la pieza tiene espesor y la piel de la frente es curva: con solo el retroceso de la piel (y1 - y0) se hundia en la frente al bajar.
+    # Medido contra la malla de la cabeza: hay que sumar 0.65 m de avance por metro bajado para que quede a la misma distancia que en reposo
+    M = Matrix.Translation((0, y1 - y0 - 0.65 * down, -down)) @ (piv @ Matrix.Rotation(th, 4, 'X') @ piv.inverted())
+    reset_pose()
+    pb = arm.pose.bones[bone]
+    pb.rotation_mode = 'XYZ'
+    pb.matrix = M @ arm.data.bones[bone].matrix_local
+    bpy.context.view_layer.update()
+    out = {'loc': tuple(pb.location), 'rot': tuple(pb.rotation_euler)}
+    reset_pose()
+    return out
+
+
+def brows(L, R=None):
+    """L, R = (down interior, down medio, down exterior) de cada ceja, en metros hacia abajo desde su sitio de reposo."""
+    R = R or L
+    out = {}
+    for side, d in (('L', L), ('R', R)):
+        for suf, v in zip(('_in', '', '_out'), d):
+            out['brow_%s%s' % (side, suf)] = brow_pose('brow_%s%s' % (side, suf), v)
+    return out
+
+
 EXPRESSIONS = {
     # reference: closed happy eyes, big open smile, brows a little raised
     'feliz': {
@@ -957,6 +1016,23 @@ EXPRESSIONS = {
         'head': {'rot': (0, 0.06, 0)},
     },
 }
+# cejas (down: interior, medio, exterior) segun la referencia, y ojos: solo parpadean; sorpresa y miedo los agrandan un instante
+BROW_SPEC = {
+    'feliz': ((0.11, 0.12, 0.11), None),
+    'triste': ((0.09, 0.13, 0.18), None),
+    'enojado': ((0.19, 0.17, 0.12), None),
+    'sorpresa': ((0.10, 0.11, 0.12), None),
+    'miedo': ((0.10, 0.12, 0.15), None),
+    'asco': ((0.18, 0.16, 0.14), None),
+    'pensativo': ((0.16, 0.16, 0.16), (0.09, 0.09, 0.09)),
+    'guino': ((0.15, 0.15, 0.15), (0.11, 0.11, 0.11)),
+}
+EYE_POP = {'sorpresa': 1.3, 'miedo': 1.22}
+for _nm, (_L, _R) in BROW_SPEC.items():
+    EXPRESSIONS[_nm] = {**{k: v for k, v in EXPRESSIONS[_nm].items() if not k.startswith('brow_')}, **brows(_L, _R)}
+for _nm, _pop in EYE_POP.items():
+    for _e in ('eye_L', 'eye_R'):
+        EXPRESSIONS[_nm][_e] = {'pop': _pop}
 # visemes: mouth scale = opening/width, jaw = chin drop, tongue = tongue tip (x<0 up to the palate, x>0 down)
 VISEMES = {
     'v_rest': {'mouth': {'scl': CLOSED_MOUTH}, 'jaw': {'rot': (0, 0, 0)}, 'tongue': {'rot': (0, 0, 0)}, **{b: {'loc': wloc(b, d)} for b, d in CLOSED_LIPS.items()}},
