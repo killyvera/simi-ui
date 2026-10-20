@@ -115,6 +115,14 @@ const AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
 const _dq = new THREE.Quaternion(), _rel = new THREE.Quaternion(), _ov = new THREE.Vector3(), _pq = new THREE.Quaternion();
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
+const _pq2 = new THREE.Quaternion(), _ov2 = new THREE.Vector3();
+function addWorldUp(bone, dz) {   // desplazamiento vertical del mundo en el espacio del padre del hueso
+  if (!bone || !bone.parent || !dz) return;
+  bone.parent.updateWorldMatrix(true, false);
+  bone.parent.getWorldQuaternion(_pq2).invert();
+  bone.position.add(_ov2.set(0, dz, 0).applyQuaternion(_pq2));
+}
+
 // Aplica un cuadro de lipsync sobre la pose de la expresion (regla de index.html applyControls, sin los sliders manuales).
 // rig: { bone(name), rest(name) -> {p,q,s}, names: [todos los huesos] }
 export function applyLip(rig, f, { gestures = true } = {}) {
@@ -131,6 +139,7 @@ export function applyLip(rig, f, { gestures = true } = {}) {
   if (jaw) { const r = rig.rest('jaw').q; jaw.quaternion.copy(r).multiply(_dq.setFromAxisAngle(AX, held(jaw, r) * (1 - w) + f.jaw * w)); }
   if (tongue) { const r = rig.rest('tongue').q; tongue.quaternion.copy(r).multiply(_dq.setFromAxisAngle(AX, held(tongue, r) * (1 - w) + f.tongue * w)); }
   if (lipU) lipU.position.y += f.lip * w;
+  addWorldUp(rig.bone('lip_UL'), f.lip * w); addWorldUp(rig.bone('lip_UR'), f.lip * w);   // el labio superior se mueve entero (sus ejes locales no son la vertical)
   if (cL) cL.position.y += f.corner * w;
   if (cR) cR.position.y += f.corner * w;
   if (gestures) {

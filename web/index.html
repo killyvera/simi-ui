@@ -992,7 +992,8 @@ function applyControls() {
   const lp = ctl.lip + cur.lip * lipW;
   if (lp) {   // el labio superior se mueve entero: el centro y los dos lados, si no el centro sube solo y queda un pico (labio leporino)
     if (lip) lip.position.y += lp;
-    for (const n of ['lip_UL', 'lip_UR']) { const b = boneNamed(n); if (b) b.position.y += lp; }
+    // lip_UL y lip_UR miran hacia adelante (su eje Y local no es la vertical): se suben con un desplazamiento en el mundo
+    for (const n of ['lip_UL', 'lip_UR']) addWorld(boneNamed(n), 0, 0, lp);
   }
   const co = ctl.corner + cur.corner * lipW;
   if (cL && co) cL.position.y += co;
