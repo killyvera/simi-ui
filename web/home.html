@@ -39,7 +39,7 @@ const menu = createRadialMenu({
   items: items(),
   getCircle: () => faceCircle(simi.root),
   keepOpenFor: (e) => simi && simi.pick(ndc(e), camera),   // un click sobre la carita lo maneja la home (abre/cierra)
-  showRing: true,   // el radio visible; ponerlo en false para apagarlo
+  debug: false,   // true muestra el radio (linea punteada) para depurar
   onSelect: (item) => select(item.id),
 });
 
@@ -48,17 +48,22 @@ let simi = null, chat = null, kpi = null, summary = null, voice = null, mapOn = 
 const sides = new Set();   // paneles que piden a Simi hacerse a un lado (chat, kpi, summary)
 const clock = new THREE.Clock();
 const mouse = { x: 0, y: 0 };
-const pose = { x: 0, y: 0.45, s: 1, yaw: 0 };
+// Simi SIEMPRE esta en el origen del mundo y la camara la mira de frente. Para colocarla en pantalla (centro, mitad izquierda,
+// donde la arrastres) no se mueve el modelo sino la ventana de proyeccion (camera.setViewOffset, un "lens shift"): el
+// modelo se desplaza en pantalla sin cambiar su perspectiva, asi que se ve igual de frontal en el centro que en un borde.
+camera.position.set(0, 0.45, 3.2);
+camera.lookAt(0, 0.45, 0);
+const pose = { x: 0, y: 0.45, s: 1 };   // posicion en pantalla expresada en unidades de mundo a la distancia de Simi (y = 0.45 es el centro)
 const user = { x: 0, y: 0 };   // cuanto la ha movido el usuario arrastrando (mundo), encima de la pose automatica
 const vel = new THREE.Vector3();   // velocidad del arrastre: inclina la cabeza
 let drag = null, settle = false, lastLayout = false;   // valores actuales (se suavizan hacia el objetivo)
 const half = () => 3.2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));   // semialto visible (mundo) a la distancia de Simi
 const target = () => {
-  if (!(mapOn || sides.size)) return { x: 0, y: 0.45, s: 1, yaw: null };
+  if (!(mapOn || sides.size)) return { x: 0, y: 0.45, s: 1, bias: 0 };
   // pantalla partida en dos mitades: Simi centrada en la izquierda (ventanas a la derecha); en vertical, arriba
-  if (innerHeight > innerWidth) return { x: 0, y: 0.45 + half() * 0.56, s: 0.6, yaw: 0.2 };
+  if (innerHeight > innerWidth) return { x: 0, y: 0.45 + half() * 0.56, s: 0.6, bias: 0 };
   const halfW = half() * camera.aspect;   // semiancho visible (mundo): el centro de la mitad izquierda esta en -halfW / 2
-  return { x: -halfW / 2, y: 0.45, s: Math.min(0.85, (0.3 * halfW) / 0.42), yaw: 0.3 };
+  return { x: -halfW / 2, y: 0.45, s: Math.min(0.85, (0.3 * halfW) / 0.42), bias: 0.1 };   // bias: un poco de giro hacia el contenido
 };
 
 function showMap() {
@@ -69,7 +74,7 @@ function showMap() {
 
 loadSimi().then((s) => {
   simi = s;
-  s.root.position.set(0, 0.45, 0);   // el centro de la cara a la altura del objetivo de la cámara
+  s.root.position.set(0, 0.45, 0);   // el centro de la cara, fijo en el origen de la camara
   s.model.position.set(0, -0.45, 0);
   scene.add(s.root);
   const layout = (key) => (m) => { if (m === 'side') sides.add(key); else sides.delete(key); document.body.classList.toggle('side', sides.size > 0); };
@@ -87,11 +92,17 @@ loadSimi().then((s) => {
     const layoutOn = mapOn || sides.size > 0;
     if (layoutOn !== lastLayout) { lastLayout = layoutOn; settle = true; }   // al cambiar la distribucion, vuelve a su sitio
     if (settle && !drag) { user.x += (0 - user.x) * k; user.y += (0 - user.y) * k; if (Math.hypot(user.x, user.y) < 0.002) { user.x = user.y = 0; settle = false; } }
-    s.root.position.set(pose.x + user.x, pose.y + user.y + Math.sin(t * 1.3) * 0.04 * pose.s, 0);   // flota
+    s.root.position.set(0, 0.45 + Math.sin(t * 1.3) * 0.04 * pose.s, 0);   // flota
     s.root.scale.setScalar(pose.s);
-    const yaw = g.yaw ?? mouse.x * 0.4;   // sigue al puntero; con el mapa mira hacia el
+    // lens shift: coloca a Simi en pantalla sin mover el modelo (ver arriba)
+    const W = innerWidth, H = innerHeight, pxPerWorld = (H / 2) / half();
+    camera.setViewOffset(W, H, -(pose.x + user.x) * pxPerWorld, (pose.y + user.y - 0.45) * pxPerWorld, W, H);
+    // mira de frente y sigue un poco al raton: el giro depende de donde esta el puntero RESPECTO A ELLA, no de la pantalla
+    const ax = (pose.x + user.x) / (half() * camera.aspect), ay = (pose.y + user.y - 0.45) / half();
+    const yaw = THREE.MathUtils.clamp((mouse.x - ax) * 0.35, -0.4, 0.4) + g.bias;
+    const pitch = THREE.MathUtils.clamp(-(mouse.y - ay) * 0.2, -0.25, 0.25);
     s.root.rotation.y += (yaw - s.root.rotation.y) * 0.05;
-    s.root.rotation.x += (-mouse.y * 0.2 * (mapOn ? 0.3 : 1) + vel.y * 0.5 - s.root.rotation.x) * 0.05;
+    s.root.rotation.x += (pitch + vel.y * 0.5 - s.root.rotation.x) * 0.05;
     s.root.rotation.z += (-vel.x * 0.5 - s.root.rotation.z) * 0.15;
     vel.multiplyScalar(0.85);
     renderer.render(scene, camera);
@@ -99,19 +110,24 @@ loadSimi().then((s) => {
 }).catch((e) => toast('No se pudo cargar el modelo: ' + e.message + '. Sirve la carpeta web/ por http.'));
 
 // el canvas no recibe eventos (deja pasar al mapa); Simi se detecta con raycast sobre la ventana
-let down = null;
+let down = null, swallowed = false;   // swallowed: el pointerdown cayo sobre el avatar con el menu ocupado: su clic se ignora
 // Click sostenido sobre Simi: lo arrastra por la pantalla (un click corto sigue abriendo el menu). Se atiende en la fase de
 // captura y se corta la propagacion para que el mapa no se desplace a la vez.
 const UI = '.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl';
-const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ray = new THREE.Raycaster(), tmp = new THREE.Vector3();
-const onPlane = (e, out) => { const p = ndc(e); ray.setFromCamera(new THREE.Vector2(p.x, p.y), camera); return ray.ray.intersectPlane(plane, out); };
+// el puntero convertido a unidades de la posicion en pantalla de Simi (las mismas de pose + user)
+const onPlane = (e, out) => { const p = ndc(e); return out.set(p.x * half() * camera.aspect, 0.45 + p.y * half(), 0); };
+const tmp = new THREE.Vector3();
+const place = () => new THREE.Vector3(pose.x + user.x, pose.y + user.y, 0);   // donde esta Simi en pantalla
 const overSimi = (e) => simi && !(e.target.closest && e.target.closest(UI)) && simi.pick(ndc(e), camera);
 addEventListener('pointerdown', (e) => {
   down = { x: e.clientX, y: e.clientY };   // aqui tambien: stopPropagation impide que llegue el listener de abajo
+  swallowed = false;
   if (e.button !== 0 || !overSimi(e)) return;
+  if (menu.busy) { swallowed = true; e.stopPropagation(); return; }   // menu desplegandose: el avatar no responde (ni arrastre ni clic)
   const p = onPlane(e, new THREE.Vector3());
   if (!p) return;
-  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, off: p.sub(simi.root.position), moved: false };
+  drag = null;   // por si un arrastre anterior quedo a medias
+  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, off: p.sub(place()), moved: false };
   e.stopPropagation();
 }, true);
 for (const type of ['mousedown', 'touchstart']) addEventListener(type, (e) => {   // el mapa escucha eventos de raton y tactil
@@ -119,7 +135,9 @@ for (const type of ['mousedown', 'touchstart']) addEventListener(type, (e) => { 
   if ((e.button || 0) === 0 && pt && overSimi({ clientX: pt.clientX, clientY: pt.clientY, target: e.target })) e.stopPropagation();
 }, true);
 addEventListener('pointermove', (e) => {
-  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag) return;
+  if (e.buttons === 0) { endDrag(); return; }   // se perdio el pointerup (p. ej. al soltar fuera de la ventana): no seguir arrastrando
+  if (e.pointerId !== drag.id) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
   if (!drag.moved) { drag.moved = true; menu.close(); hint.style.opacity = 0; document.body.style.cursor = 'grabbing'; simi.expr('sorpresa', 0); }
   const p = onPlane(e, tmp);
@@ -127,7 +145,8 @@ addEventListener('pointermove', (e) => {
   const next = p.sub(drag.off);
   const w = half() * camera.aspect * 0.92, h = half() * 0.92;   // Simi no sale de la pantalla
   next.x = THREE.MathUtils.clamp(next.x, -w, w); next.y = THREE.MathUtils.clamp(next.y, 0.45 - h, 0.45 + h);
-  vel.add(new THREE.Vector3(next.x - simi.root.position.x, next.y - simi.root.position.y, 0).multiplyScalar(0.5));
+  const cur = place();
+  vel.add(new THREE.Vector3(next.x - cur.x, next.y - cur.y, 0).multiplyScalar(0.5));
   user.x = next.x - pose.x; user.y = next.y - pose.y; settle = false;
 });
 const endDrag = () => {
@@ -137,6 +156,8 @@ const endDrag = () => {
   if (d.moved) simi.expr('feliz', 1.2);
 };
 addEventListener('pointerup', endDrag);
+addEventListener('blur', endDrag);
+addEventListener('dragstart', (e) => e.preventDefault());   // el arrastre nativo del navegador cancelaria el nuestro
 addEventListener('pointercancel', endDrag);
 addEventListener('pointermove', (e) => {
   const p = ndc(e); mouse.x = p.x; mouse.y = p.y;
@@ -145,7 +166,8 @@ addEventListener('pointermove', (e) => {
 addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
 addEventListener('click', (e) => {
   const moved = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5;   // arrastrar el mapa no es click en Simi
-  if (!simi || moved || e.target.closest('.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl') || !simi.pick(ndc(e), camera)) return;
+  if (swallowed) { swallowed = false; return; }
+  if (!simi || moved || menu.busy || e.target.closest('.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl') || !simi.pick(ndc(e), camera)) return;
   hint.style.opacity = 0;
   if (!menu.isOpen) simi.expr('feliz', 1.5);
   menu.toggle();
