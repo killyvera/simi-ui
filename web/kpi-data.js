@@ -3,22 +3,22 @@ export const PERIOD = 'Octubre 2026';
 
 // delta: variacion vs. mes anterior (%, o puntos en NPS); good = 'up' o 'down' (en tiempo de respuesta bajar es bueno)
 export const KPIS = [
-  { id: 'ventas', label: 'Ventas', icon: '💰', value: 48.7, prefix: '$', suffix: ' M', dec: 1, delta: 12.4, good: 'up',
+  { id: 'ventas', label: 'Ventas', icon: 'ti ti-cash', value: 48.7, prefix: '$', suffix: ' M', dec: 1, delta: 12.4, good: 'up',
     series: [31, 33, 32, 36, 38, 37, 41, 43, 42, 46, 47, 48.7], words: ['ventas', 'ingresos', 'dinero', 'facturacion', 'revenue'],
     say: 'Las ventas del mes suben doce punto cuatro por ciento y llegan a cuarenta y ocho punto siete millones de pesos.' },
-  { id: 'clientes', label: 'Clientes activos', icon: '👥', value: 12840, dec: 0, delta: 6.1, good: 'up',
+  { id: 'clientes', label: 'Clientes activos', icon: 'ti ti-users', value: 12840, dec: 0, delta: 6.1, good: 'up',
     series: [10.9, 11.1, 11.4, 11.6, 11.9, 12.0, 12.1, 12.3, 12.4, 12.6, 12.7, 12.84], words: ['cliente', 'usuarios', 'cuentas', 'base'],
     say: 'Tenemos doce mil ochocientos cuarenta clientes activos, seis por ciento más que el mes pasado.' },
-  { id: 'nps', label: 'NPS', icon: '😊', value: 68, dec: 0, suffix: ' pts', delta: 4, good: 'up', deltaUnit: ' pts',
+  { id: 'nps', label: 'NPS', icon: 'ti ti-mood-smile', value: 68, dec: 0, suffix: ' pts', delta: 4, good: 'up', deltaUnit: ' pts',
     series: [58, 59, 61, 60, 62, 63, 64, 65, 65, 66, 67, 68], words: ['nps', 'satisfaccion', 'recomendacion', 'lealtad', 'experiencia'],
     say: 'El NPS está en sesenta y ocho puntos, cuatro más que el mes anterior. Los clientes nos recomiendan más.' },
-  { id: 'conversion', label: 'Conversión', icon: '🎯', value: 3.8, dec: 1, suffix: '%', delta: 0.6, good: 'up', deltaUnit: ' pp',
+  { id: 'conversion', label: 'Conversión', icon: 'ti ti-target-arrow', value: 3.8, dec: 1, suffix: '%', delta: 0.6, good: 'up', deltaUnit: ' pp',
     series: [2.9, 3.0, 3.1, 3.0, 3.2, 3.3, 3.4, 3.4, 3.5, 3.6, 3.7, 3.8], words: ['conversion', 'convertir', 'embudo', 'funnel'],
     say: 'La conversión llega a tres punto ocho por ciento, seis décimas más que antes.' },
-  { id: 'tiempo', label: 'Tiempo de respuesta', icon: '⚡', value: 2.4, dec: 1, suffix: ' min', delta: -18, good: 'down',
+  { id: 'tiempo', label: 'Tiempo de respuesta', icon: 'ti ti-bolt', value: 2.4, dec: 1, suffix: ' min', delta: -18, good: 'down',
     series: [3.8, 3.7, 3.5, 3.4, 3.3, 3.1, 3.0, 2.9, 2.8, 2.7, 2.5, 2.4], words: ['tiempo', 'respuesta', 'rapidez', 'velocidad', 'sla', 'atencion'],
     say: 'Respondemos en dos punto cuatro minutos en promedio, dieciocho por ciento más rápido.' },
-  { id: 'tickets', label: 'Tickets resueltos', icon: '🎫', value: 94.2, dec: 1, suffix: '%', delta: 2.3, good: 'up',
+  { id: 'tickets', label: 'Tickets resueltos', icon: 'ti ti-ticket', value: 94.2, dec: 1, suffix: '%', delta: 2.3, good: 'up',
     series: [88, 89, 89.5, 90, 91, 91.5, 92, 92.6, 93, 93.4, 93.8, 94.2], words: ['ticket', 'soporte', 'incidencias', 'resueltos', 'casos'],
     say: 'Resolvemos el noventa y cuatro por ciento de los tickets en el primer contacto.' },
 ];

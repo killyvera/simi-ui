@@ -5,7 +5,7 @@
 // espiral hacia afuera y se asientan en su posicion; al cerrar hacen el camino inverso y se esconden detras de ella.
 //
 //   const menu = createRadialMenu({
-//     items: [{ id: 'map', label: 'Mapa', icon: '🗺️' }],
+//     items: [{ id: 'map', label: 'Mapa', icon: 'ti ti-map-2' }],
 //     getCircle: () => ({ x, y, r }),        // centro y radio (px) de lo que rodea; se lee en cada cuadro
 //     onSelect: (item) => {},
 //     keepOpenFor: (event) => false,         // un click aqui no cierra el menu (p. ej. sobre la carita)
@@ -27,6 +27,8 @@ const DUR_IN = 950, STAGGER_IN = 110;    // salida: duracion de cada elemento y 
 const DUR_OUT = 560, STAGGER_OUT = 60;   // regreso (mas rapido)
 const TURNS = 1.1;                       // vueltas que giran mientras se alejan
 
+// icono: clases de Tabler Icons (p. ej. 'ti ti-map-2'; CDN en la pagina) o, si no parece una clase, texto
+const setIcon = (el, icon) => { el.textContent = ''; if (/^ti\b/.test(icon || '')) { const i = document.createElement('i'); i.className = icon; i.setAttribute('aria-hidden', 'true'); el.appendChild(i); } else el.textContent = icon || ''; };
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const wrapDeg = (d) => ((((d + 180) % 360) + 360) % 360) - 180;   // diferencia de angulos en (-180, 180], tambien con negativos
 const READY = 0.85;   // progreso minimo para que un elemento reciba clicks (antes esta en camino, detras de la carita)
@@ -70,7 +72,7 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
       b.className = 'rmenu-item';
       b.dataset.id = it.id;
       b.innerHTML = '<span class="ic"></span><span class="lb"></span>';
-      b.querySelector('.ic').textContent = it.icon || '•';
+      setIcon(b.querySelector('.ic'), it.icon);
       b.querySelector('.lb').textContent = it.label || it.id;
       b.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -214,6 +216,6 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     add(item) { list.push(item); refresh(); },
     remove(id) { list = list.filter((i) => i.id !== id); refresh(); },
     setItems(next) { list = [...next]; refresh(); },
-    setLabel(id, label, icon) { const it = list.find((i) => i.id === id); if (it) { it.label = label; if (icon) it.icon = icon; const n = nodes.get(id); if (n) { n.querySelector('.lb').textContent = label; if (icon) n.querySelector('.ic').textContent = icon; } } },
+    setLabel(id, label, icon) { const it = list.find((i) => i.id === id); if (it) { it.label = label; if (icon) it.icon = icon; const n = nodes.get(id); if (n) { n.querySelector('.lb').textContent = label; if (icon) setIcon(n.querySelector('.ic'), icon); } } },
   };
 }

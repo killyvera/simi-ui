@@ -30,9 +30,9 @@ export function kpiCard(k, { delay = 0 } = {}) {
   const el = document.createElement('article');
   el.className = 'kpi';
   el.style.setProperty('--d', delay + 'ms');
-  el.innerHTML = `<div class="kpi-top"><span class="kpi-ic">${k.icon}</span><span class="kpi-lb">${k.label}</span></div>
+  el.innerHTML = `<div class="kpi-top"><span class="kpi-ic"><i class="${k.icon}" aria-hidden="true"></i></span><span class="kpi-lb">${k.label}</span></div>
     <div class="kpi-val">${fmt(k, 0)}</div>
-    <div class="kpi-foot"><span class="delta ${isGood(k) ? 'good' : 'bad'}">${k.delta > 0 ? '▲' : '▼'} ${fmtDelta(k)}</span><span class="vs">vs. mes anterior</span></div>`;
+    <div class="kpi-foot"><span class="delta ${isGood(k) ? 'good' : 'bad'}"><i class="ti ti-arrow-${k.delta > 0 ? 'up' : 'down'}-right" aria-hidden="true"></i> ${fmtDelta(k)}</span><span class="vs">vs. mes anterior</span></div>`;
   el.appendChild(sparkline(k.series));
   setTimeout(() => countUp(el.querySelector('.kpi-val'), k), delay + 150);
   return el;

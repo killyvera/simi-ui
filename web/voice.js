@@ -13,7 +13,7 @@ export function createVoice(simi, { onLayout = () => {}, respond = serverRespond
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const bar = document.createElement('div');
   bar.className = 'voiceBar';
-  bar.innerHTML = '<button type="button" class="vmic" aria-label="Pausar o reanudar el microfono">🎤</button><canvas aria-hidden="true"></canvas>';
+  bar.innerHTML = '<button type="button" class="vmic" aria-label="Pausar o reanudar el microfono"><i class="ti ti-microphone" aria-hidden="true"></i></button><canvas aria-hidden="true"></canvas>';
   document.body.appendChild(bar);
   const btn = bar.querySelector('.vmic');
   const cv = bar.querySelector('canvas');

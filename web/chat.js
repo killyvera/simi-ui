@@ -28,15 +28,15 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
   bar.className = 'chatBar';
   bar.autocomplete = 'off';
   bar.innerHTML = `<input name="q" placeholder="${placeholder}" maxlength="500" aria-label="${placeholder}">
-    <button type="button" class="mic" aria-label="Dictar por voz">🎤</button>
-    <button class="send" aria-label="Enviar">➤</button>
+    <button type="button" class="mic" aria-label="Dictar por voz"><i class="ti ti-microphone" aria-hidden="true"></i></button>
+    <button class="send" aria-label="Enviar"><i class="ti ti-send" aria-hidden="true"></i></button>
     <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>`;
   const chipBar = document.createElement('div');
   chipBar.className = 'chatChips';
   chipBar.innerHTML = chips.map((c) => `<button type="button" class="chip">${c}</button>`).join('');
   const win = document.createElement('section');
   win.className = 'win chatWin';
-  win.innerHTML = `<header><span>${title}</span><button type="button" class="x" aria-label="Cerrar">✕</button></header><div class="log"></div>`;
+  win.innerHTML = `<header><span>${title}</span><button type="button" class="x" aria-label="Cerrar"><i class="ti ti-x" aria-hidden="true"></i></button></header><div class="log"></div>`;
   document.body.append(bar, chipBar);
   pane.appendChild(win);
   const log = win.querySelector('.log');
@@ -66,7 +66,7 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
     if (!dataWin) {
       dataWin = document.createElement('section');
       dataWin.className = 'win deckWin dataWin';
-      dataWin.innerHTML = '<header><span>Datos</span><button type="button" class="x" aria-label="Cerrar datos">✕</button></header>';
+      dataWin.innerHTML = '<header><span>Datos</span><button type="button" class="x" aria-label="Cerrar datos"><i class="ti ti-x" aria-hidden="true"></i></button></header>';
       dataDeck = createDeck({ label: 'Datos de ' + title });
       dataWin.appendChild(dataDeck.el);
       dataWin.querySelector('.x').addEventListener('click', removeData);

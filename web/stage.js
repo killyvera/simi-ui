@@ -76,7 +76,7 @@ export async function openGlobe(onClose) {
     await Promise.all([loadOnce(css), loadOnce(Object.assign(document.createElement('script'), { src: MAPBOX + 'mapbox-gl.js' }))]);
     globe = document.createElement('div');
     globe.id = 'globe';
-    globe.innerHTML = '<div id="globeMap"></div><button type="button" aria-label="Cerrar mapa">✕</button>';
+    globe.innerHTML = '<div id="globeMap"></div><button type="button" aria-label="Cerrar mapa"><i class="ti ti-x" aria-hidden="true"></i></button>';
     document.body.appendChild(globe);
     requestAnimationFrame(() => globe.classList.add('on'));
     globe.querySelector('button').addEventListener('click', closeGlobe);

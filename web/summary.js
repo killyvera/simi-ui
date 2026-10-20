@@ -35,9 +35,9 @@ export function createSummary(simi, { onLayout = () => {} } = {}) {
         host.innerHTML = `<div class="report-card"><ol class="steps">${r.actions.map((a, i) => `<li ${stag(i)}>${a}</li>`).join('')}</ol></div>`;
       } },
       { title: 'Próximos pasos', render: (host) => {
-        host.innerHTML = `<div class="report-card"><table class="next"><thead><tr><th>Acción</th><th>Responsable</th><th>Fecha</th></tr></thead><tbody>
+        host.innerHTML = `<div class="report-card"><table class="nexttbl"><thead><tr><th>Acción</th><th>Responsable</th><th>Fecha</th></tr></thead><tbody>
           ${r.next.map(([a, w, d], i) => `<tr ${stag(i)}><td>${a}</td><td>${w}</td><td>${d}</td></tr>`).join('')}</tbody></table>
-          <div class="actions stag" style="--d:420ms"><button type="button" class="copy">⧉ Copiar resumen</button><button type="button" class="replay">↻ Volver al inicio</button></div>
+          <div class="actions stag" style="--d:420ms"><button type="button" class="copy"><i class="ti ti-copy" aria-hidden="true"></i> Copiar resumen</button><button type="button" class="replay"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> Volver al inicio</button></div>
           <footer class="stag" style="--d:500ms">Datos ilustrativos generados para la demostración. Reporte preparado por Dr. Simi.</footer></div>`;
         host.querySelector('.copy').addEventListener('click', (e) => copy(e.currentTarget));
         host.querySelector('.replay').addEventListener('click', () => deck.goTo(0));
@@ -52,15 +52,15 @@ export function createSummary(simi, { onLayout = () => {} } = {}) {
       'Próximos pasos', ...r.next.map(([a, w, d]) => `- ${a} · ${w} · ${d}`)].join('\n');
   }
   async function copy(btn) {
-    try { await navigator.clipboard.writeText(reportText()); btn.textContent = '✓ Copiado'; } catch (e) { btn.textContent = 'No se pudo copiar'; }
-    timers.push(setTimeout(() => { btn.textContent = '⧉ Copiar resumen'; }, 1800));
+    try { await navigator.clipboard.writeText(reportText()); btn.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i> Copiado'; } catch (e) { btn.innerHTML = '<i class="ti ti-alert-triangle" aria-hidden="true"></i> No se pudo copiar'; }
+    timers.push(setTimeout(() => { btn.innerHTML = '<i class="ti ti-copy" aria-hidden="true"></i> Copiar resumen'; }, 1800));
   }
 
   function build() {
     win = document.createElement('section');
     win.className = 'win deckWin sumWin';
     win.innerHTML = `<header><div><h2>${REPORT.title}</h2><p>${PERIOD} · Dr. Simi</p></div><span class="badge">Versión demo</span>
-      <button type="button" class="x" aria-label="Cerrar resumen">✕</button></header>`;
+      <button type="button" class="x" aria-label="Cerrar resumen"><i class="ti ti-x" aria-hidden="true"></i></button></header>`;
     deck = createDeck({ label: 'Resumen ejecutivo', cards: cards() });
     win.appendChild(deck.el);
     win.querySelector('.x').addEventListener('click', close);

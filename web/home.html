@@ -4,9 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dr. Simi · Inicio</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.49.0/dist/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="ui2.css">
 <link rel="stylesheet" href="deck.css">
+<link rel="stylesheet" href="glass.css">
 <script type="importmap">
 { "imports": {
   "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -30,11 +36,11 @@ import { createVoice } from './voice.js';
 const { THREE, renderer, scene, camera, ndc, faceCircle } = createStage(document.getElementById('stage'));
 const hint = document.getElementById('hint');
 const items = () => [
-  { id: 'map', label: 'Mapa', icon: '🗺️' },
-  { id: 'chat', label: 'Chat IA', icon: '💬' },
-  { id: 'kpi', label: 'KPI', icon: '📈' },
-  { id: 'summary', label: 'Resumen', icon: '📋' },
-  { id: 'mic', label: 'Voz', icon: '🎤' },
+  { id: 'map', label: 'Mapa', icon: 'ti ti-map-2' },
+  { id: 'chat', label: 'Chat IA', icon: 'ti ti-message-circle' },
+  { id: 'kpi', label: 'KPI', icon: 'ti ti-chart-bar' },
+  { id: 'summary', label: 'Resumen', icon: 'ti ti-file-text' },
+  { id: 'mic', label: 'Voz', icon: 'ti ti-microphone' },
 ];
 const menu = createRadialMenu({
   items: items(),
@@ -68,9 +74,9 @@ const target = () => {
 };
 
 function showMap() {
-  mapOn = true; menu.setLabel('map', 'Cerrar mapa', '🏠'); hint.style.opacity = 0;
+  mapOn = true; menu.setLabel('map', 'Cerrar mapa', 'ti ti-home'); hint.style.opacity = 0;
   simi.say('[feliz] ¡Aquí está México!', () => simi.expr('neutro'));
-  openGlobe(() => { mapOn = false; menu.setLabel('map', 'Mapa', '🗺️'); });
+  openGlobe(() => { mapOn = false; menu.setLabel('map', 'Mapa', 'ti ti-map-2'); });
 }
 
 loadSimi().then((s) => {

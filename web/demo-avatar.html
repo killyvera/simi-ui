@@ -4,9 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dr. Simi · Demo agente</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.49.0/dist/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="ui.css">
 <link rel="stylesheet" href="ui2.css">
 <link rel="stylesheet" href="deck.css">
+<link rel="stylesheet" href="glass.css">
 <style>
   canvas#stage { pointer-events:auto; }
   #home { position:fixed; left:16px; top:16px; z-index:10; color:var(--ink); text-decoration:none; font-size:14px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 12px; }
@@ -19,7 +25,7 @@
 </script>
 </head>
 <body>
-<a id="home" href="home.html">← Inicio</a>
+<a id="home" href="home.html"><i class="ti ti-arrow-left" aria-hidden="true"></i> Inicio</a>
 <canvas id="stage"></canvas>
 <div id="hint">Arrastra a Simi con el click sostenido · haz click en su nariz o en él para ver el menú</div>
 <script type="module">
@@ -33,12 +39,12 @@ const canvas = document.getElementById('stage');
 const hint = document.getElementById('hint');
 const menu = createRadialMenu({
   items: [
-  { id: 'say', label: 'Saludar', icon: '👋' },
-  { id: 'chat', label: 'Chat IA', icon: '💬' },
-  { id: 'feliz', label: 'Feliz', icon: '😄' },
-  { id: 'sorpresa', label: 'Sorpresa', icon: '😮' },
-  { id: 'enojado', label: 'Enojado', icon: '😠' },
-  { id: 'home', label: 'Inicio', icon: '🏠' },
+  { id: 'say', label: 'Saludar', icon: 'ti ti-hand-stop' },
+  { id: 'chat', label: 'Chat IA', icon: 'ti ti-message-circle' },
+  { id: 'feliz', label: 'Feliz', icon: 'ti ti-mood-happy' },
+  { id: 'sorpresa', label: 'Sorpresa', icon: 'ti ti-mood-surprised' },
+  { id: 'enojado', label: 'Enojado', icon: 'ti ti-mood-angry' },
+  { id: 'home', label: 'Inicio', icon: 'ti ti-home' },
 ],
   getCircle: () => faceCircle(simi.root),
   keepOpenFor: (e) => simi && simi.pick(ndc(e), camera),

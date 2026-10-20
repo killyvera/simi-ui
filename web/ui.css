@@ -1,10 +1,9 @@
-:root { --bg1:#f7efe4; --bg2:#d9c9b4; --panel:#ffffff; --ink:#23201c; --muted:#7a7166; --accent:#d9692e; --line:#e4ded5; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg1:#2a2620; --bg2:#0f0d0a; --panel:#221f19; --ink:#f2ede6; --muted:#a39a8d; --accent:#f08a52; --line:#3a352c; }
-}
+/* Tema glass espacial (siempre oscuro): paneles de vidrio azul marino con bordes de neon. Ver glass.css */
+:root { --bg1:#0a1d44; --bg2:#02060f; --panel:rgba(10,26,58,.58); --ink:#eaf3ff; --muted:#8ea8d0; --accent:#4cc9ff; --line:rgba(130,190,255,.22);
+  --accent2:#ffb340; --accent3:#a98bff; --ok:#2bd988; --bad:#ff6b6b; --glow:rgba(76,201,255,.38); }
 * { box-sizing: border-box; }
 html, body { margin:0; height:100%; overflow:hidden; }
-body { background: radial-gradient(ellipse at 50% 40%, var(--bg1), var(--bg2)); color:var(--ink); font-family: system-ui, "Segoe UI", sans-serif; }
+body { background: radial-gradient(ellipse at 50% 40%, var(--bg1), var(--bg2)); color:var(--ink); font-family: "Inter", system-ui, "Segoe UI", sans-serif; }
 canvas#stage { position:fixed; z-index:30; pointer-events:none; inset:0; width:100%; height:100%; display:block; touch-action:none; }
 #hint { position:fixed; left:0; right:0; bottom:28px; text-align:center; font-size:14px; color:var(--muted); pointer-events:none; transition:opacity .3s; }
 #toast { z-index:50; position:fixed; left:50%; top:20px; transform:translateX(-50%); max-width:min(90vw,520px); background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:10px 14px; font-size:14px; box-shadow:0 6px 24px #0003; opacity:0; pointer-events:none; transition:opacity .25s; z-index:30; }

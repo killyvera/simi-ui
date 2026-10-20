@@ -1,0 +1,110 @@
+/* glass.css: capa de estilo "glass space" sobre los componentes existentes (no define componentes nuevos).
+   Vidrio azul marino translucido con desenfoque, bordes y resplandor de neon (cian, dorado, violeta, verde) y iconos de
+   Tabler Icons (CDN). Se carga el ultimo para tener la ultima palabra sobre ui.css, ui2.css y deck.css. */
+
+:root { --blur: blur(18px) saturate(150%); --neon-edge: rgba(110, 190, 255, .34); }
+body { letter-spacing: .005em; -webkit-font-smoothing: antialiased; }
+i.ti { line-height: 1; vertical-align: -.12em; }
+
+/* ---------- fondo: azul profundo con resplandores de neon, menos blanco para que el vidrio destaque ---------- */
+.space-bg .sky { background: linear-gradient(165deg, #01030a 0%, #041029 18%, #072a6b 36%, #0a46a8 47%, #1f86e6 51%, #0a3c92 58%, #051a44 76%, #01030a 100%); background-size: 100% 300%; }
+.space-bg .g1 { background: radial-gradient(#1f7bff99, transparent 65%); }
+.space-bg .g2 { background: radial-gradient(#4fe1ff55, transparent 62%); }
+.space-bg .g3 { background: radial-gradient(#7a4bff55, transparent 65%); }
+.space-bg::after { background: radial-gradient(ellipse at 50% 48%, #0000 40%, #01030ad0 100%); }
+body.space #hint { color: #bcd4f6; text-shadow: 0 0 14px #1a6bff88; }
+
+/* ---------- vidrio: ventanas, tarjetas, barras, botones, avisos ---------- */
+.win, .deck-card, .chatBar, .voiceBar, .deck-btn, .chip, #toast, .deck-hint, .rmenu-item, .kpi, .regions {
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.win { background: linear-gradient(150deg, rgba(22, 52, 104, .52), rgba(6, 16, 40, .66)); border: 1px solid var(--neon-edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 16px 56px rgba(0, 8, 32, .6), 0 0 40px rgba(50, 140, 255, .16); }
+.win header { border-bottom-color: rgba(130, 190, 255, .16); }
+.win header .x, .sumWin .x, #globe > button { color: var(--muted); transition: color .2s, transform .2s; }
+.win header .x:hover, .sumWin .x:hover { color: var(--ink); transform: scale(1.12); }
+.deck-card { background: linear-gradient(160deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015)); border: 1px solid rgba(130, 190, 255, .22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 36px rgba(0, 8, 32, .45); }
+.deck-card.active { border-color: rgba(120, 200, 255, .42); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 10px 40px rgba(0, 8, 32, .5), 0 0 28px rgba(76, 201, 255, .16); }
+.deck-card h3 { color: var(--accent); text-shadow: 0 0 12px rgba(76, 201, 255, .5); }
+
+/* barras de texto y voz */
+.chatBar, .voiceBar { background: linear-gradient(150deg, rgba(24, 56, 112, .58), rgba(8, 20, 48, .72)); border: 1px solid var(--neon-edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 10px 40px rgba(0, 8, 32, .55), 0 0 30px rgba(76, 201, 255, .18); }
+.chatBar input::placeholder { color: #7f98c2; }
+.chatBar .send, .chatWin .send, .chatBar button.send { background: linear-gradient(135deg, #1e90ff, #4cc9ff); color: #fff; box-shadow: 0 0 18px rgba(76, 201, 255, .5); }
+.chatBar .mic, .chatWin .mic { color: var(--accent); }
+.chatBar .mic:hover { background: rgba(76, 201, 255, .16); }
+.dots i { background: var(--accent); box-shadow: 0 0 10px rgba(76, 201, 255, .7); }
+.voiceBar[data-state="listening"] { border-color: #5aa8ff; box-shadow: 0 0 40px rgba(90, 168, 255, .4), 0 10px 40px rgba(0, 8, 32, .55); }
+.voiceBar[data-state="speaking"] { border-color: var(--accent2); box-shadow: 0 0 40px rgba(255, 179, 64, .35), 0 10px 40px rgba(0, 8, 32, .55); }
+.vmic { background: rgba(130, 190, 255, .16); color: var(--accent); }
+.voiceBar[data-state="listening"] .vmic { background: linear-gradient(135deg, #ff5d73, #ff3b5c); color: #fff; box-shadow: 0 0 22px rgba(255, 70, 100, .6); }
+.voiceBar[data-state="speaking"] .vmic, .voiceBar[data-state="thinking"] .vmic { background: linear-gradient(135deg, #ff9a2e, #ffb340); color: #1b1000; box-shadow: 0 0 22px rgba(255, 179, 64, .5); }
+
+/* mensajes */
+.msg.user { background: linear-gradient(135deg, #1b7dff, #3cb8ff); color: #fff; box-shadow: 0 0 20px rgba(60, 160, 255, .35); }
+.msg.bot { background: rgba(255, 255, 255, .07); border: 1px solid rgba(130, 190, 255, .16); }
+.chip { background: rgba(20, 48, 100, .5); border-color: var(--neon-edge); color: #cfe3ff; }
+.chip:hover { border-color: var(--accent); color: #fff; box-shadow: 0 0 18px rgba(76, 201, 255, .35); }
+#toast { background: rgba(10, 26, 58, .78); border: 1px solid var(--neon-edge); box-shadow: 0 0 30px rgba(50, 140, 255, .25); }
+#toast code { background: rgba(130, 190, 255, .16); }
+.badge { background: linear-gradient(90deg, #2f7bff, #a98bff); box-shadow: 0 0 16px rgba(120, 130, 255, .5); }
+
+/* ---------- menu radial: botones de vidrio con neon por seccion, icono y nombre siempre visibles ---------- */
+.rmenu-item { --c: var(--accent); --cg: rgba(76, 201, 255, .45);
+  background: radial-gradient(circle at 30% 22%, rgba(255, 255, 255, .22), rgba(14, 38, 84, .55) 60%, rgba(6, 18, 44, .7));
+  border: 1.5px solid var(--c); color: var(--c);
+  box-shadow: 0 0 22px var(--cg), inset 0 0 16px var(--cg), 0 8px 24px rgba(0, 8, 32, .5); }
+.rmenu-item[data-id="map"] { --c: #4cc9ff; --cg: rgba(76, 201, 255, .42); }
+.rmenu-item[data-id="chat"] { --c: #3be0a8; --cg: rgba(59, 224, 168, .38); }
+.rmenu-item[data-id="kpi"] { --c: #ffb340; --cg: rgba(255, 179, 64, .4); }
+.rmenu-item[data-id="summary"] { --c: #a98bff; --cg: rgba(169, 139, 255, .42); }
+.rmenu-item[data-id="mic"] { --c: #4fe1f0; --cg: rgba(79, 225, 240, .4); }
+.rmenu-item:hover, .rmenu-item:focus-visible { border-color: #fff; box-shadow: 0 0 34px var(--c), inset 0 0 20px var(--cg), 0 8px 24px rgba(0, 8, 32, .5); }
+.rmenu-item .ic { font-size: calc(var(--s) * .46); filter: drop-shadow(0 0 8px var(--c)); }
+.rmenu-item .lb { opacity: 1; font-weight: 600; letter-spacing: .02em; color: #eaf3ff; background: rgba(8, 22, 52, .72); border: 1px solid rgba(130, 190, 255, .28);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); font-size: calc(var(--s) * .21); top: calc(100% + var(--s) * .08); margin-top: 0; }
+.rmenu-ring { border-color: var(--accent); }   /* solo con debug */
+
+/* ---------- mazo de tarjetas ---------- */
+.deck-btn { background: rgba(20, 48, 100, .5); border-color: var(--neon-edge); color: var(--accent); font-size: calc(var(--fs) * 1.35); }
+.deck-btn:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 20px rgba(76, 201, 255, .45); color: #fff; }
+.deck-dot span { background: #7f98c2; }
+.deck-dot.on span { background: linear-gradient(90deg, #1e90ff, #4cc9ff); box-shadow: 0 0 14px rgba(76, 201, 255, .8); }
+.deck-hint { background: rgba(8, 22, 52, .78); border: 1px solid var(--neon-edge); color: #dcebff; box-shadow: 0 0 24px rgba(76, 201, 255, .3); }
+.deck-hint i { color: var(--accent); }
+.deck-vp:focus-visible { box-shadow: inset 0 0 0 2px var(--accent), 0 0 24px rgba(76, 201, 255, .4); }
+
+/* ---------- KPI, graficas y reporte ---------- */
+.kpi { background: linear-gradient(160deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015)); border: 1px solid rgba(130, 190, 255, .2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+.kpi-ic { display: inline-grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 50%; color: var(--accent); background: rgba(76, 201, 255, .14); box-shadow: 0 0 14px rgba(76, 201, 255, .3); }
+.kpi:nth-child(3n+2) .kpi-ic { color: #ffb340; background: rgba(255, 179, 64, .14); box-shadow: 0 0 14px rgba(255, 179, 64, .3); }
+.kpi:nth-child(3n) .kpi-ic { color: #a98bff; background: rgba(169, 139, 255, .14); box-shadow: 0 0 14px rgba(169, 139, 255, .3); }
+.kpi-val { text-shadow: 0 0 18px rgba(76, 201, 255, .35); }
+.delta { display: inline-flex; align-items: center; gap: .25em; }
+.delta.good { color: var(--ok); background: rgba(43, 217, 136, .14); box-shadow: 0 0 12px rgba(43, 217, 136, .25); }
+.delta.bad { color: var(--bad); background: rgba(255, 107, 107, .14); }
+.spark .line { stroke: var(--accent); filter: drop-shadow(0 0 5px rgba(76, 201, 255, .8)); }
+.spark .area, .spark circle { fill: var(--accent); }
+.rg-bar { background: rgba(130, 190, 255, .14); }
+.rg-bar i { background: linear-gradient(90deg, #1e6dff, #4cc9ff); box-shadow: 0 0 14px rgba(76, 201, 255, .6); }
+.rg-v small { color: var(--ok); }
+.finds li { border-left-color: var(--ok); background: rgba(43, 217, 136, .06); }
+.risks li { border-left-color: var(--accent2); background: rgba(255, 179, 64, .06); }
+.lvl.alto { color: var(--bad); background: rgba(255, 107, 107, .16); } .lvl.medio { color: var(--accent2); background: rgba(255, 179, 64, .16); } .lvl.bajo { color: var(--ok); background: rgba(43, 217, 136, .16); }
+.steps li::before { background: linear-gradient(135deg, #1e90ff, #4cc9ff); box-shadow: 0 0 14px rgba(76, 201, 255, .5); }
+.finds li, .risks li, .steps li { border-color: rgba(130, 190, 255, .18); }
+.deck-body .actions button { background: rgba(20, 48, 100, .45); border-color: var(--neon-edge); }
+.deck-body .actions button:hover { border-color: var(--accent); color: #fff; box-shadow: 0 0 18px rgba(76, 201, 255, .35); }
+.nexttbl td { border-bottom-color: rgba(130, 190, 255, .14); }
+
+/* mapa: el boton de cerrar en vidrio */
+#globe > button { background: rgba(10, 26, 58, .7); border: 1px solid var(--neon-edge); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--ink); box-shadow: 0 0 24px rgba(76, 201, 255, .25); }
+#home { background: rgba(10, 26, 58, .7); border: 1px solid var(--neon-edge); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--ink); display: inline-flex; align-items: center; gap: .4em; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .win, .deck-card, .chatBar, .voiceBar, .deck-btn, .chip, #toast, .deck-hint, .rmenu-item, .kpi, .regions, #globe > button, #home { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .win, .chatBar, .voiceBar { background: #0a1a3a; }
+}

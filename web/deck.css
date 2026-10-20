@@ -50,8 +50,8 @@
 .steps { counter-reset:s; }
 .steps li { display:flex; gap:calc(var(--u) * 1.6); align-items:center; counter-increment:s; }
 .steps li::before { content:counter(s); flex:none; width:2.1em; height:2.1em; border-radius:50%; display:grid; place-items:center; font-weight:700; color:#fff; background:linear-gradient(135deg, #2f6bff, #7a4bff); }
-.next { width:100%; border-collapse:collapse; font-size:.95em; } .next th { text-align:left; color:var(--muted); font-weight:600; padding:.5em; border-bottom:1px solid var(--line); }
-.next td { padding:.55em .5em; border-bottom:1px solid var(--line); }
+.nexttbl { width:100%; border-collapse:collapse; font-size:.95em; } .nexttbl th { text-align:left; color:var(--muted); font-weight:600; padding:.5em; border-bottom:1px solid var(--line); }
+.nexttbl td { padding:.55em .5em; border-bottom:1px solid var(--line); }
 .report-card footer { color:var(--muted); font-size:.8em; border-top:1px dashed var(--line); padding-top:.8em; }
 .deck-body .actions { display:flex; flex-wrap:wrap; gap:calc(var(--u) * 1); }
 .deck-body .actions button { min-height:44px; font:inherit; font-size:.92em; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:999px; padding:.4em 1.2em; cursor:pointer; }

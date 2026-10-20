@@ -27,11 +27,11 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
   el.setAttribute('aria-label', label);
   el.innerHTML = `<div class="deck-vp" tabindex="0"><div class="deck-track"></div></div>
     <div class="deck-nav">
-      <button type="button" class="deck-btn prev" aria-label="Tarjeta anterior">‹</button>
+      <button type="button" class="deck-btn prev" aria-label="Tarjeta anterior"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
       <div class="deck-mid"><div class="deck-dots" role="tablist" aria-label="Tarjetas"></div><span class="deck-count" aria-live="polite"></span></div>
-      <button type="button" class="deck-btn next" aria-label="Tarjeta siguiente">›</button>
+      <button type="button" class="deck-btn next" aria-label="Tarjeta siguiente"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
     </div>
-    <div class="deck-hint" aria-hidden="true"><i>‹</i> Desliza <i>›</i></div>`;
+    <div class="deck-hint" aria-hidden="true"><i class="ti ti-chevron-left" aria-hidden="true"></i> Desliza <i class="ti ti-chevron-right" aria-hidden="true"></i></div>`;
   const vp = el.querySelector('.deck-vp'), track = el.querySelector('.deck-track');
   const dotsEl = el.querySelector('.deck-dots'), countEl = el.querySelector('.deck-count');
   const prevBtn = el.querySelector('.prev'), nextBtn = el.querySelector('.next');

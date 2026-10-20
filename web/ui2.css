@@ -88,8 +88,8 @@ body.side .chatBar { width:min(44vw, calc(var(--u) * 80)); }
 .report [style*="--d"] { opacity:0; animation:textIn .6s calc(var(--d) + 900ms) ease-out forwards; }
 @keyframes textIn { from { transform:translateY(.6em); } to { opacity:1; transform:none; } }
 .report .risk li::marker { color:#e5a000; } .report .find li::marker { color:#12a150; }
-.next { width:100%; border-collapse:collapse; font-size:.92em; } .next th { text-align:left; color:var(--muted); font-weight:600; padding:.4em .5em; border-bottom:1px solid var(--line); }
-.next td { padding:.5em; border-bottom:1px solid var(--line); }
+.nexttbl { width:100%; border-collapse:collapse; font-size:.92em; } .nexttbl th { text-align:left; color:var(--muted); font-weight:600; padding:.4em .5em; border-bottom:1px solid var(--line); }
+.nexttbl td { padding:.5em; border-bottom:1px solid var(--line); }
 .report footer { margin-top:1.6em; color:var(--muted); font-size:.8em; border-top:1px dashed var(--line); padding-top:.8em; }
 .actions { display:flex; gap:calc(var(--u) * 1); margin-top:calc(var(--u) * 1.6); }
 .actions button { font:inherit; font-size:.9em; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:999px; padding:.4em 1em; cursor:pointer; }
