@@ -29,7 +29,9 @@ if os.path.exists(_mc):
         MOUTH_CFG = json.load(fh)
     print("MOUTH CONFIG", _mc)
 # la boca de la malla nueva: linea de la boca en z 0.2125 (en la anterior 0.2235) y cierre total de los labios
-for _k, _v in {"suavizado": {"z_linea_boca": 0.2125}, "labios": {"linea_z": 0.2125}, "cierre": {"fuerza": 1.0}}.items():
+for _k, _v in {"suavizado": {"z_linea_boca": 0.2125}, "labios": {"linea_z": 0.2125}, "cierre": {"fuerza": 1.0},
+               # shape keys de la boca mas suaves: la ovoide apretaba la piel junto al labio inferior en surcos al abrir al maximo
+               "oval": {"min_ancho": 0.78, "x_fin": 0.08, "caida": 0.22, "fade": 0.22}, "ancho": {"caida": 0.16}}.items():
     MOUTH_CFG.setdefault(_k, {}).update(_v)
 
 OUT_GLB = os.environ.get("SIMI_OUT", r"C:\code\simiagente-3d\web\model\head_rigged.glb")
@@ -302,7 +304,7 @@ CORNER_EASE = {'x0': 0.05, 'ancho': 0.09, 'fuerza': 0.8, **MOUTH_CFG.get('comisu
 # neighbours keep different bones and the rim grows spikes. Here, inside the mouth: (1) the lip weight goes to the side of the vertex (lower
 # lip bones below the mouth line, upper ones above, with a short transition), and (2) it is shared by x between two neighbouring bones
 # only (left, centre, right), so a vertex has at most two lower or two upper lip bones.
-LIPS = {'meseta': 0.0, 'converger': 0, 'limpiar': 1, 'linea_z': 0.22, 'ancho': 0.012, 'ancho_lados': 0.045, **MOUTH_CFG.get('labios', {})}
+LIPS = {'meseta': 0.0, 'converger': 0, 'limpiar': 1, 'linea_z': 0.22, 'ancho': 0.012, 'ancho_lados': 0.045, 'centro_ancho': 0.11, **MOUTH_CFG.get('labios', {})}
 LIP_LOW = ('lip_DL', 'lip_D', 'lip_DR')
 LIP_UP = ('lip_UL', 'lip_U', 'lip_UR')
 
@@ -319,7 +321,7 @@ def lip_clean(w, co):
     # it is one continuous wall and its weights must change gradually
     wd = LIPS['ancho'] + LIPS['ancho_lados'] * sstep((abs(co.x) - 0.03) / 0.06)
     t = sstep((co.z - (LIPS['linea_z'] - wd)) / (2.0 * wd))                                      # 0 below the mouth line, 1 above it
-    a = sstep(min(1.0, abs(co.x) / 0.07))        # 0 at the centre, 1 at the side bones; smooth (a linear blend kinks the rim into a V at the centre)
+    a = sstep(min(1.0, abs(co.x) / LIPS['centro_ancho']))        # 0 at the centre, 1 at the side bones; smooth (a linear blend kinks the rim into a V at the centre)
     new = {}
     for part, bones in ((tot * (1.0 - t), LIP_LOW), (tot * t, LIP_UP)):
         side = bones[0] if co.x < 0 else bones[2]
@@ -467,6 +469,39 @@ def symmetrize_weights(tol=0.004):
     print("SYMMETRY weights averaged for", n, "of", NV, "vertices")
 
 
+# ---------- 4c2. suavizado de pesos de la piel de abajo ----------
+# Con la boca muy abierta (todos los modificadores al maximo) la piel junto al labio inferior y hacia las comisuras se comprimia en
+# surcos: los pesos de la mandibula y de las comisuras cambian demasiado rapido por alli. Aqui se suavizan (Laplaciano sobre la malla,
+# como "smooth weights" de Blender) en toda la cara de abajo, menos en la abertura y su borde, que conservan sus pesos.
+def smooth_skin_weights(passes=40, alpha=0.6):
+    cur = {wid: dict(FINAL[i]) for wid, i in _rep.items()}
+    mask = {}
+    for wid, i in _rep.items():
+        co = ref_co[i]
+        low = ((1.0 - sstep((abs(co.x) - 0.30) / 0.06)) * (1.0 - sstep((co.z - 0.33) / 0.05)) * (1.0 - sstep((co.y - 0.10) / 0.10)))
+        outer = 1.0 - sstep((co.y + 0.246) / 0.008)              # 1 en la piel de fuera (y < -0.246), 0 en el borde y el interior de la boca
+        band = sstep((math.hypot(co.x / 0.17, (co.z - 0.2125) / 0.03) - 1.0) / 0.3)   # 0 en la franja de la linea de la boca hasta las comisuras
+        mask[wid] = low * outer * band
+    for _p in range(passes):
+        new = {}
+        for wid, cw in cur.items():
+            m_ = mask[wid]
+            nbs = _nb[wid]
+            if m_ <= 0.0 or not nbs:
+                continue
+            acc = {}
+            for o in nbs:
+                for b, v in cur[o].items():
+                    acc[b] = acc.get(b, 0.0) + v / len(nbs)
+            a_ = alpha * m_
+            new[wid] = cap_influences({b: (1.0 - a_) * cw.get(b, 0.0) + a_ * acc.get(b, 0.0) for b in set(cw) | set(acc)})
+        cur.update(new)
+    for i in range(NV):
+        FINAL[i] = cur[_wv[i]]
+    print("SMOOTH skin weights: passes", passes)
+
+
+smooth_skin_weights()
 symmetrize_weights()
 
 # ---------- 5. materials ----------
@@ -1390,19 +1425,64 @@ def mouth_color(co):
     return tuple((1.0 - c) + c * t * shade for t in CAV_TINT) + (1.0,)
 
 
+# Interior de la boca como MATERIAL: las caras de la cavidad llevan el material 'cavidad' (color solido) hasta el ultimo aro de la boca y ni una
+# cara mas. La cavidad es una cupula dentro de la cabeza: se toma por inundacion desde un punto del fondo, atravesando caras vecinas, y se
+# detiene en el labio, que son las caras que miran hacia el frente (normal y < NY) por delante de y = YF, y en el limite |x| < XL. Despues se
+# limpian las espigas (caras con menos de 2 vecinas dentro) y se rellenan los huecos. Los colores por vertice quedan en blanco.
+MOUTH_FLOOD = {'seed': (0.0, -0.1, 0.2), 'NY': -0.5, 'YF': -0.19, 'XL': 0.115, 'z0': 0.10, 'z1': 0.30, 'y1': -0.03,
+               'aros_menos': 2, **MOUTH_CFG.get('aro_boca', {})}
+
+
+def mouth_cavity_faces(me_):
+    """Indices of the faces of the mouth cavity (see above). Vertices are welded by position, so a UV seam does not cut the flood."""
+    f_ = MOUTH_FLOOD
+    ef = {}
+    for p in me_.polygons:
+        ks = [tuple(round(c, 5) + 0.0 for c in me_.vertices[v].co) for v in p.vertices]
+        for i in range(len(ks)):
+            a_, b_ = ks[i], ks[(i + 1) % len(ks)]
+            ef.setdefault((min(a_, b_), max(a_, b_)), []).append(p.index)
+    adj = {p.index: set() for p in me_.polygons}
+    for fs in ef.values():
+        for a_ in fs:
+            adj[a_].update(b_ for b_ in fs if b_ != a_)
+
+    def ok(p):
+        c = p.center
+        if abs(c.x) > f_['XL'] or not (f_['z0'] < c.z < f_['z1']) or c.y > f_['y1']:
+            return False
+        return not (p.normal.y < f_['NY'] and c.y < f_['YF'])
+    seed = min(me_.polygons, key=lambda p: (p.center - Vector(f_['seed'])).length)
+    seen, stack = {seed.index}, [seed.index]
+    while stack:
+        cur = stack.pop()
+        for n in adj[cur]:
+            if n not in seen and ok(me_.polygons[n]):
+                seen.add(n); stack.append(n)
+    for _ in range(3):                                    # spikes out
+        seen = {i for i in seen if len(adj[i] & seen) >= 2}
+    for _ in range(2):                                    # holes in
+        seen |= {i for i in adj if i not in seen and len(adj[i] & seen) >= 3 and ok(me_.polygons[i])}
+    return seen
+
+
 for _nm, _entry in objs.items():
     _o = _entry[1]
     if _o.data.materials[0].name not in ('piel', 'cavidad'):
         continue
     _attr = _o.data.color_attributes.new(name='Col', type='FLOAT_COLOR', domain='POINT')
     for _i, _v in enumerate(_o.data.vertices):
-        _attr.data[_i].color = mouth_color(_v.co) if _nm == 'cabeza_3' else (1.0, 1.0, 1.0, 1.0)
+        _attr.data[_i].color = (1.0, 1.0, 1.0, 1.0)
     _o.data.color_attributes.active_color = _attr
-# la cavidad ya no es un material aparte (los calculos de las shape keys la usaron antes): toda la cara sale con 'piel'
 _face = objs['cabeza_3'][1]
-_piel_slot = [i for i, m in enumerate(_face.data.materials) if m and m.name == 'piel'][0]
+for _name in ('piel', 'cavidad'):
+    if not any(m and m.name == _name for m in _face.data.materials):
+        _face.data.materials.append(MATS[_name])
+_slot = {m.name: i for i, m in enumerate(_face.data.materials) if m}
+_cav_set = mouth_cavity_faces(_face.data)
 for _p in _face.data.polygons:
-    _p.material_index = _piel_slot
+    _p.material_index = _slot['cavidad'] if _p.index in _cav_set else _slot['piel']
+print("MOUTH CAVITY faces", len(_cav_set), "of", len(_face.data.polygons))
 
 # ---------- 12. export ----------
 bpy.ops.object.select_all(action='DESELECT')

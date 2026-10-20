@@ -990,7 +990,10 @@ function applyControls() {
     tongue.quaternion.copy(tongueRest).multiply(_dq.setFromAxisAngle(AX, a));
   }
   const lp = ctl.lip + cur.lip * lipW;
-  if (lip && lp) lip.position.y += lp;
+  if (lp) {   // el labio superior se mueve entero: el centro y los dos lados, si no el centro sube solo y queda un pico (labio leporino)
+    if (lip) lip.position.y += lp;
+    for (const n of ['lip_UL', 'lip_UR']) { const b = boneNamed(n); if (b) b.position.y += lp; }
+  }
   const co = ctl.corner + cur.corner * lipW;
   if (cL && co) cL.position.y += co;
   if (cR && co) cR.position.y += co;
