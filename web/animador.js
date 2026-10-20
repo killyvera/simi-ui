@@ -183,11 +183,52 @@ function updateHandles() {
 const gizmo = new TransformControls(camera, canvas);
 gizmo.setSize(0.75);
 scene.add(gizmo);
-gizmo.addEventListener('dragging-changed', (e) => { controls.enabled = !e.value; if (!e.value) onGizmoEnd(); else gizmoDragging = true; });
+gizmo.addEventListener('dragging-changed', (e) => { controls.enabled = !e.value; if (!e.value) onGizmoEnd(); else { gizmoDragging = true; if (gizmo.object === multiPivot) beginMulti(); } });
 let gizmoDragging = false;
+
+// Varios huesos a la vez: el gizmo va en un pivote en el centro de la seleccion y su movimiento se aplica a cada hueso.
+// Si un hueso seleccionado tiene un ancestro seleccionado, solo se mueve el ancestro (el hijo lo sigue por la jerarquia).
+const multiPivot = new THREE.Object3D();
+scene.add(multiPivot);
+let multi = null;
+const _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4(), _mp = new THREE.Vector3();
+function placePivot() {
+  _mp.set(0, 0, 0);
+  for (const n of app.selBones) { boneObj.get(n).getWorldPosition(_hp); _mp.add(_hp); }
+  multiPivot.position.copy(_mp.multiplyScalar(1 / Math.max(1, app.selBones.size)));
+  multiPivot.quaternion.identity(); multiPivot.scale.set(1, 1, 1);
+  multiPivot.updateMatrixWorld(true);
+}
+function beginMulti() {
+  multi = { pivot0: multiPivot.matrixWorld.clone(), bones: [], start: new Map() };
+  for (const n of app.selBones) {
+    const b = boneObj.get(n);
+    let top = true;
+    for (let p = b.parent; p; p = p.parent) if (app.selBones.has(p.name)) { top = false; break; }
+    if (!top) continue;
+    b.updateWorldMatrix(true, false);
+    multi.bones.push(b); multi.start.set(b, b.matrixWorld.clone());
+  }
+}
+function applyMulti() {
+  if (!multi) return;
+  multiPivot.updateMatrixWorld(true);
+  _m1.copy(multiPivot.matrixWorld).multiply(_m3.copy(multi.pivot0).invert());   // movimiento del pivote
+  const chans = { p: true, q: gizmo.mode === 'rotate', s: gizmo.mode === 'scale' };
+  for (const b of multi.bones) {
+    _m2.multiplyMatrices(_m1, multi.start.get(b));
+    if (b.parent) { b.parent.updateWorldMatrix(true, false); _m2.premultiply(_m3.copy(b.parent.matrixWorld).invert()); }
+    _m2.decompose(b.position, b.quaternion, b.scale);
+    const o = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() };
+    app.override.set(b.name, o);
+    if (app.autoKey) insertKeys([b.name], chans, app.time, o);
+  }
+  markDirty(); refreshObj(true);
+}
 gizmo.addEventListener('objectChange', () => {
   const b = gizmo.object;
   if (!b) return;
+  if (b === multiPivot) { applyMulti(); return; }
   const o = { p: b.position.toArray(), q: b.quaternion.toArray(), s: b.scale.toArray() };
   app.override.set(b.name, o);
   if (app.autoKey) {
@@ -198,7 +239,7 @@ gizmo.addEventListener('objectChange', () => {
 });
 function onGizmoEnd() {
   if (!gizmoDragging) return;
-  gizmoDragging = false;
+  gizmoDragging = false; multi = null;
   if (app.autoKey) app.override.clear();
   commit('Mover hueso');
 }
@@ -227,7 +268,8 @@ function selectRow(row, e) {
   else if (row.type === 'group') selectBones(row.bones, add);
 }
 function onSelectionChanged() {
-  if (app.mode === 'pose' && app.activeBone && app.selBones.has(app.activeBone)) gizmo.attach(boneObj.get(app.activeBone)); else gizmo.detach();
+  if (app.mode === 'pose' && app.selBones.size > 1) { placePivot(); gizmo.attach(multiPivot); }
+  else if (app.mode === 'pose' && app.activeBone && app.selBones.has(app.activeBone)) gizmo.attach(boneObj.get(app.activeBone)); else gizmo.detach();
   renderLabels(); refreshObj(true); refreshKeyPanel(); markDirty();
 }
 // clic en un punto del modelo
@@ -775,6 +817,7 @@ function frame(dt) {
   app.model.updateMatrixWorld(true);
   app.vs.apply(app.project.shapes, weightOf);
   app.vm.frame(dt);
+  if (app.mode === 'pose' && gizmo.object === multiPivot && !gizmoDragging) placePivot();
   updateHandles();
   uiAcc += dt;
   if (uiAcc > 0.15) { uiAcc = 0; if (app.mode === 'pose') refreshObj(false); }
