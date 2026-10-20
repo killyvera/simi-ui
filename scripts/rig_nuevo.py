@@ -1463,6 +1463,15 @@ def mouth_cavity_faces(me_):
         seen = {i for i in seen if len(adj[i] & seen) >= 2}
     for _ in range(2):                                    # holes in
         seen |= {i for i in adj if i not in seen and len(adj[i] & seen) >= 3 and ok(me_.polygons[i])}
+    # the rim rings are the most stretched triangles: the cavity ends N rings inside the lip (a ring = the faces that touch a face outside)
+    vf = {}
+    for p in me_.polygons:
+        for v in p.vertices:
+            vf.setdefault(tuple(round(c, 5) + 0.0 for c in me_.vertices[v].co), set()).add(p.index)
+    for _ in range(int(f_['aros_menos'])):
+        edge = {i for i in seen if any(o not in seen for v in me_.polygons[i].vertices
+                                       for o in vf[tuple(round(c, 5) + 0.0 for c in me_.vertices[v].co)])}
+        seen -= edge
     return seen
 
 
