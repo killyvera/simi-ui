@@ -100,3 +100,38 @@ canvas#stage { view-transition-name: simi-canvas; }
 ::view-transition-new(simi-canvas) { animation: none; }
 ::view-transition-group(simi-canvas) { animation: none; }
 ::view-transition-group(root) { animation-duration: .5s; }
+
+
+/* ---------- VIA LACTEA (tema espacio): banda diagonal que se recorta del fondo negro ----------
+   Capas: resplandor (gradientes), nubes (ruido SVG fractal), carril de polvo oscuro y polvo de estrellas densas, todo
+   enmascarado en una banda elíptica que se desvanece en los bordes. Deriva muy lenta. Solo CSS, sin JS. */
+.space-bg .milky { display: none; }
+html[data-theme="space"] .space-bg .milky { display: block; position: absolute; left: 50%; top: 50%; width: 240vmax; height: 64vmax; translate: -50% -50%; rotate: -32deg; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 38%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 38%, transparent 100%);
+  animation: mwDrift 260s ease-in-out infinite alternate; }
+.space-bg .milky i { position: absolute; inset: 0; display: block; }
+.mw-glow { background:
+    radial-gradient(ellipse 62% 17% at 50% 50%, rgba(255, 238, 212, .42), transparent 72%),
+    radial-gradient(ellipse 78% 32% at 40% 52%, rgba(130, 150, 255, .26), transparent 74%),
+    radial-gradient(ellipse 66% 26% at 64% 46%, rgba(255, 150, 190, .18), transparent 72%),
+    radial-gradient(ellipse 92% 44% at 50% 50%, rgba(80, 100, 210, .18), transparent 78%);
+  filter: blur(16px); }
+.mw-noise { mix-blend-mode: screen; opacity: .6;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.007 .022' numOctaves='5' stitchTiles='stitch' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.93 0 0 0 0 0.84 0 0 0 1.9 -0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='5' stitchTiles='stitch' seed='21'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.68 0 0 0 0 1 0 0 0 1.6 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 950px 950px, 1400px 1400px; background-position: 0 0, 300px 200px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 6%, #000 36%, #000 64%, transparent 94%); mask-image: linear-gradient(to bottom, transparent 6%, #000 36%, #000 64%, transparent 94%); }
+/* carril de polvo oscuro que parte la banda en dos, como en la Via Lactea real */
+.mw-dust { background:
+    radial-gradient(ellipse 46% 7% at 46% 50%, rgba(0, 0, 0, .78), transparent 74%),
+    radial-gradient(ellipse 30% 5% at 68% 53%, rgba(0, 0, 0, .6), transparent 72%),
+    radial-gradient(ellipse 26% 5% at 24% 48%, rgba(0, 0, 0, .55), transparent 72%);
+  filter: blur(9px); }
+.mw-stars { opacity: .95; animation: twinkle 6s ease-in-out infinite alternate;
+  background-image:
+    radial-gradient(.9px .9px at 12px 20px, #fff, #0000), radial-gradient(.7px .7px at 47px 61px, #ffeede, #0000), radial-gradient(1px 1px at 88px 34px, #dfe8ff, #0000),
+    radial-gradient(.7px .7px at 25px 97px, #fff, #0000), radial-gradient(.8px .8px at 71px 112px, #fff4e0, #0000), radial-gradient(.7px .7px at 118px 76px, #fff, #0000),
+    radial-gradient(1.1px 1.1px at 102px 14px, #fff, #0000), radial-gradient(.7px .7px at 5px 66px, #cfdcff, #0000);
+  background-size: 130px 130px;
+  -webkit-mask-image: radial-gradient(ellipse 72% 36% at 50% 50%, #000 25%, transparent 88%); mask-image: radial-gradient(ellipse 72% 36% at 50% 50%, #000 25%, transparent 88%); }
+@keyframes mwDrift { from { translate: -52% -50%; rotate: -33deg; } to { translate: -48% -50%; rotate: -31deg; } }
+@media (prefers-reduced-motion: reduce) { html[data-theme="space"] .space-bg .milky, .mw-stars { animation: none; } }
