@@ -1085,15 +1085,16 @@ EXPRESSIONS = {
     },
 }
 # cejas (down: interior, medio, exterior) segun la referencia, y ojos: solo parpadean; sorpresa y miedo los agrandan un instante
-BROW_SPEC = {   # (down m, tilt rad) por ceja; tilt > 0: el extremo interior sube
-    'feliz': ((0.11, 0.08), None),
-    'triste': ((0.12, 0.38), None),
-    'enojado': ((0.17, -0.28), None),
-    'sorpresa': ((0.10, 0.0), None),
-    'miedo': ((0.11, 0.24), None),
-    'asco': ((0.17, -0.22), None),
-    'pensativo': ((0.15, 0.0), (0.09, 0.15)),
-    'guino': ((0.17, 0.0), (0.10, 0.12)),
+BROW_SPEC = {   # (down m, tilt rad) por ceja; tilt > 0: el extremo interior sube. Las cejas son los mechones grandes: en la referencia casi
+    # todos se quedan arriba (feliz, sorpresa, miedo, asco, pensativo, guino) y solo triste y enojado los bajan sobre los ojos
+    'feliz': ((0.02, 0.05), None),
+    'triste': ((0.11, 0.50), None),
+    'enojado': ((0.12, -0.28), None),
+    'sorpresa': ((-0.01, 0.0), None),
+    'miedo': ((0.02, 0.15), None),
+    'asco': ((0.05, -0.18), None),
+    'pensativo': ((0.04, 0.0), (0.0, 0.10)),
+    'guino': ((0.04, 0.0), (0.0, 0.05)),
 }
 EYE_POP = {'sorpresa': 1.3, 'miedo': 1.22}
 for _nm, (_L, _R) in BROW_SPEC.items():
