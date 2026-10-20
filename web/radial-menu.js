@@ -31,6 +31,8 @@ const TURNS = 1.1;                       // vueltas que giran mientras se alejan
 const setIcon = (el, icon) => { el.textContent = ''; if (/^ti\b/.test(icon || '')) { const i = document.createElement('i'); i.className = icon; i.setAttribute('aria-hidden', 'true'); el.appendChild(i); } else el.textContent = icon || ''; };
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const wrapDeg = (d) => ((((d + 180) % 360) + 360) % 360) - 180;   // diferencia de angulos en (-180, 180], tambien con negativos
+const POP_DELAY = 230;   // ms entre la explosion y la apertura de la funcion
+const DROP_COLORS = ['#ff6ad5', '#6ad8ff', '#7affc2', '#ffe66a', '#ffffff', '#a98bff'];
 const READY = 0.85;   // progreso minimo para que un elemento reciba clicks (antes esta en camino, detras de la carita)
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 const easeOutBack = (t) => { const c = 1.35; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // pasa un poco y se asienta
@@ -63,6 +65,36 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     });
   }
 
+  // Explosion de la burbuja: se hincha un instante, desaparece y deja una onda, un destello y gotitas iridiscentes
+  function pop(node) {
+    const r = node.getBoundingClientRect(), s = r.width, x = r.left + s / 2, y = r.top + r.height / 2;
+    node.style.setProperty('--hs', '1.3');
+    setTimeout(() => { node.classList.add('popped'); node.style.removeProperty('--hs'); }, 90);
+    const fx = document.createElement('div');
+    fx.className = 'rmenu-pop';
+    fx.style.cssText = `left:${x}px;top:${y}px;--d:${s}px;--c:${getComputedStyle(node).getPropertyValue('--c')}`;
+    root.appendChild(fx);
+    const add = (cls) => { const e = document.createElement('i'); e.className = cls; fx.appendChild(e); return e; };
+    const center = 'translate(-50%, -50%)';
+    add('pop-ring').animate([{ transform: center + ' scale(.7)', opacity: .95 }, { transform: center + ' scale(2.2)', opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+    add('pop-flash').animate([{ transform: center + ' scale(.5)', opacity: .9 }, { transform: center + ' scale(1.5)', opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const n = 16;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + Math.random() * 0.5, dist = s * (0.6 + Math.random() * 0.55), sz = s * (0.045 + Math.random() * 0.07);
+        const d = add('pop-drop');
+        d.style.width = d.style.height = sz + 'px';
+        d.style.setProperty('--dc', DROP_COLORS[i % DROP_COLORS.length]);
+        const fall = s * (0.12 + Math.random() * 0.25);   // un poco de gravedad
+        d.animate([
+          { transform: `${center} translate(${Math.cos(a) * s * 0.42}px, ${Math.sin(a) * s * 0.42}px) scale(1)`, opacity: 1 },
+          { transform: `${center} translate(${Math.cos(a) * dist}px, ${Math.sin(a) * dist + fall}px) scale(.25)`, opacity: 0 },
+        ], { duration: 480 + Math.random() * 380, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' });
+      }
+    }
+    setTimeout(() => fx.remove(), 1100);
+  }
+
   function build() {
     for (const n of nodes.values()) n.remove();
     nodes = new Map();
@@ -77,7 +109,9 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         if (phase !== 'open') return;
-        close(); if (onSelect) onSelect(it);
+        pop(b);                                   // la burbuja explota
+        close();                                  // las demas regresan detras de la carita
+        setTimeout(() => { if (onSelect) onSelect(it); }, POP_DELAY);   // la funcion abre cuando ya exploto
       });
       root.appendChild(b);
       nodes.set(it.id, b);
@@ -176,6 +210,7 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     open = true;
     const now = performance.now();
     if (!nodes.size) build();
+    for (const n of nodes.values()) n.classList.remove('popped');   // la burbuja que exploto vuelve a salir
     retarget(1, now);
     snap = true; lastNow = now;   // el primer cuadro coloca los elementos directamente en su angulo
     root.classList.add('open');   // los elementos reciben clicks

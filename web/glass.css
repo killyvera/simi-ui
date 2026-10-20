@@ -108,3 +108,55 @@ body.space #hint { color: #bcd4f6; text-shadow: 0 0 14px #1a6bff88; }
   .win, .deck-card, .chatBar, .voiceBar, .deck-btn, .chip, #toast, .deck-hint, .rmenu-item, .kpi, .regions, #globe > button, #home { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .win, .chatBar, .voiceBar { background: #0a1a3a; }
 }
+
+/* ---------- burbujas de jabon (menu radial) ----------
+   Cada elemento es una burbuja: interior casi transparente, borde iridiscente que gira lento, reflejos blancos, un ligero
+   vaiven de forma y flotacion. El icono va dentro (plano, con un relieve suave). Al tocarla explota (radial-menu.js: pop()). */
+.rmenu-item {
+  background:
+    radial-gradient(circle at 74% 80%, rgba(255, 255, 255, .55) 0 3.5%, transparent 10%),
+    radial-gradient(circle at 50% 50%, rgba(200, 235, 255, .05) 50%, rgba(110, 210, 255, .20) 70%, rgba(255, 130, 225, .26) 86%, rgba(130, 255, 215, .36) 100%);
+  border: 1px solid rgba(255, 255, 255, .38);
+  box-shadow:
+    inset 0 0 calc(var(--s) * .20) var(--cg),
+    inset 0 calc(var(--s) * -.10) calc(var(--s) * .20) rgba(255, 120, 225, .28),
+    inset 0 calc(var(--s) * .08) calc(var(--s) * .16) rgba(120, 230, 255, .30),
+    0 0 calc(var(--s) * .32) var(--cg);
+  overflow: visible;
+  animation: bubbleMorph 7s ease-in-out infinite, bubbleFloat 5.5s ease-in-out infinite;
+}
+.rmenu-item[data-id="chat"] { animation-delay: -1.4s; }
+.rmenu-item[data-id="kpi"] { animation-delay: -2.8s; }
+.rmenu-item[data-id="summary"] { animation-delay: -4.2s; }
+.rmenu-item[data-id="mic"] { animation-delay: -5.6s; }
+/* borde iridiscente */
+.rmenu-item::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; opacity: .8; mix-blend-mode: screen;
+  background: conic-gradient(from 0deg, #ff6ad5, #6ad8ff, #7affc2, #ffe66a, #ff9a6a, #ff6ad5);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: rimSpin 9s linear infinite; }
+/* reflejo principal */
+.rmenu-item::after { content: ""; position: absolute; left: 15%; top: 11%; width: 36%; height: 22%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at 40% 40%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 72%); transform: rotate(-30deg); }
+.rmenu-item:hover, .rmenu-item:focus-visible { border-color: rgba(255, 255, 255, .8); box-shadow: inset 0 0 calc(var(--s) * .26) var(--c), 0 0 calc(var(--s) * .5) var(--c); }
+.rmenu-item .ic { position: relative; z-index: 1; }
+.rmenu-item .ic i { text-shadow: 0 1px 0 rgba(255, 255, 255, .55), 0 calc(var(--s) * .05) calc(var(--s) * .07) rgba(0, 10, 40, .45); }   /* relieve suave */
+.rmenu-item.popped { visibility: hidden; }
+@keyframes bubbleMorph {
+  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+  25% { border-radius: 52% 48% 50% 50% / 48% 52% 50% 50%; }
+  50% { border-radius: 49% 51% 52% 48% / 51% 49% 48% 52%; }
+  75% { border-radius: 51% 49% 48% 52% / 50% 50% 52% 48%; }
+}
+@keyframes bubbleFloat { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: 0 calc(var(--s) * -.05); rotate: 2.5deg; } }
+@keyframes rimSpin { to { transform: rotate(360deg); } }
+
+/* explosion */
+.rmenu-pop { position: absolute; width: 0; height: 0; pointer-events: none; }
+.rmenu-pop i { position: absolute; left: 0; top: 0; display: block; }
+.pop-ring { width: var(--d); height: var(--d); border-radius: 50%; border: 2px solid var(--c, #8ad8ff); box-shadow: 0 0 20px var(--c, #8ad8ff), inset 0 0 14px rgba(255, 255, 255, .55); }
+.pop-flash { width: var(--d); height: var(--d); border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 65%); }
+.pop-drop { border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, var(--dc, #8ad8ff) 70%); box-shadow: 0 0 8px var(--dc, #8ad8ff); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rmenu-item, .rmenu-item::before { animation: none; }
+}

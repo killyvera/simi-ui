@@ -55,19 +55,21 @@ export function toast(html, ms = 6000) {
 
 const MAPBOX = 'https://unpkg.com/mapbox-gl@3.9.0/dist/';
 const loadOnce = (el) => new Promise((ok, fail) => { el.onload = ok; el.onerror = () => fail(new Error('no se pudo cargar ' + (el.src || el.href))); document.head.appendChild(el); });
-let globe = null, onGlobeClose = null;
-export const globeOpen = () => !!globe && globe.classList.contains('on');
+let globe = null, onGlobeClose = null, globeActive = false;   // globeActive: el usuario lo abrio y aun no lo cierra (aunque siga cargando)
+export const globeOpen = () => globeActive;
 
 /** Cierra el globo con fundido (el mapa queda cargado para reabrirlo al instante). */
 export function closeGlobe() {
-  if (!globeOpen()) return;
-  globe.classList.remove('on');
+  if (!globeActive) return;
+  globeActive = false;
+  if (globe) globe.classList.remove('on');
   if (onGlobeClose) onGlobeClose();
 }
 
 /** Globo 3D de Mapbox a pantalla completa, sobre la misma página, enfocado en México. */
 export async function openGlobe(onClose) {
   onGlobeClose = onClose || null;
+  globeActive = true;
   if (globe) { globe.classList.add('on'); return; }
   try {
     const { token } = await (await fetch('/api/map-token')).json();
@@ -78,7 +80,7 @@ export async function openGlobe(onClose) {
     globe.id = 'globe';
     globe.innerHTML = '<div id="globeMap"></div><button type="button" aria-label="Cerrar mapa"><i class="ti ti-x" aria-hidden="true"></i></button>';
     document.body.appendChild(globe);
-    requestAnimationFrame(() => globe.classList.add('on'));
+    if (globeActive) requestAnimationFrame(() => globe && globe.classList.add('on'));
     globe.querySelector('button').addEventListener('click', closeGlobe);
     addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGlobe(); });
     mapboxgl.accessToken = token;
@@ -91,7 +93,7 @@ export async function openGlobe(onClose) {
     map.on('error', (e) => toast('Mapa: ' + (e.error && e.error.message || 'error'), 8000));
   } catch (e) {
     globe?.remove(); globe = null;
-    if (onGlobeClose) onGlobeClose();
+    if (globeActive) { globeActive = false; if (onGlobeClose) onGlobeClose(); }
     toast('No se pudo abrir el mapa: ' + e.message, 9000);
   }
 }

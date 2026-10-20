@@ -142,6 +142,7 @@ export function createVoice(simi, { onLayout = () => {}, respond = serverRespond
     setState('closed');
     cancelAnimationFrame(raf);
     releaseMic();
+    onLayout('center');   // avisa a la pagina: ya se puede volver al inicio
   }
 
   btn.addEventListener('click', () => { if (state === 'idle') start(); else stop(); });

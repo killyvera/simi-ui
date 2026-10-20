@@ -76,7 +76,7 @@ const target = () => {
 function showMap() {
   mapOn = true; menu.setLabel('map', 'Cerrar mapa', 'ti ti-home'); hint.style.opacity = 0;
   simi.say('[feliz] ¡Aquí está México!', () => simi.expr('neutro'));
-  openGlobe(() => { mapOn = false; menu.setLabel('map', 'Mapa', 'ti ti-map-2'); });
+  openGlobe(() => { mapOn = false; menu.setLabel('map', 'Mapa', 'ti ti-map-2'); backHome(); });
 }
 
 loadSimi().then((s) => {
@@ -84,7 +84,11 @@ loadSimi().then((s) => {
   s.root.position.set(0, 0.45, 0);   // el centro de la cara, fijo en el origen de la camara
   s.model.position.set(0, -0.45, 0);
   scene.add(s.root);
-  const layout = (key) => (m) => { if (m === 'side') sides.add(key); else sides.delete(key); document.body.classList.toggle('side', sides.size > 0); };
+  const layout = (key) => (m) => {
+    if (m === 'side') sides.add(key); else sides.delete(key);
+    document.body.classList.toggle('side', sides.size > 0);
+    if (m === 'center') backHome();   // un panel se cerro: si no queda nada abierto, volver al inicio con el menu desplegado
+  };
   chat = createChat(s, { onLayout: layout('chat') });
   kpi = createChat(s, { onLayout: layout('kpi'), title: 'KPI · Dr. Simi (demo)', placeholder: 'Pregunta por un KPI…', chips: KPI_CHIPS, respond: kpiRespond });
   summary = createSummary(s, { onLayout: layout('summary') });
@@ -179,6 +183,19 @@ addEventListener('click', (e) => {
   if (!menu.isOpen) simi.expr('feliz', 1.5);
   menu.toggle();
 });
+
+// Volver al inicio: al cerrar una funcion (mapa, chat, KPI, resumen, voz) Simi vuelve al centro y el menu se despliega solo,
+// con la animacion de espiral. Espera a que no quede nada abierto y a que el menu termine de replegarse.
+let homeTimer = 0;
+function backHome(tries = 12) {
+  clearTimeout(homeTimer);
+  homeTimer = setTimeout(() => {
+    const anyOpen = mapOn || [chat, kpi, summary, voice].some((p) => p && p.isOpen);
+    if (anyOpen || drag) return;                                  // otra funcion tomo el relevo (o se esta arrastrando a Simi)
+    if (menu.phase === 'closed') { hint.style.opacity = 0; menu.open(); }
+    else if (menu.phase === 'closing' && tries > 0) backHome(tries - 1);   // aun replegandose: reintentar
+  }, 450);
+}
 
 // un solo panel a la vez (el mapa puede quedar detras)
 const panels = () => ({ chat, kpi, summary, voice });
