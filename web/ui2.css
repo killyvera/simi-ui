@@ -18,7 +18,7 @@
 @keyframes twinkle { from { opacity:.35; } to { opacity:1; } }
 @keyframes starflow { to { background-position:340px 680px; } }
 .space-bg::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 50%, #0000 45%, #000b 100%); }
-body.space { background:#000; }
+body.space { background:#000; user-select:none; -webkit-user-select:none; }   /* tocar muchas veces seguidas no selecciona texto ni inicia arrastres nativos */
 body.space #hint { color:#d6e4ff; text-shadow:0 1px 8px #000a; }
 @media (prefers-reduced-motion: reduce) { .space-bg *, .space-bg .sky { animation-duration:0.01s; animation-iteration-count:1; } }
 

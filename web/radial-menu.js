@@ -26,6 +26,8 @@ const DUR_OUT = 560, STAGGER_OUT = 60;   // regreso (mas rapido)
 const TURNS = 1.1;                       // vueltas que giran mientras se alejan
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const wrapDeg = (d) => ((((d + 180) % 360) + 360) % 360) - 180;   // diferencia de angulos en (-180, 180], tambien con negativos
+const READY = 0.85;   // progreso minimo para que un elemento reciba clicks (antes esta en camino, detras de la carita)
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 const easeOutBack = (t) => { const c = 1.35; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // pasa un poco y se asienta
 
@@ -65,7 +67,11 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
       b.innerHTML = '<span class="ic"></span><span class="lb"></span>';
       b.querySelector('.ic').textContent = it.icon || '•';
       b.querySelector('.lb').textContent = it.label || it.id;
-      b.addEventListener('click', (e) => { e.stopPropagation(); close(); if (onSelect) onSelect(it); });
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!open || progress(it.id, performance.now()) < READY) return;
+        close(); if (onSelect) onSelect(it);
+      });
       root.appendChild(b);
       nodes.set(it.id, b);
     }
@@ -122,7 +128,7 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
       sum += p;
       const t = target[i];
       let cur = angle.get(it.id);
-      cur = cur === undefined || snap ? t : cur + (((t - cur + 540) % 360) - 180) * ks;
+      cur = cur === undefined || snap ? t : cur + wrapDeg(t - cur) * ks;
       angle.set(it.id, cur);
       const base = (cur * Math.PI) / 180;
       const r = R * easeOutBack(p);                                        // se aleja del centro (con un pequeno rebote)
@@ -133,6 +139,8 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
       node.style.setProperty('--y', Math.sin(ang) * r + 'px');
       node.style.setProperty('--sc', 0.35 + 0.65 * easeOutCubic(p));
       node.style.opacity = clamp01(p * 4);
+      // un elemento solo recibe clicks si el menu esta abierto y ya salio de detras de la carita; si no, el click pasa a Simi
+      node.style.pointerEvents = open && p >= READY ? 'auto' : 'none';
     });
     snap = false;
     const all = n ? sum / n : 0;
@@ -142,11 +150,13 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     return active;
   }
 
+  // El bucle se reprograma siempre (aunque layout lance un error) y run() lo reinicia desde cero: asi nunca queda "atorado".
   function tick(now) {
-    const active = layout(now);
-    if (open || active) raf = requestAnimationFrame(tick); else raf = 0;
+    let active = false;
+    try { active = layout(now); } catch (err) { console.error('radial-menu:', err); active = open; }
+    raf = open || active ? requestAnimationFrame(tick) : 0;
   }
-  const run = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  const run = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
 
   function openMenu() {
     if (open) return;
@@ -162,6 +172,7 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     if (!open) return;
     open = false;
     root.classList.remove('open');
+    for (const n of nodes.values()) n.style.pointerEvents = 'none';
     retarget(-1, performance.now());   // regresan en espiral y se esconden detras de la carita
     run();
   }

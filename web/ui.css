@@ -47,7 +47,6 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 .rmenu { position:fixed; inset:0; z-index:29; pointer-events:none; }
 .rmenu-ring { position:absolute; left:var(--cx); top:var(--cy); transform:translate(-50%,-50%) scale(.6); border:calc(var(--s) * .04) dashed var(--accent); border-radius:50%; opacity:0; }   /* opacidad y escala las anima radial-menu.js */
 .rmenu-item { position:absolute; left:var(--cx); top:var(--cy); width:var(--s); height:var(--s); margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--ink); box-shadow:0 calc(var(--s) * .07) calc(var(--s) * .28) #0003; cursor:pointer; pointer-events:none; opacity:0; transform:translate(var(--x, 0px), var(--y, 0px)) scale(calc(var(--sc, .35) * var(--hs, 1))); transition:border-color .2s;  display:flex; align-items:center; justify-content:center; padding:0; font:inherit; }
-.rmenu.open .rmenu-item { pointer-events:auto; }
 .rmenu-item:hover, .rmenu-item:focus-visible { border-color:var(--accent); outline:none; --hs:1.12; }
 .rmenu-item .ic { font-size:calc(var(--s) * .43); line-height:1; }
 .rmenu-item .lb { position:absolute; top:100%; margin-top:calc(var(--s) * .07); font-size:calc(var(--s) * .22); white-space:nowrap; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:calc(var(--s) * .11); padding:calc(var(--s) * .02) calc(var(--s) * .12); opacity:0; transition:opacity .15s; pointer-events:none; }
