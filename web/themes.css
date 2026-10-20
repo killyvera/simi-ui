@@ -1,0 +1,102 @@
+/* themes.css: temas (ver themes.js). El predeterminado es "bubbles" (glass.css). Cada tema redefine variables y, si hace falta,
+   el aspecto de los elementos del menu. Paleta de la explosion: --pop-palette (la lee radial-menu.js). Se carga despues de glass.css. */
+:root { --pop-palette: #ff6ad5, #6ad8ff, #7affc2, #ffe66a, #ffffff, #a98bff; }
+.rmenu-item[data-id="settings"] { --c: #a9bde0; --cg: rgba(169, 189, 224, .4); }
+
+/* ---------- tema ESPACIO: negro profundo, meteoritos de fondo y meteoritos como iconos ---------- */
+html[data-theme="space"] {
+  --bg1: #07080e; --bg2: #000; --panel: rgba(12, 14, 22, .68); --ink: #eef2ff; --muted: #8b95ad;
+  --accent: #9ec5ff; --line: rgba(200, 212, 255, .16); --glow: rgba(158, 197, 255, .3); --neon-edge: rgba(196, 208, 255, .26);
+  --pop-palette: #ffb347, #ff7a3a, #ff4d2e, #ffe08a, #ffffff, #ff9d4d;
+}
+html[data-theme="space"] body, html[data-theme="space"] body.space, html[data-theme="space"] .space-bg { background: #000; }
+html[data-theme="space"] .space-bg .sky, html[data-theme="space"] .space-bg .glow { display: none; }
+html[data-theme="space"] .space-bg::after { background: radial-gradient(ellipse at 50% 50%, #0000 60%, #000 100%); }
+html[data-theme="space"] .space-bg .stars { opacity: 1; }
+html[data-theme="space"] body.space #hint { color: #8b95ad; text-shadow: none; }
+/* neutralizar el azul del vidrio */
+html[data-theme="space"] .win { background: linear-gradient(150deg, rgba(30, 32, 46, .6), rgba(6, 7, 12, .74)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 56px rgba(0, 0, 0, .7), 0 0 30px rgba(158, 197, 255, .08); }
+html[data-theme="space"] .deck-card { background: linear-gradient(160deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .01)); border-color: rgba(200, 212, 255, .16); }
+html[data-theme="space"] .deck-card.active { border-color: rgba(200, 212, 255, .32); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 10px 40px rgba(0, 0, 0, .6), 0 0 24px rgba(158, 197, 255, .12); }
+html[data-theme="space"] .chatBar, html[data-theme="space"] .voiceBar { background: linear-gradient(150deg, rgba(30, 32, 46, .62), rgba(6, 7, 12, .78)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 40px rgba(0, 0, 0, .7), 0 0 22px rgba(158, 197, 255, .1); }
+html[data-theme="space"] .chip, html[data-theme="space"] .deck-btn, html[data-theme="space"] .deck-body .actions button { background: rgba(30, 32, 46, .6); }
+html[data-theme="space"] .chatBar .send, html[data-theme="space"] .chatWin .send, html[data-theme="space"] .steps li::before { background: linear-gradient(135deg, #3d5bd6, #8fb0ff); box-shadow: 0 0 16px rgba(143, 176, 255, .45); }
+html[data-theme="space"] .msg.user { background: linear-gradient(135deg, #3d5bd6, #7ea3ff); box-shadow: 0 0 18px rgba(126, 163, 255, .3); }
+html[data-theme="space"] .msg.bot { background: rgba(255, 255, 255, .06); }
+html[data-theme="space"] .badge { background: linear-gradient(90deg, #ff7a3a, #ffb347); color: #1b0d00; box-shadow: 0 0 16px rgba(255, 150, 70, .45); }
+html[data-theme="space"] #toast, html[data-theme="space"] #home, html[data-theme="space"] #globe > button { background: rgba(12, 14, 22, .8); }
+html[data-theme="space"] .rg-bar i { background: linear-gradient(90deg, #ff7a3a, #ffc46b); box-shadow: 0 0 14px rgba(255, 150, 70, .5); }
+html[data-theme="space"] .spark .line { stroke: #ffb347; filter: drop-shadow(0 0 5px rgba(255, 150, 70, .8)); }
+html[data-theme="space"] .spark .area, html[data-theme="space"] .spark circle { fill: #ffb347; }
+html[data-theme="space"] .deck-dot.on span { background: linear-gradient(90deg, #ff7a3a, #ffb347); box-shadow: 0 0 14px rgba(255, 150, 70, .8); }
+
+/* meteoritos de fondo (solo en este tema): estelas que cruzan la pantalla en diagonal, a ritmos distintos */
+.space-bg .meteor { display: none; }
+html[data-theme="space"] .space-bg .meteor { display: block; position: absolute; left: var(--x); top: -18vh; width: 2px; height: var(--len, 140px); pointer-events: none;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 220, 170, .55) 70%, #fff);
+  border-radius: 2px; transform-origin: top; rotate: -35deg; opacity: 0; filter: drop-shadow(0 0 6px rgba(255, 190, 120, .9));
+  animation: meteorFall var(--d, 8s) var(--delay, 0s) linear infinite; }
+@keyframes meteorFall { 0% { translate: 0 0; opacity: 0; } 4% { opacity: 1; } 22% { translate: 58vh 82vh; opacity: 1; } 28% { translate: 66vh 94vh; opacity: 0; } 100% { translate: 66vh 94vh; opacity: 0; } }
+
+/* iconos como METEORITOS: roca con crateres, borde incandescente del color de la seccion y una estela de fuego detras */
+html[data-theme="space"] .rmenu-item {
+  background:
+    radial-gradient(circle at 27% 30%, rgba(255, 255, 255, .17) 0 6%, transparent 7.5%),
+    radial-gradient(circle at 70% 64%, rgba(0, 0, 0, .5) 0 9%, transparent 10.5%),
+    radial-gradient(circle at 42% 78%, rgba(0, 0, 0, .42) 0 6%, transparent 7.5%),
+    radial-gradient(circle at 78% 26%, rgba(0, 0, 0, .35) 0 5%, transparent 6.5%),
+    radial-gradient(circle at 36% 28%, #857b74 0%, #4b4541 46%, #1e1b19 100%);
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 46% 54% 51% 49% / 54% 47% 53% 46%;
+  box-shadow:
+    inset calc(var(--s) * -.12) calc(var(--s) * -.14) calc(var(--s) * .22) rgba(0, 0, 0, .65),
+    inset calc(var(--s) * .05) calc(var(--s) * .05) calc(var(--s) * .12) rgba(255, 255, 255, .14),
+    0 0 calc(var(--s) * .34) color-mix(in srgb, var(--c) 55%, transparent);
+  overflow: visible;
+  animation: rockMorph 9s ease-in-out infinite, rockFloat 5.2s ease-in-out infinite;
+}
+html[data-theme="space"] .rmenu-item[data-id="chat"] { animation-delay: -1.6s; }
+html[data-theme="space"] .rmenu-item[data-id="kpi"] { animation-delay: -3.2s; }
+html[data-theme="space"] .rmenu-item[data-id="summary"] { animation-delay: -4.8s; }
+html[data-theme="space"] .rmenu-item[data-id="mic"] { animation-delay: -6.4s; }
+html[data-theme="space"] .rmenu-item[data-id="settings"] { animation-delay: -7.8s; }
+/* estela de fuego: sale del meteorito hacia arriba a la derecha (como si cayera en diagonal) */
+html[data-theme="space"] .rmenu-item::before { content: ""; position: absolute; left: 50%; top: 50%; width: 230%; height: 70%; pointer-events: none; z-index: -1; opacity: .9;
+  transform-origin: 0 50%; translate: 0 -50%; rotate: -38deg;
+  background: linear-gradient(90deg, transparent 0, transparent 19%, color-mix(in srgb, var(--c) 70%, #fff) 22%, color-mix(in srgb, var(--c) 55%, transparent) 42%, transparent 100%);
+  clip-path: polygon(0 22%, 100% 47%, 100% 53%, 0 78%); filter: blur(2.5px); animation: tailFlicker 1.5s ease-in-out infinite; }
+/* borde incandescente */
+html[data-theme="space"] .rmenu-item::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 calc(var(--s) * .14) color-mix(in srgb, var(--c) 80%, transparent); mix-blend-mode: screen; }
+html[data-theme="space"] .rmenu-item:hover, html[data-theme="space"] .rmenu-item:focus-visible { border-color: var(--c); box-shadow: inset calc(var(--s) * -.12) calc(var(--s) * -.14) calc(var(--s) * .22) rgba(0, 0, 0, .6), 0 0 calc(var(--s) * .55) var(--c); }
+html[data-theme="space"] .rmenu-item .ic { position: relative; z-index: 1; color: #fff4e6; }
+html[data-theme="space"] .rmenu-item .ic i { text-shadow: 0 0 calc(var(--s) * .12) var(--c), 0 calc(var(--s) * .04) calc(var(--s) * .06) rgba(0, 0, 0, .7); }
+@keyframes rockMorph {
+  0%, 100% { border-radius: 46% 54% 51% 49% / 54% 47% 53% 46%; }
+  33% { border-radius: 52% 48% 46% 54% / 47% 54% 46% 53%; }
+  66% { border-radius: 48% 52% 55% 45% / 52% 46% 54% 48%; }
+}
+@keyframes rockFloat { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: calc(var(--s) * .02) calc(var(--s) * -.045); rotate: -3deg; } }
+@keyframes tailFlicker { 0%, 100% { opacity: .9; scale: 1 1; } 50% { opacity: .65; scale: .93 1.08; } }
+
+/* ---------- panel de configuracion ---------- */
+.settingsWin { flex: 0 1 auto; }
+.settingsWin .cfg h3 { display: flex; align-items: center; gap: .5em; margin: 0 0 .8em; font-size: .78em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.opts { display: grid; gap: calc(var(--u) * 1.2); }
+.opt { display: flex; align-items: center; gap: calc(var(--u) * 1.6); width: 100%; min-height: 44px; padding: calc(var(--u) * 1.2) calc(var(--u) * 1.6); text-align: left; font: inherit; color: var(--ink);
+  background: rgba(255, 255, 255, .05); border: 1px solid var(--line); border-radius: calc(var(--u) * 1.8); cursor: pointer; transition: border-color .25s, box-shadow .25s, transform .2s; }
+.opt:hover { border-color: var(--accent); transform: translateY(-1px); }
+.opt.on { border-color: var(--accent); box-shadow: 0 0 24px var(--glow), inset 0 0 18px rgba(255, 255, 255, .04); }
+.opt .tx { flex: 1; display: grid; gap: .15em; } .opt .tx small { color: var(--muted); font-size: .82em; line-height: 1.35; }
+.opt .ck { font-size: 1.5em; color: var(--accent); opacity: 0; transform: scale(.5); transition: opacity .25s, transform .3s cubic-bezier(.2, .9, .3, 1.4); }
+.opt.on .ck { opacity: 1; transform: none; }
+.opt .sw { flex: none; width: calc(var(--u) * 9); height: calc(var(--u) * 6.4); min-width: 56px; min-height: 40px; border-radius: calc(var(--u) * 1.4); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.opt[data-t="bubbles"] .sw { background: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #072a6b, #0e56c4 55%, #4cc9ff); }
+.opt[data-t="space"] .sw { background: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #ffffff 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #fff 0 1%, transparent 2%), #000; }
+
+/* cambio de tema con fundido (View Transitions): el avatar se excluye para que no se vea doble exposicion */
+canvas#stage { view-transition-name: simi-canvas; }
+::view-transition-old(simi-canvas) { display: none; }
+::view-transition-new(simi-canvas) { animation: none; }
+::view-transition-group(simi-canvas) { animation: none; }
+::view-transition-group(root) { animation-duration: .5s; }

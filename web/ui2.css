@@ -62,7 +62,7 @@ body.space #hint { color:#d6e4ff; text-shadow:0 1px 8px #000a; }
    En vertical (movil) Simi queda arriba y las ventanas abajo. */
 body.side { --bx:25%; }
 body.side .chatBar { width:min(44vw, calc(var(--u) * 80)); }
-#pane { position:fixed; right:0; top:0; bottom:0; width:50vw; padding:calc(var(--u) * 4) calc(var(--u) * 3); display:flex; flex-direction:column; gap:calc(var(--u) * 2); overflow-y:auto; scrollbar-width:thin; z-index:35; pointer-events:none; }
+#pane { overflow-x:hidden; position:fixed; right:0; top:0; bottom:0; width:50vw; padding:calc(var(--u) * 4) calc(var(--u) * 3); display:flex; flex-direction:column; gap:calc(var(--u) * 2); overflow-y:auto; scrollbar-width:thin; z-index:35; pointer-events:none; }
 #pane > * { pointer-events:auto; flex:none; }
 #pane > :first-child { margin-top:auto; } #pane > :last-child { margin-bottom:auto; }
 .win { display:none; flex-direction:column; min-height:0; background:var(--panel); border:1px solid var(--line); border-radius:calc(var(--u) * 2.4); box-shadow:0 calc(var(--u) * 1.5) calc(var(--u) * 6) #0006; overflow:hidden; font-size:var(--fs); }
@@ -78,7 +78,11 @@ body.side .chatBar { width:min(44vw, calc(var(--u) * 80)); }
 .chatWin .log { flex:1; overflow:auto; padding:calc(var(--u) * 2); display:flex; flex-direction:column; gap:calc(var(--u) * 1.2); }
 #pane:not(:has(.dataWin.open)) .chatWin { flex-basis:80%; }
 .dataWin { flex:0 1 auto; max-height:58%; }
-.sumWin { flex:0 0 auto; }
+.sumPanel { display:none; flex:1 1 0 !important; flex-direction:column; min-height:calc(var(--u) * 38); position:relative; background:transparent; border:0; box-shadow:none; overflow:hidden; font-size:var(--fs); }
+.sumPanel.open { display:flex; animation:winIn .65s calc(var(--wd, 0ms) + .1s) cubic-bezier(.2,.9,.3,1) both; }
+.sumPanel > .sumClose { position:absolute; top:calc(var(--u) * .4); right:calc(var(--u) * .2); z-index:3; border:0; background:transparent; color:var(--muted); font-size:1.15em; cursor:pointer; padding:calc(var(--u) * .8); line-height:1; }
+.sumPanel > .deck { flex:1 1 auto; min-height:0; padding:calc(var(--u) * 2.8) 0 0; }
+.sumPanel .deck-vp { -webkit-mask-image:linear-gradient(90deg, transparent 0, #000 3%, #000 97%, transparent 100%); mask-image:linear-gradient(90deg, transparent 0, #000 3%, #000 97%, transparent 100%); }
 .badge { font-size:.7em; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#fff; background:linear-gradient(90deg, #2f6bff, #7a4bff); padding:.25em .8em; border-radius:999px; flex:none; }
 .report { line-height:1.55; }
 .report h3 { margin:1.4em 0 .4em; font-size:.8em; text-transform:uppercase; letter-spacing:.1em; color:var(--accent); }
@@ -115,7 +119,6 @@ body.side .chatBar { width:min(44vw, calc(var(--u) * 80)); }
 /* ventanas que contienen un mazo de tarjetas: ocupan el alto disponible y las tarjetas se deslizan dentro */
 .deckWin { flex:1 1 0 !important; min-height:calc(var(--u) * 38); }
 .dataWin { flex:1.6 1 0 !important; max-height:none; }
-.sumWin header p { margin:.1em 0 0; color:var(--muted); font-size:.8em; font-weight:400; }
 .deckWin > .deck { padding:calc(var(--u) * 1.2) calc(var(--u) * .6) 0; }
 /* con datos abiertos, el chat se queda en una franja y las tarjetas de datos ganan altura */
 #pane:has(.dataWin.open) .chatWin { flex:0 0 30% !important; min-height:calc(var(--u) * 20); }

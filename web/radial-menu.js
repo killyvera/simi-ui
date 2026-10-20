@@ -32,7 +32,11 @@ const setIcon = (el, icon) => { el.textContent = ''; if (/^ti\b/.test(icon || ''
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const wrapDeg = (d) => ((((d + 180) % 360) + 360) % 360) - 180;   // diferencia de angulos en (-180, 180], tambien con negativos
 const POP_DELAY = 230;   // ms entre la explosion y la apertura de la funcion
-const DROP_COLORS = ['#ff6ad5', '#6ad8ff', '#7affc2', '#ffe66a', '#ffffff', '#a98bff'];
+const DROP_COLORS = ['#ff6ad5', '#6ad8ff', '#7affc2', '#ffe66a', '#ffffff', '#a98bff'];   // por defecto; cada tema define --pop-palette
+const dropPalette = () => {
+  const p = getComputedStyle(document.documentElement).getPropertyValue('--pop-palette').split(',').map((s) => s.trim()).filter(Boolean);
+  return p.length ? p : DROP_COLORS;
+};
 const READY = 0.85;   // progreso minimo para que un elemento reciba clicks (antes esta en camino, detras de la carita)
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 const easeOutBack = (t) => { const c = 1.35; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // pasa un poco y se asienta
@@ -79,12 +83,12 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     add('pop-ring').animate([{ transform: center + ' scale(.7)', opacity: .95 }, { transform: center + ' scale(2.2)', opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
     add('pop-flash').animate([{ transform: center + ' scale(.5)', opacity: .9 }, { transform: center + ' scale(1.5)', opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const n = 16;
+      const n = 16, palette = dropPalette();
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + Math.random() * 0.5, dist = s * (0.6 + Math.random() * 0.55), sz = s * (0.045 + Math.random() * 0.07);
         const d = add('pop-drop');
         d.style.width = d.style.height = sz + 'px';
-        d.style.setProperty('--dc', DROP_COLORS[i % DROP_COLORS.length]);
+        d.style.setProperty('--dc', palette[i % palette.length]);
         const fall = s * (0.12 + Math.random() * 0.25);   // un poco de gravedad
         d.animate([
           { transform: `${center} translate(${Math.cos(a) * s * 0.42}px, ${Math.sin(a) * s * 0.42}px) scale(1)`, opacity: 1 },

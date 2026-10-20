@@ -13,6 +13,8 @@
 <link rel="stylesheet" href="ui2.css">
 <link rel="stylesheet" href="deck.css">
 <link rel="stylesheet" href="glass.css">
+<link rel="stylesheet" href="themes.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("simi-theme") || "bubbles"; } catch (e) { document.documentElement.dataset.theme = "bubbles"; }   /* tema guardado, antes de pintar */</script>
 <script type="importmap">
 { "imports": {
   "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -21,7 +23,7 @@
 </script>
 </head>
 <body class="space">
-<div class="space-bg" aria-hidden="true"><div class="sky"></div><i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><div class="stars"></div><div class="stars s2"></div></div>
+<div class="space-bg" aria-hidden="true"><div class="sky"></div><i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><div class="stars"></div><div class="stars s2"></div><i class="meteor" style="--x:8%;--d:7s;--delay:0s;--len:170px"></i><i class="meteor" style="--x:22%;--d:9s;--delay:2.5s;--len:120px"></i><i class="meteor" style="--x:38%;--d:6.5s;--delay:4s;--len:150px"></i><i class="meteor" style="--x:55%;--d:8s;--delay:1.2s;--len:190px"></i><i class="meteor" style="--x:70%;--d:10s;--delay:5.5s;--len:130px"></i><i class="meteor" style="--x:86%;--d:7.5s;--delay:3.2s;--len:160px"></i><i class="meteor" style="--x:14%;--d:11s;--delay:7s;--len:110px"></i><i class="meteor" style="--x:62%;--d:9.5s;--delay:8.5s;--len:140px"></i></div>
 <canvas id="stage"></canvas>
 <div id="hint">Haz click en Simi · mantén pulsado para moverlo</div>
 <script type="module">
@@ -32,6 +34,9 @@ import { createChat } from './chat.js';
 import { kpiRespond, KPI_CHIPS } from './kpi.js';
 import { createSummary } from './summary.js';
 import { createVoice } from './voice.js';
+import { createSettings } from './settings.js';
+import { initTheme } from './themes.js';
+initTheme();
 
 const { THREE, renderer, scene, camera, ndc, faceCircle } = createStage(document.getElementById('stage'));
 const hint = document.getElementById('hint');
@@ -41,6 +46,7 @@ const items = () => [
   { id: 'kpi', label: 'KPI', icon: 'ti ti-chart-bar' },
   { id: 'summary', label: 'Resumen', icon: 'ti ti-file-text' },
   { id: 'mic', label: 'Voz', icon: 'ti ti-microphone' },
+  { id: 'settings', label: 'Ajustes', icon: 'ti ti-settings' },
 ];
 const menu = createRadialMenu({
   items: items(),
@@ -51,7 +57,7 @@ const menu = createRadialMenu({
 });
 
 // Simi se acomoda en pantalla: al centro en la home, a la izquierda y mas chico con el mapa detras
-let simi = null, chat = null, kpi = null, summary = null, voice = null, mapOn = false;
+let simi = null, chat = null, kpi = null, summary = null, voice = null, settings = null, mapOn = false;
 const sides = new Set();   // paneles que piden a Simi hacerse a un lado (chat, kpi, summary)
 const clock = new THREE.Clock();
 const mouse = { x: 0, y: 0 };
@@ -93,6 +99,7 @@ loadSimi().then((s) => {
   kpi = createChat(s, { onLayout: layout('kpi'), title: 'KPI · Dr. Simi (demo)', placeholder: 'Pregunta por un KPI…', chips: KPI_CHIPS, respond: kpiRespond });
   summary = createSummary(s, { onLayout: layout('summary') });
   voice = createVoice(s, { onLayout: layout('voice') });
+  settings = createSettings(s, { onLayout: layout('settings') });
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta(), t = clock.elapsedTime, k = 1 - Math.exp(-dt * 3.5);   // suavizado independiente del fps
     s.update(dt);
@@ -190,7 +197,7 @@ let homeTimer = 0;
 function backHome(tries = 12) {
   clearTimeout(homeTimer);
   homeTimer = setTimeout(() => {
-    const anyOpen = mapOn || [chat, kpi, summary, voice].some((p) => p && p.isOpen);
+    const anyOpen = mapOn || [chat, kpi, summary, voice, settings].some((p) => p && p.isOpen);
     if (anyOpen || drag) return;                                  // otra funcion tomo el relevo (o se esta arrastrando a Simi)
     if (menu.phase === 'closed') { hint.style.opacity = 0; menu.open(); }
     else if (menu.phase === 'closing' && tries > 0) backHome(tries - 1);   // aun replegandose: reintentar
@@ -198,7 +205,7 @@ function backHome(tries = 12) {
 }
 
 // un solo panel a la vez (el mapa puede quedar detras)
-const panels = () => ({ chat, kpi, summary, voice });
+const panels = () => ({ chat, kpi, summary, voice, settings });
 function openPanel(name, opts) {
   for (const [n, p] of Object.entries(panels())) if (n !== name) p.close();
   panels()[name].open(opts);
@@ -208,6 +215,7 @@ function select(id) {
   else if (id === 'chat') openPanel('chat');
   else if (id === 'kpi') openPanel('kpi');
   else if (id === 'summary') openPanel('summary');
+  else if (id === 'settings') openPanel('settings');
   else if (id === 'mic') { if (voice.isOpen) voice.close(); else openPanel('voice'); }
 }
 </script>

@@ -21,8 +21,8 @@ body.space #hint { color: #bcd4f6; text-shadow: 0 0 14px #1a6bff88; }
 .win { background: linear-gradient(150deg, rgba(22, 52, 104, .52), rgba(6, 16, 40, .66)); border: 1px solid var(--neon-edge);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 16px 56px rgba(0, 8, 32, .6), 0 0 40px rgba(50, 140, 255, .16); }
 .win header { border-bottom-color: rgba(130, 190, 255, .16); }
-.win header .x, .sumWin .x, #globe > button { color: var(--muted); transition: color .2s, transform .2s; }
-.win header .x:hover, .sumWin .x:hover { color: var(--ink); transform: scale(1.12); }
+.win header .x, .sumPanel .sumClose, #globe > button { color: var(--muted); transition: color .2s, transform .2s; }
+.win header .x:hover, .sumPanel .sumClose:hover { color: var(--ink); transform: scale(1.12); }
 .deck-card { background: linear-gradient(160deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015)); border: 1px solid rgba(130, 190, 255, .22);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 36px rgba(0, 8, 32, .45); }
 .deck-card.active { border-color: rgba(120, 200, 255, .42); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 10px 40px rgba(0, 8, 32, .5), 0 0 28px rgba(76, 201, 255, .16); }
@@ -112,7 +112,7 @@ body.space #hint { color: #bcd4f6; text-shadow: 0 0 14px #1a6bff88; }
 /* ---------- burbujas de jabon (menu radial) ----------
    Cada elemento es una burbuja: interior casi transparente, borde iridiscente que gira lento, reflejos blancos, un ligero
    vaiven de forma y flotacion. El icono va dentro (plano, con un relieve suave). Al tocarla explota (radial-menu.js: pop()). */
-.rmenu-item {
+html:not([data-theme="space"]) .rmenu-item {
   background:
     radial-gradient(circle at 74% 80%, rgba(255, 255, 255, .55) 0 3.5%, transparent 10%),
     radial-gradient(circle at 50% 50%, rgba(200, 235, 255, .05) 50%, rgba(110, 210, 255, .20) 70%, rgba(255, 130, 225, .26) 86%, rgba(130, 255, 215, .36) 100%);
@@ -125,21 +125,21 @@ body.space #hint { color: #bcd4f6; text-shadow: 0 0 14px #1a6bff88; }
   overflow: visible;
   animation: bubbleMorph 7s ease-in-out infinite, bubbleFloat 5.5s ease-in-out infinite;
 }
-.rmenu-item[data-id="chat"] { animation-delay: -1.4s; }
-.rmenu-item[data-id="kpi"] { animation-delay: -2.8s; }
-.rmenu-item[data-id="summary"] { animation-delay: -4.2s; }
-.rmenu-item[data-id="mic"] { animation-delay: -5.6s; }
+html:not([data-theme="space"]) .rmenu-item[data-id="chat"] { animation-delay: -1.4s; }
+html:not([data-theme="space"]) .rmenu-item[data-id="kpi"] { animation-delay: -2.8s; }
+html:not([data-theme="space"]) .rmenu-item[data-id="summary"] { animation-delay: -4.2s; }
+html:not([data-theme="space"]) .rmenu-item[data-id="mic"] { animation-delay: -5.6s; }
 /* borde iridiscente */
-.rmenu-item::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; opacity: .8; mix-blend-mode: screen;
+html:not([data-theme="space"]) .rmenu-item::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; opacity: .8; mix-blend-mode: screen;
   background: conic-gradient(from 0deg, #ff6ad5, #6ad8ff, #7affc2, #ffe66a, #ff9a6a, #ff6ad5);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
   animation: rimSpin 9s linear infinite; }
 /* reflejo principal */
-.rmenu-item::after { content: ""; position: absolute; left: 15%; top: 11%; width: 36%; height: 22%; border-radius: 50%; pointer-events: none;
+html:not([data-theme="space"]) .rmenu-item::after { content: ""; position: absolute; left: 15%; top: 11%; width: 36%; height: 22%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(ellipse at 40% 40%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 72%); transform: rotate(-30deg); }
-.rmenu-item:hover, .rmenu-item:focus-visible { border-color: rgba(255, 255, 255, .8); box-shadow: inset 0 0 calc(var(--s) * .26) var(--c), 0 0 calc(var(--s) * .5) var(--c); }
-.rmenu-item .ic { position: relative; z-index: 1; }
-.rmenu-item .ic i { text-shadow: 0 1px 0 rgba(255, 255, 255, .55), 0 calc(var(--s) * .05) calc(var(--s) * .07) rgba(0, 10, 40, .45); }   /* relieve suave */
+html:not([data-theme="space"]) .rmenu-item:hover, html:not([data-theme="space"]) .rmenu-item:focus-visible { border-color: rgba(255, 255, 255, .8); box-shadow: inset 0 0 calc(var(--s) * .26) var(--c), 0 0 calc(var(--s) * .5) var(--c); }
+html:not([data-theme="space"]) .rmenu-item .ic { position: relative; z-index: 1; }
+html:not([data-theme="space"]) .rmenu-item .ic i { text-shadow: 0 1px 0 rgba(255, 255, 255, .55), 0 calc(var(--s) * .05) calc(var(--s) * .07) rgba(0, 10, 40, .45); }   /* relieve suave */
 .rmenu-item.popped { visibility: hidden; }
 @keyframes bubbleMorph {
   0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
