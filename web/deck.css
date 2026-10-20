@@ -1,0 +1,68 @@
+/* deck.css: tarjetas deslizables (deck.js). Medidas en --u (lado menor de la ventana / 100), definido en ui.css.
+   Objetivos tactiles >= 44px (WCAG 2.5.5); en pantallas grandes crecen con la ventana. */
+.deck { position:relative; display:flex; flex-direction:column; flex:1 1 auto; min-height:0; }
+.deck-vp { position:relative; flex:1 1 auto; min-height:0; overflow:hidden; outline:0; perspective:calc(var(--u) * 160); touch-action:pan-y; overscroll-behavior-x:contain; cursor:grab; user-select:none; -webkit-user-select:none; }
+.deck-vp.dragging { cursor:grabbing; }
+.deck-vp:focus-visible { box-shadow:inset 0 0 0 2px var(--accent); border-radius:calc(var(--u) * 2); }
+.deck-track { display:flex; height:100%; will-change:transform; transform-style:preserve-3d; }
+.deck-card { flex:none; display:flex; flex-direction:column; min-height:0; height:100%; background:linear-gradient(165deg, var(--panel), var(--bg1)); border:1px solid var(--line); border-radius:calc(var(--u) * 2.2); box-shadow:0 calc(var(--u) * 1) calc(var(--u) * 3.5) #0005; overflow:hidden; will-change:transform, opacity; backface-visibility:hidden; }
+.deck-card:not(.active) .deck-body { pointer-events:none; }   /* las vecinas solo se tocan para traerlas al frente (lo gestiona el visor) */
+.deck-card > header { padding:calc(var(--u) * 1.6) calc(var(--u) * 2.4) 0; }
+.deck-card h3 { margin:0; font-size:.78em; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+.deck-body { flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; padding:calc(var(--u) * 1.2) calc(var(--u) * 2.4) calc(var(--u) * 2.2); scrollbar-width:thin; touch-action:pan-y; user-select:text; -webkit-user-select:text; }
+
+/* navegacion fija bajo las tarjetas */
+.deck-nav { flex:none; display:flex; align-items:center; justify-content:space-between; gap:calc(var(--u) * 1); padding:calc(var(--u) * 1) calc(var(--u) * 1.6) calc(var(--u) * .6); }
+.deck-btn { flex:none; width:max(44px, calc(var(--u) * 6.2)); height:max(44px, calc(var(--u) * 6.2)); border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--ink); font-size:calc(var(--fs) * 1.5); line-height:1; cursor:pointer; display:grid; place-items:center; padding:0 0 .12em; transition:transform .2s, border-color .2s, opacity .3s; }
+.deck-btn:hover:not(:disabled) { border-color:var(--accent); transform:scale(1.06); }
+.deck-btn:active:not(:disabled) { transform:scale(.94); }
+.deck-btn:disabled { opacity:.3; cursor:default; }
+.deck-mid { display:flex; flex-direction:column; align-items:center; gap:0; }
+.deck-dots { display:flex; align-items:center; }
+.deck-dot { width:max(44px, calc(var(--u) * 5)); height:max(44px, calc(var(--u) * 5)); margin:0 -6px; border:0; background:transparent; display:grid; place-items:center; cursor:pointer; padding:0; }
+.deck-dot span { display:block; width:calc(var(--u) * 1.1); height:calc(var(--u) * 1.1); min-width:8px; min-height:8px; border-radius:999px; background:var(--muted); opacity:.45; transition:width .35s cubic-bezier(.2,.9,.3,1), opacity .3s, background .3s; }
+.deck-dot.on span { width:calc(var(--u) * 3.2); min-width:22px; background:var(--accent); opacity:1; }
+.deck-dot:hover span { opacity:.9; }
+.deck-count { font-size:calc(var(--fs) * .8); color:var(--muted); font-variant-numeric:tabular-nums; margin-top:calc(var(--u) * -.8); }
+.deck.single .deck-nav { display:none; }
+
+/* etiqueta de descubrimiento (solo la primera vez) */
+.deck-hint { position:absolute; left:50%; bottom:calc(var(--u) * 8); transform:translate(-50%, calc(var(--u) * 1)); display:flex; align-items:center; gap:.5em; padding:.45em 1.1em; border-radius:999px; background:#000b; color:#fff; font-size:calc(var(--fs) * .85); pointer-events:none; opacity:0; transition:opacity .4s, transform .4s; }
+.deck-hint.show { opacity:1; transform:translate(-50%, 0); }
+.deck-hint i { font-style:normal; font-size:1.3em; animation:nudgeX 1.2s ease-in-out infinite; }
+.deck-hint i:first-child { animation-direction:reverse; }
+@keyframes nudgeX { 50% { transform:translateX(.35em); } }
+
+/* tarjetas: contenido que cabe sin scroll */
+.deck-body .kpi-grid { margin-top:0; grid-template-columns:repeat(auto-fit, minmax(calc(var(--u) * 20), 1fr)); height:100%; align-content:center; }
+.deck-body .regions { margin-top:0; border:0; background:transparent; padding:0; font-size:1em; }
+.deck-body .rg { padding:.45em 0; }
+.deck-body .report-card { display:flex; flex-direction:column; gap:calc(var(--u) * 1.2); height:100%; justify-content:center; line-height:1.5; }
+.report-card .lead { font-size:.98em; margin:0; }
+.finds li, .risks li { font-size:.94em; }
+.finds, .risks, .steps { list-style:none; margin:0; padding:0; display:grid; gap:calc(var(--u) * 1.1); }
+.finds { grid-template-columns:repeat(auto-fit, minmax(calc(var(--u) * 26), 1fr)); }   /* en tarjetas anchas, dos columnas: cabe sin scroll */
+.finds li, .risks li, .steps li { padding:calc(var(--u) * 1.1) calc(var(--u) * 1.5); border:1px solid var(--line); border-radius:calc(var(--u) * 1.4); background:#ffffff08; }
+.finds li { border-left:3px solid #12a150; } .risks li { border-left:3px solid #e5a000; }
+.finds b, .risks b { display:block; margin-bottom:.15em; }
+.risks li .lvl { float:right; font-size:.72em; font-weight:700; letter-spacing:.05em; text-transform:uppercase; padding:.1em .7em; border-radius:999px; }
+.lvl.alto { color:#e5484d; background:#e5484d22; } .lvl.medio { color:#e5a000; background:#e5a00022; } .lvl.bajo { color:#12a150; background:#12a15022; }
+.steps { counter-reset:s; }
+.steps li { display:flex; gap:calc(var(--u) * 1.6); align-items:center; counter-increment:s; }
+.steps li::before { content:counter(s); flex:none; width:2.1em; height:2.1em; border-radius:50%; display:grid; place-items:center; font-weight:700; color:#fff; background:linear-gradient(135deg, #2f6bff, #7a4bff); }
+.next { width:100%; border-collapse:collapse; font-size:.95em; } .next th { text-align:left; color:var(--muted); font-weight:600; padding:.5em; border-bottom:1px solid var(--line); }
+.next td { padding:.55em .5em; border-bottom:1px solid var(--line); }
+.report-card footer { color:var(--muted); font-size:.8em; border-top:1px dashed var(--line); padding-top:.8em; }
+.deck-body .actions { display:flex; flex-wrap:wrap; gap:calc(var(--u) * 1); }
+.deck-body .actions button { min-height:44px; font:inherit; font-size:.92em; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:999px; padding:.4em 1.2em; cursor:pointer; }
+.deck-body .actions button:hover { border-color:var(--accent); color:var(--accent); }
+
+/* aparicion escalonada del texto de una tarjeta cuando se llega a ella */
+.deck-card .stag { opacity:0; }
+.deck-card.rendered .stag { animation:stagIn .6s calc(var(--d, 0ms) + 120ms) cubic-bezier(.2,.9,.3,1) forwards; }
+@keyframes stagIn { from { opacity:0; transform:translateY(.8em); } to { opacity:1; transform:none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-card .stag { opacity:1; animation:none !important; }
+  .deck-hint, .deck-dot span, .deck-btn { transition:none; }
+}

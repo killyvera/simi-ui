@@ -39,9 +39,9 @@ export const REPORT = {
     ['Respuesta en 2.4 min', '18% más rápida; el 94.2% de los tickets se resuelve en el primer contacto.'],
   ],
   risks: [
-    ['Concentración regional', 'CDMX y Nuevo León suman el 49% de las ventas; una desaceleración ahí pesaría en el total.'],
-    ['Capacidad de soporte', 'el volumen crece más rápido que el equipo; el tiempo de respuesta podría revertirse en noviembre.'],
-    ['Estacionalidad', 'el cierre de año eleva la demanda y el costo de adquisición.'],
+    ['Concentración regional', 'CDMX y Nuevo León suman el 49% de las ventas; una desaceleración ahí pesaría en el total.', 'Medio'],
+    ['Capacidad de soporte', 'el volumen crece más rápido que el equipo; el tiempo de respuesta podría revertirse en noviembre.', 'Alto'],
+    ['Estacionalidad', 'el cierre de año eleva la demanda y el costo de adquisición.', 'Bajo'],
   ],
   actions: [
     'Reforzar el equipo de soporte con 6 agentes antes del 15 de noviembre.',

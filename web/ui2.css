@@ -111,3 +111,11 @@ body.side .chatBar { width:min(44vw, calc(var(--u) * 80)); }
 .voiceBar[data-state="listening"] .vmic { background:#e5484d; color:#fff; animation:pulse 1.2s infinite; }
 .voiceBar[data-state="speaking"] .vmic, .voiceBar[data-state="thinking"] .vmic { background:var(--accent); color:#fff; }
 .voiceBar canvas { flex:1; min-width:0; height:70%; }
+
+/* ventanas que contienen un mazo de tarjetas: ocupan el alto disponible y las tarjetas se deslizan dentro */
+.deckWin { flex:1 1 0 !important; min-height:calc(var(--u) * 38); }
+.dataWin { flex:1.6 1 0 !important; max-height:none; }
+.sumWin header p { margin:.1em 0 0; color:var(--muted); font-size:.8em; font-weight:400; }
+.deckWin > .deck { padding:calc(var(--u) * 1.2) calc(var(--u) * .6) 0; }
+/* con datos abiertos, el chat se queda en una franja y las tarjetas de datos ganan altura */
+#pane:has(.dataWin.open) .chatWin { flex:0 0 30% !important; min-height:calc(var(--u) * 20); }

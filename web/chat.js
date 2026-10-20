@@ -11,6 +11,7 @@
 //                        (serve.js), que guarda la clave en el servidor.
 // onLayout('side' | 'center') avisa a la pagina para que acomode a Simi.
 import { getPane } from './stage.js';
+import { createDeck } from './deck.js';
 
 export async function serverRespond(history) {
   const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-12) }) });
@@ -19,7 +20,7 @@ export async function serverRespond(history) {
   return { reply: data.reply, simulated: !!data.simulated };
 }
 
-const MAX_DATA = 2;   // ventanas de datos abiertas a la vez
+const MAX_DATA = 6;   // tarjetas de datos en el mazo (la mas antigua se descarta)
 
 export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi', placeholder = 'Escribe a Simi…', chips = [], respond = serverRespond } = {}) {
   const pane = getPane();
@@ -42,7 +43,7 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
   const history = [];
   let state = 'closed';   // closed | bar | thinking | docked
   let waiting = false;
-  const dataWins = [];
+  let dataWin = null, dataDeck = null;   // una ventana con un mazo de tarjetas deslizables; cada respuesta con datos agrega una
 
   const setState = (s) => {
     state = s;
@@ -60,20 +61,26 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
   };
   const typing = () => { const d = document.createElement('span'); d.className = 'dots'; d.innerHTML = '<i></i><i></i><i></i>'; return d; };
 
-  // ventana de datos (KPI, graficas...) separada del chat, en la mitad derecha
+  // datos (KPI, graficas...) en su propia ventana de la mitad derecha, como tarjetas deslizables (deck.js)
   function showData({ title: t, node }) {
-    const w = document.createElement('section');
-    w.className = 'win dataWin';
-    w.innerHTML = `<header><span></span><button type="button" class="x" aria-label="Cerrar ventana">✕</button></header><div class="winBody"></div>`;
-    w.querySelector('header span').textContent = t;
-    w.querySelector('.winBody').appendChild(node);
-    w.querySelector('.x').addEventListener('click', () => removeData(w));
-    pane.insertBefore(w, win);
-    dataWins.push(w);
-    requestAnimationFrame(() => w.classList.add('open'));
-    while (dataWins.length > MAX_DATA) removeData(dataWins[0]);
+    if (!dataWin) {
+      dataWin = document.createElement('section');
+      dataWin.className = 'win deckWin dataWin';
+      dataWin.innerHTML = '<header><span>Datos</span><button type="button" class="x" aria-label="Cerrar datos">✕</button></header>';
+      dataDeck = createDeck({ label: 'Datos de ' + title });
+      dataWin.appendChild(dataDeck.el);
+      dataWin.querySelector('.x').addEventListener('click', removeData);
+      pane.insertBefore(dataWin, win);
+      requestAnimationFrame(() => dataWin && dataWin.classList.add('open'));
+    }
+    dataDeck.add({ title: t, render: (host) => host.appendChild(node) }, { focus: true });
+    while (dataDeck.count > MAX_DATA) dataDeck.remove(0);
   }
-  function removeData(w) { w.remove(); const i = dataWins.indexOf(w); if (i >= 0) dataWins.splice(i, 1); }
+  function removeData() {
+    if (dataDeck) dataDeck.destroy();
+    if (dataWin) dataWin.remove();
+    dataWin = dataDeck = null;
+  }
 
   function open({ listen = false } = {}) {
     if (state === 'closed') { setState('bar'); simi.expr('feliz', 1.6); }
@@ -83,7 +90,7 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
   function close() {
     if (state === 'closed') return;
     stopListening(); simi.stop(); simi.expr('neutro');
-    [...dataWins].forEach(removeData);
+    removeData();
     setState('closed');
   }
 
