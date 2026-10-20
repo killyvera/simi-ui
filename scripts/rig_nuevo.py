@@ -66,6 +66,7 @@ bpy.ops.import_scene.gltf(filepath=EARS_SRC)
 _ears = [o for o in bpy.data.objects if o not in _before and o.type == 'MESH']
 assert len(_ears) == 2, "faltan las orejas anteriores en " + EARS_SRC
 _bm = bmesh.new(); _bm.from_mesh(me); _bm.verts.ensure_lookup_table()
+_ear_lay = _bm.verts.layers.int.new('ear')      # marca los vertices de las orejas anteriores
 _seen = set(); _drop = []
 for _v0 in _bm.verts:
     if _v0 in _seen: continue
@@ -84,15 +85,17 @@ for _eo in _ears:
     _tmp = _eo.data.copy()
     while _tmp.uv_layers: _tmp.uv_layers.remove(_tmp.uv_layers[0])
     _tmp.transform(_eo.matrix_world)
-    _bw = bmesh.new(); _bw.from_mesh(_tmp)
-    bmesh.ops.remove_doubles(_bw, verts=list(_bw.verts), dist=1e-5)   # el GLB parte los vertices en las costuras: se sueldan
-    _bw.to_mesh(_tmp); _bw.free()
+    # las orejas entran tal cual (sin soldar): mismos vertices, costuras y sombreado que en el modelo anterior
+    _prev = set(_bm.verts)
     _bm.from_mesh(_tmp)
+    for _v in _bm.verts:
+        if _v not in _prev: _v[_ear_lay] = 1
     bpy.data.meshes.remove(_tmp)
 _bm.to_mesh(me); _bm.free(); me.update()
 for _eo in _ears:
     bpy.data.objects.remove(_eo, do_unlink=True)
 NV, NF = len(me.vertices), len(me.polygons)
+EAR_FLAG = [d.value for d in me.attributes['ear'].data]
 ref_co = [v.co.copy() for v in me.vertices]
 face_lab = ['rostro'] * NF      # sin textura no hay etiquetas por color: las piezas salen de las islas
 face_side = ['L' if p.center.x < 0 else 'R' for p in me.polygons]
@@ -112,11 +115,19 @@ for v0 in bm.verts:
                 island[o.index] = n_isl; stack.append(o)
     n_isl += 1
 bm.free()
-vert_group = island
-G = n_isl
+# las orejas sin soldar son muchas islas: todas las de un lado forman una sola pieza
+_remap = {}
+for _side in (-1, 1):
+    _ids = sorted({island[i] for i in range(NV) if EAR_FLAG[i] and (ref_co[i].x < 0) == (_side < 0)})
+    for _k in _ids: _remap[_k] = _ids[0]
+island = [_remap.get(g, g) for g in island]
+_gid = {r: k for k, r in enumerate(sorted(set(island)))}
+vert_group = [_gid[g] for g in island]
+G = len(_gid)
 face_group = [vert_group[p.vertices[0]] for p in me.polygons]
 
 # ---------- 2. nombres (por tamano y posicion de cada isla) ----------
+ear_groups = {vert_group[i] for i in range(NV) if EAR_FLAG[i]}
 info = []
 for g in range(G):
     members = [i for i in range(NV) if vert_group[i] == g]
@@ -128,7 +139,7 @@ for g, n, cen in info:
     ax = abs(cen.x); side = 'L' if cen.x < 0 else 'R'
     if g == big: nm = 'cabeza_3'
     elif cen.z > 0.72 and n > 900: nm = 'cejas_' + side
-    elif ax > 0.3 and cen.z < 0.56: nm = 'oreja_' + side           # las orejas anteriores: centro mas bajo que los cabellos
+    elif g in ear_groups: nm = 'oreja_' + side                      # las orejas anteriores
     elif ax > 0.25 and n < 500: nm = 'cabello_' + side
     elif cen.z < 0.45 and ax > 0.1 and n > 1200: nm = 'bigote_' + side
     elif n < 450 and ax > 0.05 and 0.5 < cen.z < 0.7: nm = 'ojo_' + side
