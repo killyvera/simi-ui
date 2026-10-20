@@ -11,6 +11,9 @@ import { initVertexMode } from './anim/vertmode.js';
 import { MOUTH_BONES, GESTURE_BONES, lipChannel, shiftKeys, scaleOpen, smoothKeys, simplifyKeys } from './anim/fx.js';
 
 const $ = (id) => document.getElementById(id);
+// ?modelo=head_rigged_nuevo carga web/model/head_rigged_nuevo.glb (para probar un modelo sin reemplazar el oficial)
+const _mq = new URLSearchParams(location.search).get('modelo');
+const MODEL_URL = 'model/' + (_mq && /^[\w-]+$/.test(_mq) ? _mq : 'head_rigged') + '.glb';
 const view = $('view');
 const EXPR_KEYS = ['feliz', 'triste', 'enojado', 'sorpresa', 'miedo', 'asco', 'pensativo', 'guino', 'neutro'];
 const MOUTH_KEYS = ['boca_o', 'boca_cerrada', 'sonrisa_cerrada', 'boca_larga', 'boca_corta'];
@@ -97,7 +100,7 @@ function weldNormals() {   // las normales de cabeza_3 en el mismo punto se prom
   for (const o of metas) { const p = o.geometry.attributes.position, n = o.geometry.attributes.normal; for (let i = 0; i < p.count; i++) { const s = sum.get(key(p, i)), l = Math.hypot(s[0], s[1], s[2]) || 1; n.setXYZ(i, s[0] / l, s[1] / l, s[2] / l); } n.needsUpdate = true; }
 }
 
-new GLTFLoader().load('model/head_rigged.glb', (gltf) => {
+new GLTFLoader().load(MODEL_URL, (gltf) => {
   const model = gltf.scene;
   app.model = model;
   scene.add(model);
@@ -143,6 +146,7 @@ function evalPose(prj, t, useOverride = true) {
     if (o.q) b.quaternion.fromArray(o.q);
     if (o.s) b.scale.fromArray(o.s);
   }
+  for (const n of ['eye_L', 'eye_R']) { const b = boneObj.get(n); if (b) b.scale.y = b.scale.y < 0.55 ? 0.1 : Math.max(1, b.scale.y); }   // ojos: nunca entreabiertos
   for (const [n, b] of boneObj) { const x = baseXf.get(n); b.position.toArray(x.p); b.quaternion.toArray(x.q); b.scale.toArray(x.s); }
 }
 const weightOf = (s) => (app.mode === 'vert' && s === app.activeShape ? 1 : app.project.shapeWeight(s, app.time));

@@ -29,7 +29,7 @@
   .grow { flex:1; min-width:0; }
   kbd { background:#171510; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; font-size:11px; }
 
-  #app { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:44px minmax(0,1fr) var(--tlh, 300px); height:100vh; }
+  #app { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:44px minmax(0,1fr) var(--tlh, min(300px, 38vh)); height:100vh; }
   #top { display:flex; align-items:center; gap:8px; padding:0 10px; overflow-x:auto; overflow-y:hidden; background:var(--panel); border-bottom:1px solid var(--line); }
   #top > * { flex:none; }
   #top .title { font-weight:600; margin-right:4px; white-space:nowrap; }

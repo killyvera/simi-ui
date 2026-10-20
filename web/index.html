@@ -109,6 +109,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const view = document.getElementById('view');
+// ?modelo=head_rigged_nuevo carga web/model/head_rigged_nuevo.glb (para probar un modelo sin reemplazar el oficial)
+const _mq = new URLSearchParams(location.search).get('modelo');
+const MODEL_URL = 'model/' + (_mq && /^[\w-]+$/.test(_mq) ? _mq : 'head_rigged') + '.glb';
 const status = document.getElementById('status');
 const EXPR_LABELS = {
   feliz: 'Feliz', triste: 'Triste', enojado: 'Enojado', sorpresa: 'Sorpresa',
@@ -171,7 +174,7 @@ const MOUTH_KEYS = ['boca_o', 'boca_cerrada', 'sonrisa_cerrada', 'boca_larga', '
 const { parseEmotiveText } = window.Emotive;   // emotive.js is loaded by a classic script before this module
 
 new GLTFLoader().load(
-  'model/head_rigged.glb',
+  MODEL_URL,
   (gltf) => {
     model = gltf.scene;
     scene.add(model);
@@ -1000,6 +1003,13 @@ function applyControls() {
   }
 }
 
+// Los ojos solo tienen tres estados: cerrados (escala Y 0.1), abiertos (1) o muy abiertos (> 1). Al mezclar expresiones (fundidos, peso de
+// la expresion) la escala pasaria por valores intermedios: aqui se lleva al estado mas cercano.
+const EYE_CLOSED = 0.1;
+function snapEyes() {
+  for (const n of ['eye_L', 'eye_R']) { const b = boneNamed(n); if (b) b.scale.y = b.scale.y < 0.55 ? EYE_CLOSED : Math.max(1, b.scale.y); }
+}
+
 // ---------- frame loop ----------
 // Every frame: bones go back to rest, the mixer writes the clip, then the lipsync, the mouth controls and the
 // springs add on top. Without the reset, the additive offsets would pile up from frame to frame.
@@ -1011,6 +1021,7 @@ function frame(dt) {
     for (const r of bones) { r.b.position.copy(r.mp); r.b.quaternion.copy(r.mq); r.b.scale.copy(r.ms); }
     updateRamps(dt);                             // before the mixer, so the new weights apply this frame
     mixer.update(dt);
+    snapEyes();                                  // los ojos nunca quedan entreabiertos al mezclar expresiones
     for (const r of bones) { r.mp.copy(r.b.position); r.mq.copy(r.b.quaternion); r.ms.copy(r.b.scale); }
     updateLipsync(dt);
     if (heldViseme) { Object.assign(cur, VIS[heldViseme]); lipW = 1; }

@@ -43,6 +43,9 @@ export function loadSimi(url = 'model/head_rigged.glb') {
       const idle = actions.idle;
       if (idle) idle.play();
 
+      // los ojos nunca quedan entreabiertos al mezclar expresiones: cerrados (0.1), abiertos (1) o muy abiertos (> 1)
+      const eyes = ['eye_L', 'eye_R'].map((n) => model.getObjectByName(n)).filter(Boolean);
+      const snapEyes = () => { for (const b of eyes) b.scale.y = b.scale.y < 0.55 ? 0.1 : Math.max(1, b.scale.y); };
       let current = null, holdTimer = 0, speakTimer = 0;
       const fadeTo = (a) => {
         if (current === a) return;
@@ -100,7 +103,7 @@ export function loadSimi(url = 'model/head_rigged.glb') {
         _box.setFromObject(nariz).getCenter(target);
         return target;
       }
-      resolve({ root, model, pick, nosePosition, expr, say, stop, actions, update: (dt) => mixer.update(dt) });
+      resolve({ root, model, pick, nosePosition, expr, say, stop, actions, update: (dt) => { mixer.update(dt); snapEyes(); } });
     }, undefined, reject);
   });
 }
