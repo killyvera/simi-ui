@@ -41,18 +41,23 @@ export function loadSimi(url = 'model/head_rigged.glb') {
         if (o.visible) meshes.push(o);
       });
 
-      // casco de astronauta (tema Espacio): se dimensiona con la caja de la cabeza y cuelga del modelo, asi que gira con el avatar
       // El casco no cuelga del modelo (giraria con la cara): va en un ancla aparte que la pagina agrega a la escena y que
-      // followHelmet() mantiene sobre la cabeza copiando posicion y escala de root, sin su rotacion. Se mide solo la cabeza
-      // (sin los pelitos, que se esconden mientras el casco esta puesto).
+      // followHelmet() mantiene sobre la cabeza copiando posicion y escala de root, sin su rotacion. Su tamano se ajusta al
+      // vertice MAS LEJANO de toda la malla (pelitos incluidos) respecto al centro de la cabeza, asi queda justo, sin rozar nada.
       root.updateMatrixWorld(true);
-      const hair = [], headBox = new THREE.Box3();
+      const headBox = new THREE.Box3();
+      model.traverse((o) => { if (o.isMesh && o.visible && !o.name.startsWith('cabello')) headBox.union(new THREE.Box3().setFromObject(o)); });
+      const headCenter = headBox.getCenter(new THREE.Vector3());
+      const HELMET_LOWER = 0.02;                                   // el casco se sube un poco: la cabeza queda algo mas abajo
+      const fitCenter = headCenter.clone().add(new THREE.Vector3(0, HELMET_LOWER, 0));
+      let reach = 0;
+      const _vp = new THREE.Vector3();
       model.traverse((o) => {
-        if (!o.isMesh) return;
-        if (o.name.startsWith('cabello')) hair.push(o);
-        else if (o.visible) headBox.union(new THREE.Box3().setFromObject(o));
+        if (!o.isMesh || !o.visible) return;
+        const pos = o.geometry.attributes.position, step = o.name.startsWith('cabello') ? 1 : 2;
+        for (let i = 0; i < pos.count; i += step) { o.getVertexPosition(i, _vp).applyMatrix4(o.matrixWorld); reach = Math.max(reach, _vp.distanceTo(fitCenter)); }
       });
-      const helmet = createHelmet(headBox);
+      const helmet = createHelmet({ center: headCenter, reach }, { lower: HELMET_LOWER });
       const helmetAnchor = new THREE.Group();
       helmetAnchor.add(helmet.group);
       const _o = new THREE.Vector3();
@@ -129,7 +134,7 @@ export function loadSimi(url = 'model/head_rigged.glb') {
         return target;
       }
       resolve({ root, model, pick, nosePosition, expr, say, stop, actions, helmetAnchor, followHelmet, setHelmet: (on) => helmet.setAmount(on),
-        update: (dt) => { mixer.update(dt); snapEyes(); helmet.update(dt); const hide = helmet.group.visible && helmet.amount() > 0.5; for (const m of hair) m.visible = !hide; } });
+        update: (dt) => { mixer.update(dt); snapEyes(); helmet.update(dt); } });
     }, undefined, reject);
   });
 }

@@ -1,36 +1,90 @@
 // helmet.js: casco de astronauta procedural para la cabeza flotante de Simi (tema Espacio).
-// Casco BLANCO sólido: una esfera con un hueco esférico circular al frente (equivale a restar una esfera: el casco es la
-// esfera menos un casquete frontal, con borde de grosor visible) y, insertado en ese hueco, el CRISTAL del visor. Además:
-// collar con vivo naranja, borde del visor, dos módulos laterales con luz y una lámpara superior.
-// Se dimensiona con la caja de la cabeza (Box3) y cuelga del modelo, así que gira con el avatar.
+// Casco BLANCO sólido: esfera con un hueco circular al frente (equivale a restar una esfera, con borde de grosor visible) y,
+// insertado en el hueco, el CRISTAL del visor, que refleja una galaxia procedural (textura equirectangular que deriva despacio;
+// la misma textura da un reflejo suave en el casco blanco). Collar inclinado hacia el frente con tres botones luminosos
+// (azul, rojo, azul), borde del visor y dos módulos laterales con luz.
+// El casco cuelga de un ancla que solo sigue la posición y la escala de Simi (ver simi-lite.js): no gira con la cara.
 // setAmount(0..1) lo hace aparecer / desaparecer con una animación suave.
 import * as THREE from 'three';
 
 const GLASS_VERT = `
-  varying vec3 vN; varying vec3 vV;
+  varying vec3 vWN; varying vec3 vWP;
   void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    vN = normalize(normalMatrix * normal);
-    vV = -mv.xyz;
-    gl_Position = projectionMatrix * mv;
+    vWN = normalize(mat3(modelMatrix) * normal);
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWP = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
   }`;
-// cristal del visor: casi transparente al centro, azulado y mas opaco en el borde (fresnel), con destellos especulares
+// cristal: casi transparente, azulado en el borde (fresnel), destellos especulares y REFLEJO DE GALAXIA (equirectangular)
 const GLASS_FRAG = `
-  uniform float uOpacity; varying vec3 vN; varying vec3 vV;
+  uniform float uOpacity; uniform float uTime; uniform sampler2D uGalaxy; varying vec3 vWN; varying vec3 vWP;
   void main() {
-    vec3 N = normalize(vN), V = normalize(vV);
-    float f = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.4);
+    vec3 N = normalize(vWN), V = normalize(cameraPosition - vWP);
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float f = pow(1.0 - ndv, 2.4);
     vec3 H1 = normalize(normalize(vec3(-0.45, 0.65, 0.6)) + V);
     vec3 H2 = normalize(normalize(vec3(0.7, -0.15, 0.5)) + V);
     float s1 = pow(max(dot(N, H1), 0.0), 70.0);
     float s2 = pow(max(dot(N, H2), 0.0), 35.0) * 0.5;
-    vec3 tint = mix(vec3(0.50, 0.78, 1.0), vec3(0.85, 0.72, 1.0), clamp(N.y * 0.5 + 0.5, 0.0, 1.0));   // ligero tornasol azul violeta
-    vec3 col = mix(tint, vec3(0.96, 1.0, 1.0), f) + s1 + s2;
-    float a = (0.07 + f * 0.5 + s1 * 0.9 + s2 * 0.5) * uOpacity;
+    vec3 tint = mix(vec3(0.50, 0.78, 1.0), vec3(0.85, 0.72, 1.0), clamp(N.y * 0.5 + 0.5, 0.0, 1.0));
+    // reflejo: direccion reflejada -> coordenadas equirectangulares, con deriva lenta
+    vec3 Rf = reflect(-V, N);
+    vec2 uv = vec2(atan(Rf.z, Rf.x) / 6.2831853 + 0.5 + uTime * 0.006, asin(clamp(Rf.y, -1.0, 1.0)) / 3.1415927 + 0.5);
+    vec3 gal = texture2D(uGalaxy, uv).rgb * (0.9 + 1.6 * f);
+    float gl = dot(gal, vec3(0.299, 0.587, 0.114));
+    vec3 col = mix(tint, vec3(0.96, 1.0, 1.0), f) + s1 + s2 + gal * 2.6;
+    float a = (0.06 + f * 0.5 + s1 * 0.9 + s2 * 0.5 + gl * 2.4) * uOpacity;
     gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
   }`;
 
 const easeOutBack = (t) => { const c = 1.5; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+
+/** Textura equirectangular de una galaxia: banda con polvo, nebulosas de color y estrellas (se dibuja una vez, en un canvas). */
+function makeGalaxyTexture() {
+  const W = 2048, H = 1024, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  g.fillStyle = '#01020a'; g.fillRect(0, 0, W, H);
+  const bandY = (x) => H * (0.5 + 0.17 * Math.sin((x / W) * Math.PI * 2 + 0.6));   // la banda sube y baja y cierra en el borde (sin costura)
+  const blob = (x, y, r, stops) => {
+    for (const dx of [-W, 0, W]) {     // se repite a izquierda y derecha para que no haya costura
+      const gr = g.createRadialGradient(x + dx, y, 0, x + dx, y, r);
+      stops.forEach(([o, col]) => gr.addColorStop(o, col));
+      g.fillStyle = gr; g.beginPath(); g.arc(x + dx, y, r, 0, Math.PI * 2); g.fill();
+    }
+  };
+  g.filter = 'blur(26px)';
+  for (let i = 0; i < 60; i++) { const x = (i / 60) * W, r = rnd(110, 250); blob(x, bandY(x) + rnd(-40, 40), r, [[0, 'rgba(255,238,214,.30)'], [0.5, 'rgba(150,170,255,.15)'], [1, 'rgba(0,0,0,0)']]); }
+  const neb = ['rgba(255,90,170,.20)', 'rgba(90,140,255,.24)', 'rgba(255,170,80,.14)', 'rgba(120,255,220,.12)', 'rgba(170,110,255,.2)'];
+  for (let i = 0; i < 22; i++) { const x = rnd(0, W); blob(x, bandY(x) + rnd(-170, 170), rnd(80, 220), [[0, neb[i % neb.length]], [1, 'rgba(0,0,0,0)']]); }
+  g.filter = 'blur(14px)';                                           // carril de polvo oscuro
+  for (let i = 0; i < 26; i++) { const x = (i / 26) * W + rnd(-30, 30); blob(x, bandY(x) + rnd(-12, 12), rnd(40, 90), [[0, 'rgba(0,0,6,.55)'], [1, 'rgba(0,0,6,0)']]); }
+  g.filter = 'none';
+  for (let i = 0; i < 3600; i++) {                                    // estrellas, mas densas cerca de la banda
+    const x = rnd(0, W), nearBand = i % 2 === 0;
+    const y = nearBand ? Math.min(H - 1, Math.max(0, bandY(x) + rnd(-150, 150))) : rnd(0, H);
+    g.fillStyle = `rgba(${Math.random() < 0.2 ? '200,220,255' : '255,245,230'},${rnd(0.25, 1)})`;
+    const s = rnd(0.5, 1.7); g.fillRect(x, y, s, s);
+  }
+  for (let i = 0; i < 40; i++) { const x = rnd(0, W), y = rnd(0, H); blob(x, y, rnd(6, 16), [[0, 'rgba(255,255,255,.95)'], [0.3, 'rgba(190,215,255,.4)'], [1, 'rgba(0,0,0,0)']]); }   // estrellas brillantes
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  return tex;
+}
+
+/** Halo de luz suave para los botones (sprite aditivo). */
+function makeGlowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+const T = 0.075;   // grosor de la pared (en unidades de radio)
 
 /** Esfera de radio 1 con un casquete frontal (+Z) de semiangulo `alpha` quitado (`keepCap` = solo ese casquete). */
 function sphereWithFrontHole(alpha, keepCap = false) {
@@ -41,53 +95,78 @@ function sphereWithFrontHole(alpha, keepCap = false) {
   return g;
 }
 
-/** @param {THREE.Box3} box caja de la cabeza (espacio del modelo) */
-export function createHelmet(box, { factor = 1.17, lower = 0.035 } = {}) {
-  const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
-  const R = 0.5 * Math.max(size.x, size.y, size.z) * factor;   // radio del casco: ajustado a la cabeza (compacto)
-  const ALPHA = THREE.MathUtils.degToRad(64);                 // semiangulo del hueco frontal: deja ver todo el rostro
-  const T = 0.075;                                            // grosor de la pared (en unidades de radio)
+/**
+ * @param {{center: THREE.Vector3, reach: number}} fit  centro de la cabeza y distancia maxima de cualquier vertice (pelitos incluidos)
+ * @param {{margin?: number, lower?: number, tilt?: number}} opts  margin: holgura sobre el ajuste exacto; lower: cuanto se sube el
+ *        casco respecto a la cabeza (unidades del modelo); tilt: inclinacion de la base hacia el frente (grados)
+ */
+export function createHelmet(fit, { margin = 1.03, lower = 0.02, tilt = 25 } = {}) {
+  const center = fit.center;
+  const R = (fit.reach / (1 - T)) * margin;       // la pared interior queda justo por fuera del punto mas lejano (los pelitos)
+  const ALPHA = THREE.MathUtils.degToRad(62);     // semiangulo del hueco frontal
 
-  // El casco NO gira con la cara: cuelga de un ancla que solo sigue la posicion y la escala de Simi (ver simi-lite.js). Su centro
-  // queda un poco ARRIBA del centro de la cabeza (lower * R), asi la cabeza se ve algo mas abajo dentro del visor.
-  const group = new THREE.Group();      // su escala anima la aparicion
-  group.position.set(0, lower * R, 0);
-  const body = new THREE.Group();       // geometria en unidades de radio (1 = casco), escalada por R
+  const group = new THREE.Group();                 // su escala anima la aparicion
+  group.position.set(0, lower, 0);
+  const body = new THREE.Group();                  // geometria en unidades de radio (1 = casco), escalada por R
   body.scale.setScalar(R);
   group.add(body);
 
-  const white = new THREE.MeshPhysicalMaterial({ color: 0xf4f6fb, roughness: 0.36, metalness: 0.05, clearcoat: 0.55, clearcoatRoughness: 0.25 });
+  const white = new THREE.MeshPhysicalMaterial({ color: 0xf4f6fb, roughness: 0.34, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.22, envMapIntensity: 0.0 });
   const inner = new THREE.MeshStandardMaterial({ color: 0x8fa0bd, roughness: 0.6, metalness: 0.1, side: THREE.BackSide });
   const gray = new THREE.MeshStandardMaterial({ color: 0x9aa6b8, roughness: 0.4, metalness: 0.5 });
   const glowCyan = new THREE.MeshBasicMaterial({ color: 0x7fe3ff });
-  const glowOrange = new THREE.MeshBasicMaterial({ color: 0xff8a3d });
 
-  // casco: pared exterior blanca + pared interior (se ve a traves del cristal) + borde del hueco con grosor
+  // casco: pared exterior blanca + pared interior + borde del hueco con grosor
   body.add(new THREE.Mesh(sphereWithFrontHole(ALPHA), white));
   const wall = new THREE.Mesh(sphereWithFrontHole(ALPHA), inner);
   wall.scale.setScalar(1 - T);
   body.add(wall);
-  const edgeR = Math.sin(ALPHA), edgeZ = Math.cos(ALPHA);          // circulo del borde del hueco
+  const edgeR = Math.sin(ALPHA), edgeZ = Math.cos(ALPHA);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(edgeR * (1 - T / 2), T * 0.62, 16, 96), white);
   rim.position.z = edgeZ * (1 - T / 2); body.add(rim);
   const rimGlow = new THREE.Mesh(new THREE.TorusGeometry(edgeR * (1 - T * 1.2), T * 0.16, 8, 96), glowCyan);
   rimGlow.position.z = edgeZ * (1 - T * 1.2) + 0.012; body.add(rimGlow);
 
-  // cristal: casquete esferico insertado en el hueco, un pelo por fuera de la pared para que se vea al frente
-  const glassMat = new THREE.ShaderMaterial({ uniforms: { uOpacity: { value: 0 } }, vertexShader: GLASS_VERT, fragmentShader: GLASS_FRAG, transparent: true, depthWrite: false });
+  // cristal del visor (casquete insertado en el hueco, un pelo por fuera de la pared)
+  const glassMat = new THREE.ShaderMaterial({ uniforms: { uOpacity: { value: 0 }, uTime: { value: 0 }, uGalaxy: { value: null } }, vertexShader: GLASS_VERT, fragmentShader: GLASS_FRAG, transparent: true, depthWrite: false });
   const glass = new THREE.Mesh(sphereWithFrontHole(ALPHA + 0.045, true), glassMat);
   glass.scale.setScalar(1.015);
-  glass.renderOrder = 10;               // despues de la cabeza (opaca)
+  glass.renderOrder = 10;
   body.add(glass);
 
-  // collar en la base: aro blanco con banda gris y vivo naranja
-  const ringY = -0.8, ringR = Math.sqrt(1 - ringY * ringY);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(ringR + 0.02, 0.13, 24, 72), white);
-  collar.rotation.x = Math.PI / 2; collar.position.y = ringY; body.add(collar);
-  const band = new THREE.Mesh(new THREE.TorusGeometry(ringR + 0.02, 0.145, 12, 72), gray);
-  band.rotation.x = Math.PI / 2; band.position.y = ringY - 0.055; band.scale.set(1, 1, 0.32); body.add(band);
-  const vivo = new THREE.Mesh(new THREE.TorusGeometry(ringR + 0.02, 0.02, 8, 72), glowOrange);
-  vivo.rotation.x = Math.PI / 2; vivo.position.y = ringY + 0.14; body.add(vivo);
+  // base: collar inclinado hacia el frente (tilt grados), como parte del casco y no como un plato; lleva los tres botones
+  const ringY = -0.8, ringR = Math.sqrt(1 - ringY * ringY), tube = 0.13;
+  const base = new THREE.Group();
+  base.position.y = ringY;
+  base.rotation.x = THREE.MathUtils.degToRad(tilt);   // + = el frente baja
+  body.add(base);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(ringR + 0.02, tube, 24, 72), white);
+  collar.rotation.x = Math.PI / 2; base.add(collar);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(ringR + 0.02, tube + 0.015, 12, 72), gray);
+  band.rotation.x = Math.PI / 2; band.position.y = -0.055; band.scale.set(1, 1, 0.32); base.add(band);
+
+  // tres botones luminosos (azul, rojo, azul) sobre el frente del collar, con un halo de luz que late
+  const glowTex = makeGlowTexture();
+  const buttons = [];
+  const palette = [0x3aa0ff, 0xff3b3b, 0x3aa0ff];
+  [-0.3, 0, 0.3].forEach((az, i) => {
+    const rho = ringR + 0.02 + tube * Math.cos(Math.PI / 4), y = tube * Math.sin(Math.PI / 4);   // sobre el hombro exterior del toro
+    const n = new THREE.Vector3(Math.sin(az) * Math.SQRT1_2, Math.SQRT1_2, Math.cos(az) * Math.SQRT1_2);   // normal de la superficie ahi
+    const pos = new THREE.Vector3(Math.sin(az) * rho, y, Math.cos(az) * rho);
+    const mat = new THREE.MeshBasicMaterial({ color: palette[i] });
+    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.052, 0.04, 20), mat);
+    btn.position.copy(pos).addScaledVector(n, 0.012);
+    btn.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+    base.add(btn);
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.012, 8, 24), gray);
+    bezel.position.copy(pos).addScaledVector(n, 0.006);
+    bezel.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+    base.add(bezel);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: palette[i], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.position.copy(pos).addScaledVector(n, 0.04); halo.scale.setScalar(0.26);
+    base.add(halo);
+    buttons.push({ mat, halo, red: i === 1, k: i });
+  });
 
   // modulos laterales (comunicaciones): cilindro blanco con anillo luminoso
   for (const side of [-1, 1]) {
@@ -96,23 +175,26 @@ export function createHelmet(box, { factor = 1.17, lower = 0.035 } = {}) {
     const lens = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.02, 8, 32), glowCyan);
     lens.rotation.y = Math.PI / 2; lens.position.set(side * 1.08, 0.02, -0.05); body.add(lens);
   }
-  // lampara superior
-  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.1, 24), white);
-  lamp.position.set(0, 0.98, 0.1); lamp.rotation.x = -0.25; body.add(lamp);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.078, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), glowOrange);
-  bulb.position.set(0, 1.03, 0.12); bulb.rotation.x = -0.25; body.add(bulb);
 
   // todos los materiales se desvanecen con la aparicion
-  const fadeMats = [white, inner, gray, glowCyan, glowOrange];
+  const fadeMats = [white, inner, gray, glowCyan, ...buttons.map((b) => b.mat)];
   for (const m of fadeMats) m.transparent = true;
   group.visible = false;
-  let target = 0, t = 0;
+  let target = 0, t = 0, time = 0, galaxy = null;
   return {
     group, radius: R, headCenter: center,
-    setAmount(v) { target = v ? 1 : 0; },
     amount: () => t,
+    setAmount(v) {
+      target = v ? 1 : 0;
+      if (v && !galaxy) {   // la galaxia se dibuja la primera vez que se muestra el casco (no cuesta nada en otros temas)
+        galaxy = makeGalaxyTexture();
+        glassMat.uniforms.uGalaxy.value = galaxy;
+        white.envMap = galaxy; white.envMapIntensity = 0.5; white.needsUpdate = true;
+      }
+    },
     /** llamar cada cuadro */
     update(dt) {
+      time += dt;
       t += (target - t) * (1 - Math.exp(-dt * 5));
       if (Math.abs(target - t) < 0.002) t = target;
       group.visible = t > 0.003;
@@ -120,7 +202,12 @@ export function createHelmet(box, { factor = 1.17, lower = 0.035 } = {}) {
       group.scale.setScalar(Math.max(0.001, 0.5 + 0.5 * easeOutBack(Math.min(1, t))));
       const o = Math.min(1, t * 1.3);
       glassMat.uniforms.uOpacity.value = o;
+      glassMat.uniforms.uTime.value = time;
       for (const m of fadeMats) m.opacity = o;
+      for (const b of buttons) {   // luz ligera: el rojo late despacio, los azules respiran con desfase
+        const pulse = b.red ? 0.45 + 0.55 * Math.max(0, Math.sin(time * 2.6)) : 0.72 + 0.28 * Math.sin(time * 1.7 + b.k * 1.3);
+        b.halo.material.opacity = o * pulse * 0.9;
+      }
     },
   };
 }

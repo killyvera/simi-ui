@@ -50,7 +50,7 @@ const items = () => [
 ];
 const menu = createRadialMenu({
   items: items(),
-  getCircle: () => faceCircle(simi.root, document.documentElement.dataset.theme === 'space' ? 0.56 : 0.42),   // con el casco puesto el circulo es mayor
+  getCircle: () => faceCircle(simi.root, document.documentElement.dataset.theme === 'space' ? 0.64 : 0.42),   // con el casco puesto el circulo es mayor
   keepOpenFor: (e) => simi && simi.pick(ndc(e), camera),   // un click sobre la carita lo maneja la home (abre/cierra)
   debug: false,   // true muestra el radio (linea punteada) para depurar
   onSelect: (item) => select(item.id),
