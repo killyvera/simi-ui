@@ -50,7 +50,7 @@ const items = () => [
 ];
 const menu = createRadialMenu({
   items: items(),
-  getCircle: () => faceCircle(simi.root),
+  getCircle: () => faceCircle(simi.root, document.documentElement.dataset.theme === 'space' ? 0.66 : 0.42),   // con el casco puesto el circulo es mayor
   keepOpenFor: (e) => simi && simi.pick(ndc(e), camera),   // un click sobre la carita lo maneja la home (abre/cierra)
   debug: false,   // true muestra el radio (linea punteada) para depurar
   onSelect: (item) => select(item.id),
@@ -90,6 +90,9 @@ loadSimi().then((s) => {
   s.root.position.set(0, 0.45, 0);   // el centro de la cara, fijo en el origen de la camara
   s.model.position.set(0, -0.45, 0);
   scene.add(s.root);
+  // el casco de astronauta acompana al tema Espacio
+  const syncHelmet = () => s.setHelmet(document.documentElement.dataset.theme === 'space');
+  syncHelmet(); addEventListener('themechange', syncHelmet);
   const layout = (key) => (m) => {
     if (m === 'side') sides.add(key); else sides.delete(key);
     document.body.classList.toggle('side', sides.size > 0);

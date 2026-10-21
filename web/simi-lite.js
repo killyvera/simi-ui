@@ -2,6 +2,7 @@
 // Carga el GLB, aplica materiales simples, reproduce idle y expresiones, y "habla" con el clip `hablar`.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createHelmet } from './helmet.js';
 
 const EXPRS = ['feliz', 'triste', 'enojado', 'sorpresa', 'miedo', 'asco', 'pensativo', 'guino'];
 const FADE = 0.25;
@@ -22,7 +23,7 @@ function materials() {
   };
 }
 
-/** Carga a Simi. Devuelve { root, pick, nosePosition, expr, say, stop, update }. */
+/** Carga a Simi. Devuelve { root, pick, nosePosition, expr, say, stop, setHelmet, update }. */
 export function loadSimi(url = 'model/head_rigged.glb') {
   return new Promise((resolve, reject) => {
     new GLTFLoader().load(url, (gltf) => {
@@ -39,6 +40,11 @@ export function loadSimi(url = 'model/head_rigged.glb') {
         o.frustumCulled = false;   // malla con huesos: el bounding box de reposo no sirve
         if (o.visible) meshes.push(o);
       });
+
+      // casco de astronauta (tema Espacio): se dimensiona con la caja de la cabeza y cuelga del modelo, asi que gira con el avatar
+      root.updateMatrixWorld(true);
+      const helmet = createHelmet(new THREE.Box3().setFromObject(model));
+      model.add(helmet.group);
 
       const mixer = new THREE.AnimationMixer(model);
       const actions = {};
@@ -106,7 +112,7 @@ export function loadSimi(url = 'model/head_rigged.glb') {
         _box.setFromObject(nariz).getCenter(target);
         return target;
       }
-      resolve({ root, model, pick, nosePosition, expr, say, stop, actions, update: (dt) => { mixer.update(dt); snapEyes(); } });
+      resolve({ root, model, pick, nosePosition, expr, say, stop, actions, setHelmet: (on) => helmet.setAmount(on), update: (dt) => { mixer.update(dt); snapEyes(); helmet.update(dt); } });
     }, undefined, reject);
   });
 }
