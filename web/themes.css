@@ -32,9 +32,21 @@ html[data-theme="space"] .deck-dot.on span { background: linear-gradient(90deg, 
 
 /* meteoritos de fondo (solo en este tema): estelas que cruzan la pantalla en diagonal, a ritmos distintos */
 .space-bg .meteor { display: none; }
-html[data-theme="space"] .space-bg .meteor { display: block; position: absolute; left: var(--x); top: -18vh; width: 2px; height: var(--len, 140px); pointer-events: none;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 220, 170, .55) 70%, #fff);
-  border-radius: 2px; transform-origin: top; rotate: -35deg; opacity: 0; filter: drop-shadow(0 0 6px rgba(255, 190, 120, .9));
+html[data-theme="space"] .space-bg .meteor { display: block; position: absolute; left: var(--x); top: -18vh; width: var(--len, 140px); height: 3px; pointer-events: none;
+  transform-origin: 100% 50%; rotate: -35deg; opacity: 0;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255, 120, 50, .04) 35%,
+    rgba(255, 170, 90, .18) 62%,
+    rgba(255, 215, 175, .55) 84%,
+    rgba(255, 248, 235, .92) 96%,
+    #fff 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 92%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 92%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+  filter: drop-shadow(0 0 4px rgba(255, 200, 140, .75)) drop-shadow(0 0 14px rgba(255, 110, 50, .35));
   animation: meteorFall var(--d, 8s) var(--delay, 0s) linear infinite; }
 @keyframes meteorFall { 0% { translate: 0 0; opacity: 0; } 4% { opacity: 1; } 22% { translate: 58vh 82vh; opacity: 1; } 28% { translate: 66vh 94vh; opacity: 0; } 100% { translate: 66vh 94vh; opacity: 0; } }
 
@@ -60,11 +72,22 @@ html[data-theme="space"] .rmenu-item[data-id="kpi"] { animation-delay: -3.2s; }
 html[data-theme="space"] .rmenu-item[data-id="summary"] { animation-delay: -4.8s; }
 html[data-theme="space"] .rmenu-item[data-id="mic"] { animation-delay: -6.4s; }
 html[data-theme="space"] .rmenu-item[data-id="settings"] { animation-delay: -7.8s; }
-/* estela de fuego: sale del meteorito hacia arriba a la derecha (como si cayera en diagonal) */
-html[data-theme="space"] .rmenu-item::before { content: ""; position: absolute; left: 50%; top: 50%; width: 230%; height: 70%; pointer-events: none; z-index: -1; opacity: .9;
-  transform-origin: 0 50%; translate: 0 -50%; rotate: -38deg;
-  background: linear-gradient(90deg, transparent 0, transparent 19%, color-mix(in srgb, var(--c) 70%, #fff) 22%, color-mix(in srgb, var(--c) 55%, transparent) 42%, transparent 100%);
-  clip-path: polygon(0 22%, 100% 47%, 100% 53%, 0 78%); filter: blur(2.5px); animation: tailFlicker 1.5s ease-in-out infinite; }
+/* estela: cola fina que se desvanece (punta lejana) y abulta junto a la roca, como meteorito real */
+html[data-theme="space"] .rmenu-item::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--s) * 3.6); height: calc(var(--s) * .14); pointer-events: none; z-index: -1; opacity: .92;
+  transform-origin: 100% 50%; translate: -100% -50%; rotate: -38deg;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255, 95, 45, .05) 30%,
+    rgba(255, 145, 75, .2) 55%,
+    color-mix(in srgb, var(--c) 35%, rgba(255, 185, 120, .65)) 75%,
+    color-mix(in srgb, var(--c) 55%, #fff) 90%,
+    rgba(255, 252, 245, .95) 97%,
+    #fff 100%);
+  clip-path: polygon(0% 50%, 6% 49.2%, 42% 47.5%, 78% 45.5%, 94% 44%, 100% 50%, 94% 56%, 78% 54.5%, 42% 52.5%, 6% 50.8%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 86%, transparent 100%);
+  filter: blur(.85px) drop-shadow(0 0 calc(var(--s) * .1) color-mix(in srgb, var(--c) 45%, #ff7a2e));
+  animation: tailFlicker 2.4s ease-in-out infinite; }
 /* borde incandescente */
 html[data-theme="space"] .rmenu-item::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   box-shadow: inset 0 0 calc(var(--s) * .14) color-mix(in srgb, var(--c) 80%, transparent); mix-blend-mode: screen; }
@@ -76,11 +99,16 @@ html[data-theme="space"] .rmenu-item .ic i { text-shadow: 0 0 calc(var(--s) * .1
   33% { border-radius: 52% 48% 46% 54% / 47% 54% 46% 53%; }
   66% { border-radius: 48% 52% 55% 45% / 52% 46% 54% 48%; }
 }
-@keyframes rockFloat { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: calc(var(--s) * .02) calc(var(--s) * -.045); rotate: -3deg; } }
-@keyframes tailFlicker { 0%, 100% { opacity: .9; scale: 1 1; } 50% { opacity: .65; scale: .93 1.08; } }
+@keyframes rockFloat { 0%, 100% { translate: 0 0; } 50% { translate: calc(var(--s) * .02) calc(var(--s) * -.045); } }
+@keyframes tailFlicker {
+  0%, 100% { opacity: .92; filter: blur(.85px) drop-shadow(0 0 calc(var(--s) * .1) color-mix(in srgb, var(--c) 45%, #ff7a2e)); scale: 1 1; }
+  35% { opacity: .78; scale: .98 1.04; }
+  68% { opacity: .88; scale: 1.02 .96; }
+}
 
 /* ---------- panel de configuracion ---------- */
 .settingsWin { flex: 0 1 auto; }
+.settingsWin .cfg + .cfg { margin-top: calc(var(--u) * 3); }
 .settingsWin .cfg h3 { display: flex; align-items: center; gap: .5em; margin: 0 0 .8em; font-size: .78em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 .opts { display: grid; gap: calc(var(--u) * 1.2); }
 .opt { display: flex; align-items: center; gap: calc(var(--u) * 1.6); width: 100%; min-height: 44px; padding: calc(var(--u) * 1.2) calc(var(--u) * 1.6); text-align: left; font: inherit; color: var(--ink);
@@ -134,4 +162,7 @@ html[data-theme="space"] .space-bg .milky { display: block; position: absolute; 
   background-size: 130px 130px;
   -webkit-mask-image: radial-gradient(ellipse 72% 36% at 50% 50%, #000 25%, transparent 88%); mask-image: radial-gradient(ellipse 72% 36% at 50% 50%, #000 25%, transparent 88%); }
 @keyframes mwDrift { from { translate: -52% -50%; rotate: -33deg; } to { translate: -48% -50%; rotate: -31deg; } }
-@media (prefers-reduced-motion: reduce) { html[data-theme="space"] .space-bg .milky, .mw-stars { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="space"] .space-bg .milky, .mw-stars { animation: none; }
+  html[data-theme="space"] .rmenu-item::before { animation: none; opacity: .85; }
+}

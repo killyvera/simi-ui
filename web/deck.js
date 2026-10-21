@@ -19,9 +19,9 @@
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 let hinted = false;   // el empujoncito de descubrimiento solo la primera vez por carga de pagina
 
-export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}, keys = true } = {}) {
+export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}, keys = true, peek: peekRatio = 0.06, nav = 'full', onClose = null } = {}) {
   const el = document.createElement('div');
-  el.className = 'deck';
+  el.className = 'deck' + (nav === 'dots' ? ' deck--dotsOnly' : '') + (onClose ? ' deck--closable' : '');
   el.setAttribute('role', 'group');
   el.setAttribute('aria-roledescription', 'carrusel');
   el.setAttribute('aria-label', label);
@@ -45,7 +45,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
   function metrics() {
     const W = vp.clientWidth || 1;
     lastW = vp.clientWidth;
-    const peek = Math.round(Math.min(Math.max(W * 0.06, 14), 96));    // lo que se asoma de las vecinas
+    const peek = Math.round(Math.min(Math.max(W * peekRatio, 12), 72));    // lo que se asoma de las vecinas
     const gap = Math.round(Math.max(10, W * 0.018));
     const cw = Math.max(80, W - 2 * peek);
     step = cw + gap;
@@ -63,7 +63,8 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     items.forEach((it, i) => {
       const d = i - pos, ad = Math.min(1, Math.abs(d));
       it.el.style.transform = flat ? '' : `translateZ(${-70 * ad}px) rotateY(${(-d * 5).toFixed(2)}deg) scale(${(1 - 0.05 * ad).toFixed(4)})`;
-      it.el.style.opacity = flat ? (ad > 0.5 ? 0.6 : 1) : (1 - 0.55 * ad).toFixed(3);
+      it.el.style.opacity = flat ? (ad > 0.5 ? 0.6 : 1) : (1 - 0.62 * ad).toFixed(3);
+      it.el.style.filter = flat || ad < 0.12 ? '' : `saturate(${Math.max(0.5, 1 - ad * 0.45).toFixed(2)}) brightness(${Math.max(0.72, 1 - ad * 0.22).toFixed(2)})`;
       if (!it.rendered && Math.abs(d) < 0.95) renderItem(it);
     });
     const idx = Math.min(items.length - 1, Math.max(0, Math.round(pos)));
@@ -221,8 +222,12 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     a.className = 'deck-card';
     a.setAttribute('role', 'group');
     a.setAttribute('aria-roledescription', 'tarjeta');
-    a.innerHTML = '<header><h3></h3></header><div class="deck-body"></div>';
+    const closeBtn = onClose
+      ? '<button type="button" class="deck-close x" aria-label="Cerrar"><i class="ti ti-x" aria-hidden="true"></i></button>'
+      : '';
+    a.innerHTML = `<header><h3></h3>${closeBtn}</header><div class="deck-body"></div>`;
     a.querySelector('h3').textContent = card.title;
+    if (onClose) a.querySelector('.deck-close').addEventListener('click', (e) => { e.stopPropagation(); onClose(); });
     track.appendChild(a);
     return { card, el: a, body: a.querySelector('.deck-body'), rendered: false };
   }

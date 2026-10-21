@@ -58,12 +58,9 @@ export function createSummary(simi, { onLayout = () => {} } = {}) {
 
   function build() {
     win = document.createElement('section');
-    win.className = 'win deckWin sumWin';
-    win.innerHTML = `<header><div><h2>${REPORT.title}</h2><p>${PERIOD} · Dr. Simi</p></div><span class="badge">Versión demo</span>
-      <button type="button" class="x" aria-label="Cerrar resumen"><i class="ti ti-x" aria-hidden="true"></i></button></header>`;
-    deck = createDeck({ label: 'Resumen ejecutivo', cards: cards() });
+    win.className = 'sumPanel';
+    deck = createDeck({ label: 'Resumen ejecutivo', cards: cards(), peek: 0.042, nav: 'dots', onClose: close });
     win.appendChild(deck.el);
-    win.querySelector('.x').addEventListener('click', close);
     pane.appendChild(win);
     requestAnimationFrame(() => win.classList.add('open'));
   }

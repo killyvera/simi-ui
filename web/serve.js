@@ -19,7 +19,11 @@ const types = {
   '.css': 'text/css; charset=utf-8',
   '.glb': 'model/gltf-binary',
   '.json': 'application/json',
+  '.geojson': 'application/geo+json; charset=utf-8',
   '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webmanifest': 'application/manifest+json',
+  '.ico': 'image/x-icon',
   '.mjs': 'text/javascript; charset=utf-8',
 };
 

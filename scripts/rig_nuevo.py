@@ -896,11 +896,18 @@ for _i, _p in enumerate(_face_pts):
 _face_kd.balance()
 
 
+from mathutils.bvhtree import BVHTree
+_bm_face = bmesh.new()
+_bm_face.from_mesh(objs['cabeza_3'][1].data)
+_face_bvh = BVHTree.FromBMesh(_bm_face)
+
+
 def _gaps(points):
+    # distancia con signo a la superficie real de la cabeza (punto mas cercano sobre las caras, no sobre los vertices, que estan separados)
     out = []
     for p in points:
-        _c, i, _d = _face_kd.find(p)
-        out.append((p - _c).dot(_face_nrm[i]))
+        loc, nrm, _i, _d = _face_bvh.find_nearest(p)
+        out.append((p - loc).dot(nrm))
     return out
 
 
@@ -925,22 +932,23 @@ def brow_pose(side, down, tilt=0.0):
     W = brow_weights(obj)
     cen = sum(verts, Vector()) / len(verts)
     sgn = 1.0 if side == 'R' else -1.0
-    roll = -sgn * tilt
+    roll = sgn * tilt
     piv = Matrix.Translation(cen)
     G = Matrix.Translation((0, 0, -down)) @ (piv @ Matrix.Rotation(roll, 4, 'Y') @ piv.inverted())     # movimiento comun
     names_ = ('brow_%s_in' % side, 'brow_%s' % side, 'brow_%s_out' % side)
-    res, mats = {}, {}
+    res, mats, pks = {}, {}, {}
     for k, bone in enumerate(names_):
         idx = [i for i in range(len(verts)) if W[i][k] > 0.25][::5]
         pts0 = [verts[i] for i in idx]
         g0 = sorted(_gaps(pts0))
         mean0 = sum(g0) / len(g0)
+        p90_0 = g0[int(len(g0) * 0.9)]
         low0 = sum(g0[:max(1, len(g0) // 6)]) / max(1, len(g0) // 6)     # distancia del contacto (el sexto mas cercano a la piel)
         c = sum(pts0, Vector()) / len(pts0)
         pk = Matrix.Translation(G @ c)
         best, best_cost = (0.0, 0.0, 0.0), 1e9
         base = [G @ p for p in pts0]
-        for th in [i * 0.05 for i in range(-4, 17)]:
+        for th in [i * 0.05 for i in range(-10, 25)]:
             R = pk @ Matrix.Rotation(th, 4, 'X') @ pk.inverted()
             for dz in (0.0,):
                 for dy in [-i * 0.005 for i in range(0, 61)]:
@@ -950,12 +958,13 @@ def brow_pose(side, down, tilt=0.0):
                     gs_ = sorted(g)
                     low = sum(gs_[:max(1, len(gs_) // 6)]) / max(1, len(gs_) // 6)
                     # apoyada como en reposo: la misma distancia de contacto y la misma distancia media (si no, la ceja se despega de perfil)
-                    cost = 400.0 * pen + (sum(g) / len(g) - mean0) ** 2 + 4.0 * (low - low0) ** 2 + 0.0005 * abs(th) + 0.02 * dz * dz
+                    cost = 400.0 * pen + (sum(g) / len(g) - mean0) ** 2 + 4.0 * (low - low0) ** 2 + 4.0 * (gs_[int(len(gs_) * 0.9)] - p90_0) ** 2 + 0.0005 * abs(th) + 0.02 * dz * dz
                     if cost < best_cost:
                         best_cost, best = cost, (dy, th, dz)
         dy, th, dz = best
         R = pk @ Matrix.Rotation(th, 4, 'X') @ pk.inverted()
         mats[bone] = Matrix.Translation((0, dy, dz)) @ R @ G
+        pks[bone] = pk
         print("BROW", bone, "down %.2f tilt %+.2f -> avance %+.3f alto %+.3f cabeceo %+.2f (coste %.5f)" % (down, tilt, dy, dz, th, best_cost))
     # correccion global: se mide la malla de la ceja ya deformada por los tres huesos (con la mezcla de pesos) y se ajusta un avance comun para que
     # su distancia de contacto y su distancia media a la piel sean las de reposo
@@ -963,6 +972,7 @@ def brow_pose(side, down, tilt=0.0):
     g_rest = sorted(_gaps([verts[i] for i in full]))
     nlow = max(1, len(g_rest) // 12)
     low_r, mean_r = sum(g_rest[:nlow]) / nlow, sum(g_rest) / len(g_rest)
+    p90_r = g_rest[int(len(g_rest) * 0.9)]
     dg = bpy.context.evaluated_depsgraph_get()
 
     def posed_gaps(dy2):
@@ -983,13 +993,92 @@ def brow_pose(side, down, tilt=0.0):
         g = posed_gaps(dy2)
         low, mean = sum(g[:nlow]) / nlow, sum(g) / len(g)
         pen = sum(max(0.0, -0.002 - x) ** 2 for x in g) / len(g)
-        c = 400.0 * pen + 4.0 * (low - low_r) ** 2 + (mean - mean_r) ** 2
+        c = 400.0 * pen + 4.0 * (low - low_r) ** 2 + (mean - mean_r) ** 2 + 4.0 * (g[int(len(g) * 0.9)] - p90_r) ** 2
         if c < cost2:
             cost2, best2 = c, dy2
+    # refinamiento sobre la malla ya deformada: cada tercio (interior, medio, exterior) debe quedar apoyado en la piel como en reposo (el extremo
+    # exterior se despegaba cuando la ceja gira mucho). Busqueda por coordenadas sobre avance y cabeceo de cada hueso.
+    xs_f = [abs(verts[i].x) for i in full]
+    _s = sorted(xs_f)
+    t1, t2 = _s[len(_s) // 3], _s[2 * len(_s) // 3]
+    groups = [[j for j, x in enumerate(xs_f) if x <= t1], [j for j, x in enumerate(xs_f) if t1 < x < t2], [j for j, x in enumerate(xs_f) if x >= t2]]
+
+    def third_stats(gl):
+        st = []
+        for gr in groups:
+            s_ = sorted(gl[j] for j in gr)
+            st.append((sum(s_[:max(1, len(s_) // 6)]) / max(1, len(s_) // 6), s_[len(s_) // 2]))
+        return st
+    rest_st = third_stats(_gaps([verts[i] for i in full]))
+
+    def posed_raw(mm, dy2):
+        reset_pose()
+        for b_, M_ in mm.items():
+            pb_ = arm.pose.bones[b_]
+            pb_.rotation_mode = 'XYZ'
+            pb_.matrix = Matrix.Translation((0, dy2, 0)) @ M_ @ arm.data.bones[b_].matrix_local
+        bpy.context.view_layer.update()
+        ev = obj.evaluated_get(dg)
+        me_e = ev.to_mesh()
+        pts = [me_e.vertices[i].co.copy() for i in full]
+        ev.to_mesh_clear()
+        return _gaps(pts)
+
+    def cost3(mm):
+        gl = posed_raw(mm, best2)
+        pen = sum(max(0.0, -0.002 - x) ** 2 for x in gl) / len(gl)
+        st = third_stats(gl)
+        return 400.0 * pen + sum(4.0 * (s[0] - r[0]) ** 2 + (s[1] - r[1]) ** 2 for s, r in zip(st, rest_st))
+
+    cur = cost3(mats)
+    def _delta(bone, kind, v):
+        pk_ = pks[bone]
+        if kind == 'x':
+            return pk_ @ Matrix.Rotation(v, 4, 'X') @ pk_.inverted()
+        if kind == 'y':
+            return pk_ @ Matrix.Rotation(v, 4, 'Y') @ pk_.inverted()
+        return Matrix.Translation((0, v, 0) if kind == 'ty' else (0, 0, v))
+
+    steps = {'x': (-0.2, -0.07, 0.07, 0.2), 'y': (-0.15, -0.05, 0.05, 0.15), 'ty': (-0.03, -0.01, 0.01, 0.03), 'tz': (-0.03, -0.01, 0.01, 0.03)}
+    for _it in range(4):
+        for bone in names_:
+            for kind, vals in steps.items():
+                best_m, best_c = mats[bone], cur
+                for v in vals:
+                    cand = dict(mats)
+                    cand[bone] = _delta(bone, kind, v) @ mats[bone]
+                    cc = cost3(cand)
+                    if cc < best_c:
+                        best_m, best_c = cand[bone], cc
+                mats[bone], cur = best_m, best_c
+    print('BROWREF', side, 'coste tercios %.6f' % cur)
+
     g = posed_gaps(best2)
+    # inclinacion real de la malla deformada (rad, positivo = el extremo interior queda mas arriba que el exterior), medida entre tercios interior/exterior
+    def _ang(pts):
+        xs_ = sorted(abs(p.x) for p in pts)
+        a_, b_x = xs_[len(xs_) // 3], xs_[2 * len(xs_) // 3]
+        inn = [p for p in pts if abs(p.x) <= a_]
+        out = [p for p in pts if abs(p.x) >= b_x]
+        ci, co = sum(inn, Vector()) / len(inn), sum(out, Vector()) / len(out)
+        return math.atan2(ci.z - co.z, abs(ci.x - co.x))
+    _ev = obj.evaluated_get(dg)
+    _me = _ev.to_mesh()
+    print("BROWANG", side, "down %.2f tilt %+.2f -> reposo %+.2f deformada %+.2f" % (down, tilt, _ang([v.co.copy() for v in obj.data.vertices]), _ang([v.co.copy() for v in _me.vertices])))
+    def _thirds(pts):
+        xs_ = sorted(abs(p.x) for p in pts)
+        c1, c2 = xs_[len(xs_) // 3], xs_[2 * len(xs_) // 3]
+        out_ = []
+        for sel in (lambda x: x <= c1, lambda x: c1 < x < c2, lambda x: x >= c2):
+            gg = sorted(_gaps([p for p in pts if sel(abs(p.x))]))
+            out_.append('min %+.3f med %+.3f' % (gg[0], gg[len(gg) // 2]))
+        return ' | '.join(out_)
+    print('BROWTHIRDS', side, 'reposo', _thirds([v.co.copy() for v in obj.data.vertices]), '|| pose', _thirds([v.co.copy() for v in _me.vertices]))
+    _ev.to_mesh_clear()
     for b_ in mats:
         pb_ = arm.pose.bones[b_]
         res[b_] = {'loc': tuple(pb_.location), 'rot': tuple(pb_.rotation_euler)}
+    print("BROWP90", side, "%+.3f reposo %+.3f max %+.3f" % (g[int(len(g) * 0.9)], p90_r, g[-1]))
     print("BROW", side, "ajuste global %+.3f -> contacto %+.3f (reposo %+.3f) media %+.3f (reposo %+.3f)" % (best2, sum(g[:nlow]) / nlow, low_r, sum(g) / len(g), mean_r))
     reset_pose()
     return res
@@ -1087,12 +1176,12 @@ EXPRESSIONS = {
 # cejas (down: interior, medio, exterior) segun la referencia, y ojos: solo parpadean; sorpresa y miedo los agrandan un instante
 BROW_SPEC = {   # (down m, tilt rad) por ceja; tilt > 0: el extremo interior sube. Las cejas son los mechones grandes: en la referencia casi
     # todos se quedan arriba (feliz, sorpresa, miedo, asco, pensativo, guino) y solo triste y enojado los bajan sobre los ojos
-    'feliz': ((0.02, 0.05), None),
-    'triste': ((0.11, 0.50), None),
-    'enojado': ((0.12, -0.28), None),
+    'feliz': ((0.02, 0.0), None),
+    'triste': ((0.11, 0.15), None),
+    'enojado': ((0.12, -1.0), None),
     'sorpresa': ((-0.01, 0.0), None),
-    'miedo': ((0.02, 0.15), None),
-    'asco': ((0.05, -0.18), None),
+    'miedo': ((0.02, 0.05), None),
+    'asco': ((0.05, -0.85), None),
     'pensativo': ((0.04, 0.0), (0.0, 0.10)),
     'guino': ((0.04, 0.0), (0.0, 0.05)),
 }

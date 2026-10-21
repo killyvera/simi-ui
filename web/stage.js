@@ -1,5 +1,8 @@
 // stage.js: escena three.js a pantalla completa (renderer, cámara, luces) y utilidades comunes a home y demo.
 import * as THREE from 'three';
+import { loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry } from './map-unidades.js';
+import { createOutlineGlow } from './map-glow.js';
+import { createCountryPicker } from './map-countries.js';
 
 export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -55,13 +58,259 @@ export function toast(html, ms = 6000) {
 
 const MAPBOX = 'https://unpkg.com/mapbox-gl@3.9.0/dist/';
 const loadOnce = (el) => new Promise((ok, fail) => { el.onload = ok; el.onerror = () => fail(new Error('no se pudo cargar ' + (el.src || el.href))); document.head.appendChild(el); });
-let globe = null, onGlobeClose = null, globeActive = false;   // globeActive: el usuario lo abrio y aun no lo cierra (aunque siga cargando)
+let globe = null, mapInstance = null, onGlobeClose = null, globeActive = false;   // globeActive: el usuario lo abrio y aun no lo cierra (aunque siga cargando)
 export const globeOpen = () => globeActive;
+
+const MEXICO_CENTER = [-102.5, 23.6];
+let FOCUS_COUNTRY = { iso: 'MX', name: 'México', bounds: [[-117.2, 14.4], [-86.6, 32.8]] };
+const focusFilter = () => ['all', COUNTRY_WORLDVIEW, ['==', ['get', 'iso_3166_1'], FOCUS_COUNTRY.iso]];
+const outlineUrl = () => '/map/outline-' + FOCUS_COUNTRY.iso.toLowerCase() + '.json';
+const INTRO_START = { center: [-128, 16], zoom: 0.35, bearing: -14 };
+const mexicoZoom = () => Math.min(3.15, Math.max(1.85, Math.log2(Math.min(innerWidth, innerHeight) / 400) + 2.05));
+
+/** Países (vector Mapbox), sin capa satélite/raster */
+const COUNTRY_WORLDVIEW = [
+  'all',
+  ['==', ['get', 'disputed'], 'false'],
+  ['any', ['==', 'all', ['get', 'worldview']], ['in', 'US', ['get', 'worldview']]],
+];
+
+const GLOBE_COUNTRY_STYLE = {
+  version: 8,
+  glyphs: 'mapbox://fonts/mapbox/{fontstack}/{range}.pbf',
+  sources: {
+    countries: { type: 'vector', url: 'mapbox://mapbox.country-boundaries-v1' },
+    streets: { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' },
+  },
+  layers: [
+    { id: 'background', type: 'background', paint: { 'background-color': '#12182a' } },
+    {
+      id: 'countries-fill',
+      type: 'fill',
+      source: 'countries',
+      'source-layer': 'country_boundaries',
+      filter: COUNTRY_WORLDVIEW,
+      paint: { 'fill-color': '#1a2438', 'fill-opacity': 0.92 },
+    },
+    {
+      id: 'countries-outline',
+      type: 'line',
+      source: 'countries',
+      'source-layer': 'country_boundaries',
+      filter: COUNTRY_WORLDVIEW,
+      paint: { 'line-color': '#5a6a82', 'line-width': 1 },
+    },
+    {
+      id: 'focus-fill',
+      type: 'fill',
+      source: 'countries',
+      'source-layer': 'country_boundaries',
+      filter: focusFilter(),
+      paint: { 'fill-color': '#3fa9ff', 'fill-opacity': 0, 'fill-opacity-transition': { duration: 0 } },
+    },
+    {
+      id: 'focus-line',
+      type: 'line',
+      source: 'countries',
+      'source-layer': 'country_boundaries',
+      filter: focusFilter(),
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: {
+        'line-color': '#c9efff', 'line-width': 0, 'line-opacity': 0,
+        'line-width-transition': { duration: 0 }, 'line-opacity-transition': { duration: 0 },
+      },
+    },
+    {
+      id: 'country-labels',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'place_label',
+      filter: ['==', ['get', 'class'], 'country'],
+      layout: {
+        'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 1, 9, 4, 13],
+      },
+      paint: { 'text-color': '#8b9cb3', 'text-halo-color': '#12182a', 'text-halo-width': 1.2 },
+    },
+  ],
+};
+
+function onGlobeStyleReady(map) {
+  map.setFog({ color: 'rgb(186,210,235)', 'high-color': 'rgb(36,92,223)', 'horizon-blend': 0.03, 'space-color': 'rgb(8,10,20)', 'star-intensity': 0.7 });
+  applyFocusCountry(map);
+  introToCountry(map);
+  loadGlobeGeoJson(map);
+  loadUnidadesLayer(map).catch((e) => toast('Unidades: ' + (e.message || e), 8000));
+}
+
+function globeStyle() {
+  return globeUseSatellite() ? 'mapbox://styles/mapbox/satellite-streets-v12' : GLOBE_COUNTRY_STYLE;
+}
+
+const MAP_PALETTE = ['#5ecbff', '#ffd166', '#06d6a0', '#ef476f', '#b388ff'];
+
+function globeUseSatellite() {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('mapSatellite') === '1') return true;
+    return localStorage.getItem('simi-map-satellite') === '1';
+  } catch (e) { return false; }
+}
+
+function addGeoJsonToMap(map, sourceId, data, color) {
+  if (map.getSource(sourceId)) return;
+  map.addSource(sourceId, { type: 'geojson', data });
+  map.addLayer({
+    id: sourceId + '-fill',
+    type: 'fill',
+    source: sourceId,
+    filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
+    paint: { 'fill-color': color, 'fill-opacity': 0.32 },
+  });
+  map.addLayer({
+    id: sourceId + '-line',
+    type: 'line',
+    source: sourceId,
+    filter: ['in', ['geometry-type'], ['literal', ['LineString', 'MultiLineString', 'Polygon', 'MultiPolygon']]],
+    paint: { 'line-color': color, 'line-width': 2, 'line-opacity': 0.9 },
+  });
+  map.addLayer({
+    id: sourceId + '-point',
+    type: 'circle',
+    source: sourceId,
+    filter: ['in', ['geometry-type'], ['literal', ['Point', 'MultiPoint']]],
+    paint: { 'circle-radius': 5, 'circle-color': color, 'circle-stroke-width': 1, 'circle-stroke-color': '#0a0e18' },
+  });
+}
+
+async function loadGlobeGeoJson(map) {
+  let manifest;
+  try {
+    const r = await fetch('/map/manifest.json');
+    if (!r.ok) return;
+    manifest = await r.json();
+  } catch (e) { return; }
+  const entries = Array.isArray(manifest?.files)
+    ? manifest.files.map((f, i) => (typeof f === 'string' ? { url: f.startsWith('/') ? f : '/map/' + f, color: MAP_PALETTE[i % MAP_PALETTE.length] } : f))
+    : [];
+  for (let i = 0; i < entries.length; i++) {
+    const { url, color = MAP_PALETTE[i % MAP_PALETTE.length] } = entries[i];
+    if (!url) continue;
+    try {
+      const geo = await (await fetch(url)).json();
+      addGeoJsonToMap(map, 'simi-geo-' + i, geo, color);
+    } catch (e) {
+      toast('GeoJSON: no se pudo cargar ' + url, 7000);
+    }
+  }
+}
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+let focusRaf = 0;
+let countryGlow = null;
+
+function focusCamera(map) {
+  const pad = Math.round(Math.min(innerWidth, innerHeight) * 0.05);
+  const cam = map.cameraForBounds(FOCUS_COUNTRY.bounds, { padding: { top: pad, bottom: pad, left: pad, right: pad } });
+  if (!cam) return { center: MEXICO_CENTER, zoom: mexicoZoom() };
+  // Un poco más lejos que el encuadre justo: México queda en unas 30–40 burbujas.
+  return { ...cam, zoom: +(cam.zoom - 0.26).toFixed(2) };
+}
+
+/** Contorno, brillo y conteos del país enfocado. */
+function applyFocusCountry(map) {
+  for (const id of ['focus-fill', 'focus-line']) if (map.getLayer(id)) map.setFilter(id, focusFilter());
+  countryGlow?.load(outlineUrl());
+  setUnidadesCountry(FOCUS_COUNTRY.iso);
+}
+
+/** Selector de país: apaga el país actual, vuela al elegido y al llegar lo ilumina con sus unidades. */
+function flyToCountry(map, country) {
+  FOCUS_COUNTRY = country;
+  cancelAnimationFrame(focusRaf);
+  setFocusGlow(map, 0);
+  countryGlow?.hide();
+  hideUnidades(map);
+  applyFocusCountry(map);
+  const cam = focusCamera(map);
+  map.stop();
+  if (reducedMotion()) {
+    map.jumpTo({ ...cam, pitch: 0, bearing: 0 });
+    lightCountry(map);
+    return;
+  }
+  map.flyTo({ ...cam, pitch: 0, bearing: 0, duration: 2600, curve: 1.42, easing: easeInOutCubic, essential: true });
+  map.once('moveend', () => { if (globeActive && FOCUS_COUNTRY === country) lightCountry(map); });
+}
+
+async function addCountryPicker(map) {
+  let countries;
+  try {
+    const r = await fetch('/map/paises.json');
+    if (!r.ok) return;
+    countries = await r.json();
+  } catch (e) { return; }
+  if (!Array.isArray(countries) || !countries.length || !globe) return;
+  const first = countries.find((c) => c.iso === FOCUS_COUNTRY.iso);
+  if (first) FOCUS_COUNTRY = first;
+  const picker = createCountryPicker(countries, (c) => flyToCountry(map, c));
+  picker.setActive(FOCUS_COUNTRY.iso);
+  globe.appendChild(picker.el);
+}
+
+/** t: 0 apagado … 1 encendido */
+function setFocusGlow(map, t) {
+  if (!map.getLayer('focus-line')) return;
+  map.setPaintProperty('focus-fill', 'fill-opacity', 0.1 * t);
+  map.setPaintProperty('focus-line', 'line-opacity', 0.95 * t);
+  map.setPaintProperty('focus-line', 'line-width', 0.4 + 1.1 * t);
+}
+
+/** Enciende el contorno del país y, al terminar, deja aparecer las unidades. */
+function lightCountry(map) {
+  cancelAnimationFrame(focusRaf);
+  const t0 = performance.now();
+  const RISE = 1200;
+  const frame = (now) => {
+    if (!globeActive) { focusRaf = 0; return; }
+    const k = Math.min(1, (now - t0) / RISE);
+    setFocusGlow(map, easeOutCubic(k));
+    focusRaf = k < 1 ? requestAnimationFrame(frame) : 0;
+  };
+  focusRaf = requestAnimationFrame(frame);
+  countryGlow?.show();
+  setTimeout(() => { if (globeActive) revealUnidades(map); }, 350);
+}
+
+/** Entrada: el globo aparece pequeño, gira y se acerca hasta que el país llena la pantalla; al llegar se ilumina el contorno. */
+function introToCountry(map) {
+  cancelAnimationFrame(focusRaf);
+  setFocusGlow(map, 0);
+  countryGlow?.hide();
+  hideUnidades(map);
+  const cam = focusCamera(map);
+  map.stop();
+  if (reducedMotion()) {
+    map.jumpTo({ ...cam, pitch: 0, bearing: 0 });
+    setFocusGlow(map, 1);
+    countryGlow?.show();
+    revealUnidades(map);
+    return;
+  }
+  map.jumpTo({ ...INTRO_START, pitch: 0 });
+  map.flyTo({ ...cam, pitch: 0, bearing: 0, duration: 3000, curve: 1.2, easing: easeInOutCubic, essential: true });
+  map.once('moveend', () => { if (globeActive) lightCountry(map); });
+}
 
 /** Cierra el globo con fundido (el mapa queda cargado para reabrirlo al instante). */
 export function closeGlobe() {
   if (!globeActive) return;
   globeActive = false;
+  cancelAnimationFrame(focusRaf);
+  focusRaf = 0;
   if (globe) globe.classList.remove('on');
   if (onGlobeClose) onGlobeClose();
 }
@@ -70,7 +319,16 @@ export function closeGlobe() {
 export async function openGlobe(onClose) {
   onGlobeClose = onClose || null;
   globeActive = true;
-  if (globe) { globe.classList.add('on'); return; }
+  if (globe) {
+    globe.classList.add('on');
+    if (mapInstance) {
+      if (!globeUseSatellite() && !mapInstance.getSource('countries')) {
+        mapInstance.setStyle(GLOBE_COUNTRY_STYLE);
+        mapInstance.once('style.load', () => onGlobeStyleReady(mapInstance));
+      } else introToCountry(mapInstance);
+    }
+    return;
+  }
   try {
     const { token } = await (await fetch('/api/map-token')).json();
     if (!token) throw new Error('falta el token de Mapbox (MAPBOX_TOKEN o tools/geojson.io/.env)');
@@ -79,20 +337,22 @@ export async function openGlobe(onClose) {
     globe = document.createElement('div');
     globe.id = 'globe';
     globe.innerHTML = '<div id="globeMap"></div><button type="button" aria-label="Cerrar mapa"><i class="ti ti-x" aria-hidden="true"></i></button>';
+    globe.appendChild(createCumpLegend());
     document.body.appendChild(globe);
     if (globeActive) requestAnimationFrame(() => globe && globe.classList.add('on'));
     globe.querySelector('button').addEventListener('click', closeGlobe);
     addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGlobe(); });
     mapboxgl.accessToken = token;
-    const map = new mapboxgl.Map({
-      container: 'globeMap', style: 'mapbox://styles/mapbox/satellite-streets-v12', projection: 'globe',
-      center: [-102.5, 23.6], zoom: Math.min(3.6, Math.max(0.8, Math.log2(innerHeight / 512) + 1.4)), pitch: 0, padding: innerHeight > innerWidth ? { top: Math.round(innerHeight * 0.28) } : { left: Math.round(innerWidth * 0.18) },   // deja sitio a Simi a la izquierda
+    mapInstance = new mapboxgl.Map({
+      container: 'globeMap', style: globeStyle(), projection: 'globe',
+      ...INTRO_START, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 },
     });
-    map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'bottom-right');
-    map.on('style.load', () => map.setFog({ color: 'rgb(186,210,235)', 'high-color': 'rgb(36,92,223)', 'horizon-blend': 0.03, 'space-color': 'rgb(8,10,20)', 'star-intensity': 0.7 }));
-    map.on('error', (e) => toast('Mapa: ' + (e.error && e.error.message || 'error'), 8000));
+    countryGlow = createOutlineGlow(mapInstance, outlineUrl());
+    addCountryPicker(mapInstance);
+    mapInstance.on('style.load', () => onGlobeStyleReady(mapInstance));
+    mapInstance.on('error', (e) => toast('Mapa: ' + (e.error && e.error.message || 'error'), 8000));
   } catch (e) {
-    globe?.remove(); globe = null;
+    globe?.remove(); globe = null; mapInstance = null;
     if (globeActive) { globeActive = false; if (onGlobeClose) onGlobeClose(); }
     toast('No se pudo abrir el mapa: ' + e.message, 9000);
   }

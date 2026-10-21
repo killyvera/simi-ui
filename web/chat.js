@@ -148,5 +148,9 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
   win.querySelector('.x').addEventListener('click', close);
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && state !== 'closed' && state !== 'thinking') close(); });
 
-  return { open, close, toggle: () => (state === 'closed' ? open() : close()), get isOpen() { return state !== 'closed'; } };
+  return {
+    open, close, toggle: () => (state === 'closed' ? open() : close()),
+    ask: (text) => { open(); send(text); },
+    get isOpen() { return state !== 'closed'; },
+  };
 }

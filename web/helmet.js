@@ -3,7 +3,8 @@
 // insertado en el hueco, el CRISTAL del visor, que refleja una galaxia procedural (textura equirectangular que deriva despacio;
 // la misma textura da un reflejo suave en el casco blanco). Collar inclinado hacia el frente con tres botones luminosos
 // (azul, rojo, azul), borde del visor y dos módulos laterales con luz.
-// El casco cuelga de un ancla que solo sigue la posición y la escala de Simi (ver simi-lite.js): no gira con la cara.
+// El casco cuelga de un ancla que solo sigue posición y escala de Simi (simi-lite.js). La cúpula y el visor siguen la
+// rotación de la cabeza con un ligero retardo; el collar y los botones quedan fijos (no giran con la cara).
 // setAmount(0..1) lo hace aparecer / desaparecer con una animación suave.
 import * as THREE from 'three';
 
@@ -104,12 +105,19 @@ export function createHelmet(fit, { margin = 1.0, lower = 0.02, tilt = 25 } = {}
   const center = fit.center;
   const R = (fit.reach / (1 - T)) * margin;       // la pared interior queda justo por fuera del punto mas lejano (los pelitos)
   const ALPHA = THREE.MathUtils.degToRad(62);     // semiangulo del hueco frontal
+  const ringY = -0.74;
 
   const group = new THREE.Group();                 // su escala anima la aparicion
   group.position.set(0, lower, 0);
+  const rotShell = new THREE.Group();              // cúpula: sigue la cabeza con retardo
   const body = new THREE.Group();                  // geometria en unidades de radio (1 = casco), escalada por R
   body.scale.setScalar(R);
-  group.add(body);
+  rotShell.add(body);
+  group.add(rotShell);
+  const baseMount = new THREE.Group();             // collar y botones: sin giro de cabeza
+  baseMount.scale.setScalar(R);
+  baseMount.position.y = ringY * R;
+  group.add(baseMount);
 
   const white = new THREE.MeshPhysicalMaterial({ color: 0xf4f6fb, roughness: 0.34, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.22, envMapIntensity: 0.0 });
   const inner = new THREE.MeshStandardMaterial({ color: 0x8fa0bd, roughness: 0.6, metalness: 0.1, side: THREE.BackSide });
@@ -134,13 +142,12 @@ export function createHelmet(fit, { margin = 1.0, lower = 0.02, tilt = 25 } = {}
   glass.renderOrder = 10;
   body.add(glass);
 
-  // base: collar inclinado hacia el frente (tilt grados), como parte del casco y no como un plato; lleva los tres botones
-  const ringY = -0.74, ringR = Math.sqrt(1 - ringY * ringY), tube = 0.13;
+  // base: collar inclinado hacia el frente (tilt grados); botones en baseMount (no giran con la cabeza)
+  const ringR = Math.sqrt(1 - ringY * ringY), tube = 0.13;
   const base = new THREE.Group();
-  base.position.y = ringY;
   base.rotation.x = THREE.MathUtils.degToRad(tilt);   // + = el frente baja
   base.scale.setScalar(0.97);                          // base 3 % mas pequena
-  body.add(base);
+  baseMount.add(base);
   const collar = new THREE.Mesh(new THREE.TorusGeometry(ringR + 0.02, tube, 24, 72), white);
   collar.rotation.x = Math.PI / 2; base.add(collar);
   const band = new THREE.Mesh(new THREE.TorusGeometry(ringR + 0.02, tube + 0.015, 12, 72), gray);
@@ -182,9 +189,12 @@ export function createHelmet(fit, { margin = 1.0, lower = 0.02, tilt = 25 } = {}
   for (const m of fadeMats) m.transparent = true;
   group.visible = false;
   let target = 0, t = 0, time = 0, galaxy = null;
+  const headQ = new THREE.Quaternion();
   return {
     group, radius: R, headCenter: center,
     amount: () => t,
+    setLower(y) { group.position.y = y; },
+    setHeadRotation(q) { headQ.copy(q); },
     setAmount(v) {
       target = v ? 1 : 0;
       if (v && !galaxy) {   // la galaxia se dibuja la primera vez que se muestra el casco (no cuesta nada en otros temas)
@@ -199,7 +209,8 @@ export function createHelmet(fit, { margin = 1.0, lower = 0.02, tilt = 25 } = {}
       t += (target - t) * (1 - Math.exp(-dt * 5));
       if (Math.abs(target - t) < 0.002) t = target;
       group.visible = t > 0.003;
-      if (!group.visible) return;
+      if (!group.visible) { rotShell.quaternion.identity(); return; }
+      rotShell.quaternion.slerp(headQ, 1 - Math.exp(-dt * 4.2));
       group.scale.setScalar(Math.max(0.001, 0.5 + 0.5 * easeOutBack(Math.min(1, t))));
       const o = Math.min(1, t * 1.3);
       glassMat.uniforms.uOpacity.value = o;

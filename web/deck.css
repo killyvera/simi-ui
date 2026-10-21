@@ -5,7 +5,7 @@
 .deck-vp.dragging { cursor:grabbing; }
 .deck-vp:focus-visible { box-shadow:inset 0 0 0 2px var(--accent); border-radius:calc(var(--u) * 2); }
 .deck-track { display:flex; height:100%; will-change:transform; transform-style:preserve-3d; }
-.deck-card { flex:none; display:flex; flex-direction:column; min-height:0; height:100%; background:linear-gradient(165deg, var(--panel), var(--bg1)); border:1px solid var(--line); border-radius:calc(var(--u) * 2.2); box-shadow:0 calc(var(--u) * 1) calc(var(--u) * 3.5) #0005; overflow:hidden; will-change:transform, opacity; backface-visibility:hidden; }
+.deck-card { flex:none; display:flex; flex-direction:column; min-height:0; height:100%; background:linear-gradient(165deg, var(--panel), var(--bg1)); border:1px solid var(--line); border-radius:calc(var(--u) * 2.2); box-shadow:0 calc(var(--u) * 1) calc(var(--u) * 3.5) #0005; overflow:hidden; will-change:transform, opacity; transform:translateZ(0); }
 .deck-card:not(.active) .deck-body { pointer-events:none; }   /* las vecinas solo se tocan para traerlas al frente (lo gestiona el visor) */
 .deck-card > header { padding:calc(var(--u) * 1.6) calc(var(--u) * 2.4) 0; }
 .deck-card h3 { margin:0; font-size:.78em; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }

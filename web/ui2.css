@@ -80,9 +80,17 @@ body.side .chatBar { width:min(44vw, calc(var(--u) * 80)); }
 .dataWin { flex:0 1 auto; max-height:58%; }
 .sumPanel { display:none; flex:1 1 0 !important; flex-direction:column; min-height:calc(var(--u) * 38); position:relative; background:transparent; border:0; box-shadow:none; overflow:hidden; font-size:var(--fs); }
 .sumPanel.open { display:flex; animation:winIn .65s calc(var(--wd, 0ms) + .1s) cubic-bezier(.2,.9,.3,1) both; }
-.sumPanel > .sumClose { position:absolute; top:calc(var(--u) * .4); right:calc(var(--u) * .2); z-index:3; border:0; background:transparent; color:var(--muted); font-size:1.15em; cursor:pointer; padding:calc(var(--u) * .8); line-height:1; }
-.sumPanel > .deck { flex:1 1 auto; min-height:0; padding:calc(var(--u) * 2.8) 0 0; }
-.sumPanel .deck-vp { -webkit-mask-image:linear-gradient(90deg, transparent 0, #000 3%, #000 97%, transparent 100%); mask-image:linear-gradient(90deg, transparent 0, #000 3%, #000 97%, transparent 100%); }
+.sumPanel > .deck { flex:1 1 auto; min-height:0; padding:calc(var(--u) * .6) 0 0; }
+.sumPanel .deck-vp { padding:calc(var(--u) * .35) 0; box-sizing:border-box; }
+.deck--dotsOnly .deck-nav { justify-content:center; padding-top:calc(var(--u) * 1.2); }
+.deck--dotsOnly .deck-btn,
+.deck--dotsOnly .deck-count { display:none !important; }
+.deck--dotsOnly .deck-mid { flex-direction:row; }
+.deck-card > header { display:flex; align-items:flex-start; justify-content:space-between; gap:calc(var(--u) * 1); }
+.deck-card > header h3 { flex:1; min-width:0; }
+.deck-close { flex:none; border:0; background:transparent; color:var(--muted); font-size:1.05em; cursor:pointer; padding:calc(var(--u) * .35); margin:calc(var(--u) * -.35) calc(var(--u) * -.2) 0 0; line-height:1; transition:color .2s, transform .2s; }
+.deck-close:hover { color:var(--ink); transform:scale(1.1); }
+.deck-card:not(.active) .deck-close { visibility:hidden; pointer-events:none; }
 .badge { font-size:.7em; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#fff; background:linear-gradient(90deg, #2f6bff, #7a4bff); padding:.25em .8em; border-radius:999px; flex:none; }
 .report { line-height:1.55; }
 .report h3 { margin:1.4em 0 .4em; font-size:.8em; text-transform:uppercase; letter-spacing:.1em; color:var(--accent); }

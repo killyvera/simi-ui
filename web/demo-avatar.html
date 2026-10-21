@@ -33,6 +33,13 @@ import { createRadialMenu } from './radial-menu.js';
 import { createStage, toast } from './stage.js';
 import { loadSimi } from './simi-lite.js';
 import { createChat } from './chat.js';
+import { getAvatarScale, bindAvatarPinch, exposeAvatarScaleGlobal } from './simi-scale.js';
+import { createAvatarInput, installPageTouchGuards } from './simi-input.js';
+const avatarInput = createAvatarInput();
+exposeAvatarScaleGlobal();
+installPageTouchGuards({ isPinching: () => avatarInput.mode === 'pinch' });
+let avatarScale = getAvatarScale();
+document.addEventListener('simi-avatar-scale', (e) => { avatarScale = e.detail; });
 
 const { THREE, renderer, scene, camera, ndc, faceCircle } = createStage(document.getElementById('stage'));
 const canvas = document.getElementById('stage');
@@ -71,9 +78,23 @@ loadSimi().then((s) => {
   s.root.position.copy(base);
   scene.add(s.root);
   chat = createChat(s);
+  bindAvatarPinch({
+    input: avatarInput,
+    ready: () => !!simi,
+    overSimi: (pt) => simi.pick(ndc(pt), camera),
+    nearSimi: (pt) => {
+      const x = pt.x ?? pt.clientX, y = pt.y ?? pt.clientY;
+      if (simi.pick(ndc(pt), camera)) return true;
+      const fc = faceCircle(simi.root);
+      return Math.hypot(x - fc.x, y - fc.y) <= fc.r * 1.5;
+    },
+    onPinchStart: () => { if (drag) { drag = null; avatarInput.end('drag'); } },
+    onPinchEnd: () => simi.expr('feliz', 0.8),
+  });
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     s.update(dt);
+    s.root.scale.setScalar(avatarScale);
     s.model.position.y = -0.45 + Math.sin(clock.elapsedTime * 1.3) * 0.02;   // respira; la posición del arrastre no cambia
     // inclina la cabeza según la velocidad del arrastre
     s.root.rotation.z += (-vel.x * 0.5 - s.root.rotation.z) * 0.15;
@@ -95,7 +116,8 @@ function onPlane(e, out) {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (!simi || e.button > 0) return;
+  if (!simi || e.button > 0 || menu.busy || avatarInput.busy) return;
+  if (!avatarInput.canStart('drag')) return;
   const hit = simi.pick(ndc(e), camera);
   if (!hit) return;
   canvas.setPointerCapture(e.pointerId);
@@ -106,8 +128,12 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (!simi) return;
   if (!drag) { canvas.style.cursor = simi.pick(ndc(e), camera) ? 'grab' : ''; return; }
+  if (avatarInput.mode === 'pinch') return;
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
-  if (!drag.moved) { drag.moved = true; menu.close(); hint.style.opacity = 0; canvas.style.cursor = 'grabbing'; simi.expr('sorpresa', 0); }
+  if (!drag.moved) {
+    if (!avatarInput.begin('drag')) { drag = null; return; }
+    drag.moved = true; menu.close(); hint.style.opacity = 0; canvas.style.cursor = 'grabbing'; simi.expr('sorpresa', 0);
+  }
   const p = onPlane(e, tmp);
   if (!p) return;
   const next = p.sub(drag.off);
@@ -121,7 +147,7 @@ function endDrag(e) {
   if (!drag) return;
   const d = drag; drag = null;
   canvas.style.cursor = '';
-  if (d.moved) { simi.expr('feliz', 1.2); return; }
+  if (d.moved) { avatarInput.end('drag'); simi.expr('feliz', 1.2); return; }
   // click sin arrastre: nariz o cuerpo abren (o cierran) el menu
   if (d.nose && !menu.isOpen) simi.expr('sorpresa', 1);
   menu.toggle();

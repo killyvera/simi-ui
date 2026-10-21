@@ -30,7 +30,6 @@ const TURNS = 1.1;                       // vueltas que giran mientras se alejan
 // icono: clases de Tabler Icons (p. ej. 'ti ti-map-2'; CDN en la pagina) o, si no parece una clase, texto
 const setIcon = (el, icon) => { el.textContent = ''; if (/^ti\b/.test(icon || '')) { const i = document.createElement('i'); i.className = icon; i.setAttribute('aria-hidden', 'true'); el.appendChild(i); } else el.textContent = icon || ''; };
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const wrapDeg = (d) => ((((d + 180) % 360) + 360) % 360) - 180;   // diferencia de angulos en (-180, 180], tambien con negativos
 const POP_DELAY = 230;   // ms entre la explosion y la apertura de la funcion
 const DROP_COLORS = ['#ff6ad5', '#6ad8ff', '#7affc2', '#ffe66a', '#ffffff', '#a98bff'];   // por defecto; cada tema define --pop-palette
 const dropPalette = () => {
@@ -38,8 +37,11 @@ const dropPalette = () => {
   return p.length ? p : DROP_COLORS;
 };
 const READY = 0.85;   // progreso minimo para que un elemento reciba clicks (antes esta en camino, detras de la carita)
+const ORBIT_DEG_PER_SEC = 3.2;   // giro horario muy suave con el menu abierto (los iconos siguen siendo tocables)
+const TARGET_MAX_DEG_PER_SEC = 42;   // tope al recentrar si Simi o el arco libre se mueven: sin giros bruscos
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 const easeOutBack = (t) => { const c = 1.35; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };   // pasa un poco y se asienta
+const shortestDelta = (from, to) => { let d = to - from; while (d > 180) d -= 360; while (d < -180) d += 360; return d; };
 
 export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor, debug = false }) {
   const root = document.createElement('div');
@@ -51,8 +53,8 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
   // Fases: closed -> opening -> open -> closing -> closed. Mientras el menu se despliega o se repliega (opening / closing) esta
   // OCUPADO: no acepta clics ni abrir/cerrar, para no interrumpir la animacion. Solo en 'open' recibe interaccion.
   let phase = 'closed';
-  const angle = new Map();   // id -> angulo actual (grados), suavizado
-  let lastNow = 0, snap = true;
+  const smoothAng = new Map();   // id -> angulo objetivo suavizado (grados, sin envolver)
+  let lastNow = 0, snap = true, orbit = 0;
   const anim = new Map();   // id -> { p0, t0, dir, delay }  progreso al empezar, instante, sentido (+1 sale, -1 regresa) y desfase
 
   const progress = (id, now) => {
@@ -162,9 +164,12 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     ring.style.width = ring.style.height = 2 * R + 'px';
     const n = list.length;
     const target = n ? anglesFor(n, c, R, u * (SIZE / 2 + MARGIN)) : [];
-    // el angulo de cada elemento se acerca suavemente a su objetivo (si el circulo se mueve o cambia el arco libre, se deslizan, no saltan)
-    const ks = 1 - Math.exp(-Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) * 10);
+    const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
     lastNow = now;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (phase === 'open' && !reduced) orbit += ORBIT_DEG_PER_SEC * dt;
+    const follow = 1 - Math.exp(-dt * 14);
+    const maxStep = TARGET_MAX_DEG_PER_SEC * dt;
     let sum = 0, active = false, minP = Infinity, maxP = -Infinity;
     list.forEach((it, i) => {
       const p = progress(it.id, now);
@@ -174,10 +179,15 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
       if (p > 0 || (a && a.dir > 0)) active = true;
       sum += p;
       const t = target[i];
-      let cur = angle.get(it.id);
-      cur = cur === undefined || snap ? t : cur + wrapDeg(t - cur) * ks;
-      angle.set(it.id, cur);
-      const base = (cur * Math.PI) / 180;
+      let sm = smoothAng.get(it.id);
+      if (sm === undefined || snap) sm = t;
+      else {
+        let d = shortestDelta(sm, t) * follow;
+        if (Math.abs(d) > maxStep) d = Math.sign(d) * maxStep;
+        sm += d;
+      }
+      smoothAng.set(it.id, sm);
+      const base = ((sm + orbit) * Math.PI) / 180;
       const r = R * easeOutBack(p);                                        // se aleja del centro (con un pequeno rebote)
       const ang = base - TURNS * 2 * Math.PI * (1 - easeOutCubic(p));     // gira hacia su sitio: espiral
       const node = nodes.get(it.id);
@@ -189,7 +199,7 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     });
     // fin de la animacion: todos desplegados -> open; todos replegados -> closed
     if (phase === 'opening' && minP >= 1) phase = 'open';
-    else if (phase === 'closing' && maxP <= 0) phase = 'closed';
+    else if (phase === 'closing' && maxP <= 0) { phase = 'closed'; orbit = 0; }
     // los elementos solo reciben clics con el menu totalmente desplegado; antes, el clic pasa a lo que haya debajo
     for (const nd of nodes.values()) nd.style.pointerEvents = phase === 'open' ? 'auto' : 'none';
     snap = false;
@@ -197,14 +207,14 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     ring.style.display = debug ? '' : 'none';
     ring.style.opacity = 0.6 * all;
     ring.style.transform = `translate(-50%, -50%) scale(${0.6 + 0.4 * all})`;
-    return active;
+    return active || phase === 'open';
   }
 
   // El bucle se reprograma siempre (aunque layout lance un error) y run() lo reinicia desde cero: asi nunca queda "atorado".
   function tick(now) {
     let active = false;
     try { active = layout(now); } catch (err) { console.error('radial-menu:', err); active = open; }
-    raf = open || active ? requestAnimationFrame(tick) : 0;
+    raf = open || active || phase === 'open' ? requestAnimationFrame(tick) : 0;
   }
   const run = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
 
@@ -216,6 +226,7 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     if (!nodes.size) build();
     for (const n of nodes.values()) n.classList.remove('popped');   // la burbuja que exploto vuelve a salir
     retarget(1, now);
+    orbit = 0;
     snap = true; lastNow = now;   // el primer cuadro coloca los elementos directamente en su angulo
     root.classList.add('open');   // los elementos reciben clicks
     run();
@@ -224,6 +235,8 @@ export function createRadialMenu({ items = [], getCircle, onSelect, keepOpenFor,
     if (phase !== 'open') return;
     phase = 'closing';
     open = false;
+    list.forEach((it) => { const sm = smoothAng.get(it.id); if (sm !== undefined) smoothAng.set(it.id, sm + orbit); });
+    orbit = 0;
     root.classList.remove('open');
     for (const n of nodes.values()) n.style.pointerEvents = 'none';
     retarget(-1, performance.now());   // regresan en espiral y se esconden detras de la carita

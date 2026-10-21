@@ -2,8 +2,20 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dr. Simi · Inicio</title>
+<meta name="description" content="Agente 3D de Dr. Simi: chat, KPI, resumen, voz y mapa de unidades.">
+<meta name="theme-color" content="#0b1f4d">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dr. Simi">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script type="module" src="/pwa.js"></script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.49.0/dist/tabler-icons.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +26,7 @@
 <link rel="stylesheet" href="deck.css">
 <link rel="stylesheet" href="glass.css">
 <link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="home-assistant.css">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem("simi-theme") || "bubbles"; } catch (e) { document.documentElement.dataset.theme = "bubbles"; }   /* tema guardado, antes de pintar */</script>
 <script type="importmap">
 { "imports": {
@@ -25,10 +38,11 @@
 <body class="space">
 <div class="space-bg" aria-hidden="true"><div class="sky"></div><i class="glow g1"></i><i class="glow g2"></i><i class="glow g3"></i><div class="milky" aria-hidden="true"><i class="mw-glow"></i><i class="mw-noise"></i><i class="mw-dust"></i><i class="mw-stars"></i></div><div class="stars"></div><div class="stars s2"></div><i class="meteor" style="--x:8%;--d:7s;--delay:0s;--len:170px"></i><i class="meteor" style="--x:22%;--d:9s;--delay:2.5s;--len:120px"></i><i class="meteor" style="--x:38%;--d:6.5s;--delay:4s;--len:150px"></i><i class="meteor" style="--x:55%;--d:8s;--delay:1.2s;--len:190px"></i><i class="meteor" style="--x:70%;--d:10s;--delay:5.5s;--len:130px"></i><i class="meteor" style="--x:86%;--d:7.5s;--delay:3.2s;--len:160px"></i><i class="meteor" style="--x:14%;--d:11s;--delay:7s;--len:110px"></i><i class="meteor" style="--x:62%;--d:9.5s;--delay:8.5s;--len:140px"></i></div>
 <canvas id="stage"></canvas>
-<div id="hint">Haz click en Simi · mantén pulsado para moverlo</div>
+<div id="hint">Click en Simi · arrastra · tamaño: pellizco (touch) o Ctrl+pellizco en trackpad · consola [simi] (apagar: ?simiLog=0)</div>
 <script type="module">
 import { createRadialMenu } from './radial-menu.js';
 import { createStage, toast, openGlobe, closeGlobe } from './stage.js';
+import { prefetchUnidades } from './map-unidades.js';
 import { loadSimi } from './simi-lite.js';
 import { createChat } from './chat.js';
 import { kpiRespond, KPI_CHIPS } from './kpi.js';
@@ -36,7 +50,24 @@ import { createSummary } from './summary.js';
 import { createVoice } from './voice.js';
 import { createSettings } from './settings.js';
 import { initTheme } from './themes.js';
+import { initHome, getHome } from './home-layouts.js';
+import { createAssistantHome } from './home-assistant.js';
+import { getAvatarScale, bindAvatarPinch, exposeAvatarScaleGlobal, effectiveAvatarScale, AVATAR_SCALE_MIN } from './simi-scale.js';
+import { createAvatarInput, installPageTouchGuards } from './simi-input.js';
+import { createSimiInteractionLog } from './simi-interaction-log.js';
 initTheme();
+initHome();
+exposeAvatarScaleGlobal();
+const simiLog = createSimiInteractionLog();
+let avatarInput = createAvatarInput();
+avatarInput = simiLog.wrapInput(avatarInput);
+installPageTouchGuards({ isPinching: () => avatarInput.mode === 'pinch' });
+let avatarScale = getAvatarScale();
+document.addEventListener('simi-avatar-scale', (e) => {
+  avatarScale = e.detail;
+  simiLog.event('scale', { value: avatarScale });
+});
+const UI = '.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl, .ah-top, .ah-ask, .ah-tiles';
 
 const { THREE, renderer, scene, camera, ndc, faceCircle } = createStage(document.getElementById('stage'));
 const hint = document.getElementById('hint');
@@ -55,6 +86,29 @@ const menu = createRadialMenu({
   debug: false,   // true muestra el radio (linea punteada) para depurar
   onSelect: (item) => select(item.id),
 });
+// inicio "Asistente": tarjeta 3D sin menu orbital; Simi se dibuja dentro de su hueco mientras no haya nada abierto
+const STRATEGY_ASK = '¿Qué estrategias me recomiendas para mejorar el cumplimiento de meta de las unidades?';
+const assistant = createAssistantHome({
+  items: [
+    { id: 'summary', label: 'Resumen', icon: 'ti ti-report-analytics' },
+    { id: 'strategies', label: 'Estrategias', icon: 'ti ti-target-arrow' },
+    { id: 'map', label: 'Mapa', icon: 'ti ti-map-2' },
+    { id: 'chat', label: 'Chat', icon: 'ti ti-message-chatbot' },
+  ],
+  onSelect: (id) => {
+    if (!simi) return;
+    if (id === 'strategies') { if (chat) chat.ask(STRATEGY_ASK); return; }
+    select(id);
+  },
+  onAsk: (text) => { if (chat) chat.ask(text); },
+  onListen: () => { if (chat) openPanel('chat', { listen: true }); },
+});
+const assistantOn = () => getHome() === 'assistant' && !anyFeatureOpen();
+if (getHome() === 'assistant') { assistant.show(); hint.style.opacity = 0; }
+addEventListener('homechange', () => {
+  if (getHome() === 'assistant') { menu.close(); hint.style.opacity = 0; }
+  settle = true; mom.set(0, 0);
+});
 
 // Simi se acomoda en pantalla: al centro en la home, a la izquierda y mas chico con el mapa detras
 let simi = null, chat = null, kpi = null, summary = null, voice = null, settings = null, mapOn = false;
@@ -69,18 +123,75 @@ camera.lookAt(0, 0.45, 0);
 const pose = { x: 0, y: 0.45, s: 1 };   // posicion en pantalla expresada en unidades de mundo a la distancia de Simi (y = 0.45 es el centro)
 const user = { x: 0, y: 0 };   // cuanto la ha movido el usuario arrastrando (mundo), encima de la pose automatica
 const vel = new THREE.Vector3();   // velocidad del arrastre: inclina la cabeza
-let drag = null, settle = false, lastLayout = false;   // valores actuales (se suavizan hacia el objetivo)
+const mom = new THREE.Vector2();   // impulso al soltar: Simi sigue deslizandose y puede rebotar en los bordes
+let drag = null, pendingDrag = null, settle = false, lastLayout = false, lastBounce = 0;
+const FLING_REST = 0.58;   // rebote en el borde (0..1)
+const FLING_DRAG = 2.35;   // amortiguamiento en el aire
 const half = () => 3.2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));   // semialto visible (mundo) a la distancia de Simi
+const screenBounds = () => {
+  const w = half() * camera.aspect * 0.92, h = half() * 0.92;
+  return { minX: -w, maxX: w, minY: 0.45 - h, maxY: 0.45 + h };
+};
+function bounceFace(nx, ny) {
+  const now = performance.now();
+  if (now - lastBounce < 260) return;
+  lastBounce = now;
+  if (simi) simi.expr('sorpresa', 0.9);
+  vel.x += nx * 0.22; vel.y += ny * 0.18;
+}
+const flingReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function stepFling(dt) {
+  if (drag || settle) return;
+  if (mom.lengthSq() < 0.0012) { mom.set(0, 0); return; }
+  user.x += mom.x * dt;
+  user.y += mom.y * dt;
+  const b = screenBounds();
+  const rest = flingReduced ? 0.22 : FLING_REST;
+  let tx = pose.x + user.x, ty = pose.y + user.y;
+  if (tx < b.minX) { user.x = b.minX - pose.x; mom.x = Math.abs(mom.x) * rest; if (!flingReduced) bounceFace(-1, 0); else mom.x *= 0.5; }
+  else if (tx > b.maxX) { user.x = b.maxX - pose.x; mom.x = -Math.abs(mom.x) * rest; if (!flingReduced) bounceFace(1, 0); else mom.x *= 0.5; }
+  tx = pose.x + user.x; ty = pose.y + user.y;
+  if (ty < b.minY) { user.y = b.minY - pose.y; mom.y = Math.abs(mom.y) * rest; if (!flingReduced) bounceFace(0, -1); else mom.y *= 0.5; }
+  else if (ty > b.maxY) { user.y = b.maxY - pose.y; mom.y = -Math.abs(mom.y) * rest; if (!flingReduced) bounceFace(0, 1); else mom.y *= 0.5; }
+  mom.multiplyScalar(Math.exp(-dt * (flingReduced ? 7.5 : FLING_DRAG)));
+}
+const mapCornerOnly = () => mapOn && sides.size === 0;
+/** Esquina inferior derecha en modo mapa: margen en px según pantalla (más pegado en pantallas grandes / anchas). */
+const mapCornerTarget = () => {
+  const s = 0.46;
+  const b = screenBounds();
+  const faceR = 0.42 * s * AVATAR_SCALE_MIN * 1.08;
+  const pxPerWorld = (innerHeight / 2) / half();
+  const minSide = Math.min(innerWidth, innerHeight);
+  const padBase = THREE.MathUtils.clamp(minSide * 0.02, 10, 42) / pxPerWorld;
+  const aspect = innerWidth / innerHeight;
+  const t = aspect >= 1
+    ? THREE.MathUtils.clamp((aspect - 1) / 1.45, 0, 1)
+    : THREE.MathUtils.clamp((1 / aspect - 1) / 1.1, 0, 1);
+  const padX = padBase * THREE.MathUtils.lerp(1.2, 0.68, t);
+  const padY = padBase * THREE.MathUtils.lerp(1.15, 0.75, t);
+  return { x: b.maxX - padX - faceR, y: b.minY + padY + faceR, s, bias: -0.06 };
+};
+// hueco de la tarjeta Asistente (px) convertido a la pose de Simi; la escala del pinch se descuenta para que siempre quepa
+const assistantTarget = () => {
+  const r = assistant.slot(), ppw = (innerHeight / 2) / half();
+  const faceR = document.documentElement.dataset.theme === 'space' ? 0.64 : 0.5;
+  const s = (Math.min(r.width, r.height) / 2) / (faceR * ppw) / effectiveAvatarScale();
+  return { x: (r.left + r.width / 2 - innerWidth / 2) / ppw, y: 0.45 + (innerHeight / 2 - (r.top + r.height / 2)) / ppw, s, bias: 0 };
+};
 const target = () => {
-  if (!(mapOn || sides.size)) return { x: 0, y: 0.45, s: 1, bias: 0 };
-  // pantalla partida en dos mitades: Simi centrada en la izquierda (ventanas a la derecha); en vertical, arriba
+  if (assistantOn()) return assistantTarget();
+  if (!mapOn && !sides.size) return { x: 0, y: 0.45, s: 1, bias: 0 };
+  if (mapCornerOnly()) return mapCornerTarget();
+  // paneles: Simi a un lado
   if (innerHeight > innerWidth) return { x: 0, y: 0.45 + half() * 0.56, s: 0.6, bias: 0 };
-  const halfW = half() * camera.aspect;   // semiancho visible (mundo): el centro de la mitad izquierda esta en -halfW / 2
-  return { x: -halfW / 2, y: 0.45, s: Math.min(0.85, (0.3 * halfW) / 0.42), bias: 0.1 };   // bias: un poco de giro hacia el contenido
+  const halfW = half() * camera.aspect;
+  return { x: -halfW / 2, y: 0.45, s: Math.min(0.85, (0.3 * halfW) / 0.42), bias: 0.1 };
 };
 
 function showMap() {
   mapOn = true; menu.setLabel('map', 'Cerrar mapa', 'ti ti-home'); hint.style.opacity = 0;
+  mom.set(0, 0); user.x = user.y = 0; settle = false;
   simi.say('[feliz] ¡Aquí está México!', () => simi.expr('neutro'));
   openGlobe(() => { mapOn = false; menu.setLabel('map', 'Mapa', 'ti ti-map-2'); backHome(); });
 }
@@ -91,7 +202,12 @@ loadSimi().then((s) => {
   s.model.position.set(0, -0.45, 0);
   scene.add(s.root);
   // el casco de astronauta acompana al tema Espacio
-  const syncHelmet = () => s.setHelmet(document.documentElement.dataset.theme === 'space');
+  const syncHelmet = () => {
+    const space = document.documentElement.dataset.theme === 'space';
+    s.setHelmet(space);
+    // mas abajo en el visor: ~la mitad del hueco que habia entre cara y collar
+    s.setHelmetLower(space ? 0.035 : 0.02);
+  };
   syncHelmet(); addEventListener('themechange', syncHelmet);
   scene.add(s.helmetAnchor);   // ancla del casco: sigue a Simi (posicion y escala) pero no gira con la cara
   const layout = (key) => (m) => {
@@ -104,6 +220,14 @@ loadSimi().then((s) => {
   summary = createSummary(s, { onLayout: layout('summary') });
   voice = createVoice(s, { onLayout: layout('voice') });
   settings = createSettings(s, { onLayout: layout('settings') });
+  // entrada del inicio Asistente: Simi espera oculta en su hueco hasta que todo cargo y entra primero, con un pequeno rebote
+  const intro = { k: assistantOn() ? 0 : 1, t0: 0 };
+  if (assistantOn()) { const a = assistantTarget(); Object.assign(pose, { x: a.x, y: a.y, s: a.s }); }
+  assistant.reveal({ onAvatar: (animate) => {
+    if (!animate) { intro.k = 1; return; }
+    intro.t0 = performance.now();
+    s.expr('feliz', 1.4);
+  } });
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta(), t = clock.elapsedTime, k = 1 - Math.exp(-dt * 3.5);   // suavizado independiente del fps
     s.update(dt);
@@ -112,10 +236,25 @@ loadSimi().then((s) => {
     pose.y += (g.y - pose.y) * k;
     pose.s += (g.s - pose.s) * k;
     const layoutOn = mapOn || sides.size > 0;
-    if (layoutOn !== lastLayout) { lastLayout = layoutOn; settle = true; }   // al cambiar la distribucion, vuelve a su sitio
-    if (settle && !drag) { user.x += (0 - user.x) * k; user.y += (0 - user.y) * k; if (Math.hypot(user.x, user.y) < 0.002) { user.x = user.y = 0; settle = false; } }
-    s.root.position.set(0, 0.45 + Math.sin(t * 1.3) * 0.04 * pose.s, 0);   // flota
-    s.root.scale.setScalar(pose.s);
+    if (layoutOn !== lastLayout) { lastLayout = layoutOn; settle = true; mom.set(0, 0); }   // al cambiar la distribucion, vuelve a su sitio
+    if (menu.busy) avatarInput.lock('menu-busy'); else avatarInput.unlock('menu-busy');
+    if (mapCornerOnly()) avatarInput.lock('map-scale'); else avatarInput.unlock('map-scale');
+    const cardOn = assistantOn();
+    if (cardOn !== assistant.isShown) { if (cardOn) assistant.show(); else assistant.hide(); settle = true; }
+    if (cardOn) avatarInput.lock('assistant-home'); else avatarInput.unlock('assistant-home');
+    if (settle && !drag) {
+      user.x += (0 - user.x) * k; user.y += (0 - user.y) * k;
+      mom.multiplyScalar(0.82);
+      if (Math.hypot(user.x, user.y) < 0.002 && mom.lengthSq() < 0.0008) { user.x = user.y = 0; mom.set(0, 0); settle = false; }
+    } else stepFling(dt);
+    if (intro.t0) {
+      const p = Math.min(1, (performance.now() - intro.t0) / 950);
+      intro.k = 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);   // easeOutBack suave
+      if (p >= 1) { intro.k = 1; intro.t0 = 0; }
+    }
+    const rise = (1 - Math.min(1, intro.k)) * 0.12 * pose.s;
+    s.root.position.set(0, 0.45 + Math.sin(t * 1.3) * 0.04 * pose.s - rise, 0);   // flota
+    s.root.scale.setScalar(Math.max(0.001, intro.k) * pose.s * effectiveAvatarScale({ mapCorner: mapCornerOnly() }));
     s.followHelmet();
     // lens shift: coloca a Simi en pantalla sin mover el modelo (ver arriba)
     const W = innerWidth, H = innerHeight, pxPerWorld = (H / 2) / half();
@@ -129,15 +268,59 @@ loadSimi().then((s) => {
     s.root.rotation.x += (pitch + vel.y * 0.5 - s.root.rotation.x) * 0.05;
     s.root.rotation.z += (-vel.x * 0.5 - s.root.rotation.z) * 0.15;
     vel.multiplyScalar(0.85);
+    simiLog.state('simi', {
+      inputMode: avatarInput.mode,
+      locks: avatarInput.locks,
+      menuPhase: menu.phase,
+      drag: !!drag,
+      pendingDrag: !!pendingDrag,
+      mapOn,
+      sidePanels: sides.size,
+      avatarScale,
+      effectiveScale: effectiveAvatarScale({ mapCorner: mapCornerOnly() }),
+    });
     renderer.render(scene, camera);
   });
+  const hitSimiStrict = (pt) => {
+    if (document.elementFromPoint(pt.x ?? pt.clientX, pt.y ?? pt.clientY)?.closest?.(UI)) return false;
+    return !!simi.pick(ndc(pt), camera);
+  };
+  const hitSimiLoose = (pt) => {
+    const x = pt.x ?? pt.clientX, y = pt.y ?? pt.clientY;
+    if (document.elementFromPoint(x, y)?.closest?.(UI)) return false;
+    if (simi.pick(ndc(pt), camera)) return true;
+    const fc = faceCircle(simi.root, document.documentElement.dataset.theme === 'space' ? 0.64 : 0.42);
+    return Math.hypot(x - fc.x, y - fc.y) <= fc.r * 1.5;
+  };
+  simiLog.bindPointerHooks({
+    overSimi: hitSimiStrict,
+    getContext: () => ({ inputMode: avatarInput.mode, menuPhase: menu.phase }),
+  });
+  bindAvatarPinch({
+    input: avatarInput,
+    ready: () => !!simi && !mapCornerOnly() && !avatarInput.isLocked('menu-busy') && !avatarInput.isLocked('map-scale'),
+    overSimi: hitSimiStrict,
+    nearSimi: hitSimiLoose,
+    onPinchStart: () => {
+      pendingDrag = null;
+      if (drag) { drag = null; document.body.style.cursor = ''; avatarInput.end('drag'); }
+      mom.set(0, 0);
+      simiLog.event('gesture.pinchStart', {});
+    },
+    onPinchEnd: () => { simi.expr('feliz', 0.8); simiLog.event('gesture.pinchEnd', { scale: getAvatarScale() }); },
+  });
+  addEventListener('simi-pinch-start', () => { pendingDrag = null; drag = null; });
+  (window.requestIdleCallback || ((fn) => setTimeout(fn, 800)))(() => {
+    prefetchUnidades().catch((e) => console.warn('[simi] prefetch unidades', e));
+  }, { timeout: 2500 });
+  const shortcut = new URLSearchParams(location.search).get('open');
+  if (['map', 'chat', 'kpi', 'summary', 'settings'].includes(shortcut)) setTimeout(() => select(shortcut), 600);
 }).catch((e) => toast('No se pudo cargar el modelo: ' + e.message + '. Sirve la carpeta web/ por http.'));
 
 // el canvas no recibe eventos (deja pasar al mapa); Simi se detecta con raycast sobre la ventana
 let down = null, swallowed = false;   // swallowed: el pointerdown cayo sobre el avatar con el menu ocupado: su clic se ignora
 // Click sostenido sobre Simi: lo arrastra por la pantalla (un click corto sigue abriendo el menu). Se atiende en la fase de
 // captura y se corta la propagacion para que el mapa no se desplace a la vez.
-const UI = '.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl';
 // el puntero convertido a unidades de la posicion en pantalla de Simi (las mismas de pose + user)
 const onPlane = (e, out) => { const p = ndc(e); return out.set(p.x * half() * camera.aspect, 0.45 + p.y * half(), 0); };
 const tmp = new THREE.Vector3();
@@ -147,11 +330,15 @@ addEventListener('pointerdown', (e) => {
   down = { x: e.clientX, y: e.clientY };   // aqui tambien: stopPropagation impide que llegue el listener de abajo
   swallowed = false;
   if (e.button !== 0 || !overSimi(e)) return;
-  if (menu.busy) { swallowed = true; e.stopPropagation(); return; }   // menu desplegandose: el avatar no responde (ni arrastre ni clic)
+  if (menu.busy || avatarInput.busy) { swallowed = true; simiLog.event('pointer.blocked', { reason: 'busy' }); e.stopPropagation(); return; }
+  if (!avatarInput.canStart('drag')) return;
   const p = onPlane(e, new THREE.Vector3());
   if (!p) return;
-  drag = null;   // por si un arrastre anterior quedo a medias
-  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, off: p.sub(place()), moved: false };
+  mom.set(0, 0);
+  const payload = { id: e.pointerId, x0: e.clientX, y0: e.clientY, off: p.sub(place()), moved: false, t0: performance.now(), pt: 0 };
+  if (e.pointerType === 'touch') { pendingDrag = payload; drag = null; }
+  else { drag = payload; pendingDrag = null; }
+  simiLog.event('pointer.dragArm', { touch: e.pointerType === 'touch' });
   e.stopPropagation();
 }, true);
 for (const type of ['mousedown', 'touchstart']) addEventListener(type, (e) => {   // el mapa escucha eventos de raton y tactil
@@ -159,25 +346,53 @@ for (const type of ['mousedown', 'touchstart']) addEventListener(type, (e) => { 
   if ((e.button || 0) === 0 && pt && overSimi({ clientX: pt.clientX, clientY: pt.clientY, target: e.target })) e.stopPropagation();
 }, true);
 addEventListener('pointermove', (e) => {
+  if (!drag && pendingDrag && pendingDrag.id === e.pointerId && avatarInput.mode !== 'pinch') {
+    if (Math.hypot(e.clientX - pendingDrag.x0, e.clientY - pendingDrag.y0) > 5) {
+      drag = pendingDrag; pendingDrag = null;
+    }
+  }
   if (!drag) return;
-  if (e.buttons === 0) { endDrag(); return; }   // se perdio el pointerup (p. ej. al soltar fuera de la ventana): no seguir arrastrando
+  if (avatarInput.mode === 'pinch') return;
+  if (e.buttons === 0) { endDrag(); return; }
   if (e.pointerId !== drag.id) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
-  if (!drag.moved) { drag.moved = true; menu.close(); hint.style.opacity = 0; document.body.style.cursor = 'grabbing'; simi.expr('sorpresa', 0); }
+  if (!drag.moved) {
+    if (!avatarInput.begin('drag')) { drag = null; return; }
+    drag.moved = true; menu.close(); hint.style.opacity = 0; document.body.style.cursor = 'grabbing'; simi.expr('sorpresa', 0);
+  }
   const p = onPlane(e, tmp);
   if (!p) return;
   const next = p.sub(drag.off);
-  const w = half() * camera.aspect * 0.92, h = half() * 0.92;   // Simi no sale de la pantalla
-  next.x = THREE.MathUtils.clamp(next.x, -w, w); next.y = THREE.MathUtils.clamp(next.y, 0.45 - h, 0.45 + h);
+  const b = screenBounds();
+  next.x = THREE.MathUtils.clamp(next.x, b.minX, b.maxX);
+  next.y = THREE.MathUtils.clamp(next.y, b.minY, b.maxY);
   const cur = place();
-  vel.add(new THREE.Vector3(next.x - cur.x, next.y - cur.y, 0).multiplyScalar(0.5));
+  const now = performance.now();
+  const dt = drag.pt ? Math.min(0.05, (now - drag.pt) / 1000) : 0.016;
+  drag.pt = now;
+  const dx = next.x - cur.x, dy = next.y - cur.y;
+  vel.add(new THREE.Vector3(dx, dy, 0).multiplyScalar(0.5));
+  if (dt > 0) {
+    const vx = dx / dt, vy = dy / dt;
+    mom.x += (vx - mom.x) * 0.42;
+    mom.y += (vy - mom.y) * 0.42;
+  }
   user.x = next.x - pose.x; user.y = next.y - pose.y; settle = false;
 });
 const endDrag = () => {
-  if (!drag) return;
-  const d = drag; drag = null;
+  if (!drag && !pendingDrag) return;
+  if (!drag) { pendingDrag = null; return; }
+  const d = drag; drag = null; pendingDrag = null;
   document.body.style.cursor = '';
-  if (d.moved) simi.expr('feliz', 1.2);
+  if (d.moved) avatarInput.end('drag');
+  if (!d.moved) return;
+  const hold = (performance.now() - d.t0) / 1000;
+  const boost = THREE.MathUtils.clamp(0.55 + hold * 0.45, 0.55, 1.4);
+  mom.multiplyScalar(boost);
+  const cap = 4.5;
+  if (mom.length() > cap) mom.multiplyScalar(cap / mom.length());
+  if (mom.length() > 0.35) simi.expr('feliz', 0.7);
+  else simi.expr('feliz', 1.15);
 };
 addEventListener('pointerup', endDrag);
 addEventListener('blur', endDrag);
@@ -191,7 +406,19 @@ addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; 
 addEventListener('click', (e) => {
   const moved = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5;   // arrastrar el mapa no es click en Simi
   if (swallowed) { swallowed = false; return; }
-  if (!simi || moved || menu.busy || e.target.closest('.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl') || !simi.pick(ndc(e), camera)) return;
+  if (!simi || moved || menu.busy || avatarInput.busy || e.target.closest('.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl, .cump-legend, .country-picker, .mapboxgl-popup, .ah-top, .ah-ask, .ah-tiles')) return;
+  const pk = simi.pick(ndc(e), camera);
+  if (!pk) return;
+  if (anyFeatureOpen()) {
+    simiLog.event('feature.dismiss', { nose: !!pk.nose });
+    closeAllFeatures();
+    hint.style.opacity = 0;
+    simi.expr(pk.nose ? 'sorpresa' : 'feliz', pk.nose ? 1.1 : 0.9);
+    settle = true;
+    return;
+  }
+  if (getHome() === 'assistant') { simi.expr(pk.nose ? 'sorpresa' : 'feliz', 1.2); return; }
+  simiLog.event('menu.toggle', { open: menu.isOpen });
   hint.style.opacity = 0;
   if (!menu.isOpen) simi.expr('feliz', 1.5);
   menu.toggle();
@@ -204,7 +431,7 @@ function backHome(tries = 12) {
   clearTimeout(homeTimer);
   homeTimer = setTimeout(() => {
     const anyOpen = mapOn || [chat, kpi, summary, voice, settings].some((p) => p && p.isOpen);
-    if (anyOpen || drag) return;                                  // otra funcion tomo el relevo (o se esta arrastrando a Simi)
+    if (anyOpen || drag || avatarInput.busy || getHome() === 'assistant') return;
     if (menu.phase === 'closed') { hint.style.opacity = 0; menu.open(); }
     else if (menu.phase === 'closing' && tries > 0) backHome(tries - 1);   // aun replegandose: reintentar
   }, 450);
@@ -212,6 +439,13 @@ function backHome(tries = 12) {
 
 // un solo panel a la vez (el mapa puede quedar detras)
 const panels = () => ({ chat, kpi, summary, voice, settings });
+function anyFeatureOpen() {
+  return mapOn || Object.values(panels()).some((p) => p && p.isOpen);
+}
+function closeAllFeatures() {
+  if (mapOn) closeGlobe();
+  for (const p of Object.values(panels())) if (p?.isOpen) p.close();
+}
 function openPanel(name, opts) {
   for (const [n, p] of Object.entries(panels())) if (n !== name) p.close();
   panels()[name].open(opts);

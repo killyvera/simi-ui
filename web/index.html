@@ -1051,7 +1051,7 @@ tick();
 window.simiDebug = {
   visemes: () => Object.keys(VIS),
   hold: (name) => { heldViseme = name && VIS[name] ? name : null; },
-  focus: (d = 0.75, az = 0) => { const r = az * Math.PI / 180; controls.target.set(0, 0.2, 0.25); camera.position.set(Math.sin(r) * d, 0.2, 0.25 + Math.cos(r) * d); controls.update(); },   // az: 0 front, 90 right side   // frame the mouth from the front
+  focus: (d = 0.75, az = 0, y = 0.2) => { const r = az * Math.PI / 180; controls.target.set(0, y, 0.25); camera.position.set(Math.sin(r) * d, y, 0.25 + Math.cos(r) * d); controls.update(); },   // az: 0 front, 90 right side   // frame the mouth from the front
   // test helpers: setup() hides the mustache and the tongue volume and frames the mouth, wire(on) toggles triangles and vertices,
   // sheet(list, cols, crop) freezes each viseme, snaps the canvas and shows the crops as a grid over the page
   setup: (hideTongue = true) => {

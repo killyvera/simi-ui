@@ -65,6 +65,8 @@ export function loadSimi(url = 'model/head_rigged.glb') {
         _o.copy(model.position).add(helmet.headCenter).multiplyScalar(root.scale.x).add(root.position);
         helmetAnchor.position.copy(_o);
         helmetAnchor.scale.copy(root.scale);
+        root.updateMatrixWorld(true);
+        helmet.setHeadRotation(root.quaternion);
       };
 
       const mixer = new THREE.AnimationMixer(model);
@@ -133,7 +135,9 @@ export function loadSimi(url = 'model/head_rigged.glb') {
         _box.setFromObject(nariz).getCenter(target);
         return target;
       }
-      resolve({ root, model, pick, nosePosition, expr, say, stop, actions, helmetAnchor, followHelmet, setHelmet: (on) => helmet.setAmount(on),
+      resolve({ root, model, pick, nosePosition, expr, say, stop, actions, helmetAnchor, followHelmet,
+        setHelmet: (on) => helmet.setAmount(on),
+        setHelmetLower: (y) => helmet.setLower(y),
         update: (dt) => { mixer.update(dt); snapEyes(); helmet.update(dt); } });
     }, undefined, reject);
   });

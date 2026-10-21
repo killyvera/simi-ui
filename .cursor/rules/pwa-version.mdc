@@ -1,0 +1,18 @@
+---
+description: Subir la versión de caché de la PWA en cada cambio de la app web
+alwaysApply: true
+---
+
+# Versionado de la PWA
+
+Cada cambio que toque lo que el navegador guarda (`web/**`: html, css, js, íconos, manifest, modelo, geojson, íconos del mapa) sube `VERSION` en `web/sw.js` dentro del mismo cambio.
+
+- Formato: `simi-vN`. Pasa al entero siguiente (`simi-v3` → `simi-v4`). No reutilices un número ya publicado.
+- Cámbialo aunque el archivo ya se pida por red: al activarse, el service worker borra las cachés que no empiezan por esa versión. Sin el salto, íconos y librerías (caché primero) se quedan viejos.
+- Si el cambio agrega un archivo que la app necesita sin conexión, inclúyelo también en `PRECACHE`.
+- No subas la versión por cambios que el navegador no guarda: `web/serve.js`, `scripts/`, datos solo de servidor.
+
+```js
+// web/sw.js
+const VERSION = 'simi-v4'; // era simi-v3
+```
