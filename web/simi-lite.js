@@ -23,7 +23,7 @@ function materials() {
   };
 }
 
-/** Carga a Simi. Devuelve { root, pick, nosePosition, expr, say, stop, setHelmet, update }. */
+/** Carga a Simi. Devuelve { root, pick, nosePosition, expr, say, stop, setHelmet, helmetAnchor, followHelmet, update }. */
 export function loadSimi(url = 'model/head_rigged.glb') {
   return new Promise((resolve, reject) => {
     new GLTFLoader().load(url, (gltf) => {
@@ -42,9 +42,25 @@ export function loadSimi(url = 'model/head_rigged.glb') {
       });
 
       // casco de astronauta (tema Espacio): se dimensiona con la caja de la cabeza y cuelga del modelo, asi que gira con el avatar
+      // El casco no cuelga del modelo (giraria con la cara): va en un ancla aparte que la pagina agrega a la escena y que
+      // followHelmet() mantiene sobre la cabeza copiando posicion y escala de root, sin su rotacion. Se mide solo la cabeza
+      // (sin los pelitos, que se esconden mientras el casco esta puesto).
       root.updateMatrixWorld(true);
-      const helmet = createHelmet(new THREE.Box3().setFromObject(model));
-      model.add(helmet.group);
+      const hair = [], headBox = new THREE.Box3();
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        if (o.name.startsWith('cabello')) hair.push(o);
+        else if (o.visible) headBox.union(new THREE.Box3().setFromObject(o));
+      });
+      const helmet = createHelmet(headBox);
+      const helmetAnchor = new THREE.Group();
+      helmetAnchor.add(helmet.group);
+      const _o = new THREE.Vector3();
+      const followHelmet = () => {
+        _o.copy(model.position).add(helmet.headCenter).multiplyScalar(root.scale.x).add(root.position);
+        helmetAnchor.position.copy(_o);
+        helmetAnchor.scale.copy(root.scale);
+      };
 
       const mixer = new THREE.AnimationMixer(model);
       const actions = {};
@@ -112,7 +128,8 @@ export function loadSimi(url = 'model/head_rigged.glb') {
         _box.setFromObject(nariz).getCenter(target);
         return target;
       }
-      resolve({ root, model, pick, nosePosition, expr, say, stop, actions, setHelmet: (on) => helmet.setAmount(on), update: (dt) => { mixer.update(dt); snapEyes(); helmet.update(dt); } });
+      resolve({ root, model, pick, nosePosition, expr, say, stop, actions, helmetAnchor, followHelmet, setHelmet: (on) => helmet.setAmount(on),
+        update: (dt) => { mixer.update(dt); snapEyes(); helmet.update(dt); const hide = helmet.group.visible && helmet.amount() > 0.5; for (const m of hair) m.visible = !hide; } });
     }, undefined, reject);
   });
 }

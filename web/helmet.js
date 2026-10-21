@@ -42,14 +42,16 @@ function sphereWithFrontHole(alpha, keepCap = false) {
 }
 
 /** @param {THREE.Box3} box caja de la cabeza (espacio del modelo) */
-export function createHelmet(box) {
+export function createHelmet(box, { factor = 1.17, lower = 0.035 } = {}) {
   const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
-  const R = 0.5 * Math.max(size.x, size.y, size.z) * 1.27;   // radio del casco: ajustado a la cabeza (compacto)
-  const ALPHA = THREE.MathUtils.degToRad(57);                 // semiangulo del hueco frontal: deja ver todo el rostro
+  const R = 0.5 * Math.max(size.x, size.y, size.z) * factor;   // radio del casco: ajustado a la cabeza (compacto)
+  const ALPHA = THREE.MathUtils.degToRad(64);                 // semiangulo del hueco frontal: deja ver todo el rostro
   const T = 0.075;                                            // grosor de la pared (en unidades de radio)
 
-  const group = new THREE.Group();      // en el centro de la cabeza; su escala anima la aparicion
-  group.position.copy(center);
+  // El casco NO gira con la cara: cuelga de un ancla que solo sigue la posicion y la escala de Simi (ver simi-lite.js). Su centro
+  // queda un poco ARRIBA del centro de la cabeza (lower * R), asi la cabeza se ve algo mas abajo dentro del visor.
+  const group = new THREE.Group();      // su escala anima la aparicion
+  group.position.set(0, lower * R, 0);
   const body = new THREE.Group();       // geometria en unidades de radio (1 = casco), escalada por R
   body.scale.setScalar(R);
   group.add(body);
@@ -106,8 +108,9 @@ export function createHelmet(box) {
   group.visible = false;
   let target = 0, t = 0;
   return {
-    group, radius: R,
+    group, radius: R, headCenter: center,
     setAmount(v) { target = v ? 1 : 0; },
+    amount: () => t,
     /** llamar cada cuadro */
     update(dt) {
       t += (target - t) * (1 - Math.exp(-dt * 5));
