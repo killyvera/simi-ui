@@ -6,7 +6,13 @@ const path = require('path');
 
 const root = __dirname;
 const port = Number(process.env.PORT) || 8080;
-const HOST = '127.0.0.1';
+// Por defecto solo escucha en este equipo. Con --lan (o LAN=1) escucha en toda la red local para compartir la demo: la home, el
+// chat y el token del mapa quedan accesibles desde otros equipos, pero las escrituras (editor de caras y expresiones) siguen siendo
+// solo locales. OJO: el microfono (modo de voz) solo funciona en contextos seguros (localhost o https), no en http://<ip>.
+const LAN = process.argv.includes('--lan') || process.env.LAN === '1';
+const HOST = process.env.HOST || (LAN ? '0.0.0.0' : '127.0.0.1');
+const lanIps = LAN ? Object.values(require('os').networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address) : [];
+const isLoopback = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -21,8 +27,8 @@ const types = {
 const FACE_FILE = path.join(root, '..', 'scripts', 'face_overrides.json');
 const MAX_BODY = 1024 * 1024;
 // the API answers only to this server's own pages (a page from another site, or a DNS-rebinding name, is refused)
-const ALLOWED_HOSTS = new Set(['localhost:' + port, '127.0.0.1:' + port]);
-const ALLOWED_ORIGINS = new Set(['http://localhost:' + port, 'http://127.0.0.1:' + port]);
+const ALLOWED_HOSTS = new Set(['localhost:' + port, '127.0.0.1:' + port, ...lanIps.map((ip) => ip + ':' + port)]);
+const ALLOWED_ORIGINS = new Set(['http://localhost:' + port, 'http://127.0.0.1:' + port, ...lanIps.map((ip) => 'http://' + ip + ':' + port)]);
 
 const sendJson = (res, code, obj) => {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
@@ -167,6 +173,7 @@ http.createServer((req, res) => {
     if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
     if (req.method === 'GET') return readFaces(res);
     if (req.method === 'POST') {
+      if (!isLoopback(req)) return sendJson(res, 403, { ok: false, error: 'solo desde este equipo' });
       if (req.headers.origin !== undefined && !ALLOWED_ORIGINS.has(req.headers.origin)) {
         return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
       }
@@ -178,6 +185,7 @@ http.createServer((req, res) => {
     if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
     if (req.method === 'GET') return readLib(res);
     if (req.method === 'POST') {
+      if (!isLoopback(req)) return sendJson(res, 403, { ok: false, error: 'solo desde este equipo' });
       if (req.headers.origin !== undefined && !ALLOWED_ORIGINS.has(req.headers.origin)) return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
       return saveLib(req, res);
     }
@@ -209,4 +217,7 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': types[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(data);
   });
-}).listen(port, HOST, () => console.log('Visor en http://localhost:' + port));
+}).listen(port, HOST, () => {
+  console.log('Visor en http://localhost:' + port);
+  for (const ip of lanIps) console.log('Red local: http://' + ip + ':' + port);
+});
