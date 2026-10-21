@@ -100,7 +100,7 @@ function sphereWithFrontHole(alpha, keepCap = false) {
  * @param {{margin?: number, lower?: number, tilt?: number}} opts  margin: holgura sobre el ajuste exacto; lower: cuanto se sube el
  *        casco respecto a la cabeza (unidades del modelo); tilt: inclinacion de la base hacia el frente (grados)
  */
-export function createHelmet(fit, { margin = 1.03, lower = 0.02, tilt = 25 } = {}) {
+export function createHelmet(fit, { margin = 1.0, lower = 0.02, tilt = 25 } = {}) {
   const center = fit.center;
   const R = (fit.reach / (1 - T)) * margin;       // la pared interior queda justo por fuera del punto mas lejano (los pelitos)
   const ALPHA = THREE.MathUtils.degToRad(62);     // semiangulo del hueco frontal
@@ -135,10 +135,11 @@ export function createHelmet(fit, { margin = 1.03, lower = 0.02, tilt = 25 } = {
   body.add(glass);
 
   // base: collar inclinado hacia el frente (tilt grados), como parte del casco y no como un plato; lleva los tres botones
-  const ringY = -0.8, ringR = Math.sqrt(1 - ringY * ringY), tube = 0.13;
+  const ringY = -0.74, ringR = Math.sqrt(1 - ringY * ringY), tube = 0.13;
   const base = new THREE.Group();
   base.position.y = ringY;
   base.rotation.x = THREE.MathUtils.degToRad(tilt);   // + = el frente baja
+  base.scale.setScalar(0.97);                          // base 3 % mas pequena
   body.add(base);
   const collar = new THREE.Mesh(new THREE.TorusGeometry(ringR + 0.02, tube, 24, 72), white);
   collar.rotation.x = Math.PI / 2; base.add(collar);
@@ -149,21 +150,21 @@ export function createHelmet(fit, { margin = 1.03, lower = 0.02, tilt = 25 } = {
   const glowTex = makeGlowTexture();
   const buttons = [];
   const palette = [0x3aa0ff, 0xff3b3b, 0x3aa0ff];
-  [-0.3, 0, 0.3].forEach((az, i) => {
+  [-0.24, 0, 0.24].forEach((az, i) => {
     const rho = ringR + 0.02 + tube * Math.cos(Math.PI / 4), y = tube * Math.sin(Math.PI / 4);   // sobre el hombro exterior del toro
     const n = new THREE.Vector3(Math.sin(az) * Math.SQRT1_2, Math.SQRT1_2, Math.cos(az) * Math.SQRT1_2);   // normal de la superficie ahi
     const pos = new THREE.Vector3(Math.sin(az) * rho, y, Math.cos(az) * rho);
     const mat = new THREE.MeshBasicMaterial({ color: palette[i] });
-    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.052, 0.04, 20), mat);
-    btn.position.copy(pos).addScaledVector(n, 0.012);
+    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.042, 0.032, 20), mat);
+    btn.position.copy(pos).addScaledVector(n, 0.01);
     btn.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
     base.add(btn);
-    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.012, 8, 24), gray);
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.01, 8, 24), gray);
     bezel.position.copy(pos).addScaledVector(n, 0.006);
     bezel.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
     base.add(bezel);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: palette[i], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    halo.position.copy(pos).addScaledVector(n, 0.04); halo.scale.setScalar(0.26);
+    halo.position.copy(pos).addScaledVector(n, 0.032); halo.scale.setScalar(0.2);
     base.add(halo);
     buttons.push({ mat, halo, red: i === 1, k: i });
   });
