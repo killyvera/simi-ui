@@ -15,3 +15,6 @@ tools/
 
 # third-party addon (github.com/ahujasid/blender-mcp), downloaded again by tools/blender-mcp/instalar.md steps
 tools/blender-mcp/addon.py
+
+# Local Netlify folder
+.netlify
