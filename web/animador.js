@@ -639,6 +639,102 @@ function insertProject(src, t0, name) {
   prj.touch(); app.vs.bump(); syncProjectFields(); commit('Insertar ' + name);
   say('«' + name + '» insertada en ' + t0.toFixed(2) + ' s.');
 }
+// ---------- uso desde Home ----------
+// Lee el codigo de home.html y de todo lo que importa (simi-lite, chat, kpi, summary, voice, stage...) y busca que clips del modelo se
+// reproducen: simi.expr('feliz'), etiquetas [feliz] en los textos que dice Simi, say() (clip hablar) y el reposo (idle).
+// Una animacion "en uso" es un clip del modelo que Home reproduce; las de la galeria propia no se usan en Home.
+const USE_ENTRY = 'home.html';
+async function homeSources() {
+  const seen = new Map();
+  const load = async (path, depth) => {
+    if (seen.has(path) || depth > 3) return;
+    let txt;
+    try { const r = await fetch(path, { cache: 'no-store' }); if (!r.ok) return; txt = await r.text(); } catch (e) { return; }
+    seen.set(path, txt);
+    const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '';
+    const re = /(from\s+|import\s*\(\s*|src=)(['"])([^'"]+\.js)\2/g;
+    let m;
+    while ((m = re.exec(txt))) {
+      const isSrc = m[1] === 'src=', p = m[3];
+      if (/^(https?:|three)/.test(p) || (!isSrc && !p.startsWith('.'))) continue;
+      const next = new URL(p, 'http://x/' + dir).pathname.slice(1);
+      if (/^(animador|anim\/)/.test(next)) continue;
+      await load(next, depth + 1);
+    }
+  };
+  await load(USE_ENTRY, 0);
+  return seen;
+}
+function scanUsage(files, names) {
+  const uses = new Map();                    // nombre de clip -> [{ file, line, text, how }]
+  const add = (clip, file, line, text, how) => { if (!uses.has(clip)) uses.set(clip, []); uses.get(clip).push({ file, line, text: text.trim().slice(0, 110), how }); };
+  for (const [file, txt] of files) {
+    txt.split(/\r?\n/).forEach((ln, i) => {
+      const t = ln.trim();
+      if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*') || t.startsWith('<!--')) return;
+      for (const call of ln.matchAll(/\bexpr\(([^)]*)\)/g)) {
+        for (const q of call[1].matchAll(/['"]([a-zñ_]+)['"]/gi)) {
+          const nm = q[1].toLowerCase();
+          if (nm === 'neutro') add('idle', file, i + 1, ln, "expr('neutro'): vuelve al reposo");
+          else if (names.has(nm)) add(nm, file, i + 1, ln, "expr('" + nm + "')");
+        }
+      }
+      if (/['"`]/.test(ln)) {
+        for (const tag of ln.matchAll(/\[([a-zñ_]+)(?::[\d.,]+)?\]/gi)) {
+          const nm = tag[1].toLowerCase();
+          if (nm === 'neutro') add('idle', file, i + 1, ln, 'etiqueta [neutro]: vuelve al reposo');
+          else if (names.has(nm)) add(nm, file, i + 1, ln, 'etiqueta [' + nm + '] en un texto de Simi');
+        }
+      }
+      if (/\.say\(/.test(ln) && !/function\s+say/.test(ln)) add('hablar', file, i + 1, ln, 'say(): mueve la boca mientras habla');
+      if (/actions\.idle\b/.test(ln) && /const\s+idle/.test(ln)) add('idle', file, i + 1, ln, 'reposo permanente con parpadeo');
+      if (/actions\.hablar\b/.test(ln) && /const\s+talk/.test(ln)) add('hablar', file, i + 1, ln, 'clip hablar');
+    });
+  }
+  return uses;
+}
+const baseCards = new Map();    // nombre de clip -> tarjeta de la galeria base
+let usedByClip = new Map();
+function applyUsage() {
+  for (const [clip, c] of baseCards) {
+    c.querySelector('.use')?.remove();
+    const list = usedByClip.get(clip);
+    c.dataset.used = list ? '1' : '';
+    if (!list) continue;
+    const d = document.createElement('details'); d.className = 'use';
+    d.innerHTML = '<summary></summary><ul></ul>';
+    d.firstChild.textContent = 'En uso · ' + list.length + (list.length === 1 ? ' lugar' : ' lugares');
+    for (const u of list) {
+      const li = document.createElement('li');
+      li.innerHTML = '<b></b> — <span></span>';
+      li.firstChild.textContent = u.file + ':' + u.line;
+      li.lastChild.textContent = u.how;
+      li.title = u.text;
+      d.lastChild.append(li);
+    }
+    c.insertBefore(d, c.querySelector('.bt'));
+  }
+  filterUsed();
+}
+function filterUsed() {
+  const only = $('onlyUsed').checked;
+  const mine = new Set(library.map((x) => x.name.toLowerCase()));
+  for (const [n, c] of builtin) c.hidden = mine.has(n) || (only && c.dataset.used !== '1');
+  for (const c of $('galAnim').children) c.hidden = only;      // las animadas y las propias no las usa Home
+  for (const c of $('galMine').children) c.hidden = only;
+  for (const [h, box] of [['hAnim', 'galAnim'], ['hMine', 'galMine'], ['hBase', 'galBase']]) $(h).hidden = only && ![...$(box).children].some((c) => !c.hidden);
+  $('mineEmpty').hidden = only || library.length > 0;
+}
+$('onlyUsed').onchange = filterUsed;
+async function loadUsage() {
+  const files = await homeSources();
+  const names = new Set(app.clips.map((c) => c.name));
+  usedByClip = scanUsage(files, names);
+  const n = [...baseCards.keys()].filter((k) => usedByClip.has(k)).length;
+  $('usedInfo').textContent = n + ' de ' + baseCards.size + ' animaciones del modelo las usa Home (se revisaron ' + files.size + ' archivos a partir de home.html). Las de «Animadas» y «Mis expresiones» no se usan en Home.';
+  $('usedInfo').title = [...files.keys()].join('\n');
+  applyUsage();
+}
 const builtin = new Map();   // nombre -> tarjeta de la galeria base; se oculta si guardas una propia con ese nombre
 function buildGalleries() {
   const anim = $('galAnim'), base = $('galBase');
@@ -651,9 +747,9 @@ function buildGalleries() {
     if (clip.name.startsWith('v_')) continue;
     const it = { id: 'base_' + clip.name, name: BASE_LABELS[clip.name] || clip.name, desc: 'Pose del modelo (clip «' + clip.name + '»).', clip };
     it.thumb = thumbOf(projectFromItem(it), 0);
-    const c = card(it, 'base'); builtin.set(it.name.toLowerCase(), c); base.append(c);
+    const c = card(it, 'base'); builtin.set(it.name.toLowerCase(), c); base.append(c); baseCards.set(clip.name, c);
   }
-  loadLibrary().then(renderMine);
+  loadLibrary().then(renderMine).then(loadUsage);
 }
 function renderMine() {
   const box = $('galMine'); box.textContent = '';
@@ -663,7 +759,7 @@ function renderMine() {
   }
   $('mineEmpty').hidden = library.length > 0;
   const mine = new Set(library.map((x) => x.name.toLowerCase()));
-  for (const [n, c] of builtin) c.hidden = mine.has(n);
+  filterUsed();
 }
 async function loadLibrary() {
   try { const r = await fetch('/api/expresiones', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); library = (j.items || []).filter((x) => x && x.json); return; } } catch (e) { /* sin servidor: localStorage */ }
