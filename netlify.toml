@@ -1,0 +1,20 @@
+[build]
+  publish = "web"
+
+[functions]
+  directory = "netlify/functions"
+
+[[redirects]]
+  from = "/api/map-token"
+  to = "/.netlify/functions/map-token"
+  status = 200
+
+[[redirects]]
+  from = "/api/chat"
+  to = "/.netlify/functions/chat"
+  status = 200
+
+[[redirects]]
+  from = "/api/expresiones"
+  to = "/.netlify/functions/expresiones"
+  status = 200
