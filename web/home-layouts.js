@@ -1,10 +1,10 @@
 // home-layouts.js: disenos del inicio. Igual que los temas: un atributo en <html> (data-home), guardado en localStorage y
 // avisado con el evento 'homechange'. Para agregar uno: anade { id, name, desc, icon } a HOMES y atiendelo en home.html.
 export const HOMES = [
-  { id: 'orbital', name: 'Orbital', desc: 'Menú circular que sale girando alrededor de Simi', icon: 'ti ti-planet' },
   { id: 'assistant', name: 'Asistente', desc: 'Pantalla completa: saludo, consulta y accesos en cristal 3D', icon: 'ti ti-layout-cards' },
+  { id: 'orbital', name: 'Orbital', desc: 'Menú circular que sale girando alrededor de Simi', icon: 'ti ti-planet' },
 ];
-export const DEFAULT_HOME = 'orbital';
+export const DEFAULT_HOME = 'assistant';
 const KEY = 'simi-home';
 
 export function getHome() {

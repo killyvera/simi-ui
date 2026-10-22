@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="glass.css">
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="home-assistant.css">
-<script>try { document.documentElement.dataset.theme = localStorage.getItem("simi-theme") || "bubbles"; } catch (e) { document.documentElement.dataset.theme = "bubbles"; }   /* tema guardado, antes de pintar */</script>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("simi-theme") || "bubbles"; document.documentElement.dataset.home = localStorage.getItem("simi-home") || "assistant"; } catch (e) { document.documentElement.dataset.theme = "bubbles"; document.documentElement.dataset.home = "assistant"; }   /* tema e inicio guardados, antes de pintar */</script>
 <script type="importmap">
 { "imports": {
   "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
