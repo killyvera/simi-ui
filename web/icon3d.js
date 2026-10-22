@@ -10,7 +10,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const SRC = (name) => `https://cdn.jsdelivr.net/npm/@tabler/icons@3.49.0/icons/outline/${name}.svg`;
-const RADIUS = 1.85;   // medio grosor del trazo (el SVG usa stroke-width 2 en un lienzo de 24)
+const RADIUS = 1.55;   // medio grosor del trazo (el SVG usa stroke-width 2 en un lienzo de 24)
 const DEPTH = 1.15;    // relieve en z
 
 async function iconGeometry(name) {
