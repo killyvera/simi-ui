@@ -136,11 +136,18 @@ export function createIcons3D(canvas, slots) {
     // intro: { delay, stagger, dur } en segundos; sin intro los iconos aparecen ya asentados
     start(intro = null) {
       if (raf) return;
+      canvas.style.visibility = 'visible';
+      renderer.setScissorTest(true);
       t0 = performance.now(); last = 0;
       delay = intro?.delay ?? 0; stagger = intro?.stagger ?? 0.11; dur = intro ? (intro.dur ?? 0.9) : 0;
       raf = requestAnimationFrame(frame);
     },
-    stop() { cancelAnimationFrame(raf); raf = 0; },
+    stop() {
+      cancelAnimationFrame(raf); raf = 0;
+      renderer.setScissorTest(false);
+      renderer.clear();
+      canvas.style.visibility = 'hidden';
+    },
     pulse(i) { if (icons[i]) icons[i].pulse = 1; },
   };
 }

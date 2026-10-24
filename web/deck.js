@@ -19,9 +19,9 @@
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 let hinted = false;   // el empujoncito de descubrimiento solo la primera vez por carga de pagina
 
-export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}, keys = true, peek: peekRatio = 0.06, nav = 'full', onClose = null } = {}) {
+export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}, keys = true, peek: peekRatio = 0.06, nav = 'full', onClose = null, layout = 'row', onMode = () => {}, onPose = () => {}, renderAt = 0.95 } = {}) {
   const el = document.createElement('div');
-  el.className = 'deck' + (nav === 'dots' ? ' deck--dotsOnly' : '') + (onClose ? ' deck--closable' : '');
+  el.className = 'deck' + (nav === 'dots' ? ' deck--dotsOnly' : '') + (onClose ? ' deck--closable' : '') + (layout === 'stack' ? ' deck--stack' : '');
   el.setAttribute('role', 'group');
   el.setAttribute('aria-roledescription', 'carrusel');
   el.setAttribute('aria-label', label);
@@ -39,12 +39,14 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
   const items = [];          // { card, el, body, rendered }
   let pos = 0, vel = 0, target = 0, raf = 0, last = 0;   // posicion fraccionaria (indice), velocidad y destino
   let step = 1, cur = 0, interacted = false, drag = null, suppressClick = false, lastWheel = 0;
+  let mode = 'flat', tease = 0;   // stack: flat = puntos y carta plana; 3d = iconos y carta con relieve
 
   // ---------- geometria ----------
   let lastW = 0;
   function metrics() {
     const W = vp.clientWidth || 1;
     lastW = vp.clientWidth;
+    if (layout === 'stack') { step = Math.max(150, (vp.clientHeight || 1) * 0.46); return; }
     const peek = Math.round(Math.min(Math.max(W * peekRatio, 12), 72));    // lo que se asoma de las vecinas
     const gap = Math.round(Math.max(10, W * 0.018));
     const cw = Math.max(80, W - 2 * peek);
@@ -55,9 +57,32 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     for (const it of items) it.el.style.width = cw + 'px';
   }
 
+  // pila: el borde visible de cada carta es mas delgado cuanto mas lejos esta de la activa
+  function stackOffset(ad) {
+    let y = 0, edge = 20;
+    const n = Math.floor(ad), f = ad - n;
+    for (let k = 0; k < n; k++) { y += edge; edge *= 0.58; }
+    return y + edge * f;
+  }
+  function setMode(m) {
+    if (m !== 'flat' && m !== '3d') return;
+    if (m === mode) return;
+    mode = m;
+    el.classList.toggle('is-3d', m === '3d');
+    onMode(m);
+    apply();
+  }
+
   // ---------- pintado (cada cuadro de la animacion) ----------
   function apply() {
     if (vp.clientWidth !== lastW) metrics();   // por si cambio el ancho sin que el ResizeObserver avisara (p. ej. ventana oculta)
+    if (layout === 'stack') applyStack();
+    else applyRow();
+    const idx = Math.min(items.length - 1, Math.max(0, Math.round(pos)));
+    if (idx !== cur) { cur = idx; updateNav(); onChange(cur); }
+    if (layout === 'stack') onPose(items.map((_, i) => i - pos));
+  }
+  function applyRow() {
     track.style.transform = `translate3d(${-pos * step}px,0,0)`;
     const flat = REDUCED.matches;
     items.forEach((it, i) => {
@@ -65,10 +90,36 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
       it.el.style.transform = flat ? '' : `translateZ(${-70 * ad}px) rotateY(${(-d * 5).toFixed(2)}deg) scale(${(1 - 0.05 * ad).toFixed(4)})`;
       it.el.style.opacity = flat ? (ad > 0.5 ? 0.6 : 1) : (1 - 0.62 * ad).toFixed(3);
       it.el.style.filter = flat || ad < 0.12 ? '' : `saturate(${Math.max(0.5, 1 - ad * 0.45).toFixed(2)}) brightness(${Math.max(0.72, 1 - ad * 0.22).toFixed(2)})`;
-      if (!it.rendered && Math.abs(d) < 0.95) renderItem(it);
+      if (!it.rendered && Math.abs(d) < renderAt) renderItem(it);
     });
-    const idx = Math.min(items.length - 1, Math.max(0, Math.round(pos)));
-    if (idx !== cur) { cur = idx; updateNav(); onChange(cur); }
+  }
+  // la activa se separa, a color pleno; las siguientes se apilan debajo, mas delgadas y mas transparentes cuanto mas lejos
+  function applyStack() {
+    track.style.transform = 'none';
+    const tiltOn = mode === '3d' && !REDUCED.matches;
+    let nextI = -1, best = 99;
+    items.forEach((_, i) => { const d = i - pos; if (d > 0.12 && d < best) { best = d; nextI = i; } });
+    items.forEach((it, i) => {
+      const d = i - pos, ad = Math.abs(d);
+      const presence = Math.max(0, 1 - ad);
+      const y = d > 0.02 ? stackOffset(ad) : 0;
+      const shown = i === Math.round(pos);
+      const lift = shown ? (tiltOn ? 8 : 6) : 0;
+      // la activa queda delante aunque la esquina retroceda al inclinarse; el mazo va mucho mas atras
+      const z = tiltOn ? (shown ? 48 * Math.max(presence, 0.4) : (d < 0 ? -160 : -110 * ad)) : 0;
+      const rx = tiltOn ? (shown ? 7 * presence : Math.min(3, ad * 1.4)) : 0;
+      const ry = tiltOn && shown ? -9 * presence : 0;
+      const op = shown ? 1 : (d < 0 ? 0 : Math.min(1, Math.pow(0.62, ad) + (tease && i === nextI ? tease : 0)));
+      it.el.style.clipPath = 'none';
+      it.el.style.zIndex = String(Math.round(20 + presence * 40));
+      it.el.style.opacity = op.toFixed(3);
+      it.el.style.filter = '';
+      it.el.style.transform = REDUCED.matches
+        ? `translate3d(0, ${y.toFixed(1)}px, 0)`
+        : `translate3d(0, ${(y - lift).toFixed(1)}px, ${z.toFixed(1)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+      it.el.classList.toggle('beneath', i === nextI);
+      if (!it.rendered && ad < renderAt) renderItem(it);
+    });
   }
 
   function renderItem(it) {
@@ -93,7 +144,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
       b.type = 'button'; b.className = 'deck-dot'; b.setAttribute('role', 'tab');
       b.setAttribute('aria-label', `Ir a ${it.card.title}`); b.title = it.card.title;
       b.innerHTML = '<span></span>';
-      b.addEventListener('click', () => { interacted = true; goTo(i); });
+      b.addEventListener('click', () => { interacted = true; if (layout === 'stack') setMode('flat'); goTo(i); });
       dotsEl.appendChild(b);
     });
   }
@@ -130,19 +181,26 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (!drag.active) {
-      if (Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy)) {   // gesto horizontal: lo tomamos nosotros (umbral bajo: un toque ligero ya cuenta)
-        drag.active = true; interacted = true;
-        try { vp.setPointerCapture(e.pointerId); } catch (err) { /* ya capturado */ }
-        vp.classList.add('dragging'); stopAnim(); vel = 0; hideHint();
-      } else if (Math.abs(dy) > 12) { drag = null; return; }          // vertical: scroll del navegador dentro de la tarjeta
+      const ax = Math.abs(dx), ay = Math.abs(dy);
+      if (layout === 'stack') {
+        if (ax < 8 && ay < 8) return;
+        drag.axis = ay > ax ? 'y' : 'x';   // arriba: cartas 3D e iconos; a la izquierda: puntos y cartas planas
+        setMode(drag.axis === 'y' ? '3d' : 'flat');
+      } else if (ax > 5 && ax > ay) drag.axis = 'x';
+      else if (ay > 12) { drag = null; return; }
       else return;
+      drag.active = true; interacted = true; tease = 0;
+      try { vp.setPointerCapture(e.pointerId); } catch (err) { /* ya capturado */ }
+      vp.classList.add('dragging'); stopAnim(); vel = 0; hideHint();
+      drag.samples = [{ t: e.timeStamp, v: drag.axis === 'y' ? e.clientY : e.clientX }];
     }
+    const along = drag.axis === 'y' ? dy : dx;
     const n = items.length;
-    let raw = drag.pos0 - dx / step;
+    let raw = drag.pos0 - along / step;
     if (raw < 0) raw *= 0.35;                           // resistencia elastica en los extremos
     else if (raw > n - 1) raw = n - 1 + (raw - (n - 1)) * 0.35;
     pos = raw; apply();
-    drag.samples.push({ t: e.timeStamp, x: e.clientX });
+    drag.samples.push({ t: e.timeStamp, v: drag.axis === 'y' ? e.clientY : e.clientX });
     if (drag.samples.length > 12) drag.samples.shift();
   });
   function endDrag(e) {
@@ -154,7 +212,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     // velocidad del dedo en los ultimos ~100 ms (px/ms)
     const s = d.samples, b = s[s.length - 1];
     const recent = s.filter((p) => b.t - p.t <= 100), a = recent[0];
-    const vx = b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
+    const vx = b.t > a.t ? (b.v - a.v) / (b.t - a.t) : 0;
     const v = (-vx / step) * 1000;                                   // tarjetas/s
     const base = Math.round(d.pos0), moved = pos - d.pos0;           // moved: + = hacia la siguiente
     const dxPx = Math.abs(moved) * step;
@@ -179,10 +237,15 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
   }, true);
   // trackpad / rueda con desplazamiento horizontal
   vp.addEventListener('wheel', (e) => {
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) + 2) {
+    const vertical = layout === 'stack' && Math.abs(e.deltaY) >= Math.abs(e.deltaX);
+    if (vertical || Math.abs(e.deltaX) > Math.abs(e.deltaY) + 2) {
       e.preventDefault();
       const now = performance.now();
-      if (now - lastWheel > 420) { lastWheel = now; (e.deltaX > 0 ? next : prev)(); }
+      if (now - lastWheel < (layout === 'stack' ? 560 : 420)) return;
+      lastWheel = now;
+      if (layout === 'stack') setMode(vertical ? '3d' : 'flat');
+      const delta = vertical ? e.deltaY : e.deltaX;
+      ((vertical ? delta < 0 : delta > 0) ? next : prev)();
     }
   }, { passive: false });
 
@@ -191,7 +254,11 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     if (!el.isConnected || !el.offsetParent) return;
     const t = e.target;
     if (t && /^(input|textarea|select)$/i.test(t.tagName)) return;
-    if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
+    if (layout === 'stack' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      setMode('3d'); (e.key === 'ArrowUp' ? next : prev)(); e.preventDefault();
+    } else if (layout === 'stack' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      setMode('flat'); (e.key === 'ArrowLeft' ? next : prev)(); e.preventDefault();
+    } else if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
     else if (e.key === 'ArrowLeft') { prev(); e.preventDefault(); }
     else if (e.key === 'Home') { interacted = true; goTo(0); }
     else if (e.key === 'End') { interacted = true; goTo(items.length - 1); }
@@ -210,10 +277,21 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     hintTimer = setTimeout(() => {
       if (interacted || !el.isConnected) return;
       hintEl.classList.add('show');
-      animateTo(0.17);                                        // asoma un poco la siguiente...
-      setTimeout(() => { if (!interacted && !drag) animateTo(0); }, 420);   // ...y vuelve
+      if (layout === 'stack') {
+        const t0 = performance.now();
+        const pulse = (now) => {
+          const p = (now - t0) / 900;
+          tease = p < 1 && !interacted ? Math.sin(Math.min(1, p) * Math.PI) * 0.2 : 0;
+          apply();
+          if (p < 1 && !interacted && !drag) requestAnimationFrame(pulse);
+        };
+        requestAnimationFrame(pulse);   // el borde de la siguiente se enciende y vuelve: anticipa, no cambia de carta
+      } else {
+        animateTo(0.17);                                        // asoma un poco la siguiente...
+        setTimeout(() => { if (!interacted && !drag) animateTo(0); }, 420);   // ...y vuelve
+      }
       setTimeout(() => hintEl.classList.remove('show'), 3600);
-    }, 1300);
+    }, layout === 'stack' ? 2300 : 1300);
   }
 
   // ---------- API ----------
@@ -225,8 +303,11 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     const closeBtn = onClose
       ? '<button type="button" class="deck-close x" aria-label="Cerrar"><i class="ti ti-x" aria-hidden="true"></i></button>'
       : '';
-    a.innerHTML = `<header><h3></h3>${closeBtn}</header><div class="deck-body"></div>`;
+    a.innerHTML = `<header>${card.kicker ? '<p class="ex-kicker"></p>' : ''}<h3></h3>${card.sub ? '<p class="ex-sub"></p>' : ''}${closeBtn}</header><div class="deck-body"></div>`;
+    if (card.kicker) a.querySelector('.ex-kicker').textContent = card.kicker;
     a.querySelector('h3').textContent = card.title;
+    if (card.sub) a.querySelector('header .ex-sub').textContent = card.sub;
+    if (layout === 'stack') { const sh = document.createElement('span'); sh.className = 'deck-sheen'; sh.setAttribute('aria-hidden', 'true'); a.prepend(sh); }
     if (onClose) a.querySelector('.deck-close').addEventListener('click', (e) => { e.stopPropagation(); onClose(); });
     track.appendChild(a);
     return { card, el: a, body: a.querySelector('.deck-body'), rendered: false };
@@ -251,8 +332,11 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
   buildDots(); metrics(); updateNav(); apply();
   requestAnimationFrame(() => { metrics(); apply(); discover(); });
 
+  if (layout === 'stack') hintEl.innerHTML = '<i class="ti ti-chevron-left" aria-hidden="true"></i> Desliza <span>o sube</span> <i class="ti ti-chevron-up" aria-hidden="true"></i>';
+
   return {
-    el, add, remove, goTo, next, prev, destroy,
+    el, add, remove, goTo, next, prev, destroy, setMode,
     get index() { return cur; }, get count() { return items.length; },
+    get mode() { return mode; },
   };
 }

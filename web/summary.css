@@ -1,0 +1,77 @@
+/* resumen ejecutivo: pila de cartas, riel de iconos 3D y la pieza editorial de cada seccion */
+
+/* el panel y el hueco de la derecha dejan salir la sombra; no la recortan */
+.sumPanel, #pane:has(.sumPanel.open) { overflow:visible; }
+.sumPanel.open { flex-direction:row; align-items:stretch; }
+.sumPanel > .deck { flex:1 1 auto; min-width:0; }
+
+/* riel: oculto en modo plano; al subir, entra por la izquierda */
+.sum-rail { position:relative; flex:none; width:0; opacity:0; overflow:hidden; display:flex; flex-direction:column; justify-content:center; gap:2px;
+  transition:width .5s cubic-bezier(.16, 1, .3, 1), opacity .45s ease; pointer-events:none; }
+.sumPanel.is-3d .sum-rail { width:92px; opacity:1; overflow:visible; pointer-events:auto; }
+.sum-icons3d { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:36; }
+.sum-slot { display:flex; flex-direction:column; align-items:center; gap:2px; width:100%; padding:4px 0; border:0; background:none; color:var(--accent); cursor:pointer;
+  opacity:max(.2, calc(1 - var(--dist, 1) * .22)); transition:opacity .35s; }
+.sum-slot.on { opacity:1; }
+.sum-ic { width:52px; height:46px; display:grid; place-items:center; font-size:26px; filter:drop-shadow(0 8px 8px rgba(0, 0, 0, .4)); }
+.sum-rail.icons3d .sum-ic > i { visibility:hidden; }
+.sum-lb { font-size:.58rem; letter-spacing:.12em; text-transform:uppercase; font-weight:600; color:var(--muted); }
+.sum-slot.on .sum-lb { color:var(--ink); }
+.sumPanel.is-3d .deck-dots { opacity:0; pointer-events:none; }
+
+/* la carta de atras no deja ver su texto: solo el canto, mas fino y mas transparente segun la distancia */
+.deck--stack .deck-card:not(.active) :is(.deck-body, header) { visibility:hidden; }
+.sumPanel .deck-card { background:linear-gradient(168deg, rgba(8, 18, 42, .97), rgba(3, 8, 20, .98)); }
+
+/* una sola sombra, solo la activa, y cae fuera de la carta */
+.sumPanel .deck--stack .deck-card { box-shadow:none; }
+.sumPanel .deck--stack .deck-card.active { box-shadow:0 28px 40px rgba(0, 0, 0, .5); }
+.sumPanel.is-3d .deck--stack .deck-card.active {
+  background:linear-gradient(168deg, #14315c 0%, #0b1830 40%, #070e1c 100%);
+  box-shadow:0 32px 46px rgba(0, 0, 0, .55);
+}
+.sumPanel .deck-card > header { z-index:2; }
+.sumPanel .deck-card > header .ex-sub { margin:.35em 0 0; max-width:34em; color:#c5d7ee; font-size:.98rem; }
+
+/* editorial */
+.sumPanel .deck-card > header { position:relative; display:block; padding:calc(var(--u) * 1.8) calc(var(--u) * 2.2) 0; }
+.sumPanel .deck-close { position:absolute; top:calc(var(--u) * 1.2); right:calc(var(--u) * 1.2); }
+.sumPanel .ex-kicker { margin:0 0 .2em; font-size:.66rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--accent); }
+.sumPanel .deck-card h3 { margin:0; font-size:1.28rem; font-weight:600; letter-spacing:-.02em; text-transform:none; color:var(--ink); text-shadow:none; }
+.sumPanel .deck-body { display:flex; flex-direction:column; justify-content:center; gap:calc(var(--u) * 1.1); }
+.sumPanel .ex-sub, .sumPanel .ex-lead { margin:0; color:#d5e4f8; }
+.sumPanel .ex-lead { font-size:1.12rem; line-height:1.45; max-width:36em; }
+.sumPanel .ex-note { grid-column:1 / -1; margin:0; color:var(--muted); font-size:.86rem; }
+
+.sumPanel .ex-kpis { grid-template-columns:1fr 1fr; gap:calc(var(--u) * .8); margin:0; align-content:center; }
+.sumPanel .kpi { padding:calc(var(--u) * .9) calc(var(--u) * 1.1); gap:.15em; }
+.sumPanel .kpi-val { font-size:1.28em; }
+.sumPanel .spark { height:22px; }
+.sumPanel .kpi-foot .vs { display:none; }
+
+.mix { display:grid; grid-template-columns:148px 1fr; gap:calc(var(--u) * 1.2) calc(var(--u) * 2.2); align-items:start; }
+.mix-pie { position:relative; width:148px; height:148px; display:grid; place-items:center; margin-top:.2em; }
+.mix-pie .donut { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+.mix-pie b { position:relative; font-size:1.35rem; letter-spacing:-.03em; }
+.mix-pie small { position:absolute; top:62%; font-size:.62rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.sumPanel .mix-bars .rg { padding:.15em 0; }
+.sumPanel .finds { grid-template-columns:1fr 1fr; }
+.sumPanel .finds b, .sumPanel .risks b { font-size:.92rem; }
+.sumPanel .nexttbl { font-size:.88rem; }
+
+/* entrada por tiempos: cada pieza espera a la anterior */
+.sumPanel .beat { opacity:0; }
+.sumPanel .deck-card.rendered .beat { animation:beatIn .7s cubic-bezier(.16, 1, .3, 1) var(--d, 0ms) both; }
+@keyframes beatIn { from { opacity:0; filter:blur(5px); translate:0 8px; } to { opacity:1; filter:none; translate:none; } }
+.sumPanel .deck-card.rendered .donut circle { stroke-dashoffset:var(--off, 0); animation:donutIn 1.1s cubic-bezier(.16, 1, .3, 1) .35s both; }
+@keyframes donutIn { from { opacity:0; } to { opacity:1; } }
+
+@media (max-width:900px) {
+  .mix { grid-template-columns:1fr; }
+  .mix-pie { margin:0 auto; }
+  .sumPanel .finds { grid-template-columns:1fr; }
+  .sumPanel .ex-kpis { grid-template-columns:1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sumPanel .beat, .sumPanel .deck-card.rendered .donut circle { animation:none; opacity:1; }
+}

@@ -90,6 +90,7 @@ export function createEntidadCard() {
   el.setAttribute('aria-label', 'Datos de la entidad');
   el.innerHTML = `
     <div class="ent-panel">
+      <span class="ent-sheen" aria-hidden="true"></span>
       <header>
         <div><span class="ent-kicker"></span><h3></h3><small class="ent-periodo"></small></div>
         <button type="button" class="ent-x" hidden aria-label="Volver al país"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
@@ -104,6 +105,20 @@ export function createEntidadCard() {
   const note = el.querySelector('.ent-note');
   const back = el.querySelector('.ent-x');
   back.addEventListener('click', () => hooks.onLeave());
+  const panel = el.querySelector('.ent-panel');
+  panel.addEventListener('pointermove', (e) => {
+    const r = panel.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    panel.style.setProperty('--ry', (x * 14).toFixed(2) + 'deg');
+    panel.style.setProperty('--rx', (-y * 12).toFixed(2) + 'deg');
+    panel.style.setProperty('--mx', ((x + 0.5) * 100).toFixed(1) + '%');
+  });
+  panel.addEventListener('pointerleave', () => {
+    panel.style.removeProperty('--ry');
+    panel.style.removeProperty('--rx');
+    panel.style.removeProperty('--mx');
+  });
   let swapTimer = 0;
   const paint = (next) => {
     const apply = () => {

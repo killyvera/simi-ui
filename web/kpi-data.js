@@ -31,23 +31,23 @@ export const REGIONS = [
 
 export const REPORT = {
   title: 'Resumen ejecutivo',
-  lead: 'Octubre cierra como el mejor mes del año: crecemos en ventas, clientes y satisfacción al mismo tiempo, y respondemos más rápido que nunca. El impulso viene del centro y del norte del país, con Yucatán como la región de mayor aceleración.',
+  lead: 'Octubre es el mejor mes del año. Venta, base y satisfacción avanzan al mismo tiempo.',
   findings: [
-    ['Ventas de $48.7 M', 'suben 12.4% frente a septiembre; CDMX y Nuevo León aportan casi la mitad del total.'],
-    ['NPS de 68 puntos', 'récord del año (+4), impulsado por la mejora en tiempos de atención.'],
-    ['Conversión de 3.8%', 'sube 0.6 pp tras simplificar el proceso de alta en línea.'],
-    ['Respuesta en 2.4 min', '18% más rápida; el 94.2% de los tickets se resuelve en el primer contacto.'],
+    ['Venta', '$48.7 M, +12.4% frente a septiembre.'],
+    ['Concentración', 'CDMX y Nuevo León aportan el 49%.'],
+    ['Lealtad', 'NPS en 68, el máximo del año.'],
+    ['Servicio', 'Respuesta en 2.4 min. El 94.2% se resuelve al primer contacto.'],
   ],
   risks: [
-    ['Concentración regional', 'CDMX y Nuevo León suman el 49% de las ventas; una desaceleración ahí pesaría en el total.', 'Medio'],
-    ['Capacidad de soporte', 'el volumen crece más rápido que el equipo; el tiempo de respuesta podría revertirse en noviembre.', 'Alto'],
-    ['Estacionalidad', 'el cierre de año eleva la demanda y el costo de adquisición.', 'Bajo'],
+    ['Soporte', 'El volumen crece más rápido que el equipo. El tiempo puede revertirse en noviembre.', 'Alto'],
+    ['Concentración', 'Casi la mitad de la venta depende de dos plazas.', 'Medio'],
+    ['Cierre de año', 'Suben la demanda y el costo de captar.', 'Bajo'],
   ],
   actions: [
-    'Reforzar el equipo de soporte con 6 agentes antes del 15 de noviembre.',
-    'Replicar en Yucatán y Puebla la campaña que funcionó en el norte.',
-    'Automatizar con Simi las 10 consultas más frecuentes para liberar tiempo al equipo.',
-    'Lanzar una encuesta corta posterior al contacto para sostener el NPS.',
+    'Sumar 6 agentes de soporte antes del 15 de noviembre.',
+    'Llevar a Yucatán y Puebla la campaña del norte.',
+    'Automatizar con Simi las 10 consultas más frecuentes.',
+    'Medir el NPS justo después de cada contacto.',
   ],
   next: [
     ['Contratación de soporte', 'Operaciones', '15 nov'],
