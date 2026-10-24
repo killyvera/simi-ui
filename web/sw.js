@@ -1,7 +1,7 @@
 // Service worker de la PWA. Código propio: red primero (siempre la versión nueva) con copia offline.
 // Librerías de CDN, modelo e íconos: caché primero. Datos de unidades: caché y se refresca en segundo plano.
 // /api/* y los tiles de Mapbox no se guardan (token y condiciones de uso de Mapbox).
-const VERSION = 'simi-v26';
+const VERSION = 'simi-v39';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 
@@ -10,7 +10,7 @@ const PRECACHE = [
   '/ui.css', '/ui2.css', '/deck.css', '/glass.css', '/themes.css', '/home-assistant.css',
   '/home-assistant.js', '/home-layouts.js', '/icon3d.js', '/radial-menu.js', '/stage.js', '/simi-lite.js', '/helmet.js', '/chat.js', '/deck.js', '/kpi.js', '/kpi-data.js',
   '/summary.js', '/voice.js', '/settings.js', '/themes.js', '/simi-input.js', '/simi-interaction-log.js', '/simi-scale.js',
-  '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/pwa.js', '/map/manifest.json', '/map/paises.json',
+  '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/map-entidades.js', '/pwa.js', '/map/manifest.json', '/map/paises.json', '/map/paises-data.json', '/map/entidades.geojson',
   '/map/outline-mx.json', '/map/outline-cl.json', '/map/outline-co.json',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon.svg',
 ];

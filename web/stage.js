@@ -1,6 +1,7 @@
 // stage.js: escena three.js a pantalla completa (renderer, cámara, luces) y utilidades comunes a home y demo.
 import * as THREE from 'three';
 import { loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry } from './map-unidades.js';
+import { bindEntidadHooks, clearEntidadSelection, createEntidadCard, hideEntidades, loadEntidadesLayer, revealEntidades, setEntidadesCountry } from './map-entidades.js';
 import { createOutlineGlow } from './map-glow.js';
 import { createCountryPicker } from './map-countries.js';
 
@@ -101,6 +102,50 @@ const GLOBE_COUNTRY_STYLE = {
       paint: { 'line-color': '#5a6a82', 'line-width': 1 },
     },
     {
+      id: 'roads-main',
+      type: 'line',
+      source: 'streets',
+      'source-layer': 'road',
+      minzoom: 4,
+      filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'motorway_link', 'trunk_link', 'primary_link'], true, false],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#d5ebff',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.45, 10, 1.7, 14, 3.4],
+        'line-opacity': 0,
+      },
+    },
+    {
+      id: 'roads-street',
+      type: 'line',
+      source: 'streets',
+      'source-layer': 'road',
+      minzoom: 9,
+      filter: ['match', ['get', 'class'], ['tertiary', 'street', 'tertiary_link', 'street_limited', 'service'], true, false],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#a9cbe4',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.35, 14, 1.6, 16, 2.8],
+        'line-opacity': 0,
+      },
+    },
+    {
+      id: 'road-names',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'road',
+      minzoom: 12,
+      filter: ['all', ['has', 'name'], ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'street'], true, false]],
+      layout: {
+        'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name'], ['get', 'ref']],
+        'symbol-placement': 'line',
+        'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 12, 10, 16, 13],
+        'text-max-angle': 28,
+      },
+      paint: { 'text-color': '#e8f4ff', 'text-halo-color': '#10182c', 'text-halo-width': 1.2, 'text-opacity': 0 },
+    },
+    {
       id: 'focus-fill',
       type: 'fill',
       source: 'countries',
@@ -141,6 +186,7 @@ function onGlobeStyleReady(map) {
   applyFocusCountry(map);
   introToCountry(map);
   loadGlobeGeoJson(map);
+  loadEntidadesLayer(map).catch((e) => toast('Entidades: ' + (e.message || e), 8000));
   loadUnidadesLayer(map).catch((e) => toast('Unidades: ' + (e.message || e), 8000));
 }
 
@@ -225,6 +271,13 @@ function applyFocusCountry(map) {
   for (const id of ['focus-fill', 'focus-line']) if (map.getLayer(id)) map.setFilter(id, focusFilter());
   countryGlow?.load(outlineUrl());
   setUnidadesCountry(FOCUS_COUNTRY.iso);
+  setEntidadesCountry(map, FOCUS_COUNTRY.iso);
+}
+
+function leaveEntidad(map) {
+  if (!clearEntidadSelection(map)) return false;
+  flyToCountry(map, FOCUS_COUNTRY);
+  return true;
 }
 
 /** Selector de país: apaga el país actual, vuela al elegido y al llegar lo ilumina con sus unidades. */
@@ -234,6 +287,7 @@ function flyToCountry(map, country) {
   setFocusGlow(map, 0);
   countryGlow?.hide();
   hideUnidades(map);
+  hideEntidades(map);
   applyFocusCountry(map);
   const cam = focusCamera(map);
   map.stop();
@@ -281,8 +335,8 @@ function lightCountry(map) {
     focusRaf = k < 1 ? requestAnimationFrame(frame) : 0;
   };
   focusRaf = requestAnimationFrame(frame);
-  countryGlow?.show();
-  setTimeout(() => { if (globeActive) revealUnidades(map); }, 350);
+  countryGlow?.show(focusCamera(map).zoom);
+  setTimeout(() => { if (globeActive) { revealEntidades(map); revealUnidades(map); } }, 350);
 }
 
 /** Entrada: el globo aparece pequeño, gira y se acerca hasta que el país llena la pantalla; al llegar se ilumina el contorno. */
@@ -291,12 +345,14 @@ function introToCountry(map) {
   setFocusGlow(map, 0);
   countryGlow?.hide();
   hideUnidades(map);
+  hideEntidades(map);
   const cam = focusCamera(map);
   map.stop();
   if (reducedMotion()) {
     map.jumpTo({ ...cam, pitch: 0, bearing: 0 });
     setFocusGlow(map, 1);
-    countryGlow?.show();
+    countryGlow?.show(cam.zoom);
+    revealEntidades(map);
     revealUnidades(map);
     return;
   }
@@ -338,10 +394,12 @@ export async function openGlobe(onClose) {
     globe.id = 'globe';
     globe.innerHTML = '<div id="globeMap"></div><button type="button" aria-label="Cerrar mapa"><i class="ti ti-x" aria-hidden="true"></i></button>';
     globe.appendChild(createCumpLegend());
+    globe.appendChild(createEntidadCard().el);
+    bindEntidadHooks({ onLeave() { if (mapInstance) leaveEntidad(mapInstance); } });
     document.body.appendChild(globe);
     if (globeActive) requestAnimationFrame(() => globe && globe.classList.add('on'));
     globe.querySelector('button').addEventListener('click', closeGlobe);
-    addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGlobe(); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && globeActive && !leaveEntidad(mapInstance)) closeGlobe(); });
     mapboxgl.accessToken = token;
     mapInstance = new mapboxgl.Map({
       container: 'globeMap', style: globeStyle(), projection: 'globe',

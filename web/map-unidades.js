@@ -208,6 +208,7 @@ export function createCumpLegend() {
     </li>`).join('');
   const pins = PIN_KEY.map(([file, label, hint], i) => `
     <li style="--i:${i}"><img src="/map/icons/${file}" alt="" width="18" height="25"><span>${label}<small>${hint}</small></span></li>`).join('');
+  const strip = BANDS.map((b, i) => `<li style="--c:${b.color}" data-band="${i}" title="${b.note}">${b.label.replace(/ /g, '').replace('–', ' a ').replace('≥', '≥').replace('%', '')}</li>`).reverse().join('');
   el.innerHTML = `
     <div class="cl-card">
       <span class="cl-sheen" aria-hidden="true"></span>
@@ -215,6 +216,7 @@ export function createCumpLegend() {
         <div><span class="cl-kicker">Unidades</span><h4>% Cumplimiento meta</h4></div>
         <button type="button" class="cl-toggle" aria-expanded="true" aria-label="Contraer leyenda"><i class="ti ti-chevron-down" aria-hidden="true"></i></button>
       </header>
+      <ul class="cl-strip" aria-hidden="true">${strip}</ul>
       <div class="cl-progress" aria-hidden="true"><i></i></div>
       <p class="cl-status" role="status">Cargando unidades…</p>
       <div class="cl-body"><div>
@@ -309,9 +311,11 @@ export function prefetchUnidades() {
     const counts = [0, 0, 0, 0, 0, 0];
     const byCountry = {};
     for (const f of data.features || []) {
-      const b = bandOf(f.properties?.cump);
+      const p = f.properties || {};
+      p.ent = normEnt(p.estado);
+      const b = bandOf(p.cump);
       counts[b]++;
-      (byCountry[f.properties?.pais] ||= [0, 0, 0, 0, 0, 0])[b]++;
+      (byCountry[p.pais] ||= [0, 0, 0, 0, 0, 0])[b]++;
     }
     return { data, icons, counts, byCountry, total: (data.features || []).length };
   })();
@@ -347,6 +351,29 @@ const CORE_RADIUS = radiusFor(CORE.f);
 const RING_RADIUS = RINGS.map((r) => radiusFor(r.f));
 const LIGHT_BANDS = new Set([1, 2, 3]);
 const CLUSTER_IDS = BANDS.flatMap((_, b) => [clusterId(b), ...RINGS.map((_, j) => ringId(b, j))]);
+const COUNT_IDS = Array.from({ length: BAND_COUNT }, (_, b) => countId(b));
+const normEnt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/\s+/g, ' ');
+let focusEnt = '';
+let unidadesMap = null;
+
+/** Capas que reciben el click antes que un polígono de entidad. */
+export function unidadesPointerLayers() {
+  return [...CLUSTER_IDS, ...COUNT_IDS, ...POINT_IDS];
+}
+
+function applyUnidadesFocus() {
+  const map = unidadesMap;
+  const src = map?.getSource?.('unidades');
+  const data = map?.__simiUnidades?.data;
+  if (!src || !data) return;
+  const features = (data.features || []).filter((f) => {
+    const p = f.properties || {};
+    if (p.pais !== countryIso) return false;
+    if (focusEnt && p.ent !== focusEnt) return false;
+    return true;
+  });
+  src.setData({ type: 'FeatureCollection', features });
+}
 
 function clearReveal() {
   revealTimers.forEach(clearTimeout);
@@ -442,6 +469,8 @@ function onZoomLevel(map) {
 
 /** Oculta grupos y pines al iniciar el vuelo del globo (si las capas aún no existen, nacen ocultas). */
 export function hideUnidades(map) {
+  popup?.remove();
+  popup = null;
   map.__simiUnidadesOn = false;
   map.__simiRevealed = false;
   clearReveal();
@@ -461,6 +490,14 @@ let countryIso = 'MX';
 /** País enfocado en el globo: la card cuenta solo sus unidades. */
 export function setUnidadesCountry(iso) {
   countryIso = iso;
+  focusEnt = '';
+  applyUnidadesFocus();
+}
+
+/** Vacío muestra todas las unidades del país, también las que no caen en un polígono. */
+export function setUnidadesEntity(ent) {
+  focusEnt = ent || '';
+  applyUnidadesFocus();
 }
 
 function countryCounts(pre) {
@@ -555,6 +592,8 @@ export async function loadUnidadesLayer(map) {
     }
   }
   map.__simiUnidades = pre;
+  unidadesMap = map;
+  applyUnidadesFocus();
   if (map.__simiUnidadesOn) runReveal(map, countryCounts(pre));
   const pointer = (on) => () => { map.getCanvas().style.cursor = on ? 'pointer' : ''; };
   const coreIds = BANDS.map((_, b) => clusterId(b));

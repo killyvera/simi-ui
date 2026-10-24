@@ -1,10 +1,10 @@
 // Brillo del contorno del país: un trazo SVG difuminado encima del mapa con mix-blend-mode (screen) que simula glow.
 // Se proyecta en cada cuadro con map.project, así no hereda los cortes de los tiles vectoriales de Mapbox.
 // El contorno sale de Digital Room (scripts/build-country-outline.mjs → web/map/outline-<iso>.json).
+// Solo vive en la vista por país: al alejarse de ese zoom se apaga y no vuelve hasta que se navega a un país.
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const FADE_IN = 5.6;    // zoom hasta donde el brillo se ve completo
-const FADE_OUT = 6.6;   // zoom donde ya desapareció
+const LEAVE = 0.75;   // cuánto puede variar el zoom de la vista por país antes de apagar el brillo
 
 export function createOutlineGlow(map, url) {
   const container = map.getContainer();
@@ -20,14 +20,18 @@ export function createOutlineGlow(map, url) {
 
   let rings = null;
   let raf = 0;
+  let armed = false;     // encendido solo mientras seguimos en la vista por país
+  let viewZoom = null;   // zoom de esa vista, al momento de encender
 
   const draw = () => {
     raf = 0;
-    if (!rings) return;
-    // el contorno de Digital Room no es idéntico a la frontera de Mapbox: al acercarse se separa, así que se desvanece
-    const fade = Math.min(1, Math.max(0, (FADE_OUT - map.getZoom()) / (FADE_OUT - FADE_IN)));
-    svg.style.setProperty('--zf', fade.toFixed(3));
-    if (!fade) return;
+    if (!rings || !armed) return;
+    if (viewZoom != null && Math.abs(map.getZoom() - viewZoom) > LEAVE) {
+      armed = false;
+      svg.classList.remove('on');
+      return;
+    }
+    svg.style.setProperty('--zf', '1');
     const w = container.clientWidth, h = container.clientHeight;
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     const center = map.getCenter();
@@ -64,8 +68,18 @@ export function createOutlineGlow(map, url) {
   map.on('resize', schedule);
 
   return {
-    show() { schedule(); svg.classList.add('on'); },
-    hide() { svg.classList.remove('on'); },
+    show(zoom) {
+      viewZoom = zoom ?? map.getZoom();
+      if (Math.abs(map.getZoom() - viewZoom) > LEAVE) {
+        armed = false;
+        svg.classList.remove('on');
+        return;
+      }
+      armed = true;
+      svg.classList.add('on');
+      schedule();
+    },
+    hide() { armed = false; svg.classList.remove('on'); },
     load,
   };
 }

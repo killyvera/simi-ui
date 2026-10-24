@@ -406,7 +406,7 @@ addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; 
 addEventListener('click', (e) => {
   const moved = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5;   // arrastrar el mapa no es click en Simi
   if (swallowed) { swallowed = false; return; }
-  if (!simi || moved || menu.busy || avatarInput.busy || e.target.closest('.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl, .cump-legend, .country-picker, .mapboxgl-popup, .ah-top, .ah-ask, .ah-tiles')) return;
+  if (!simi || moved || menu.busy || avatarInput.busy || e.target.closest('.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl, .cump-legend, .ent-card, .country-picker, .mapboxgl-popup, .ah-top, .ah-ask, .ah-tiles')) return;
   const pk = simi.pick(ndc(e), camera);
   if (!pk) return;
   if (anyFeatureOpen()) {
