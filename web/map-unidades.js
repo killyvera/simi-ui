@@ -68,14 +68,13 @@ function row(label, value) {
   return `<p><b>${label}</b><b>${value}</b></p>`;
 }
 
-export function unidadPopupHtml(p) {
+/** Filas de la ficha de una unidad (misma info que tenia la infowindow). */
+export function unidadRowsHtml(p) {
   const bogota = p.estado === 'BOGOTA';
   const razon = p.razon ? String(p.razon).split(',')[0].trim() : '';
   const contacto = p.contacto ? String(p.contacto).slice(0, 20) : '-';
   const div = p.div || 'SIN DIVISION';
-  const head = div === 'SUC' ? 'suc' : div === 'FRA' ? 'fra' : 'otro';
-  let body = `<h3>${esc(p.name || p.cve)}</h3>`;
-  body += row('División', esc(div));
+  let body = row('División', esc(div));
   body += row('Estado', esc(p.estado || 'SIN ESTADO'));
   if (!bogota) {
     body += row('Municipio', esc(p.mun || 'SIN MUNICIPIO'));
@@ -92,7 +91,16 @@ export function unidadPopupHtml(p) {
     if (p.impAcum) body += row('Importe acum.', money(p.impAcum));
     if (p.tckAcum) body += row('Tickets acum.', tickets(p.tckAcum));
   }
-  return `<div class="unidad-card ${head}">${body}</div>`;
+  return body;
+}
+
+const hooks = { onSelect() {} };
+export function bindUnidadHooks(next) { Object.assign(hooks, next || {}); }
+
+/** Color de la banda de cumplimiento (sin meta: gris). */
+export function cumpColor(cump) {
+  if (cump == null || cump === '' || !Number.isFinite(Number(cump))) return '#8fa6c4';
+  return BANDS[bandOf(Number(cump))]?.color || '#8fa6c4';
 }
 
 function withViewBox(svg) {
@@ -323,8 +331,6 @@ export function prefetchUnidades() {
   return prefetched;
 }
 
-let popup = null;
-
 const BAND_COUNT = 6;
 const REVEAL_STEP = 420;
 const clusterId = (b) => 'unidades-cl-' + b;
@@ -469,8 +475,6 @@ function onZoomLevel(map) {
 
 /** Oculta grupos y pines al iniciar el vuelo del globo (si las capas aún no existen, nacen ocultas). */
 export function hideUnidades(map) {
-  popup?.remove();
-  popup = null;
   map.__simiUnidadesOn = false;
   map.__simiRevealed = false;
   clearReveal();
@@ -616,11 +620,7 @@ export async function loadUnidadesLayer(map) {
       const f = e.features?.[0];
       if (!f) return;
       e.originalEvent?.stopPropagation?.();
-      popup?.remove();
-      popup = new mapboxgl.Popup({ offset: 18, maxWidth: '320px', className: 'unidad-pop' })
-        .setLngLat(f.geometry.coordinates)
-        .setHTML(unidadPopupHtml(f.properties))
-        .addTo(map);
+      hooks.onSelect(f.properties);
     });
     map.on('mouseenter', id, pointer(true));
     map.on('mouseleave', id, pointer(false));

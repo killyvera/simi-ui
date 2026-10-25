@@ -1,6 +1,6 @@
 // Capa ADM1 (estados / regiones / departamentos) y ficha lateral.
 // Los polígonos y las métricas salen de Digital Room ya unidos en /map/entidades.geojson.
-import { setUnidadesEntity, unidadesPointerLayers } from './map-unidades.js';
+import { cumpColor, setUnidadesEntity, unidadRowsHtml, unidadesPointerLayers } from './map-unidades.js';
 
 const LEVEL = { MX: 'Estado', CL: 'Región', CO: 'Departamento' };
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -104,7 +104,7 @@ export function createEntidadCard() {
   const rows = el.querySelector('.ent-rows');
   const note = el.querySelector('.ent-note');
   const back = el.querySelector('.ent-x');
-  back.addEventListener('click', () => hooks.onLeave());
+  back.addEventListener('click', () => { if (!card.leaveUnit()) hooks.onLeave(); });
   const panel = el.querySelector('.ent-panel');
   panel.addEventListener('pointermove', (e) => {
     const r = panel.getBoundingClientRect();
@@ -120,8 +120,12 @@ export function createEntidadCard() {
     panel.style.removeProperty('--mx');
   });
   let swapTimer = 0;
+  let current = null;
+  let before = null;
   const paint = (next) => {
+    current = next;
     const apply = () => {
+      el.style.setProperty('--acc', next.accent || '#7ec8ff');
       kicker.textContent = next.kicker;
       title.textContent = next.title;
       when.textContent = next.periodo ? 'Corte ' + next.periodo : '';
@@ -140,17 +144,21 @@ export function createEntidadCard() {
     el,
     showCountry(p) {
       if (!p) { el.classList.remove('on'); return; }
+      before = null;
       paint({
+        accent: cumpColor(p.CumpMeta),
         kicker: 'País',
         title: p.name || p.pais || '',
         periodo: periodo(p.Periodo),
         html: rowsFor(p),
-        note: 'Toca una entidad para ver su detalle.',
+        note: 'Acerca el mapa para ver las entidades.',
         back: false,
       });
     },
     showEntity(p) {
+      before = null;
       paint({
+        accent: p.hasData === false ? '#8fa6c4' : cumpColor(p.CumpMeta),
         kicker: LEVEL[p.iso] || 'Entidad',
         title: p.nombre || '',
         periodo: periodo(p.Periodo),
@@ -159,7 +167,27 @@ export function createEntidadCard() {
         back: true,
       });
     },
-    hide() { el.classList.remove('on', 'swap'); },
+    showUnit(p) {
+      if (current && !current.unit) before = current;
+      paint({
+        unit: true,
+        accent: cumpColor(p.cump),
+        kicker: p.div === 'SUC' ? 'Sucursal' : p.div === 'FRA' ? 'Franquicia' : 'Unidad',
+        title: p.name || p.cve || '',
+        periodo: '',
+        html: unidadRowsHtml(p),
+        note: '',
+        back: true,
+      });
+    },
+    isUnit() { return !!current?.unit; },
+    /** Cierra la ficha de unidad y vuelve a la de entidad o pais. */
+    leaveUnit() {
+      if (!current?.unit) return false;
+      if (before) paint(before); else el.classList.remove('on');
+      return true;
+    },
+    hide() { current = null; before = null; el.classList.remove('on', 'swap'); },
   };
   return card;
 }
@@ -174,11 +202,32 @@ function padding() {
     : { top: 72, bottom: 108, left: 330, right: 360 };
 }
 
-function fillPaint(reveal, street, dim) {
-  const calm = (0.2 * reveal * (1 - 0.7 * street)).toFixed(3);
+// Las entidades nacen al acercar: de medio nivel por encima del encuadre del pais a 1.4 niveles mas.
+function zoomFactor(map) {
+  const base = map.__entBaseZoom;
+  if (base == null) return 0;
+  const k = (map.getZoom() - base - 0.5) / 1.4;
+  return k <= 0 ? 0 : k >= 1 ? 1 : easeOut(k);
+}
+
+const zoomShown = (map) => (map.__entZoom || 0) > 0.12;
+
+/** Pais con el color de su cumplimiento de meta; se desvanece cuando aparecen las entidades. */
+export function paintCountryFill(map) {
+  if (!map.getLayer('focus-fill')) return;
+  const iso = map.__entIso || 'MX';
+  const pais = (map.__entPaises || []).find((p) => p.iso === iso);
+  const color = cumpColor(pais?.CumpMeta);
+  if (map.__focusColor !== color) { map.__focusColor = color; map.setPaintProperty('focus-fill', 'fill-color', color); }
+  const t = map.__focusT || 0;
+  map.setPaintProperty('focus-fill', 'fill-opacity', +(0.5 * t * (1 - 0.9 * (map.__entZoom || 0))).toFixed(3));
+}
+
+function fillPaint(reveal, street, dim, zf) {
+  const calm = (0.2 * reveal * zf * (1 - 0.7 * street)).toFixed(3);
   const hot = (0.46 * reveal).toFixed(3);
-  const over = (0.34 * reveal).toFixed(3);
-  const low = (0.07 * reveal).toFixed(3);
+  const over = (0.34 * reveal * zf).toFixed(3);
+  const low = (0.07 * reveal * zf).toFixed(3);
   return ['case',
     ['boolean', ['feature-state', 'selected'], false], Number(hot),
     ['boolean', ['feature-state', 'hover'], false], Number(over),
@@ -186,11 +235,11 @@ function fillPaint(reveal, street, dim) {
   ];
 }
 
-function linePaint(reveal, street) {
-  const base = (0.55 * reveal * (1 - 0.35 * street)).toFixed(3);
+function linePaint(reveal, street, zf) {
+  const base = (0.55 * reveal * zf * (1 - 0.35 * street)).toFixed(3);
   return ['case',
     ['boolean', ['feature-state', 'selected'], false], Number((0.95 * reveal).toFixed(3)),
-    ['boolean', ['feature-state', 'hover'], false], Number((0.8 * reveal).toFixed(3)),
+    ['boolean', ['feature-state', 'hover'], false], Number((0.8 * reveal * zf).toFixed(3)),
     Number(base),
   ];
 }
@@ -200,14 +249,16 @@ function applyPaint(map) {
   const reveal = map.__entReveal || 0;
   const street = map.__entStreet || 0;
   const dim = !!map.__entSelected;
+  const zf = +(map.__entZoom = zoomFactor(map)).toFixed(2);
+  paintCountryFill(map);
   const dur = reducedMotion() ? 0 : 650;
   map.setPaintProperty('ent-fill', 'fill-opacity-transition', { duration: dur });
   map.setPaintProperty('ent-line', 'line-opacity-transition', { duration: dur });
-  map.setPaintProperty('ent-fill', 'fill-opacity', fillPaint(reveal, street, dim));
-  map.setPaintProperty('ent-line', 'line-opacity', linePaint(reveal, street));
+  map.setPaintProperty('ent-fill', 'fill-opacity', fillPaint(reveal, street, dim, zf));
+  map.setPaintProperty('ent-line', 'line-opacity', linePaint(reveal, street, zf));
   map.setPaintProperty('ent-hi', 'line-opacity', ['case',
     ['boolean', ['feature-state', 'selected'], false], reveal,
-    ['boolean', ['feature-state', 'hover'], false], reveal * 0.7,
+    ['boolean', ['feature-state', 'hover'], false], reveal * 0.7 * zf,
     0,
   ]);
 }
@@ -271,7 +322,11 @@ function watchStreets(map) {
   if (map.__entStreetWatch) return;
   map.__entStreetWatch = true;
   let raf = 0;
-  const tick = () => { raf = 0; setStreet(map, streetTarget(map)); };
+  const tick = () => {
+    raf = 0;
+    setStreet(map, streetTarget(map));
+    if (Math.abs(zoomFactor(map) - (map.__entZoom || 0)) > 0.02) applyPaint(map);
+  };
   map.on('move', () => { if (!raf) raf = requestAnimationFrame(tick); });
 }
 
@@ -320,7 +375,7 @@ function bind(map) {
   let hover = null;
   map.on('mousemove', 'ent-fill', (e) => {
     const id = e.features?.[0]?.id;
-    if (id == null) return;
+    if (id == null || !zoomShown(map)) return;
     if (hover !== id) {
       clearState(map, hover, 'hover');
       hover = id;
@@ -337,7 +392,7 @@ function bind(map) {
   });
   let swallowed = false;
   map.on('click', 'ent-fill', (e) => {
-    if (hitUnits(map, e.point)) return;
+    if (hitUnits(map, e.point) || !zoomShown(map)) return;
     const feature = e.features?.[0];
     if (!feature) return;
     swallowed = true;
@@ -345,6 +400,11 @@ function bind(map) {
   });
   map.on('click', (e) => {
     if (swallowed) { swallowed = false; return; }
+    if (card?.isUnit()) {
+      const hit = map.queryRenderedFeatures(e.point, { layers: unidadesPointerLayers().filter((id) => map.getLayer(id)) });
+      if (!hit.length) card.leaveUnit();
+      return;
+    }
     if (!map.__entSelected) return;
     const layers = ['ent-fill', ...unidadesPointerLayers()].filter((id) => map.getLayer(id));
     if (map.queryRenderedFeatures(e.point, { layers }).length) return;
@@ -403,14 +463,17 @@ function addLayers(map, data) {
 export async function loadEntidadesLayer(map) {
   const { geo, paises } = await loadData();
   map.__entPaises = paises;
+  paintCountryFill(map);
   if (!map.getStyle()) return;
   addLayers(map, geo);
   setFilter(map);
   if (map.__entOn) revealEntidades(map);
 }
 
-export function setEntidadesCountry(map, iso) {
+export function setEntidadesCountry(map, iso, baseZoom) {
   map.__entIso = iso;
+  if (baseZoom != null) map.__entBaseZoom = baseZoom;
+  paintCountryFill(map);
   clearEntidadSelection(map);
   setFilter(map);
 }

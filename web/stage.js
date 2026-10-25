@@ -1,7 +1,7 @@
 // stage.js: escena three.js a pantalla completa (renderer, cámara, luces) y utilidades comunes a home y demo.
 import * as THREE from 'three';
-import { loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry } from './map-unidades.js';
-import { bindEntidadHooks, clearEntidadSelection, createEntidadCard, hideEntidades, loadEntidadesLayer, revealEntidades, setEntidadesCountry } from './map-entidades.js';
+import { bindUnidadHooks, loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry } from './map-unidades.js';
+import { bindEntidadHooks, clearEntidadSelection, createEntidadCard, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry } from './map-entidades.js';
 import { createOutlineGlow } from './map-glow.js';
 import { createCountryPicker } from './map-countries.js';
 
@@ -140,10 +140,10 @@ const GLOBE_COUNTRY_STYLE = {
         'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name'], ['get', 'ref']],
         'symbol-placement': 'line',
         'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
-        'text-size': ['interpolate', ['linear'], ['zoom'], 12, 10, 16, 13],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 12, 12.5, 16, 17],
         'text-max-angle': 28,
       },
-      paint: { 'text-color': '#e8f4ff', 'text-halo-color': '#10182c', 'text-halo-width': 1.2, 'text-opacity': 0 },
+      paint: { 'text-color': '#ffffff', 'text-halo-color': '#000000', 'text-halo-width': 2, 'text-halo-blur': 0.3, 'text-opacity': 0 },
     },
     {
       id: 'focus-fill',
@@ -271,7 +271,7 @@ function applyFocusCountry(map) {
   for (const id of ['focus-fill', 'focus-line']) if (map.getLayer(id)) map.setFilter(id, focusFilter());
   countryGlow?.load(outlineUrl());
   setUnidadesCountry(FOCUS_COUNTRY.iso);
-  setEntidadesCountry(map, FOCUS_COUNTRY.iso);
+  setEntidadesCountry(map, FOCUS_COUNTRY.iso, focusCamera(map).zoom);
 }
 
 function leaveEntidad(map) {
@@ -318,7 +318,8 @@ async function addCountryPicker(map) {
 /** t: 0 apagado … 1 encendido */
 function setFocusGlow(map, t) {
   if (!map.getLayer('focus-line')) return;
-  map.setPaintProperty('focus-fill', 'fill-opacity', 0.1 * t);
+  map.__focusT = t;
+  paintCountryFill(map);
   map.setPaintProperty('focus-line', 'line-opacity', 0.95 * t);
   map.setPaintProperty('focus-line', 'line-width', 0.4 + 1.1 * t);
 }
@@ -394,7 +395,9 @@ export async function openGlobe(onClose) {
     globe.id = 'globe';
     globe.innerHTML = '<div id="globeMap"></div><button type="button" aria-label="Cerrar mapa"><i class="ti ti-x" aria-hidden="true"></i></button>';
     globe.appendChild(createCumpLegend());
-    globe.appendChild(createEntidadCard().el);
+    const card = createEntidadCard();
+    globe.appendChild(card.el);
+    bindUnidadHooks({ onSelect(p) { card.showUnit(p); } });
     bindEntidadHooks({ onLeave() { if (mapInstance) leaveEntidad(mapInstance); } });
     document.body.appendChild(globe);
     if (globeActive) requestAnimationFrame(() => globe && globe.classList.add('on'));
