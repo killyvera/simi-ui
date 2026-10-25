@@ -81,9 +81,11 @@
    En 3D la carta se inclina y se sale unos pixeles de su caja: esa holgura se suma al borde para que no se recorte. */
 :root { --sum-gap: calc(var(--u) * 5); --sum-tilt: 2.8vw; }
 @media (min-aspect-ratio: 1/1) {
-  #pane:has(.sumPanel.open) { padding:var(--sum-gap); transition:padding .5s cubic-bezier(.16, 1, .3, 1); }
-  #pane:has(.sumPanel.is-3d) { padding-right:calc(var(--sum-gap) + var(--sum-tilt)); }
-  .sumPanel.is-3d .sum-rail { margin-right:calc(var(--sum-gap) - .25vw); }
+  /* --dock-g / --dock-pl / --dock-left los fija home.html: Simi, riel, carta y bordes quedan a la misma distancia */
+  #pane:has(.sumPanel.open) { width:calc(100vw - var(--dock-left, 50vw)); padding:var(--sum-gap) var(--dock-g, var(--sum-gap)) var(--sum-gap) var(--dock-pl, var(--sum-gap));
+    transition:padding .5s cubic-bezier(.16, 1, .3, 1), width .5s cubic-bezier(.16, 1, .3, 1); }
+  #pane:has(.sumPanel.is-3d) { padding-right:calc(var(--dock-g, var(--sum-gap)) + var(--sum-tilt)); }
+  .sumPanel.is-3d .sum-rail { margin-right:max(0px, calc(var(--dock-g, var(--sum-gap)) - 23px)); }
   /* con los puntos ocultos, la carta toma su lugar: el mazo termina a la misma distancia del borde que arranca */
   .sumPanel .deck--stack .deck-card { transition:height .5s cubic-bezier(.16, 1, .3, 1); }
   .sumPanel .deck--stack.is-3d .deck-card { height:calc(100% - 8px); }

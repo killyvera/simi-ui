@@ -61,7 +61,8 @@ body.space #hint { color:#d6e4ff; text-shadow:0 1px 8px #000a; }
 /* En horizontal la pantalla se parte en dos mitades: Simi centrada en la izquierda, las ventanas centradas en la derecha.
    En vertical (movil) Simi queda arriba y las ventanas abajo. */
 body.side { --bx:25%; }
-body.side .chatBar { width:min(44vw, calc(var(--u) * 80)); }
+body.side .chatBar { width:min(var(--dock-bar-w, 44vw), calc(var(--u) * 80)); }
+body.side .chatChips { width:min(var(--dock-bar-w, 92vw), calc(var(--u) * 90)); }
 #pane { overflow-x:hidden; position:fixed; right:0; top:0; bottom:0; width:50vw; padding:calc(var(--u) * 4) calc(var(--u) * 3); display:flex; flex-direction:column; gap:calc(var(--u) * 2); overflow-y:auto; scrollbar-width:thin; z-index:35; pointer-events:none; }
 #pane > * { pointer-events:auto; flex:none; }
 #pane > :first-child { margin-top:auto; } #pane > :last-child { margin-bottom:auto; }

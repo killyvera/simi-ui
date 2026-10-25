@@ -182,6 +182,29 @@ const assistantTarget = () => {
   const s = (Math.min(r.width, r.height) / 2) / (faceR * ppw) / effectiveAvatarScale();
   return { x: (r.left + r.width / 2 - innerWidth / 2) / ppw, y: 0.45 + (innerHeight / 2 - (r.top + r.height / 2)) / ppw, s, bias: 0 };
 };
+// Con un panel de cartas abierto (pantalla horizontal) Simi, el riel de iconos, la carta y los bordes quedan a la misma distancia g:
+//   borde | g | Simi | g | iconos | g | carta | g | borde.   La carta mide ~45 % del ancho; g sale de lo que sobra.
+const ICON_W = 60, RAIL_W = 106;   // = .sum-ic y .sum-rail de summary.css
+function dockLayout() {
+  if (innerHeight > innerWidth || !sides.size || !document.querySelector('.sumPanel.open')) return null;
+  const halfW = half() * camera.aspect, s = Math.min(0.85, (0.3 * halfW) / 0.42);
+  const D = 2 * 0.5 * s * effectiveAvatarScale() * ((innerHeight / 2) / half());
+  const W = innerWidth, u = Math.min(W, innerHeight) / 100;
+  const g = Math.max(5 * u, (W - D - ICON_W - 0.45 * W) / 4);
+  return { D, g, left: 2 * g + D - (RAIL_W - ICON_W) / 2, cx: g + D / 2 };
+}
+let dockKey = '';
+const setDockVars = (d) => {
+  const key = d ? Math.round(d.g) + '/' + Math.round(d.left) + '/' + Math.round(d.D) : '';
+  if (key === dockKey) return;
+  dockKey = key;
+  const st = document.documentElement.style;
+  const bs = document.body.style;
+  if (!d) { for (const k of ['--dock-g', '--dock-pl', '--dock-left']) st.removeProperty(k); bs.removeProperty('--bx'); bs.removeProperty('--dock-bar-w'); return; }
+  // la barra de texto y las sugerencias se centran bajo Simi y no llegan al riel de iconos
+  bs.setProperty('--bx', Math.round(d.cx) + 'px'); bs.setProperty('--dock-bar-w', Math.round(d.D + d.g) + 'px');
+  st.setProperty('--dock-g', Math.round(d.g) + 'px'); st.setProperty('--dock-pl', '0px'); st.setProperty('--dock-left', Math.round(d.left) + 'px');
+};
 const target = () => {
   if (assistantOn()) return assistantTarget();
   if (!mapOn && !sides.size) return { x: 0, y: 0.45, s: 1, bias: 0 };
@@ -189,6 +212,8 @@ const target = () => {
   // paneles: Simi a un lado
   if (innerHeight > innerWidth) return { x: 0, y: 0.45 + half() * 0.56, s: 0.6, bias: 0 };
   const halfW = half() * camera.aspect;
+  const dock = dockLayout();
+  if (dock) return { x: (dock.g + dock.D / 2 - innerWidth / 2) / ((innerHeight / 2) / half()), y: 0.45, s: Math.min(0.85, (0.3 * halfW) / 0.42), bias: 0.1 };
   return { x: -halfW / 2, y: 0.45, s: Math.min(0.85, (0.3 * halfW) / 0.42), bias: 0.1 };
 };
 
@@ -239,6 +264,7 @@ loadSimi().then((s) => {
     const dt = clock.getDelta(), t = clock.elapsedTime, k = 1 - Math.exp(-dt * 3.5);   // suavizado independiente del fps
     s.update(dt);
     const g = target();
+    setDockVars(dockLayout());
     pose.x += (g.x - pose.x) * k;
     pose.y += (g.y - pose.y) * k;
     pose.s += (g.s - pose.s) * k;

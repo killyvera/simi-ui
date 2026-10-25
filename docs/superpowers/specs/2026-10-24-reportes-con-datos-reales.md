@@ -36,4 +36,6 @@ La conversación es la carta 0 del panel; una pregunta con datos abre su carta (
 
 ## Layout
 
+Con un panel de cartas abierto en pantalla horizontal, `home.html` reparte el ancho en cuatro espacios iguales g: borde, Simi, riel de iconos, carta y borde (`--dock-g`, `--dock-left`). La carta mide ≈ 45 % del ancho y g sale de lo que sobra (`dockLayout()`); la barra de texto del chat se centra bajo Simi sin llegar al riel.
+
 Separación pareja `--sum-gap` entre riel, carta y bordes (más la holgura de inclinación `--sum-tilt`); iconos, banderas y puntos ≥ 44 px y 15 % más grandes que antes. Diseñado para 16:9. A 1920×1080 ninguna de las 18 cartas necesita scroll interno; a 1280×720 solo la carta de entidad del chat rebasa su alto (52 px, con scroll).

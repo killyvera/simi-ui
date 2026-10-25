@@ -14,7 +14,9 @@
 .vz-meter b { position:absolute; top:-.28em; bottom:-.28em; left:var(--mk); width:2px; background:#eaf3ff; opacity:.75; }
 .deck-card.rendered .vz-meter i { animation:vzGrow 1.1s calc(var(--d, 0ms) + .35s) cubic-bezier(.16, 1, .3, 1) forwards; }
 @keyframes vzGrow { to { width:var(--w); } }
-.vz-grid6 { display:grid; grid-template-columns:1fr 1fr; gap:calc(var(--u) * 1.1); align-content:center; }
+.rp-body { container-type:inline-size; }
+.vz-grid6 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:calc(var(--u) * 1.1); align-content:center; }
+.rp-sp { flex:1 1 0; min-height:0; display:block; }
 
 /* medidor */
 .vz-gauge { position:relative; width:min(100%, 14.5em); margin:0 auto; }
@@ -141,5 +143,6 @@
 }
 .vz-dwrap.compact .vz-ring { max-width:8em; }
 .vz-dwrap.compact .vz-leg { min-height:max(1.75em, 34px); }
+@container (max-width:18em) { .vz-grid6 { grid-template-columns:1fr; } }
 @container (max-width:30em) { .vz-leg small { display:none; } }
 @container (max-width:21em) { .vz-donut { grid-template-columns:1fr; } .vz-ring { max-width:9em; } }

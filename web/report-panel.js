@@ -66,6 +66,12 @@ export function createReportPanel(simi, { label, intro = '', sections, onLayout 
       body.innerHTML = '<p class="rp-error">No se pudo armar esta carta con los datos.</p>';
     }
     // pie: selector de pais (circulos tactiles) junto a la fuente de la carta
+    // en cartas altas el contenido se centra entre el encabezado y el pie
+    if (!body.classList.contains('rp-chat')) {
+      const sp = () => { const s = document.createElement('i'); s.className = 'rp-sp'; return s; };
+      body.insertBefore(sp(), body.firstChild);
+      body.appendChild(sp());
+    }
     const foot = document.createElement('div');
     foot.className = 'rp-foot';
     foot.appendChild(flagButtons());
