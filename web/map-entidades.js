@@ -301,8 +301,14 @@ function setStreet(map, t) {
 }
 
 function streetTarget(map) {
+  if (!map.__entOn) return 0;
   const sel = map.__entSelected;
-  if (!sel || !map.__entOn) return 0;
+  if (!sel) {
+    // sin entidad elegida las calles dependen solo del zoom: asoman dos niveles por encima del encuadre del pais
+    const base = map.__entBaseZoom;
+    if (base == null) return 0;
+    return Math.max(0, Math.min(1, (map.getZoom() - base - 2) / 1.7));
+  }
   const frame = sel.frameZoom;
   const z = map.getZoom();
   if (frame == null || z < frame + 0.2) return 0;
