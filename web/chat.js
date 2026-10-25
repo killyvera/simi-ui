@@ -7,14 +7,15 @@
 //   title, placeholder   textos de la ventana y de la barra
 //   chips                preguntas sugeridas (botones) bajo la barra
 //   respond(history, q)  async -> { reply, data?, simulated? }; reply puede llevar [expresion]. data = { title, node }
-//                        se muestra en una ventana APARTE (no dentro del chat). Por defecto habla con /api/chat
+//                        se muestra en una ventana APARTE (no dentro del chat). res.panel = { i, params } abre esa carta en `panel`.
+//   panel                panel de cartas apiladas (report-panel.js) para respuestas con datos. Por defecto habla con /api/chat
 //                        (serve.js), que guarda la clave en el servidor.
 // onLayout('side' | 'center') avisa a la pagina para que acomode a Simi.
 import { getPane } from './stage.js';
 import { createDeck } from './deck.js';
 
-export async function serverRespond(history) {
-  const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-12) }) });
+export async function serverRespond(history, context = '') {
+  const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-12), context: String(context).slice(0, 1500) }) });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || r.status);
   return { reply: data.reply, simulated: !!data.simulated };
@@ -22,7 +23,7 @@ export async function serverRespond(history) {
 
 const MAX_DATA = 6;   // tarjetas de datos en el mazo (la mas antigua se descarta)
 
-export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi', placeholder = 'Escribe a Simi…', chips = [], respond = serverRespond } = {}) {
+export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi', placeholder = 'Escribe a Simi…', chips = [], respond = serverRespond, panel = null } = {}) {
   const pane = getPane();
   const bar = document.createElement('form');
   bar.className = 'chatBar';
@@ -38,7 +39,7 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
   win.className = 'win chatWin';
   win.innerHTML = `<header><span>${title}</span><button type="button" class="x" aria-label="Cerrar"><i class="ti ti-x" aria-hidden="true"></i></button></header><div class="log"></div>`;
   document.body.append(bar, chipBar);
-  pane.appendChild(win);
+  if (!panel) pane.appendChild(win);
   const log = win.querySelector('.log');
   const history = [];
   let state = 'closed';   // closed | bar | thinking | docked
@@ -50,6 +51,7 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
     if (s === 'closed') delete bar.dataset.state; else bar.dataset.state = s;   // sin atributo = oculta
     chipBar.classList.toggle('show', s === 'bar' || s === 'docked');
     win.classList.toggle('open', s === 'docked');
+    if (panel) { if (s === 'docked' && !panel.isOpen) panel.open(); else if (s !== 'docked' && panel.isOpen) panel.close(); }
     onLayout(s === 'docked' ? 'side' : 'center');
   };
   const add = (cls, content) => {
@@ -114,6 +116,8 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
     if (res.simulated && !log.querySelector('.note')) add('note', 'Modo simulado: define ANTHROPIC_API_KEY y reinicia serve.js para respuestas reales.');
     if (res.data) showData(res.data);
     if (state !== 'docked') { setState('docked'); bar.q.focus({ preventScroll: true }); }
+    // con panel: una respuesta con datos lleva a su carta; las demas, a la conversacion (carta 0)
+    if (panel) panel.goTo(res.panel ? res.panel.i : 0, res.panel ? res.panel.params : undefined);
     simi.say(res.reply, () => simi.expr('neutro'));
   }
 
@@ -152,5 +156,6 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
     open, close, toggle: () => (state === 'closed' ? open() : close()),
     ask: (text) => { open(); send(text); },
     get isOpen() { return state !== 'closed'; },
+    logEl: log,
   };
 }

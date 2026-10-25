@@ -152,7 +152,7 @@ function chat(req, res) {
       const r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify({ model: CHAT_MODEL, max_tokens: 300, system: SYSTEM, messages: msgs }),
+        body: JSON.stringify({ model: CHAT_MODEL, max_tokens: 300, system: typeof body.context === 'string' && body.context ? SYSTEM + ' Cuando hablen de unidades, metas o cumplimiento, usa solo estas cifras y no inventes otras. ' + body.context.slice(0, 1500) : SYSTEM, messages: msgs }),
       });
       const data = await r.json();
       if (!r.ok) return sendJson(res, 502, { error: (data.error && data.error.message) || ('API ' + r.status) });

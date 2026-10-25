@@ -79,7 +79,7 @@
 /* ---------- separacion pareja (pantalla horizontal) ----------
    Lo que va en paralelo (riel de iconos y carta) comparte una sola separacion --sum-gap: entre si y con las esquinas.
    En 3D la carta se inclina y se sale unos pixeles de su caja: esa holgura se suma al borde para que no se recorte. */
-:root { --sum-gap: calc(var(--u) * 5); --sum-tilt: 2.4vw; }
+:root { --sum-gap: calc(var(--u) * 5); --sum-tilt: 2.8vw; }
 @media (min-aspect-ratio: 1/1) {
   #pane:has(.sumPanel.open) { padding:var(--sum-gap); transition:padding .5s cubic-bezier(.16, 1, .3, 1); }
   #pane:has(.sumPanel.is-3d) { padding-right:calc(var(--sum-gap) + var(--sum-tilt)); }
@@ -103,3 +103,23 @@
 .mix { grid-template-columns:clamp(100px, 10vw, 148px) minmax(0, 1fr); }
 .mix-pie { width:clamp(100px, 10vw, 148px); height:clamp(100px, 10vw, 148px); }
 .sumPanel .mix-bars .rg { grid-template-columns:minmax(4.5em, 26%) minmax(0, 1fr) auto; }
+
+/* selector de pais en el encabezado de cada carta de datos (circulos tactiles) */
+.rp-foot { display:flex; align-items:center; gap:calc(var(--u) * 1.4); margin-top:auto; padding-top:calc(var(--u) * .9); border-top:1px dashed rgba(130, 190, 255, .2); }
+.rp-foot .rp-src { flex:1; min-width:0; margin:0; padding:0; border:0; }
+.rp-foot .rp-scope { flex:none; }
+.rp-spin { display:inline-block; animation:rpSpin 1s linear infinite; }
+@keyframes rpSpin { to { transform:rotate(360deg); } }
+.sumPanel .deck-body { font-size:var(--fs); }
+@media (min-aspect-ratio: 1/1) {
+  #pane:has(.sumPanel.open) { gap:var(--sum-gap); }
+  /* el panel de datos del chat tiene 5 iconos: pide al menos su altura */
+  #pane:has(.chatWin.open) .sumPanel { min-height:calc(var(--u) * 54); }
+}
+
+/* la conversacion del chat es una carta mas del panel: la lista de mensajes llena el cuerpo */
+.rp-body.rp-chat { gap:0; }
+.sumPanel .rp-chat .log { flex:1 1 0; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:calc(var(--u) * 1); padding:calc(var(--u) * .4) 0; scrollbar-width:thin; }
+.sumPanel .rp-chat .rp-foot { margin-top:calc(var(--u) * 1); }
+.rp-body.rp-chat { height:100%; }
+.deck--stack.is-3d .deck-hint { display:none; }

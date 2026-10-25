@@ -129,4 +129,4 @@ body.side .chatBar { width:min(44vw, calc(var(--u) * 80)); }
 .dataWin { flex:1.6 1 0 !important; max-height:none; }
 .deckWin > .deck { padding:calc(var(--u) * 1.2) calc(var(--u) * .6) 0; }
 /* con datos abiertos, el chat se queda en una franja y las tarjetas de datos ganan altura */
-#pane:has(.dataWin.open) .chatWin { flex:0 0 30% !important; min-height:calc(var(--u) * 20); }
+#pane:has(.dataWin.open) .chatWin, #pane:has(.sumPanel.open) .chatWin { flex:0 0 30% !important; min-height:calc(var(--u) * 20); }

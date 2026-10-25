@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="ui2.css">
 <link rel="stylesheet" href="deck.css">
 <link rel="stylesheet" href="summary.css">
+<link rel="stylesheet" href="viz.css">
 <link rel="stylesheet" href="glass.css">
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="home-assistant.css">
@@ -48,6 +49,9 @@ import { loadSimi } from './simi-lite.js';
 import { createChat } from './chat.js';
 import { kpiRespond, KPI_CHIPS } from './kpi.js';
 import { createSummary } from './summary.js';
+import { createStrategies } from './strategies.js';
+import { createReportPanel } from './report-panel.js';
+import { CHAT_SECTIONS, CHAT_CHIPS, chatRespond, setChatLog } from './chat-data.js';
 import { createVoice } from './voice.js';
 import { createSettings } from './settings.js';
 import { initTheme } from './themes.js';
@@ -88,7 +92,6 @@ const menu = createRadialMenu({
   onSelect: (item) => select(item.id),
 });
 // inicio "Asistente": tarjeta 3D sin menu orbital; Simi se dibuja dentro de su hueco mientras no haya nada abierto
-const STRATEGY_ASK = '¿Qué estrategias me recomiendas para mejorar el cumplimiento de meta de las unidades?';
 const assistant = createAssistantHome({
   items: [
     { id: 'summary', label: 'Resumen', icon: 'ti ti-report-analytics' },
@@ -98,7 +101,6 @@ const assistant = createAssistantHome({
   ],
   onSelect: (id) => {
     if (!simi) return;
-    if (id === 'strategies') { if (chat) chat.ask(STRATEGY_ASK); return; }
     select(id);
   },
   onAsk: (text) => { if (chat) chat.ask(text); },
@@ -112,7 +114,7 @@ addEventListener('homechange', () => {
 });
 
 // Simi se acomoda en pantalla: al centro en la home, a la izquierda y mas chico con el mapa detras
-let simi = null, chat = null, kpi = null, summary = null, voice = null, settings = null, mapOn = false;
+let simi = null, chat = null, kpi = null, summary = null, strategies = null, voice = null, settings = null, mapOn = false;
 const sides = new Set();   // paneles que piden a Simi hacerse a un lado (chat, kpi, summary)
 const clock = new THREE.Clock();
 const mouse = { x: 0, y: 0 };
@@ -216,9 +218,13 @@ loadSimi().then((s) => {
     document.body.classList.toggle('side', sides.size > 0);
     if (m === 'center') backHome();   // un panel se cerro: si no queda nada abierto, volver al inicio con el menu desplegado
   };
-  chat = createChat(s, { onLayout: layout('chat') });
+  // el chat contesta con cifras reales y abre su carta en un panel de cartas apiladas con riel 3D
+  const chatPanel = createReportPanel(s, { label: 'Chat con datos', sections: CHAT_SECTIONS, escape: false, onDismiss: () => chat.close() });
+  chat = createChat(s, { onLayout: layout('chat'), respond: chatRespond, chips: CHAT_CHIPS, panel: chatPanel });
+  setChatLog(chat.logEl);
   kpi = createChat(s, { onLayout: layout('kpi'), title: 'KPI · Dr. Simi (demo)', placeholder: 'Pregunta por un KPI…', chips: KPI_CHIPS, respond: kpiRespond });
   summary = createSummary(s, { onLayout: layout('summary') });
+  strategies = createStrategies(s, { onLayout: layout('strategies') });
   voice = createVoice(s, { onLayout: layout('voice') });
   settings = createSettings(s, { onLayout: layout('settings') });
   // entrada del inicio Asistente: Simi espera oculta en su hueco hasta que todo cargo y entra primero, con un pequeno rebote
@@ -315,7 +321,7 @@ loadSimi().then((s) => {
     prefetchUnidades().catch((e) => console.warn('[simi] prefetch unidades', e));
   }, { timeout: 2500 });
   const shortcut = new URLSearchParams(location.search).get('open');
-  if (['map', 'chat', 'kpi', 'summary', 'settings'].includes(shortcut)) setTimeout(() => select(shortcut), 600);
+  if (['map', 'chat', 'kpi', 'summary', 'strategies', 'settings'].includes(shortcut)) setTimeout(() => select(shortcut), 600);
 }).catch((e) => toast('No se pudo cargar el modelo: ' + e.message + '. Sirve la carpeta web/ por http.'));
 
 // el canvas no recibe eventos (deja pasar al mapa); Simi se detecta con raycast sobre la ventana
@@ -431,7 +437,7 @@ let homeTimer = 0;
 function backHome(tries = 12) {
   clearTimeout(homeTimer);
   homeTimer = setTimeout(() => {
-    const anyOpen = mapOn || [chat, kpi, summary, voice, settings].some((p) => p && p.isOpen);
+    const anyOpen = mapOn || [chat, kpi, summary, strategies, voice, settings].some((p) => p && p.isOpen);
     if (anyOpen || drag || avatarInput.busy || getHome() === 'assistant') return;
     if (menu.phase === 'closed') { hint.style.opacity = 0; menu.open(); }
     else if (menu.phase === 'closing' && tries > 0) backHome(tries - 1);   // aun replegandose: reintentar
@@ -439,7 +445,7 @@ function backHome(tries = 12) {
 }
 
 // un solo panel a la vez (el mapa puede quedar detras)
-const panels = () => ({ chat, kpi, summary, voice, settings });
+const panels = () => ({ chat, kpi, summary, strategies, voice, settings });
 function anyFeatureOpen() {
   return mapOn || Object.values(panels()).some((p) => p && p.isOpen);
 }
@@ -456,6 +462,7 @@ function select(id) {
   else if (id === 'chat') openPanel('chat');
   else if (id === 'kpi') openPanel('kpi');
   else if (id === 'summary') openPanel('summary');
+  else if (id === 'strategies') openPanel('strategies');
   else if (id === 'settings') openPanel('settings');
   else if (id === 'mic') { if (voice.isOpen) voice.close(); else openPanel('voice'); }
 }

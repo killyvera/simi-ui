@@ -12,13 +12,16 @@ export default async (req) => {
   const msgs = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
   const ok = msgs.length && msgs.every((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 2000);
   if (!ok) return Response.json({ error: 'messages inválido' }, { status: 400 });
+  // resumen de los datos que ve el usuario (lo arma el cliente); el modelo debe ceñirse a el
+  const context = typeof body.context === 'string' ? body.context.slice(0, 1500) : '';
+  const system = context ? SYSTEM + ' Cuando hablen de unidades, metas o cumplimiento, usa solo estas cifras y no inventes otras. ' + context : SYSTEM;
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return Response.json({ reply: SIMULATED[simN++ % SIMULATED.length], simulated: true });
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 300, system: SYSTEM, messages: msgs }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 300, system, messages: msgs }),
     });
     const data = await r.json();
     if (!r.ok) return Response.json({ error: (data.error && data.error.message) || ('API ' + r.status) }, { status: 502 });

@@ -186,7 +186,7 @@ function iconImageExpr() {
   return expr;
 }
 
-const BANDS = [
+export const BANDS = [
   { min: 1.05, color: '#288950', label: '≥ 105 %', note: 'Supera meta' },
   { min: 1.03, color: '#5AC084', label: '103 – 104.9 %', note: 'Muy bien' },
   { min: 1, color: '#D6F5E2', label: '100 – 102.9 %', note: 'En meta' },
@@ -296,7 +296,7 @@ function resetLegend() {
   legendEl.querySelectorAll('.cl-n').forEach((n) => { n.textContent = '–'; });
 }
 
-function bandOf(cump) {
+export function bandOf(cump) {
   if (cump == null) return 5;
   return BANDS.findIndex((b) => cump >= b.min);
 }
