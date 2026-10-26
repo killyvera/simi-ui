@@ -231,6 +231,8 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
   transition:opacity .5s ease, translate .6s cubic-bezier(.2, .8, .2, 1); translate:var(--px, 0px) var(--py, 0px); }
 .cty-mini.ready { opacity:.2; }
 .cty-mini.full { opacity:1; }
+/* estados y regiones: opacidad propia, distinta de la del país (.2) y de la ubicación (1) */
+.cty-mini.is-entity.full { opacity:.6; }
 .cty-mini.is-entity, .cty-mini.is-unit { animation:none; transform:none; }
 /* velo de bordes y brillo arriba a la derecha, sobre el mapa y bajo el contenido */
 .ent-card.has-mini .ent-panel::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:0;
@@ -280,7 +282,7 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 .rmenu-item:hover .lb, .rmenu-item:focus-visible .lb { opacity:1; }
 
 /* pin de unidad: icono SVG del globo (con su triángulo) y badge fijo arriba a la derecha de la ficha */
-.rm-pin img { width:24px; height:24px; display:block; }
+.rm-pin img { width:60px; height:60px; display:block; }
 
 /* nivel unidad: el mapa se ancla arriba a la derecha, como portada; el pin queda en el centro y la opacidad cae desde ahí */
 .cty-mini.is-unit { left:auto; top:0; right:0; bottom:auto; width:74%; height:52%; animation:none; transform:none; will-change:auto;

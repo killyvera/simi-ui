@@ -6,6 +6,7 @@ import { cumpColor, unidadIcon } from './map-unidades.js';
 const BIG = 3.1;             // el mapa ocupa BIG veces la carta; la animación CSS lo muestra entre 2.3 y 3.1
 const ENTITY_SHARE = 1.8;    // el estado elegido ocupa 1.8 veces la carta, centrado (antes 0.9)
 const FLY_MS = 2400;         // vuelo lento entre niveles
+const PIN_AT = [0.64, 0.5];   // el pin de la unidad cae a la derecha de su caja, entre el texto (fracción de la caja)
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
@@ -95,6 +96,11 @@ export async function mountCountryMap(host, S, focus = null) {
   const sized = () => host.clientWidth > 0 && host.clientHeight > 0;
 
   /** Encuadre de la entidad: su caja ocupa el 45% de la carta, es decir 45%/BIG del mapa, centrado. */
+  // centro del mapa para que el pin quede en PIN_AT de la caja (no en el centro, donde tapa el texto)
+  const centerFor = (ll, z) => {
+    const w = host.clientWidth, h = host.clientHeight;
+    return map.unproject(map.project(ll, z).add(L.point((0.5 - PIN_AT[0]) * w, (0.5 - PIN_AT[1]) * h)), z);
+  };
   const entityPad = () => {
     const share = ENTITY_SHARE / BIG;
     return [host.clientWidth * (1 - share) / 2, host.clientHeight * (1 - share) / 2];
@@ -114,7 +120,7 @@ export async function mountCountryMap(host, S, focus = null) {
     entLayer.setStyle((ft) => {
       const on = !unit && ent && ft.properties?.eid === ent.eid;
       const c = ft.properties?.color || '#7fc8f0';
-      return { opacity: on ? 0.9 : 0, weight: 0.45, color: c, fillColor: c, fillOpacity: on ? 0.8 : 0 };
+      return { opacity: on ? 0.9 : 0, weight: 0.45, color: c, fillColor: c, fillOpacity: on ? 0.6 : 0 };
     });
     if (unit) { streets.addTo(map); credit.addTo(map); } else { streets.remove(); credit.remove(); }
     unitLayer.clearLayers();
@@ -122,7 +128,7 @@ export async function mountCountryMap(host, S, focus = null) {
       // el pin del globo: icono SVG por propiedad ind (triángulo incluido), en su posición del geojson
       L.marker([unit.lat, unit.lon], {
         interactive: false,
-        icon: L.divIcon({ className: 'rm-pin', html: `<img src="${unidadIcon(unit.ind)}" alt="">`, iconSize: [24, 24], iconAnchor: [12, 24] }),
+        icon: L.divIcon({ className: 'rm-pin', html: `<img src="${unidadIcon(unit.ind)}" alt="">`, iconSize: [60, 60], iconAnchor: [30, 60] }),
       }).addTo(unitLayer);
     }
 
@@ -130,7 +136,7 @@ export async function mountCountryMap(host, S, focus = null) {
     host.classList.toggle('is-unit', !!unit);
     host.classList.toggle('is-entity', !!ent && !unit);
     const animate = !instant && !reduced;
-    if (unit) map.flyTo([unit.lat, unit.lon], 16.1, { duration: dur, animate });
+    if (unit) map.flyTo(centerFor([unit.lat, unit.lon], 16.1), 16.1, { duration: dur, animate });
     else if (ent) map.flyToBounds(L.latLngBounds(ent.bounds), { padding: entityPad(), duration: dur, animate });
     else map.flyToBounds(frame, { padding: [16, 16], duration: dur, animate });
 
