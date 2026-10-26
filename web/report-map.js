@@ -32,14 +32,18 @@ const getJson = (url) => {
   return cached.get(url);
 };
 
-let seq = 0;
-let live = null;
+/** Unidades de un país (lat, lon, cumplimiento) para sus puntos. Usa la misma descarga cacheada que el resto. */
+export function countryUnits(iso) {
+  return getJson('/map/unidades.geojson').then((u) => u.features
+    .filter((f) => f.properties?.pais === iso)
+    .map((f) => ({ lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], cump: f.properties.cump })));
+}
 
 /** Dibuja la silueta del país dentro de host. Cada llamada reemplaza a la anterior. */
 export async function mountCountryMap(host, S) {
-  const token = ++seq;
-  live?.destroy();
-  live = null;
+  const token = host.__mapToken = (host.__mapToken || 0) + 1;
+  host.__mapLive?.destroy();
+  host.__mapLive = null;
   let L, outline, ents;
   try {
     [L, outline, ents] = await Promise.all([
@@ -49,10 +53,10 @@ export async function mountCountryMap(host, S) {
     ]);
   } catch (err) {
     console.error('[simi] silueta del país', err);
-    if (token === seq) host.innerHTML = '<p class="rm-msg">No se pudo cargar el mapa.</p>';
+    if (token === host.__mapToken) host.innerHTML = '<p class="rm-msg">No se pudo cargar el mapa.</p>';
     return;
   }
-  if (token !== seq || !host.isConnected) return;
+  if (token !== host.__mapToken || !host.isConnected) return;
 
   const map = L.map(host, {
     zoomControl: false, attributionControl: false, zoomSnap: 0.05, dragging: false, scrollWheelZoom: false,
@@ -97,7 +101,7 @@ export async function mountCountryMap(host, S) {
   fit();
   const settle = setTimeout(fit, 700);   // la carta entra con animación: encuadra otra vez ya quieta
 
-  live = {
+  host.__mapLive = {
     destroy() { clearTimeout(settle); ro.disconnect(); map.remove(); },
   };
 }

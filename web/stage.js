@@ -409,6 +409,9 @@ export async function openGlobe(onClose) {
       ...INTRO_START, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 },
     });
     countryGlow = createOutlineGlow(mapInstance, outlineUrl());
+    // el brillo del contorno sigue la colorimetría de cumplimiento del país enfocado (paintCountryFill la publica)
+    mapInstance.on('paiscolor', (e) => countryGlow?.setColor(e.color));
+    if (mapInstance.__focusColor) countryGlow.setColor(mapInstance.__focusColor);
     addCountryPicker(mapInstance);
     mapInstance.on('style.load', () => onGlobeStyleReady(mapInstance));
     mapInstance.on('error', (e) => toast('Mapa: ' + (e.error && e.error.message || 'error'), 8000));
