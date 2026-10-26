@@ -1,6 +1,6 @@
 // Capa ADM1 (estados / regiones / departamentos) y ficha lateral.
 // Los polígonos y las métricas salen de Digital Room ya unidos en /map/entidades.geojson.
-import { cumpColor, setUnidadesEntity, unidadRowsHtml, unidadesPointerLayers } from './map-unidades.js';
+import { cumpColor, setUnidadesEntity, unidadesPointerLayers } from './map-unidades.js';
 import { mountCountryMap } from './report-map.js';
 
 // Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
@@ -73,83 +73,70 @@ function periodo(v) {
   return `${MONTHS[Number(s.slice(4)) - 1] || s.slice(4)} ${s.slice(0, 4)}`;
 }
 
-function rowsFor(p) {
-  const colombia = p.iso === 'CO';
-  const pairs = [
-    ['Farmacias', tickets(p.NoFar)],
-    ['Importe proyectado', money(p.Imp)],
-    ['Meta', money(p.Meta)],
-    ['Cumplimiento', pctRatio(p.CumpMeta)],
-  ];
-  if (!colombia) pairs.push(['Crecimiento AvA', pctRatio(p.CrecTodas)]);
-  pairs.push(
-    ['Tickets', tickets(p.Tick)],
-    ['Promedio por farmacia', money(p.PxF)],
-    ['Promedio por nota', money(p.PxN, 1)],
-  );
-  if (colombia) {
-    pairs.push(['Importe acumulado', money(p.ImpAcum)], ['Tickets acumulados', tickets(p.TcksAcum)]);
-  } else {
-    const exc = Number(p.Exc);
-    const imp = Number(p.Imp);
-    pairs.push(
-      ['Inventario', money(p.Inv)],
-      ['Excedente', Number.isFinite(exc) && imp > 0 ? pctRatio(exc / imp) : null],
-      ['Desabasto a 7 días', pctAlready(p.PorCientoDesab)],
-      ['Desabasto sin faltante', pctAlready(p.PorCientoDesabSinFaltante)],
-    );
+// Una sola ficha para país, estado y unidad: mismas filas y mismo tamaño. Lo que falta sale con un guion.
+const DASH = '—';
+const orDash = (v) => (v == null || v === '' ? DASH : v);
+// los formateadores convierten null en 0; aquí null se queda null para mostrar el guion
+const m = (v, d) => (v == null || v === '' ? null : money(v, d));
+const t = (v) => (v == null || v === '' ? null : tickets(v));
+const pr = (v) => (v == null || v === '' ? null : pctRatio(v));
+const pa = (v) => (v == null || v === '' ? null : pctAlready(v));
+
+/** Normaliza el dato de cada nivel a la misma forma. Los campos que no existen en ese nivel quedan en null. */
+function fichaData(kind, p) {
+  if (kind === 'unidad') {
+    return { importe: p.imp, meta: p.meta, cumpl: p.cump, crec: p.crec, tick: p.tckAcum, farm: 1, pxf: null, pxn: p.pxn, exc: null, desab7: null, desabSF: null, inv: null };
   }
-  return pairs.filter(([, value]) => value != null).map(([label, value]) => `<p><b>${esc(label)}</b><b>${esc(value)}</b></p>`).join('');
+  const imp = Number(p.Imp);
+  const exc = Number(p.Exc);
+  return {
+    importe: p.Imp, meta: p.Meta, cumpl: p.CumpMeta, crec: p.CrecTodas, tick: p.Tick, farm: p.NoFar, pxf: p.PxF, pxn: p.PxN,
+    exc: Number.isFinite(exc) && imp > 0 ? exc / imp : null,
+    desab7: p.PorCientoDesab, desabSF: p.PorCientoDesabSinFaltante, inv: p.Inv,
+  };
 }
 
-// Ficha de país con el mismo orden que el reporte: importe, meta, tarjetas de cifras y crecimiento.
 function ctyRow(label, value, trend) {
-  if (value == null) return '';
-  const icon = trend ? `<i class="ti ti-trend-${trend}" aria-hidden="true"></i>` : '';
-  return `<p><span>${esc(label)}</span><b class="${trend || ''}">${icon}${esc(value)}</b></p>`;
+  const icon = trend && value != null ? `<i class="ti ti-trend-${trend}" aria-hidden="true"></i>` : '';
+  return `<p><span>${esc(label)}</span><b class="${value == null ? '' : trend || ''}">${icon}${esc(orDash(value))}</b></p>`;
 }
 function ctyTile(color, icon, label, value) {
-  if (value == null) return '';
-  return `<div class="cty-tile" style="--t:${color}"><i class="ti ti-${icon}" aria-hidden="true"></i><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
+  return `<div class="cty-tile" style="--t:${color}"><i class="ti ti-${icon}" aria-hidden="true"></i><span>${esc(label)}</span><b>${esc(orDash(value))}</b></div>`;
 }
-function countryHtml(p) {
-  const colombia = p.iso === 'CO';
-  const imp = Number(p.Imp);
-  const meta = Number(p.Meta);
-  const cumpl = Number(p.CumpMeta);
+function fichaHtml(d) {
+  const imp = Number(d.importe);
+  const meta = Number(d.meta);
+  const cumpl = Number(d.cumpl);
   const width = Number.isFinite(cumpl) ? Math.max(0, Math.min(cumpl, 1)) * 100 : 0;
   const diff = Number.isFinite(imp) && Number.isFinite(meta) ? imp - meta : null;
-  const ava = Number(p.CrecTodas);
-  const avaTrend = Number.isFinite(ava) ? (ava < 0 ? 'down' : 'up') : null;
-  const exc = Number(p.Exc);
-  const delta = !colombia && avaTrend
-    ? `<span class="cty-delta ${avaTrend}"><i class="ti ti-caret-${avaTrend}-filled" aria-hidden="true"></i>${esc(pctRatio(p.CrecTodas))}<em class="cty-vs">vs. mes anterior</em></span>`
-    : '';
+  const crec = Number(d.crec);
+  const trend = Number.isFinite(crec) ? (crec < 0 ? 'down' : 'up') : null;
+  const delta = trend
+    ? `<span class="cty-delta ${trend}"><i class="ti ti-caret-${trend}-filled" aria-hidden="true"></i>${esc(pr(d.crec))}<em class="cty-vs">vs. mes anterior</em></span>`
+    : `<span class="cty-delta">${DASH}<em class="cty-vs">vs. mes anterior</em></span>`;
   const tiles = [
-    ctyTile('#3ddc97', 'building-store', 'Farmacias', tickets(p.NoFar)),
-    ctyTile('#4aa8ff', 'shopping-cart', 'Tickets', tickets(p.Tick)),
-    ctyTile('#a98bff', 'file-invoice', 'Promedio por farmacia', money(p.PxF)),
-    ctyTile('#ffd54a', 'receipt', 'Promedio por nota', money(p.PxN, 1)),
+    ctyTile('#3ddc97', 'building-store', 'Farmacias', t(d.farm)),
+    ctyTile('#4aa8ff', 'shopping-cart', 'Tickets', t(d.tick)),
+    ctyTile('#a98bff', 'file-invoice', 'Promedio por farmacia', m(d.pxf)),
+    ctyTile('#ffd54a', 'receipt', 'Promedio por nota', m(d.pxn, 1)),
   ].join('');
-  const list = colombia
-    ? ctyRow('Importe acumulado', money(p.ImpAcum)) + ctyRow('Tickets acumulados', tickets(p.TcksAcum))
-    : ctyRow('Crecimiento AvA', pctRatio(p.CrecTodas), avaTrend)
-      + ctyRow('Excedente', Number.isFinite(exc) && imp > 0 ? pctRatio(exc / imp) : null, 'up')
-      + ctyRow('Desabasto a 7 días', pctAlready(p.PorCientoDesab), 'down')
-      + ctyRow('Desabasto sin faltante', pctAlready(p.PorCientoDesabSinFaltante), 'down')
-      + ctyRow('Inventario', money(p.Inv));
+  const list = ctyRow('Crecimiento AvA', pr(d.crec), trend)
+    + ctyRow('Excedente', pr(d.exc), 'up')
+    + ctyRow('Desabasto a 7 días', pa(d.desab7), 'down')
+    + ctyRow('Desabasto sin faltante', pa(d.desabSF), 'down')
+    + ctyRow('Inventario', m(d.inv));
   return `
     <div class="cty-hero">
       <span class="cty-label">Importe proyectado</span>
-      <strong class="cty-big">${esc(money(p.Imp))}</strong>
+      <strong class="cty-big">${esc(orDash(m(d.importe)))}</strong>
       ${delta}
     </div>
     <div class="cty-meter">
-      <div class="cty-meter-top"><span>Meta</span><b>${esc(money(p.Meta))}</b></div>
+      <div class="cty-meter-top"><span>Meta</span><b>${esc(orDash(m(d.meta)))}</b></div>
       <div class="cty-bar"><i style="width:${width.toFixed(1)}%"></i></div>
-      <div class="cty-meter-foot"><span>${esc(pctRatio(p.CumpMeta))} del objetivo</span><b class="${diff < 0 ? 'down' : 'up'}">${esc(money(diff))}</b></div>
+      <div class="cty-meter-foot"><span>${esc(orDash(pr(d.cumpl)))} del objetivo</span><b class="${diff != null && diff > 0 ? 'down' : 'up'}">${esc(orDash(m(diff)))}</b></div>
     </div>
-    ${tiles ? `<div class="cty-tiles">${tiles}</div>` : ''}
+    <div class="cty-tiles">${tiles}</div>
     <div class="cty-list">${list}</div>`;
 }
 
@@ -228,7 +215,7 @@ export function createEntidadCard() {
         kicker: 'Reporte de ventas',
         title: p.name || p.pais || '',
         periodo: periodo(p.Periodo),
-        html: countryHtml(p),
+        html: fichaHtml(fichaData('pais', p)),
         note: 'Acerca el mapa para ver las entidades.',
         back: false,
       });
@@ -236,12 +223,13 @@ export function createEntidadCard() {
     showEntity(p) {
       before = null;
       paint({
+        country: true,
         mini: p.iso ? { iso: p.iso, cumpl: p.CumpMeta } : null,
         accent: p.hasData === false ? '#8fa6c4' : cumpColor(p.CumpMeta),
         kicker: LEVEL[p.iso] || 'Entidad',
         title: p.nombre || '',
         periodo: periodo(p.Periodo),
-        html: p.hasData === false ? '' : rowsFor(p),
+        html: fichaHtml(fichaData('estado', p)),
         note: p.hasData === false ? 'Este polígono aún no tiene métricas en el corte.' : '',
         back: true,
       });
@@ -251,12 +239,13 @@ export function createEntidadCard() {
       setMinimapFocus({ entity: minimapFocus?.entity || null, unit: c ? { lon: c[0], lat: c[1], color: cumpColor(p.cump) } : null });
       paint({
         unit: true,
+        country: true,
         mini: p.pais ? { iso: p.pais, cumpl: p.cump } : null,
         accent: cumpColor(p.cump),
         kicker: p.div === 'SUC' ? 'Sucursal' : p.div === 'FRA' ? 'Franquicia' : 'Unidad',
         title: p.name || p.cve || '',
         periodo: '',
-        html: unidadRowsHtml(p),
+        html: fichaHtml(fichaData('unidad', p)),
         note: '',
         back: true,
       });
