@@ -222,8 +222,9 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 .ent-card.has-mini .ent-panel > header, .ent-card.has-mini .ent-rows, .ent-card.has-mini .ent-note { position:relative; z-index:1; }
 .ent-card.has-mini .ent-panel header > div:not(.cty-mini) { position:relative; z-index:1; }
 .ent-card.has-mini .ent-x { position:relative; z-index:1; }
-.cty-mini { position:absolute; inset:0; pointer-events:none; z-index:0; opacity:.6;
-  -webkit-mask-image:radial-gradient(ellipse 75% 75% at 50% 50%, #000 40%, rgba(0, 0, 0, .3) 100%); mask-image:radial-gradient(ellipse 75% 75% at 50% 50%, #000 40%, rgba(0, 0, 0, .3) 100%); }
+.cty-mini { position:absolute; inset:0; pointer-events:none; z-index:0; opacity:.2;
+  transform:translate(var(--px, 0px), var(--py, 0px)); transition:transform .5s cubic-bezier(.2, .8, .2, 1); }
+.cty-mini::before { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(5, 12, 30, .92) 100%); }
 .cty-mini::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle at 100% 0%, rgba(255, 255, 255, .28), transparent 55%); }
 .cty-mini[hidden] { display:none; }
 .cty-mini.leaflet-container { background:none; outline:none; font:inherit; }
