@@ -453,7 +453,7 @@ function addLayers(map, data) {
     source: 'entidades',
     filter,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#d7f1ff', 'line-width': 1.15, 'line-opacity': 0 },
+    paint: { 'line-color': ['get', 'color'], 'line-width': 1.15, 'line-opacity': 0 },
   }, before);
   map.addLayer({
     id: 'ent-hi',
@@ -461,7 +461,7 @@ function addLayers(map, data) {
     source: 'entidades',
     filter,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#9be7ff', 'line-width': 3.2, 'line-opacity': 0, 'line-blur': 0.6 },
+    paint: { 'line-color': ['get', 'color'], 'line-width': 3.2, 'line-opacity': 0, 'line-blur': 0.6 },
   }, before);
   bind(map);
 }
