@@ -1,6 +1,6 @@
 // Capa ADM1 (estados / regiones / departamentos) y ficha lateral.
 // Los polígonos y las métricas salen de Digital Room ya unidos en /map/entidades.geojson.
-import { cumpColor, setUnidadesEntity, unidadesPointerLayers, unidadIcon } from './map-unidades.js';
+import { cumpColor, setUnidadesEntity, unidadesPointerLayers } from './map-unidades.js';
 import { mountCountryMap } from './report-map.js';
 
 // Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
@@ -149,7 +149,6 @@ export function createEntidadCard() {
     <div class="ent-panel">
       <span class="ent-sheen" aria-hidden="true"></span>
       <div class="cty-mini" hidden aria-hidden="true"></div>
-      <div class="ent-badge" hidden><img alt=""></div>
       <header>
         <div><span class="ent-kicker"></span><h3></h3><small class="ent-periodo"></small></div>
         <button type="button" class="ent-x" hidden aria-label="Volver al país"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
@@ -195,9 +194,7 @@ export function createEntidadCard() {
       rows.innerHTML = next.html;
       const mini = el.querySelector('.cty-mini');
       mini.hidden = !next.mini;
-      const badge = el.querySelector('.ent-badge');
-      badge.hidden = !next.badge;
-      if (next.badge) badge.firstElementChild.src = next.badge;
+      mini.classList.toggle('is-unit', !!next.unit);
       el.classList.toggle('has-mini', !!next.mini);
       if (next.mini) mountMinimap(mini, next.mini.iso, next.mini.cumpl);
       note.textContent = next.note || '';
@@ -247,7 +244,6 @@ export function createEntidadCard() {
       setMinimapFocus({ entity: minimapFocus?.entity || null, unit: c ? { lon: c[0], lat: c[1], color: cumpColor(p.cump), ind: p.ind } : null });
       paint({
         unit: true,
-        badge: unidadIcon(p.ind),
         country: true,
         mini: p.pais ? { iso: p.pais, cumpl: p.cump } : null,
         accent: cumpColor(p.cump),
