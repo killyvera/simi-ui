@@ -58,6 +58,7 @@ function unitRow(p) {
     cve: p.cve, name: p.name || p.cve, div: p.div || null, estado: p.estado || '', mun: p.mun || '',
     imp, meta: meta && meta > 0 ? meta : null, cump: meta && meta > 0 && p.cump != null ? Number(p.cump) : null,
     crec: num(p.crec), pxn: num(p.pxn),
+    lon: num(p.lon), lat: num(p.lat),
   };
 }
 
@@ -197,7 +198,7 @@ export function loadReport() {
   if (cache) return cache;
   const get = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
   cache = Promise.all([get('/map/unidades.geojson'), get('/map/entidades.geojson'), get('/map/paises-data.json')])
-    .then(([u, e, paises]) => buildScopes({ units: u.features.map((f) => f.properties), ents: e.features.map((f) => f.properties), paises }));
+    .then(([u, e, paises]) => buildScopes({ units: u.features.map((f) => ({ ...f.properties, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })), ents: e.features.map((f) => f.properties), paises }));
   cache.catch(() => { cache = null; });
   return cache;
 }
