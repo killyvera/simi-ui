@@ -282,7 +282,10 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 .rmenu-item:hover .lb, .rmenu-item:focus-visible .lb { opacity:1; }
 
 /* pin de unidad: icono SVG del globo (con su triángulo) y badge fijo arriba a la derecha de la ficha */
-.rm-pin img { width:60px; height:60px; display:block; }
+.rm-pin img { width:60px; height:60px; display:block; animation:rmPinIn .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes rmPinIn { from { opacity:0; transform:translateY(-8px) scale(.7); } to { opacity:1; transform:none; } }
+/* transiciones suaves de las capas: estados, país y contorno cambian de opacidad y color sin saltos */
+.rm-outline, .rm-ent { transition:fill-opacity .6s ease, stroke-opacity .6s ease, opacity .6s ease, fill .6s ease, stroke .6s ease; }
 
 /* nivel unidad: el mapa se ancla arriba a la derecha, como portada; el pin queda en el centro y la opacidad cae desde ahí */
 .cty-mini.is-unit { left:auto; top:0; right:0; bottom:auto; width:74%; height:52%; animation:none; transform:none; will-change:auto;
