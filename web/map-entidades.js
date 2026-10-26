@@ -127,7 +127,6 @@ function countryHtml(p) {
       + ctyRow('Desabasto sin faltante', pctAlready(p.PorCientoDesabSinFaltante), 'down')
       + ctyRow('Inventario', money(p.Inv));
   return `
-    <div class="cty-mini" aria-hidden="true"></div>
     <div class="cty-hero">
       <span class="cty-label">Importe proyectado</span>
       <strong class="cty-big">${esc(money(p.Imp))}</strong>
@@ -151,6 +150,7 @@ export function createEntidadCard() {
     <div class="ent-panel">
       <span class="ent-sheen" aria-hidden="true"></span>
       <header>
+        <div class="cty-mini" hidden aria-hidden="true"></div>
         <div><span class="ent-kicker"></span><h3></h3><small class="ent-periodo"></small></div>
         <button type="button" class="ent-x" hidden aria-label="Volver al país"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
       </header>
@@ -189,7 +189,9 @@ export function createEntidadCard() {
       title.textContent = next.title;
       when.textContent = next.periodo ? 'Corte ' + next.periodo : '';
       rows.innerHTML = next.html;
-      if (next.iso) mountMinimap(rows.querySelector('.cty-mini'), next.iso, next.cumpl);
+      const mini = el.querySelector('.cty-mini');
+      mini.hidden = !next.iso;
+      if (next.iso) mountMinimap(mini, next.iso, next.cumpl);
       note.textContent = next.note || '';
       back.hidden = !next.back;
       el.classList.toggle('is-country', !!next.country);
