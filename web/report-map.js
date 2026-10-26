@@ -109,13 +109,18 @@ export async function mountCountryMap(host, S, focus = null) {
 
   let current = null;
   let settleT = 0;
-  let pinKey = '';    // unidad dibujada: el pin se crea una vez por unidad, no en cada cambio de foco
-  let revealSeq = 0;  // cada aplicación invalida las revelaciones pendientes de la anterior
+  let pinKey = '';           // unidad con pin: el pin cambia solo cuando cambia la unidad
+  let revealSeq = 0;         // cada aplicación invalida las revelaciones pendientes de la anterior
+  let streetsReady = false;  // calles cargadas para la vista actual (Leaflet avisa con 'load' al terminar)
+  let pendingReveal = null;  // revelación esperando a las calles
+
+  // las calles terminaron de cargar: si hay una revelación pendiente, se completa ahora
+  streets.on('load', () => { streetsReady = true; pendingReveal?.(); });
 
   /**
-   * Aplica un foco. Las capas y las clases quedan al día siempre (también con la ficha oculta). El fondo de estado
-   * o unidad solo se muestra cuando todo está listo: terminó el vuelo y, en nivel unidad, cargaron las calles
-   * (con un tope de espera). Mientras tanto la opacidad queda en su valor inicial, 0.
+   * Aplica un foco. Capas y clases quedan al día siempre (también con la ficha oculta). El fondo de estado o unidad
+   * aparece solo cuando todo está listo: terminó el vuelo y, en nivel unidad, cargaron las calles. El pin se
+   * agrega en ese mismo momento, nunca antes, así no se ve sobre un fondo sin textura.
    */
   const apply = (f, instant = false) => {
     current = f;
@@ -129,46 +134,48 @@ export async function mountCountryMap(host, S, focus = null) {
       const c = ft.properties?.color || '#7fc8f0';
       return { opacity: on ? 0.9 : 0, weight: 0.45, color: c, fillColor: c, fillOpacity: on ? 0.6 : 0 };
     });
-    if (unit) { streets.addTo(map); credit.addTo(map); } else { streets.remove(); credit.remove(); }
 
     const key = unit ? `${unit.lat},${unit.lon},${unit.ind}` : '';
     if (key !== pinKey) {
       pinKey = key;
+      streetsReady = false;     // cambió la unidad o se salió: se esperan las calles de la nueva vista
       unitLayer.clearLayers();
-      if (unit) {
-        // el pin del globo: icono SVG por propiedad ind (triángulo incluido), en su posición del geojson
-        L.marker([unit.lat, unit.lon], {
-          interactive: false,
-          icon: L.divIcon({ className: 'rm-pin', html: `<img src="${unidadIcon(unit.ind)}" alt="">`, iconSize: [60, 60], iconAnchor: [30, 60] }),
-        }).addTo(unitLayer);
-      }
     }
+    if (unit) { streets.addTo(map); credit.addTo(map); } else { streets.remove(); credit.remove(); }
     host.classList.toggle('is-unit', !!unit);
     host.classList.toggle('is-entity', !!ent && !unit);
 
     clearTimeout(settleT);
     const cls = ent || unit ? 'full' : 'ready';
     host.classList.remove(cls === 'full' ? 'ready' : 'full');
-    if (!sized()) { host.classList.remove(cls); return; }   // oculta: el ResizeObserver encuadra al mostrarse
+    if (!sized()) { host.classList.remove(cls); pendingReveal = null; return; }   // oculta: el ResizeObserver encuadra al mostrarse
 
     map.invalidateSize();
     const animate = !instant && !reduced;
+    if (animate) host.classList.remove(cls);   // con vuelo, el fondo entra de cero al terminarlo
     if (unit) map.flyTo(centerFor([unit.lat, unit.lon], 16.1), 16.1, { duration: dur, animate });
     else if (ent) map.flyToBounds(L.latLngBounds(ent.bounds), { padding: entityPad(), duration: dur, animate });
     else map.flyToBounds(frame, { padding: [16, 16], duration: dur, animate });
 
-    if (instant || reduced) { host.classList.add(cls); return; }
-
-    // se muestra al terminar el vuelo y, en nivel unidad, al cargar las calles (o al agotar la espera)
-    host.classList.remove(cls);
-    let flown = false;
-    let drawn = !unit;
-    const reveal = () => { if (seq === revealSeq && flown && drawn) host.classList.add(cls); };
-    settleT = setTimeout(() => { flown = true; reveal(); }, dur * 1000 + 80);
-    if (unit) {
-      streets.once('load', () => { drawn = true; reveal(); });
-      setTimeout(() => { drawn = true; reveal(); }, 1500);
-    }
+    let flown = !animate;
+    const reveal = () => {
+      if (seq !== revealSeq || !flown) return;
+      if (unit) {
+        if (!streetsReady) return;                       // esperamos las calles: no hay pin ni fondo todavía
+        if (!unitLayer.getLayers().length) {
+          // el pin del globo: icono SVG por propiedad ind (triángulo incluido), en su posición del geojson
+          L.marker([unit.lat, unit.lon], {
+            interactive: false,
+            icon: L.divIcon({ className: 'rm-pin', html: `<img src="${unidadIcon(unit.ind)}" alt="">`, iconSize: [60, 60], iconAnchor: [30, 60] }),
+          }).addTo(unitLayer);
+        }
+      }
+      host.classList.add(cls);
+      pendingReveal = null;
+    };
+    pendingReveal = reveal;
+    if (flown) reveal();
+    else settleT = setTimeout(() => { flown = true; reveal(); }, dur * 1000 + 80);
   };
 
   // se re-encuadra solo cuando cambia el tamaño (la ficha aparece o la ventana cambia), sin animar
