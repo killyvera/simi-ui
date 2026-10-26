@@ -4,7 +4,7 @@
 import { cumpColor, unidadIcon } from './map-unidades.js';
 
 const BIG = 3.1;             // el mapa ocupa BIG veces la carta; la animación CSS lo muestra entre 2.3 y 3.1
-const ENTITY_SHARE = 0.45;   // el estado elegido ocupa el 45% de la carta, centrado
+const ENTITY_SHARE = 0.9;    // el estado elegido ocupa el 90% de la carta, centrado (antes 45%: se veía muy chico)
 const FLY_MS = 2400;         // vuelo lento entre niveles
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -114,7 +114,7 @@ export async function mountCountryMap(host, S, focus = null) {
     entLayer.setStyle((ft) => {
       const on = !unit && ent && ft.properties?.eid === ent.eid;
       const c = ft.properties?.color || '#7fc8f0';
-      return { opacity: on ? 0.9 : 0, weight: 0.45, color: c, fillColor: c, fillOpacity: on ? 0.5 : 0 };
+      return { opacity: on ? 0.9 : 0, weight: 0.45, color: c, fillColor: c, fillOpacity: on ? 0.8 : 0 };
     });
     if (unit) { streets.addTo(map); credit.addTo(map); } else { streets.remove(); credit.remove(); }
     unitLayer.clearLayers();
