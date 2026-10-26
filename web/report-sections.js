@@ -1,7 +1,8 @@
 // report-sections.js: contenido de Resumen y Estrategias, armado SOLO con el contrato de datos (report-data.js) y los componentes de viz.js.
 // "Dato" = cifra del contrato con su base; "Sugerencia" = lectura de reglas simples sobre esas cifras (se rotula aparte).
-import { fmt, NA, BANDS, periodoText } from './report-data.js';
+import { fmt, NA, BANDS, COUNTRIES, periodoText, setScopeIso } from './report-data.js';
 import { tile, gauge, donut, bars, pareto, quad, table, callout, list, TONE } from './viz.js';
+import { mountCountryMap } from './report-map.js';
 
 const SMALL = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y', 'e']);
 /** NOMBRE EN MAYUSCULAS -> Nombre Propio (los numerales romanos de las regiones de Chile se conservan). */
@@ -15,11 +16,67 @@ const src = (text) => { const p = document.createElement('p'); p.className = 'rp
 const money1 = (v) => (v == null ? NA : '$' + fmt.dec(v, 1));
 const official = (S) => `Fuente: Digital Room, corte ${S.periodo}. Cifras en ${S.currency}.`;
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function sec(def) { return def; }
 
 // ------------------------------------------------------------------ RESUMEN
 export const RESUMEN = [
+  sec({
+    icon: 'map', kicker: 'Portada', title: 'Reporte de ventas', sub: (S) => `Corte ${S.periodo} · ${fmt.int(S.units.n)} unidades en el mapa`,
+    build(host, S) {
+      const o = S.official;
+      const flag =`https://flagcdn.com/w80/${S.iso.toLowerCase()}.png`;
+      const options = COUNTRIES.map((c) => `<option value="${c.iso}"${c.iso === S.iso ? ' selected' : ''}>${c.name}</option>`).join('');
+      const pct = o.cumpl == null ? 0 : Math.max(0, Math.min(o.cumpl, 1)) * 100;
+      const gap = S.gapOfficial ?? 0;
+      const munCount = new Set(S.all.map((u) => u.mun).filter(Boolean)).size;
+      const delta = o.crec == null ? '' : `<span class="rp-hero-delta ${o.crec >= 0 ? 'up' : 'down'}">${fmt.signedPct(o.crec)} <em>vs. año anterior</em></span>`;
+      const head = document.createElement('header');
+      head.className = 'rp-head';
+      head.innerHTML = `
+        <div class="rp-head-title">
+          <div class="rp-name"><img class="rp-hero-flag" src="${flag}" alt=""><span>${esc(S.name)}</span></div>
+        </div>
+        <div class="rp-head-side">
+          <label class="rp-pick"><span class="sr-only">País</span><select>${options}</select></label>
+          <ul class="rp-stats">
+            <li><b>${fmt.int(o.farmacias)}</b><span>Farmacias</span></li>
+            <li><b>${fmt.int(S.ents.length)}</b><span>${esc(S.levelPl)}</span></li>
+            <li><b>${fmt.int(munCount)}</b><span>Municipios con unidades</span></li>
+          </ul>
+        </div>`;
+      const hero = document.createElement('div');
+      hero.className = 'rp-hero';
+      hero.innerHTML = `
+        <div class="rp-hero-lb">Importe proyectado</div>
+        <strong class="rp-hero-val">${o.importe == null ? NA : '$' + fmt.int(o.importe)}<small>${S.currency}</small></strong>
+        ${delta}
+        <div class="rp-hero-meter" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div>
+        <div class="rp-hero-meta"><span>${fmt.pct(o.cumpl)} del objetivo</span><span>Meta <b>${o.meta == null ? NA : '$' + fmt.int(o.meta)}</b></span></div>
+        <div class="rp-hero-meta"><span>Diferencia</span><b class="${gap > 0 ? 'down' : 'up'}">${S.gapOfficial == null ? NA : (gap > 0 ? '−' : '+') + '$' + fmt.int(Math.abs(gap))}</b></div>`;
+      head.querySelector('select').addEventListener('change', (e) => setScopeIso(e.target.value));
+      const map = document.createElement('div');
+      map.className = 'rm-map';
+      map.setAttribute('role', 'img');
+      map.setAttribute('aria-label', `Mapa de ${S.name} con ${fmt.int(S.units.n)} unidades`);
+      head.prepend(map);
+      const legend = document.createElement('ul');
+      legend.className = 'rm-legend';
+      legend.innerHTML = [...S.units.bands.map((b) => ({ label: b.label, n: b.n, color: b.color })), { label: 'Sin meta', n: S.units.nSinMeta, color: TONE.mute }]
+        .map((b) => `<li><i style="--c:${b.color}"></i>${b.label} <b>${fmt.int(b.n)}</b></li>`).join('');
+      const g = document.createElement('div');
+      g.className = 'vz-grid6';
+      g.append(
+        tile({ label: 'Farmacias', icon: 'building-store', v: o.farmacias, format: fmt.int, text: fmt.int(o.farmacias), sub: 'Puntos de venta', delay: 0 }),
+        tile({ label: 'Tickets', icon: 'receipt', v: o.tickets, format: fmt.int, text: fmt.int(o.tickets), sub: 'Acumulado', delay: 120 }),
+        tile({ label: 'Promedio por farmacia', icon: 'file-invoice', v: o.pxf, format: fmt.money, text: fmt.money(o.pxf), sub: 'Venta promedio', delay: 240 }),
+        tile({ label: 'Promedio por nota', icon: 'coins', v: o.pxn, format: (v) => fmt.dec(v, 1), text: o.pxn == null ? NA : '$' + fmt.dec(o.pxn, 1), sub: 'Ticket promedio', delay: 360 }),
+      );
+      host.append(head, hero, legend, g, src(official(S)));
+      mountCountryMap(map, S);
+    },
+  }),
   sec({
     icon: 'chart-bar', kicker: 'Indicadores', title: 'El mes, en seis cifras',
     sub: (S) => `${S.name} · ${S.periodo}`,
