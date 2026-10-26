@@ -6,7 +6,7 @@ import { cumpColor, unidadIcon } from './map-unidades.js';
 const BIG = 3.1;             // el mapa ocupa BIG veces la carta; la animación CSS lo muestra entre 2.3 y 3.1
 const ENTITY_SHARE = 1.8;    // el estado elegido ocupa 1.8 veces la carta, centrado
 const FLY_MS = 2400;         // vuelo lento entre niveles
-const PIN_AT = [0.8, 0.3];   // el pin de la unidad cae arriba a la derecha de su caja (fracción de la caja), entre el texto
+const PIN_AT = [0.65, 0.44];   // el pin de la unidad cae arriba a la derecha de su caja (fracción de la caja), entre el texto
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
