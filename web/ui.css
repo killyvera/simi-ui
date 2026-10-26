@@ -188,7 +188,8 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 .ent-card.is-country, .ent-card.is-country.on { width:min(344px, calc(100% - 36px)); }
 .ent-card.is-country .ent-panel { padding:18px 18px 16px; border-radius:22px; }
 .ent-card.is-country .ent-kicker { text-transform:none; letter-spacing:.01em; font-size:.76rem; font-weight:500; color:#8fb6e0; }
-.ent-card.is-country .ent-panel h3 { margin-top:2px; font-size:1.5rem; font-weight:700; letter-spacing:-.015em; }
+.ent-card.is-country .ent-panel h3 { margin-top:2px; font-size:1.5rem; font-weight:700; letter-spacing:-.015em; min-height:2.4em; }
+/* el título reserva dos renglones desde el inicio: si el nombre de una entidad o unidad ocupa dos, la carta no cambia de tamaño */
 .ent-card.is-country .ent-rows { margin-top:14px; }
 .cty-label { display:block; font-size:.76rem; color:#b8d4f2; }
 .cty-big { display:block; margin-top:2px; font-size:1.85rem; font-weight:700; line-height:1.1; letter-spacing:-.02em; color:#fff; white-space:nowrap; font-variant-numeric:tabular-nums; }
