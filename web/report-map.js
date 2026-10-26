@@ -39,6 +39,37 @@ export function countryUnits(iso) {
     .map((f) => ({ lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], cump: f.properties.cump })));
 }
 
+const CELL = 20;        // px: unidades de una misma banda más cerca que esto se agrupan, como los clústeres del globo
+const CLUSTER_MIN = 5;  // mismo mínimo de puntos que el clúster del globo
+
+/** Unidades por banda: clúster con su conteo si son varias juntas; punto suelto si está sola. */
+function drawUnits(L, map, group, units) {
+  group.clearLayers();
+  const cells = new Map();
+  for (const u of units) {
+    const p = map.latLngToContainerPoint([u.lat, u.lon]);
+    const b = bandOf(u.cump);
+    const key = b + ':' + Math.floor(p.x / CELL) + ':' + Math.floor(p.y / CELL);
+    let c = cells.get(key);
+    if (!c) cells.set(key, (c = { b, n: 0, x: 0, y: 0, m: [] }));
+    c.n++; c.x += p.x; c.y += p.y; c.m.push(u);
+  }
+  for (const c of cells.values()) {
+    const color = BANDS[c.b]?.color || '#8ea8d0';
+    if (c.n >= CLUSTER_MIN) {
+      const r = Math.min(12, 6 + Math.sqrt(c.n) * 0.9);
+      const at = map.containerPointToLatLng([c.x / c.n, c.y / c.n]);
+      const html = `<span style="--c:${color};width:${r * 2}px;height:${r * 2}px;font-size:${r < 9 ? 7 : 8}px">${c.n}</span>`;
+      L.marker(at, { interactive: false, icon: L.divIcon({ className: 'rm-cl', html, iconSize: [r * 2, r * 2] }) }).addTo(group);
+    } else {
+      for (const u of c.m) {
+        L.circleMarker([u.lat, u.lon], { radius: 3.5, stroke: false, fillColor: color, fillOpacity: 0.12, interactive: false }).addTo(group);
+        L.circleMarker([u.lat, u.lon], { radius: 1.6, stroke: false, fillColor: color, fillOpacity: 0.95, interactive: false }).addTo(group);
+      }
+    }
+  }
+}
+
 /** Dibuja la silueta del país dentro de host. Cada llamada reemplaza a la anterior. */
 export async function mountCountryMap(host, S) {
   const token = host.__mapToken = (host.__mapToken || 0) + 1;
@@ -62,12 +93,11 @@ export async function mountCountryMap(host, S) {
     zoomControl: false, attributionControl: false, zoomSnap: 0.05, dragging: false, scrollWheelZoom: false,
     doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false,
   });
-  const canvas = L.canvas();   // miles de puntos: en canvas; contorno y entidades van en SVG para poder darles brillo por CSS
 
   // contorno y brillo del país: color de colorimetría de su cumplimiento, igual que sus entidades rellenas
   const paisColor = cumpColor(S.official.cumpl);
   const rings = outline.rings.map((ring) => ring.map(([lon, lat]) => [lat, lon]));
-  const shape = L.polygon(rings, { className: 'rm-outline', color: paisColor, weight: 1.3, fillColor: paisColor, fillOpacity: 0.1, interactive: false }).addTo(map);
+  const shape = L.polygon(rings, { className: 'rm-outline', color: paisColor, weight: 1.3, fillColor: paisColor, fillOpacity: 0.2, interactive: false }).addTo(map);
   glow(shape.getElement(), paisColor);
 
   // entidades: relleno y contorno con su color de colorimetría (propiedad color del corte)
@@ -76,25 +106,20 @@ export async function mountCountryMap(host, S) {
     interactive: false,
     style: (f) => {
       const c = f.properties?.color || '#7fc8f0';
-      return { className: 'rm-ent', color: c, weight: 0.7, fillColor: c, fillOpacity: 0.22 };
+      return { className: 'rm-ent', color: c, weight: 0.7, fillColor: c, fillOpacity: 0.32 };
     },
   }).addTo(map);
   entLayer.eachLayer((l) => glow(l.getElement(), l.options.color));
 
-  const dots = [];
-  for (const u of S.all) {
-    if (u.lat == null || u.lon == null) continue;
-    const color = BANDS[bandOf(u.cump)]?.color || '#8ea8d0';
-    dots.push(L.circleMarker([u.lat, u.lon], { renderer: canvas, radius: 4.5, stroke: false, fillColor: color, fillOpacity: 0.07, interactive: false }));
-    dots.push(L.circleMarker([u.lat, u.lon], { renderer: canvas, radius: 1.5, stroke: false, fillColor: color, fillOpacity: 0.95, interactive: false }));
-  }
-  L.layerGroup(dots).addTo(map);
+  const units = S.all.filter((u) => u.lat != null && u.lon != null);
+  const unitGroup = L.layerGroup().addTo(map);
 
   // sin tamaño (la carta aún no se pinta) Leaflet calcula zoom NaN y el mapa queda roto: se espera al ResizeObserver
   const fit = () => {
     if (!host.clientWidth || !host.clientHeight) return;
     map.invalidateSize();
     map.fitBounds(shape.getBounds(), { padding: [16, 16], animate: false });
+    drawUnits(L, map, unitGroup, units);
   };
   const ro = new ResizeObserver(fit);
   ro.observe(host);
