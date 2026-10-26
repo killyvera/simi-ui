@@ -1,8 +1,11 @@
-// report-map.js: silueta del país para la portada de Resumen. Sin teselas de mapa: el mar es transparente
-// y toma el color del fondo, así solo se ven el contorno del país, las entidades (estados, regiones o
-// departamentos) y cada unidad como punto del color de su banda de cumplimiento.
+// report-map.js: mapa plano del país para la portada de Resumen y la ficha del globo. Sin teselas: el mar
+// es transparente y toma el color del fondo. Muestra el país con su colorimetría y su contorno; al elegir
+// un estado se encuadra y se ve su colorimetría, y al elegir una unidad aparece su punto.
 // Contorno desde outline-<iso>.json; entidades desde entidades.geojson filtradas por país.
-import { BANDS, bandOf, cumpColor } from './map-unidades.js';
+import { bandOf, cumpColor } from './map-unidades.js';
+
+const ENTITY_SHARE = 0.45;   // la entidad elegida ocupa el 45% del mapa, centrada
+const FLY_MS = 2400;         // vuelo lento: cámara en cámara lenta, como pidió el usuario
 
 // Brillo del mismo color que el relleno: sombra de dos radios, como en la ficha del globo.
 const glow = (el, color) => { if (el) el.style.filter = `drop-shadow(0 0 3px ${color}) drop-shadow(0 0 9px ${color}aa)`; };
@@ -32,15 +35,11 @@ const getJson = (url) => {
   return cached.get(url);
 };
 
-/** Unidades de un país (lat, lon, cumplimiento) para sus puntos. Usa la misma descarga cacheada que el resto. */
-export function countryUnits(iso) {
-  return getJson('/map/unidades.geojson').then((u) => u.features
-    .filter((f) => f.properties?.pais === iso)
-    .map((f) => ({ lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], cump: f.properties.cump })));
-}
-
-/** Dibuja la silueta del país dentro de host. Cada llamada reemplaza a la anterior. */
-export async function mountCountryMap(host, S) {
+/**
+ * Dibuja el país dentro de host. Cada llamada reemplaza a la anterior.
+ * focus: { entity: { eid, bounds: [[s, w], [n, e]], color } | null, unit: { lat, lon, color } | null }
+ */
+export async function mountCountryMap(host, S, focus = null) {
   const token = host.__mapToken = (host.__mapToken || 0) + 1;
   host.__mapLive?.destroy();
   host.__mapLive = null;
@@ -52,7 +51,7 @@ export async function mountCountryMap(host, S) {
       getJson('/map/entidades.geojson'),
     ]);
   } catch (err) {
-    console.error('[simi] silueta del país', err);
+    console.error('[simi] mapa del país', err);
     if (token === host.__mapToken) host.innerHTML = '<p class="rm-msg">No se pudo cargar el mapa.</p>';
     return;
   }
@@ -60,61 +59,74 @@ export async function mountCountryMap(host, S) {
 
   const map = L.map(host, {
     zoomControl: false, attributionControl: false, zoomSnap: 0.05, dragging: false, scrollWheelZoom: false,
-    doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false,
+    doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false, maxZoom: 10,
   });
-  const canvas = L.canvas();   // miles de puntos: en canvas; contorno y entidades van en SVG para poder darles brillo por CSS
 
-  // contorno y brillo del país: color de colorimetría de su cumplimiento, igual que sus entidades rellenas
+  // país: contorno y relleno con su color de colorimetría de cumplimiento
   const paisColor = cumpColor(S.official.cumpl);
   const rings = outline.rings.map((ring) => ring.map(([lon, lat]) => [lat, lon]));
   const shape = L.polygon(rings, { className: 'rm-outline', color: paisColor, weight: 1.3, fillColor: paisColor, fillOpacity: 0.85, interactive: false }).addTo(map);
   glow(shape.getElement(), paisColor);
 
-  // estados / regiones / departamentos: ocultos a nivel país; aparecen con setDetail, igual que al acercar en el globo
+  // estados: ocultos hasta que se elige uno; ese se pinta con su colorimetría
   const feats = ents.features.filter((f) => f.properties?.iso === S.iso);
-  const entColor = (f) => f.properties?.color || '#7fc8f0';
   const entLayer = L.geoJSON({ type: 'FeatureCollection', features: feats }, {
     interactive: false,
-    style: (f) => ({ className: 'rm-ent', color: entColor(f), weight: 0.7, opacity: 0, fillColor: entColor(f), fillOpacity: 0 }),
+    style: () => ({ className: 'rm-ent', opacity: 0, fillOpacity: 0 }),
   }).addTo(map);
-  entLayer.eachLayer((l) => glow(l.getElement(), l.options.color));
 
-  // como el globo a nivel país: bloque sólido del color de cumplimiento y pocos puntos agrupados por banda
-  const cells = new Map();
-  for (const u of S.all) {
-    if (u.lat == null || u.lon == null) continue;
-    const b = bandOf(u.cump);
-    const key = b + ':' + Math.floor(u.lat / 4) + ':' + Math.floor(u.lon / 4);
-    let c = cells.get(key);
-    if (!c) cells.set(key, (c = { b, n: 0, lat: 0, lon: 0 }));
-    c.n++; c.lat += u.lat; c.lon += u.lon;
-  }
-  const dots = [];
-  for (const c of cells.values()) {
-    const color = BANDS[c.b]?.color || '#8ea8d0';
-    const at = [c.lat / c.n, c.lon / c.n];
-    dots.push(L.circleMarker(at, { renderer: canvas, radius: 4, stroke: false, fillColor: color, fillOpacity: 0.25, interactive: false }));
-    dots.push(L.circleMarker(at, { renderer: canvas, radius: 2, stroke: false, fillColor: color, fillOpacity: 0.95, interactive: false }));
-  }
-  L.layerGroup(dots).addTo(map);
+  // unidad elegida: un punto con su halo, del color de su banda
+  const unitLayer = L.layerGroup().addTo(map);
 
-  // sin tamaño (la carta aún no se pinta) Leaflet calcula zoom NaN y el mapa queda roto: se espera al ResizeObserver
+  const frame = () => ({ padding: [16, 16], animate: false });
   const fit = () => {
     if (!host.clientWidth || !host.clientHeight) return;
     map.invalidateSize();
-    map.fitBounds(shape.getBounds(), { padding: [16, 16], animate: false });
+    map.fitBounds(shape.getBounds(), frame());
   };
   const ro = new ResizeObserver(fit);
   ro.observe(host);
   fit();
   const settle = setTimeout(fit, 700);   // la carta entra con animación: encuadra otra vez ya quieta
 
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fly = (fn) => (reduced ? fn(false) : fn(true));
+
+  /** Aplica el foco: país, estado (encuadrado al 45%) o unidad (punto + acercamiento). */
+  const apply = (f) => {
+    const ent = f?.entity || null;
+    const unit = f?.unit || null;
+    shape.setStyle({ fillOpacity: ent ? 0.12 : 0.85 });
+    entLayer.setStyle((ft) => {
+      const on = ent && ft.properties?.eid === ent.eid;
+      const c = ft.properties?.color || '#7fc8f0';
+      return { opacity: on ? 0.9 : 0, color: c, fillColor: c, fillOpacity: on ? 0.5 : 0 };
+    });
+    unitLayer.clearLayers();
+    if (unit) {
+      const c = unit.color || '#8ea8d0';
+      L.circleMarker([unit.lat, unit.lon], { radius: 11, stroke: false, fillColor: c, fillOpacity: 0.2, interactive: false }).addTo(unitLayer);
+      L.circleMarker([unit.lat, unit.lon], { radius: 4, stroke: false, fillColor: c, fillOpacity: 0.95, interactive: false }).addTo(unitLayer);
+    }
+    map.invalidateSize();
+    if (ent) {
+      const b = L.latLngBounds(ent.bounds);
+      const w = host.clientWidth, h = host.clientHeight;
+      const pad = [w * (1 - ENTITY_SHARE) / 2, h * (1 - ENTITY_SHARE) / 2];   // deja el 45% central
+      fly((animate) => map.flyToBounds(b, { padding: pad, duration: FLY_MS / 1000, animate }));
+      if (unit) {
+        fly((animate) => map.flyTo([unit.lat, unit.lon], Math.min(10, map.getBoundsZoom(b) + 2), { duration: FLY_MS / 1000, animate }));
+      }
+    } else if (unit) {
+      fly((animate) => map.flyTo([unit.lat, unit.lon], 6, { duration: FLY_MS / 1000, animate }));
+    } else {
+      fly((animate) => map.flyToBounds(shape.getBounds(), { ...frame(), duration: FLY_MS / 1000, animate }));
+    }
+  };
+
   host.__mapLive = {
     destroy() { clearTimeout(settle); ro.disconnect(); map.remove(); },
-    /** Nivel estado: el país se aclara y se ven sus entidades con su colorimetría. */
-    setDetail(on) {
-      shape.setStyle({ fillOpacity: on ? 0.2 : 0.85 });
-      entLayer.setStyle((f) => ({ opacity: on ? 0.9 : 0, color: entColor(f), fillColor: entColor(f), fillOpacity: on ? 0.42 : 0 }));
-    },
+    focus: apply,
   };
+  if (focus) apply(focus);
 }

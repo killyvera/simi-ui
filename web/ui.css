@@ -217,15 +217,17 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 .cty-list b.down { color:#ff8a7a; }
 .cty-list i { font-size:.95rem; }
 /* minimapa de la ficha de país: silueta y luces de report-map.js, sin teselas y sin interacción */
-/* minimapa de fondo en la cabecera de la ficha de país: a la derecha, debajo del texto, con degradado hacia la izquierda */
-.ent-card.is-country .ent-panel header { min-height:118px; }
-.ent-card.is-country .ent-panel header > div:not(.cty-mini) { position:relative; z-index:1; }
-.ent-card.is-country .ent-x { position:relative; z-index:1; }
-.cty-mini { position:absolute; top:-12px; right:-20px; bottom:-12px; width:70%; pointer-events:none; z-index:0; }
+/* minimapa de fondo en la cabecera de las fichas (país, estado y unidad): a la derecha, detrás del texto.
+   La máscara radial lo desvanece hacia el borde (70% de transparencia) y el brillo va arriba a la derecha. */
+.ent-card.has-mini .ent-panel header { min-height:118px; }
+.ent-card.has-mini .ent-panel header > div:not(.cty-mini) { position:relative; z-index:1; }
+.ent-card.has-mini .ent-x { position:relative; z-index:1; }
+.cty-mini { position:absolute; top:-12px; right:-20px; bottom:-12px; width:70%; pointer-events:none; z-index:0;
+  -webkit-mask-image:radial-gradient(ellipse 62% 62% at 50% 50%, #000 40%, rgba(0, 0, 0, .3) 100%); mask-image:radial-gradient(ellipse 62% 62% at 50% 50%, #000 40%, rgba(0, 0, 0, .3) 100%); }
+.cty-mini::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle at 100% 0%, rgba(255, 255, 255, .28), transparent 55%); }
 .cty-mini[hidden] { display:none; }
 .cty-mini.leaflet-container { background:none; outline:none; font:inherit; }
 .cty-mini .leaflet-control-attribution { display:none; }
-.ent-card.is-country .cty-mini { -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 42%); mask-image:linear-gradient(90deg, transparent 0%, #000 42%); }
 /* brillo difuminado del contorno del país (map-glow.js): trazo SVG con blur y fusión screen sobre el mapa */
 .country-glow { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; mix-blend-mode:screen; opacity:0; transition:opacity 1.4s ease; }
 .country-glow.on { opacity:1; animation:cgBreath 5s ease-in-out 1.4s infinite; }

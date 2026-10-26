@@ -620,7 +620,7 @@ export async function loadUnidadesLayer(map) {
       const f = e.features?.[0];
       if (!f) return;
       e.originalEvent?.stopPropagation?.();
-      hooks.onSelect(f.properties);
+      hooks.onSelect(f.properties, f.geometry?.coordinates);
     });
     map.on('mouseenter', id, pointer(true));
     map.on('mouseleave', id, pointer(false));

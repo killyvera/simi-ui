@@ -1,27 +1,23 @@
 // Capa ADM1 (estados / regiones / departamentos) y ficha lateral.
 // Los polígonos y las métricas salen de Digital Room ya unidos en /map/entidades.geojson.
 import { cumpColor, setUnidadesEntity, unidadRowsHtml, unidadesPointerLayers } from './map-unidades.js';
-import { countryUnits, mountCountryMap } from './report-map.js';
+import { mountCountryMap } from './report-map.js';
 
-// Minimapa de la ficha de país: la misma silueta y luces que la portada de Resumen.
+// Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
 const minimaps = new Set();
-let minimapDetail = false;   // nivel estado activo en el globo: los minimapas muestran sus entidades
+let minimapFocus = null;   // { entity, unit } que el globo está mostrando
 function mountMinimap(host, iso, cumpl) {
   if (!host) return;
   minimaps.add(host);
-  countryUnits(iso)
-    .then((all) => mountCountryMap(host, { iso, official: { cumpl }, all }))
-    .then(() => host.__mapLive?.setDetail?.(minimapDetail))
-    .catch(() => {});
+  mountCountryMap(host, { iso, official: { cumpl }, all: [] }, minimapFocus);
 }
 
-/** El globo avisa su nivel de visibilidad: a nivel estado los minimapas muestran sus entidades. */
-export function setMinimapDetail(on) {
-  if (on === minimapDetail) return;
-  minimapDetail = on;
+/** El globo avisa lo que muestra (país, estado o unidad) y los minimapas se encuadran igual. */
+export function setMinimapFocus(focus) {
+  minimapFocus = focus;
   for (const h of minimaps) {
     if (!h.isConnected) minimaps.delete(h);
-    else h.__mapLive?.setDetail?.(on);
+    else h.__mapLive?.focus?.(focus);
   }
 }
 
@@ -206,8 +202,9 @@ export function createEntidadCard() {
       when.textContent = next.periodo ? 'Corte ' + next.periodo : '';
       rows.innerHTML = next.html;
       const mini = el.querySelector('.cty-mini');
-      mini.hidden = !next.iso;
-      if (next.iso) mountMinimap(mini, next.iso, next.cumpl);
+      mini.hidden = !next.mini;
+      el.classList.toggle('has-mini', !!next.mini);
+      if (next.mini) mountMinimap(mini, next.mini.iso, next.mini.cumpl);
       note.textContent = next.note || '';
       back.hidden = !next.back;
       el.classList.toggle('is-country', !!next.country);
@@ -226,8 +223,7 @@ export function createEntidadCard() {
       before = null;
       paint({
         country: true,
-        iso: p.iso,
-        cumpl: p.CumpMeta,
+        mini: { iso: p.iso, cumpl: p.CumpMeta },
         accent: cumpColor(p.CumpMeta),
         kicker: 'Reporte de ventas',
         title: p.name || p.pais || '',
@@ -240,6 +236,7 @@ export function createEntidadCard() {
     showEntity(p) {
       before = null;
       paint({
+        mini: p.iso ? { iso: p.iso, cumpl: p.CumpMeta } : null,
         accent: p.hasData === false ? '#8fa6c4' : cumpColor(p.CumpMeta),
         kicker: LEVEL[p.iso] || 'Entidad',
         title: p.nombre || '',
@@ -249,10 +246,12 @@ export function createEntidadCard() {
         back: true,
       });
     },
-    showUnit(p) {
+    showUnit(p, c) {
       if (current && !current.unit) before = current;
+      setMinimapFocus({ entity: minimapFocus?.entity || null, unit: c ? { lon: c[0], lat: c[1], color: cumpColor(p.cump) } : null });
       paint({
         unit: true,
+        mini: p.pais ? { iso: p.pais, cumpl: p.cump } : null,
         accent: cumpColor(p.cump),
         kicker: p.div === 'SUC' ? 'Sucursal' : p.div === 'FRA' ? 'Franquicia' : 'Unidad',
         title: p.name || p.cve || '',
@@ -266,6 +265,7 @@ export function createEntidadCard() {
     /** Cierra la ficha de unidad y vuelve a la de entidad o pais. */
     leaveUnit() {
       if (!current?.unit) return false;
+      setMinimapFocus({ entity: minimapFocus?.entity || null, unit: null });
       if (before) paint(before); else el.classList.remove('on');
       return true;
     },
@@ -332,7 +332,6 @@ function applyPaint(map) {
   const street = map.__entStreet || 0;
   const dim = !!map.__entSelected;
   const zf = +(map.__entZoom = zoomFactor(map)).toFixed(2);
-  setMinimapDetail(zoomShown(map));
   paintCountryFill(map);
   const dur = reducedMotion() ? 0 : 650;
   map.setPaintProperty('ent-fill', 'fill-opacity-transition', { duration: dur });
@@ -429,6 +428,7 @@ export function clearEntidadSelection(map) {
   if (!sel) return false;
   clearState(map, sel.id, 'selected');
   map.__entSelected = null;
+  setMinimapFocus(null);
   setUnidadesEntity('');
   setStreet(map, 0);
   applyPaint(map);
@@ -445,6 +445,7 @@ function selectEntidad(map, feature) {
   const bounds = [[p.bw, p.bs], [p.be, p.bn]];
   const cam = map.cameraForBounds(bounds, { padding: padding() });
   map.__entSelected = { id: feature.id, bw: p.bw, bs: p.bs, be: p.be, bn: p.bn, frameZoom: cam?.zoom ?? map.getZoom() };
+  setMinimapFocus({ entity: { eid: p.eid, bounds: [[p.bs, p.bw], [p.bn, p.be]], color: p.color || cumpColor(p.CumpMeta) }, unit: null });
   setUnidadesEntity(String(p.eid || '').split('|')[1] || '');
   card?.showEntity(p);
   applyPaint(map);
