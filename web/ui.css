@@ -222,10 +222,17 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 .ent-card.has-mini .ent-panel > header, .ent-card.has-mini .ent-rows, .ent-card.has-mini .ent-note { position:relative; z-index:1; }
 .ent-card.has-mini .ent-panel header > div:not(.cty-mini) { position:relative; z-index:1; }
 .ent-card.has-mini .ent-x { position:relative; z-index:1; }
-.cty-mini { position:absolute; inset:0; pointer-events:none; z-index:0; opacity:.2;
-  transform:translate(var(--px, 0px), var(--py, 0px)); transition:transform .5s cubic-bezier(.2, .8, .2, 1); }
-.cty-mini::before { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(5, 12, 30, .92) 100%); }
-.cty-mini::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle at 100% 0%, rgba(255, 255, 255, .28), transparent 55%); }
+/* fondo de la ficha: el mapa mide BIG (3.1) veces la carta y se centra; su escala la anima el compositor
+   entre 2.3 y 3.1 (sin redibujar, así no salta ni se pixelea). Aparece solo cuando ya tiene su encuadre. */
+@keyframes ctyBreath { from { transform:scale(.742); } to { transform:scale(1); } }
+.cty-mini { position:absolute; left:-105%; top:-105%; width:310%; height:310%; pointer-events:none; z-index:0;
+  opacity:0; transform-origin:50% 50%; will-change:transform, opacity;
+  animation:ctyBreath 36s ease-in-out infinite alternate;
+  transition:opacity 1.6s ease, translate .6s cubic-bezier(.2, .8, .2, 1); translate:var(--px, 0px) var(--py, 0px); }
+.cty-mini.ready { opacity:.2; }
+/* velo de bordes y brillo arriba a la derecha, sobre el mapa y bajo el contenido */
+.ent-card.has-mini .ent-panel::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:0;
+  background:radial-gradient(circle at 100% 0%, rgba(255, 255, 255, .28), transparent 55%), radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(5, 12, 30, .92) 100%); }
 .cty-mini[hidden] { display:none; }
 .cty-mini.leaflet-container { background:none; outline:none; font:inherit; }
 .cty-mini .leaflet-control-attribution { background:none; color:#7fb8e6; font-size:.5rem; }
