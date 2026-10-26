@@ -1,3 +1,4 @@
+import { unidadIcon } from './map-unidades.js';
 // map-core.js: piezas compartidas del mapa plano (report-map.js): constantes de tamaño y tiempo, carga de Leaflet,
 // caché de datos y encuadre de la masa principal del país. Sin estado de vista: cada mapa guarda el suyo.
 const BIG = 3.1;             // el mapa ocupa BIG veces la carta; la animación CSS lo muestra entre 2.3 y 3.1
@@ -40,4 +41,19 @@ const getJson = (url) => {
   return cached.get(url);
 };
 
-export { BIG, ENTITY_SHARE, FLY_MS, FADE_MS, PIN_AT, LEAFLET, TILES, loadLeaflet, getJson, mainBounds };
+/** Estilo del país según el foco: visible solo sin estado ni unidad. */
+const countryStyle = (ent, unit) => (ent || unit ? { opacity: 0, fillOpacity: 0 } : { opacity: 1, fillOpacity: 0.85 });
+
+/** Estilo de un estado: solo el elegido se pinta, con su colorimetría; a nivel unidad se oculta. */
+const entityStyle = (ft, ent, unit) => {
+  const on = !unit && ent && ft.properties?.eid === ent.eid;
+  const c = ft.properties?.color || '#7fc8f0';
+  return { opacity: on ? 0.9 : 0, weight: 0.45, color: c, fillColor: c, fillOpacity: on ? 0.6 : 0 };
+};
+
+/** Pin de la unidad: icono SVG del globo por propiedad ind (triángulo incluido), 60 px con la punta en la posición. */
+const pinIcon = (L, unit) => L.divIcon({
+  className: 'rm-pin', html: `<img src="${unidadIcon(unit.ind)}" alt="">`, iconSize: [60, 60], iconAnchor: [30, 60],
+});
+
+export { BIG, ENTITY_SHARE, FLY_MS, FADE_MS, PIN_AT, LEAFLET, TILES, loadLeaflet, getJson, mainBounds, countryStyle, entityStyle, pinIcon };

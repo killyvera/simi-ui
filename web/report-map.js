@@ -1,8 +1,8 @@
 // report-map.js: mapa plano del país para la ficha (fondo) y la portada de Resumen. Sin teselas, salvo a nivel
 // unidad (calles de OpenStreetMap). El mapa se dibuja a BIG veces el tamaño de la carta y su escala la anima CSS
 // (ver .cty-mini en ui.css): así el zoom del fondo es suave y las formas se ven nítidas.
-import { cumpColor, unidadIcon } from './map-unidades.js';
-import { BIG, ENTITY_SHARE, FLY_MS, FADE_MS, PIN_AT, TILES, loadLeaflet, getJson, mainBounds } from './map-core.js';
+import { cumpColor } from './map-unidades.js';
+import { BIG, ENTITY_SHARE, FLY_MS, FADE_MS, PIN_AT, TILES, loadLeaflet, getJson, mainBounds, countryStyle, entityStyle, pinIcon } from './map-core.js';
 
 /**
  * Dibuja el país dentro de host. Cada llamada reemplaza a la anterior.
@@ -96,12 +96,8 @@ export async function mountCountryMap(host, S, focus = null) {
     const unit = f?.unit || null;
     const cls = ent || unit ? 'full' : 'ready';
 
-    shape.setStyle(ent || unit ? { opacity: 0, fillOpacity: 0 } : { opacity: 1, fillOpacity: 0.85 });
-    entLayer.setStyle((ft) => {
-      const on = !unit && ent && ft.properties?.eid === ent.eid;
-      const c = ft.properties?.color || '#7fc8f0';
-      return { opacity: on ? 0.9 : 0, weight: 0.45, color: c, fillColor: c, fillOpacity: on ? 0.6 : 0 };
-    });
+    shape.setStyle(countryStyle(ent, unit));
+    entLayer.setStyle((ft) => entityStyle(ft, ent, unit));
 
     const key = unit ? `${unit.lat},${unit.lon},${unit.ind}` : '';
     if (key !== pinKey) {
@@ -130,7 +126,7 @@ export async function mountCountryMap(host, S, focus = null) {
           // el pin del globo: icono SVG por propiedad ind (triángulo incluido), en su posición del geojson
           L.marker([unit.lat, unit.lon], {
             interactive: false,
-            icon: L.divIcon({ className: 'rm-pin', html: `<img src="${unidadIcon(unit.ind)}" alt="">`, iconSize: [60, 60], iconAnchor: [30, 60] }),
+            icon: pinIcon(L, unit),
           }).addTo(unitLayer);
         }
       }
