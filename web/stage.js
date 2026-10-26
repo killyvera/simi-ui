@@ -397,7 +397,7 @@ export async function openGlobe(onClose) {
     globe.appendChild(createCumpLegend());
     const card = createEntidadCard();
     globe.appendChild(card.el);
-    bindUnidadHooks({ onSelect(p) { card.showUnit(p); } });
+    bindUnidadHooks({ onSelect(p, c) { card.showUnit(p, c); } });
     bindEntidadHooks({ onLeave() { if (mapInstance) leaveEntidad(mapInstance); } });
     document.body.appendChild(globe);
     if (globeActive) requestAnimationFrame(() => globe && globe.classList.add('on'));
