@@ -4,9 +4,25 @@ import { cumpColor, setUnidadesEntity, unidadRowsHtml, unidadesPointerLayers } f
 import { countryUnits, mountCountryMap } from './report-map.js';
 
 // Minimapa de la ficha de país: la misma silueta y luces que la portada de Resumen.
+const minimaps = new Set();
+let minimapDetail = false;   // nivel estado activo en el globo: los minimapas muestran sus entidades
 function mountMinimap(host, iso, cumpl) {
   if (!host) return;
-  countryUnits(iso).then((all) => mountCountryMap(host, { iso, official: { cumpl }, all })).catch(() => {});
+  minimaps.add(host);
+  countryUnits(iso)
+    .then((all) => mountCountryMap(host, { iso, official: { cumpl }, all }))
+    .then(() => host.__mapLive?.setDetail?.(minimapDetail))
+    .catch(() => {});
+}
+
+/** El globo avisa su nivel de visibilidad: a nivel estado los minimapas muestran sus entidades. */
+export function setMinimapDetail(on) {
+  if (on === minimapDetail) return;
+  minimapDetail = on;
+  for (const h of minimaps) {
+    if (!h.isConnected) minimaps.delete(h);
+    else h.__mapLive?.setDetail?.(on);
+  }
 }
 
 const LEVEL = { MX: 'Estado', CL: 'Región', CO: 'Departamento' };
@@ -316,6 +332,7 @@ function applyPaint(map) {
   const street = map.__entStreet || 0;
   const dim = !!map.__entSelected;
   const zf = +(map.__entZoom = zoomFactor(map)).toFixed(2);
+  setMinimapDetail(zoomShown(map));
   paintCountryFill(map);
   const dur = reducedMotion() ? 0 : 650;
   map.setPaintProperty('ent-fill', 'fill-opacity-transition', { duration: dur });

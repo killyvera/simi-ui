@@ -67,26 +67,34 @@ export async function mountCountryMap(host, S) {
   // contorno y brillo del país: color de colorimetría de su cumplimiento, igual que sus entidades rellenas
   const paisColor = cumpColor(S.official.cumpl);
   const rings = outline.rings.map((ring) => ring.map(([lon, lat]) => [lat, lon]));
-  const shape = L.polygon(rings, { className: 'rm-outline', color: paisColor, weight: 1.3, fillColor: paisColor, fillOpacity: 0.1, interactive: false }).addTo(map);
+  const shape = L.polygon(rings, { className: 'rm-outline', color: paisColor, weight: 1.3, fillColor: paisColor, fillOpacity: 0.85, interactive: false }).addTo(map);
   glow(shape.getElement(), paisColor);
 
-  // entidades: relleno y contorno con su color de colorimetría (propiedad color del corte)
+  // estados / regiones / departamentos: ocultos a nivel país; aparecen con setDetail, igual que al acercar en el globo
   const feats = ents.features.filter((f) => f.properties?.iso === S.iso);
+  const entColor = (f) => f.properties?.color || '#7fc8f0';
   const entLayer = L.geoJSON({ type: 'FeatureCollection', features: feats }, {
     interactive: false,
-    style: (f) => {
-      const c = f.properties?.color || '#7fc8f0';
-      return { className: 'rm-ent', color: c, weight: 0.7, fillColor: c, fillOpacity: 0.22 };
-    },
+    style: (f) => ({ className: 'rm-ent', color: entColor(f), weight: 0.7, opacity: 0, fillColor: entColor(f), fillOpacity: 0 }),
   }).addTo(map);
   entLayer.eachLayer((l) => glow(l.getElement(), l.options.color));
 
-  const dots = [];
+  // como el globo a nivel país: bloque sólido del color de cumplimiento y pocos puntos agrupados por banda
+  const cells = new Map();
   for (const u of S.all) {
     if (u.lat == null || u.lon == null) continue;
-    const color = BANDS[bandOf(u.cump)]?.color || '#8ea8d0';
-    dots.push(L.circleMarker([u.lat, u.lon], { renderer: canvas, radius: 4.5, stroke: false, fillColor: color, fillOpacity: 0.07, interactive: false }));
-    dots.push(L.circleMarker([u.lat, u.lon], { renderer: canvas, radius: 1.5, stroke: false, fillColor: color, fillOpacity: 0.95, interactive: false }));
+    const b = bandOf(u.cump);
+    const key = b + ':' + Math.floor(u.lat / 4) + ':' + Math.floor(u.lon / 4);
+    let c = cells.get(key);
+    if (!c) cells.set(key, (c = { b, n: 0, lat: 0, lon: 0 }));
+    c.n++; c.lat += u.lat; c.lon += u.lon;
+  }
+  const dots = [];
+  for (const c of cells.values()) {
+    const color = BANDS[c.b]?.color || '#8ea8d0';
+    const at = [c.lat / c.n, c.lon / c.n];
+    dots.push(L.circleMarker(at, { renderer: canvas, radius: 4, stroke: false, fillColor: color, fillOpacity: 0.25, interactive: false }));
+    dots.push(L.circleMarker(at, { renderer: canvas, radius: 2, stroke: false, fillColor: color, fillOpacity: 0.95, interactive: false }));
   }
   L.layerGroup(dots).addTo(map);
 
@@ -103,5 +111,10 @@ export async function mountCountryMap(host, S) {
 
   host.__mapLive = {
     destroy() { clearTimeout(settle); ro.disconnect(); map.remove(); },
+    /** Nivel estado: el país se aclara y se ven sus entidades con su colorimetría. */
+    setDetail(on) {
+      shape.setStyle({ fillOpacity: on ? 0.2 : 0.85 });
+      entLayer.setStyle((f) => ({ opacity: on ? 0.9 : 0, color: entColor(f), fillColor: entColor(f), fillOpacity: on ? 0.42 : 0 }));
+    },
   };
 }
