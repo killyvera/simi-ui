@@ -8,7 +8,6 @@ const ENTITY_SHARE = 0.45;   // la entidad elegida ocupa el 45% del mapa, centra
 const FLY_MS = 2400;         // vuelo lento: cámara en cámara lenta, como pidió el usuario
 
 // Brillo del mismo color que el relleno: sombra de dos radios, como en la ficha del globo.
-const glow = (el, color) => { if (el) el.style.filter = `drop-shadow(0 0 2px ${color})`; };
 
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
@@ -67,7 +66,6 @@ export async function mountCountryMap(host, S, focus = null, opts = {}) {
   const paisColor = cumpColor(S.official.cumpl);
   const rings = outline.rings.map((ring) => ring.map(([lon, lat]) => [lat, lon]));
   const shape = L.polygon(rings, { className: 'rm-outline', color: paisColor, weight: 0.6, fillColor: paisColor, fillOpacity: 0.85, interactive: false }).addTo(map);
-  glow(shape.getElement(), paisColor);
 
   // estados: ocultos hasta que se elige uno; ese se pinta con su colorimetría
   const feats = ents.features.filter((f) => f.properties?.iso === S.iso);

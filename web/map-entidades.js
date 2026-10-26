@@ -171,11 +171,15 @@ export function createEntidadCard() {
     panel.style.setProperty('--ry', (x * 14).toFixed(2) + 'deg');
     panel.style.setProperty('--rx', (-y * 12).toFixed(2) + 'deg');
     panel.style.setProperty('--mx', ((x + 0.5) * 100).toFixed(1) + '%');
+    panel.style.setProperty('--px', (-x * 16).toFixed(1) + 'px');   // el fondo se desplaza un poco contra el puntero
+    panel.style.setProperty('--py', (-y * 12).toFixed(1) + 'px');
   });
   panel.addEventListener('pointerleave', () => {
     panel.style.removeProperty('--ry');
     panel.style.removeProperty('--rx');
     panel.style.removeProperty('--mx');
+    panel.style.removeProperty('--px');
+    panel.style.removeProperty('--py');
   });
   let swapTimer = 0;
   let current = null;
