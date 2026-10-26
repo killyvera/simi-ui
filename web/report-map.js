@@ -70,6 +70,15 @@ export async function mountCountryMap(host, S) {
   const shape = L.polygon(rings, { className: 'rm-outline', color: paisColor, weight: 1.3, fillColor: paisColor, fillOpacity: 0.85, interactive: false }).addTo(map);
   glow(shape.getElement(), paisColor);
 
+  // estados / regiones / departamentos: ocultos a nivel país; aparecen con setDetail, igual que al acercar en el globo
+  const feats = ents.features.filter((f) => f.properties?.iso === S.iso);
+  const entColor = (f) => f.properties?.color || '#7fc8f0';
+  const entLayer = L.geoJSON({ type: 'FeatureCollection', features: feats }, {
+    interactive: false,
+    style: (f) => ({ className: 'rm-ent', color: entColor(f), weight: 0.7, opacity: 0, fillColor: entColor(f), fillOpacity: 0 }),
+  }).addTo(map);
+  entLayer.eachLayer((l) => glow(l.getElement(), l.options.color));
+
   // como el globo a nivel país: bloque sólido del color de cumplimiento y pocos puntos agrupados por banda
   const cells = new Map();
   for (const u of S.all) {
@@ -102,5 +111,10 @@ export async function mountCountryMap(host, S) {
 
   host.__mapLive = {
     destroy() { clearTimeout(settle); ro.disconnect(); map.remove(); },
+    /** Nivel estado: el país se aclara y se ven sus entidades con su colorimetría. */
+    setDetail(on) {
+      shape.setStyle({ fillOpacity: on ? 0.2 : 0.85 });
+      entLayer.setStyle((f) => ({ opacity: on ? 0.9 : 0, color: entColor(f), fillColor: entColor(f), fillOpacity: on ? 0.42 : 0 }));
+    },
   };
 }
