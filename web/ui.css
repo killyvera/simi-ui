@@ -181,8 +181,41 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 @media (prefers-reduced-motion: reduce) {
   .ent-card, .ent-rows, .ent-note { transition:none; }
   .ent-panel { transform:none; }
+  .cty-bar i { animation:none; }
 }
 
+/* ficha de país (is-country): resumen de ventas con importe, meta, cifras y crecimiento (cty-*) */
+.ent-card.is-country, .ent-card.is-country.on { width:min(344px, calc(100% - 36px)); }
+.ent-card.is-country .ent-panel { padding:18px 18px 16px; border-radius:22px; }
+.ent-card.is-country .ent-kicker { text-transform:none; letter-spacing:.01em; font-size:.76rem; font-weight:500; color:#8fb6e0; }
+.ent-card.is-country .ent-panel h3 { margin-top:2px; font-size:1.5rem; font-weight:700; letter-spacing:-.015em; }
+.ent-card.is-country .ent-rows { margin-top:14px; }
+.cty-label { display:block; font-size:.76rem; color:#b8d4f2; }
+.cty-big { display:block; margin-top:2px; font-size:1.85rem; font-weight:700; line-height:1.1; letter-spacing:-.02em; color:#fff; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cty-delta { display:flex; align-items:center; gap:4px; margin-top:6px; font-size:.88rem; font-weight:600; color:#4ee6a1; }
+.cty-delta.down { color:#ff8a7a; }
+.cty-delta i { font-size:1rem; }
+.cty-vs { margin-left:4px; font-style:normal; font-size:.74rem; font-weight:400; color:#8fa6c4; }
+.cty-meter { margin-top:14px; }
+.cty-meter-top, .cty-meter-foot { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:.74rem; color:#8fb6e0; }
+.cty-meter-top b, .cty-meter-foot b { color:#e8f1ff; font-weight:600; font-variant-numeric:tabular-nums; }
+.cty-meter-foot b.down { color:#ff8a7a; }
+.cty-bar { height:8px; margin:8px 0 7px; border-radius:99px; background:rgba(126, 200, 255, .14); overflow:hidden; }
+.cty-bar i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg, color-mix(in srgb, var(--acc, #7ec8ff) 55%, #2f7bff), var(--acc, #7ec8ff));
+  box-shadow:0 0 14px color-mix(in srgb, var(--acc, #7ec8ff) 60%, transparent); transform-origin:left; animation:ctyGrow .9s cubic-bezier(.2, .8, .2, 1) .2s both; }
+@keyframes ctyGrow { from { transform:scaleX(0); } }
+.cty-tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+.cty-tile { display:grid; gap:1px; min-width:0; padding:10px 11px 11px; border-radius:14px; border:1px solid color-mix(in srgb, var(--t) 36%, transparent);
+  background:linear-gradient(160deg, color-mix(in srgb, var(--t) 20%, transparent), rgba(255, 255, 255, .02)); }
+.cty-tile i { font-size:1.05rem; color:var(--t); }
+.cty-tile span { margin-top:6px; font-size:.66rem; line-height:1.2; color:#8fb6e0; }
+.cty-tile b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1rem; font-weight:700; color:#fff; font-variant-numeric:tabular-nums; }
+.cty-list { margin-top:10px; }
+.ent-card.is-country .cty-list p { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0; padding:8px 0; border-top:1px solid rgba(126, 200, 255, .12); font-size:.78rem; color:#cfe0f5; }
+.cty-list b { display:inline-flex; align-items:center; gap:4px; font-weight:600; color:#e8f1ff; font-variant-numeric:tabular-nums; }
+.cty-list b.up { color:#4ee6a1; }
+.cty-list b.down { color:#ff8a7a; }
+.cty-list i { font-size:.95rem; }
 /* brillo difuminado del contorno del país (map-glow.js): trazo SVG con blur y fusión screen sobre el mapa */
 .country-glow { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; mix-blend-mode:screen; opacity:0; transition:opacity 1.4s ease; }
 .country-glow.on { opacity:1; animation:cgBreath 5s ease-in-out 1.4s infinite; }
