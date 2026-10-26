@@ -128,7 +128,7 @@ export async function mountCountryMap(host, S, focus = null) {
 
     map.invalidateSize();
     const animate = !instant && !reduced;
-    if (unit) map.flyTo([unit.lat, unit.lon], 14.5, { duration: dur, animate });
+    if (unit) map.flyTo([unit.lat, unit.lon], 16.1, { duration: dur, animate });
     else if (ent) map.flyToBounds(L.latLngBounds(ent.bounds), { padding: entityPad(), duration: dur, animate });
     else map.flyToBounds(frame, { padding: [16, 16], duration: dur, animate });
 
