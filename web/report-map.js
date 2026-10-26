@@ -4,7 +4,7 @@
 import { cumpColor, unidadIcon } from './map-unidades.js';
 
 const BIG = 3.1;             // el mapa ocupa BIG veces la carta; la animación CSS lo muestra entre 2.3 y 3.1
-const ENTITY_SHARE = 0.9;    // el estado elegido ocupa el 90% de la carta, centrado (antes 45%: se veía muy chico)
+const ENTITY_SHARE = 1.8;    // el estado elegido ocupa 1.8 veces la carta, centrado (antes 0.9)
 const FLY_MS = 2400;         // vuelo lento entre niveles
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -48,9 +48,6 @@ const getJson = (url) => {
  */
 export async function mountCountryMap(host, S, focus = null) {
   const token = host.__mapToken = (host.__mapToken || 0) + 1;
-  host.__mapLive?.destroy();
-  host.__mapLive = null;
-  host.classList.remove('ready');
 
   let L, outline, ents;
   try {
@@ -66,6 +63,9 @@ export async function mountCountryMap(host, S, focus = null) {
   }
   if (token !== host.__mapToken || !host.isConnected) return;
 
+  // el mapa anterior se quita solo cuando el nuevo ya tiene datos: así no hay un cuadro en blanco
+  host.__mapLive?.destroy();
+  host.__mapLive = null;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const map = L.map(host, {
     zoomControl: false, attributionControl: false, zoomSnap: 0.05, dragging: false, scrollWheelZoom: false,
@@ -132,7 +132,8 @@ export async function mountCountryMap(host, S, focus = null) {
     else if (ent) map.flyToBounds(L.latLngBounds(ent.bounds), { padding: entityPad(), duration: dur, animate });
     else map.flyToBounds(frame, { padding: [16, 16], duration: dur, animate });
 
-    if (!ready) { ready = true; host.classList.add('ready'); }   // ya con su escala inicial: recién ahí se muestra
+    // el fondo aparece con su transición de opacidad solo cuando ya tiene el encuadre pintado
+    if (!ready) { ready = true; requestAnimationFrame(() => host.classList.add('ready')); }   // ya con su escala inicial: recién ahí se muestra
   };
 
   // se re-encuadra solo cuando cambia el tamaño (la ficha aparece o la ventana cambia), sin animar
