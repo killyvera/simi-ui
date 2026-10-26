@@ -276,3 +276,9 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 .rmenu-item .ic { font-size:calc(var(--s) * .43); line-height:1; }
 .rmenu-item .lb { position:absolute; top:100%; margin-top:calc(var(--s) * .07); font-size:calc(var(--s) * .22); white-space:nowrap; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:calc(var(--s) * .11); padding:calc(var(--s) * .02) calc(var(--s) * .12); opacity:0; transition:opacity .15s; pointer-events:none; }
 .rmenu-item:hover .lb, .rmenu-item:focus-visible .lb { opacity:1; }
+
+/* pin de unidad: icono SVG del globo (con su triángulo) y badge fijo arriba a la derecha de la ficha */
+.rm-pin img { width:24px; height:24px; display:block; }
+.ent-badge { position:absolute; top:12px; right:12px; width:34px; height:34px; z-index:2; pointer-events:none; }
+.ent-badge[hidden] { display:none; }
+.ent-badge img { width:100%; height:100%; display:block; }

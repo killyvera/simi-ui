@@ -1,10 +1,10 @@
 // report-map.js: mapa plano del país para la ficha (fondo) y la portada de Resumen. Sin teselas, salvo a nivel
 // unidad (calles de OpenStreetMap). El mapa se dibuja a BIG veces el tamaño de la carta y su escala la anima CSS
 // (ver .cty-mini en ui.css): así el zoom del fondo es suave y las formas se ven nítidas.
-import { cumpColor } from './map-unidades.js';
+import { cumpColor, unidadIcon } from './map-unidades.js';
 
 const BIG = 3.1;             // el mapa ocupa BIG veces la carta; la animación CSS lo muestra entre 2.3 y 3.1
-const ENTITY_SHARE = 0.45;   // el estado elegido ocupa el 45% de la carta, centrado
+const ENTITY_SHARE = 0.9;    // el estado elegido ocupa el 90% de la carta, centrado (antes 45%: se veía muy chico)
 const FLY_MS = 2400;         // vuelo lento entre niveles
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -22,6 +22,15 @@ function loadLeaflet() {
     });
   }
   return leafletP;
+}
+
+// caja de la masa principal del país: las islas lejanas (Pascua, Juan Fernández) no ensanchan el encuadre
+function mainBounds(L, rings) {
+  const box = (ring) => ring.reduce((b, [la, lo]) => [Math.min(b[0], la), Math.min(b[1], lo), Math.max(b[2], la), Math.max(b[3], lo)], [90, 180, -90, -180]);
+  const main = box(rings.reduce((a, rg) => (rg.length > a.length ? rg : a), rings[0]));
+  const pad = 3;
+  const kept = rings.map(box).filter((b) => !(b[2] < main[0] - pad || b[0] > main[2] + pad || b[3] < main[1] - pad || b[1] > main[3] + pad));
+  return L.latLngBounds(kept.flatMap((b) => [[b[0], b[1]], [b[2], b[3]]]));
 }
 
 const cached = new Map();
@@ -82,6 +91,7 @@ export async function mountCountryMap(host, S, focus = null) {
   const unitLayer = L.layerGroup().addTo(map);
 
   const dur = reduced ? 0 : FLY_MS / 1000;
+  const frame = mainBounds(L, rings);
   const sized = () => host.clientWidth > 0 && host.clientHeight > 0;
 
   /** Encuadre de la entidad: su caja ocupa el 45% de la carta, es decir 45%/BIG del mapa, centrado. */
@@ -104,14 +114,15 @@ export async function mountCountryMap(host, S, focus = null) {
     entLayer.setStyle((ft) => {
       const on = !unit && ent && ft.properties?.eid === ent.eid;
       const c = ft.properties?.color || '#7fc8f0';
-      return { opacity: on ? 0.9 : 0, weight: 0.45, color: c, fillColor: c, fillOpacity: on ? 0.5 : 0 };
+      return { opacity: on ? 0.9 : 0, weight: 0.45, color: c, fillColor: c, fillOpacity: on ? 0.8 : 0 };
     });
     if (unit) { streets.addTo(map); credit.addTo(map); } else { streets.remove(); credit.remove(); }
     unitLayer.clearLayers();
     if (unit) {
+      // el pin del globo: icono SVG por propiedad ind (triángulo incluido), en su posición del geojson
       L.marker([unit.lat, unit.lon], {
         interactive: false,
-        icon: L.divIcon({ className: 'rm-pin', html: `<span style="--c:${unit.color || '#8ea8d0'}"></span>`, iconSize: [16, 16], iconAnchor: [8, 8] }),
+        icon: L.divIcon({ className: 'rm-pin', html: `<img src="${unidadIcon(unit.ind)}" alt="">`, iconSize: [24, 24], iconAnchor: [12, 24] }),
       }).addTo(unitLayer);
     }
 
@@ -119,7 +130,7 @@ export async function mountCountryMap(host, S, focus = null) {
     const animate = !instant && !reduced;
     if (unit) map.flyTo([unit.lat, unit.lon], 14.5, { duration: dur, animate });
     else if (ent) map.flyToBounds(L.latLngBounds(ent.bounds), { padding: entityPad(), duration: dur, animate });
-    else map.flyToBounds(shape.getBounds(), { padding: [16, 16], duration: dur, animate });
+    else map.flyToBounds(frame, { padding: [16, 16], duration: dur, animate });
 
     if (!ready) { ready = true; host.classList.add('ready'); }   // ya con su escala inicial: recién ahí se muestra
   };
