@@ -101,7 +101,7 @@ export async function mountCountryMap(host, S, focus = null) {
   };
 
   let current = null;
-  let ready = false;
+  let settleT = 0;
 
   /** Aplica un foco. Sin tamaño (la ficha oculta) solo guarda el foco; el ResizeObserver lo aplica al mostrarse. */
   const apply = (f, instant = false) => {
@@ -127,13 +127,20 @@ export async function mountCountryMap(host, S, focus = null) {
     }
 
     map.invalidateSize();
+    host.classList.toggle('is-unit', !!unit);
+    host.classList.toggle('is-entity', !!ent && !unit);
     const animate = !instant && !reduced;
     if (unit) map.flyTo([unit.lat, unit.lon], 16.1, { duration: dur, animate });
     else if (ent) map.flyToBounds(L.latLngBounds(ent.bounds), { padding: entityPad(), duration: dur, animate });
     else map.flyToBounds(frame, { padding: [16, 16], duration: dur, animate });
 
     // el fondo aparece con su transición de opacidad solo cuando ya tiene el encuadre pintado
-    if (!ready) { ready = true; requestAnimationFrame(() => host.classList.add('ready')); }   // ya con su escala inicial: recién ahí se muestra
+    // estado y unidad: aparecen al terminar el vuelo, ya escalados; el país queda con su opacidad base
+    clearTimeout(settleT);
+    const cls = ent || unit ? 'full' : 'ready';
+    host.classList.remove(cls === 'full' ? 'ready' : 'full');
+    if (instant || reduced) host.classList.add(cls);
+    else { host.classList.remove(cls); settleT = setTimeout(() => host.classList.add(cls), dur * 1000 + 80); }
   };
 
   // se re-encuadra solo cuando cambia el tamaño (la ficha aparece o la ventana cambia), sin animar
@@ -141,7 +148,7 @@ export async function mountCountryMap(host, S, focus = null) {
   ro.observe(host);
 
   host.__mapLive = {
-    destroy() { ro.disconnect(); map.remove(); },
+    destroy() { clearTimeout(settleT); ro.disconnect(); map.remove(); },
     focus: (f) => apply(f),
   };
   apply(focus, true);

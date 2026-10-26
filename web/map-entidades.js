@@ -194,7 +194,6 @@ export function createEntidadCard() {
       rows.innerHTML = next.html;
       const mini = el.querySelector('.cty-mini');
       mini.hidden = !next.mini;
-      mini.classList.toggle('is-unit', !!next.unit);
       el.classList.toggle('has-mini', !!next.mini);
       if (next.mini) mountMinimap(mini, next.mini.iso, next.mini.cumpl);
       note.textContent = next.note || '';
