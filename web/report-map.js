@@ -39,7 +39,7 @@ const getJson = (url) => {
  * Dibuja el país dentro de host. Cada llamada reemplaza a la anterior.
  * focus: { entity: { eid, bounds: [[s, w], [n, e]], color } | null, unit: { lat, lon, color } | null }
  */
-export async function mountCountryMap(host, S, focus = null) {
+export async function mountCountryMap(host, S, focus = null, opts = {}) {
   const token = host.__mapToken = (host.__mapToken || 0) + 1;
   host.__mapLive?.destroy();
   host.__mapLive = null;
@@ -78,11 +78,28 @@ export async function mountCountryMap(host, S, focus = null) {
   // unidad elegida: un punto con su halo, del color de su banda
   const unitLayer = L.layerGroup().addTo(map);
 
+  // respiración del fondo: el zoom del mapa sube BREATH_BASE niveles y oscila BREATH_AMP muy despacio.
+  // Es zoom de Leaflet, no escala CSS: las formas se redibujan nítidas en cada nivel.
+  const breathing = !!opts.breathe && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const BREATH_BASE = 1.2;   // niveles de zoom sobre el encuadre (≈ 2.3 veces)
+  const BREATH_AMP = 0.43;   // amplitud de la oscilación (≈ de 2.3 a 3.1 veces)
+  const BREATH_MS = 36000;   // un ciclo completo de ida y vuelta
+  let busyUntil = 0, refZoom = null, t0 = 0, raf = 0;
+  const markBusy = (ms) => { busyUntil = performance.now() + ms; refZoom = null; };
+  const breathFrame = (now) => {
+    raf = requestAnimationFrame(breathFrame);
+    if (now < busyUntil || !host.clientWidth) return;
+    if (refZoom == null) { refZoom = map.getZoom() + BREATH_BASE; t0 = now; }
+    const k = (1 - Math.cos(2 * Math.PI * (now - t0) / BREATH_MS)) / 2;
+    map.setZoom(refZoom + BREATH_AMP * k, { animate: false });
+  };
+
   const frame = () => ({ padding: [16, 16], animate: false });
   const fit = () => {
     if (!host.clientWidth || !host.clientHeight) return;
     map.invalidateSize();
     map.fitBounds(shape.getBounds(), frame());
+    markBusy(0);   // tras cambiar el tamaño, la respiración vuelve a tomar su referencia
   };
   const ro = new ResizeObserver(fit);
   ro.observe(host);
@@ -94,6 +111,7 @@ export async function mountCountryMap(host, S, focus = null) {
 
   /** Aplica el foco: país, estado (encuadrado al 45%) o unidad (punto + acercamiento). */
   const apply = (f) => {
+    markBusy(FLY_MS + 300);   // mientras vuela no respira
     const ent = f?.entity || null;
     const unit = f?.unit || null;
     shape.setStyle({ fillOpacity: ent ? 0.12 : 0.85 });
@@ -125,8 +143,9 @@ export async function mountCountryMap(host, S, focus = null) {
   };
 
   host.__mapLive = {
-    destroy() { clearTimeout(settle); ro.disconnect(); map.remove(); },
+    destroy() { cancelAnimationFrame(raf); clearTimeout(settle); ro.disconnect(); map.remove(); },
     focus: apply,
   };
-  if (focus) apply(focus);
+  if (focus) apply(focus); else markBusy(900);
+  if (breathing) raf = requestAnimationFrame(breathFrame);
 }

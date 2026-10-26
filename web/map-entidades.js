@@ -9,7 +9,7 @@ let minimapFocus = null;   // { entity, unit } que el globo está mostrando
 function mountMinimap(host, iso, cumpl) {
   if (!host) return;
   minimaps.add(host);
-  mountCountryMap(host, { iso, official: { cumpl }, all: [] }, minimapFocus);
+  mountCountryMap(host, { iso, official: { cumpl }, all: [] }, minimapFocus, { breathe: true });
 }
 
 /** El globo avisa lo que muestra (país, estado o unidad) y los minimapas se encuadran igual. */
