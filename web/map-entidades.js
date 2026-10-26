@@ -417,6 +417,8 @@ function clearState(map, id, key) {
 }
 
 export function clearEntidadSelection(map) {
+  // el minimapa vuelve al país aunque no hubiera entidad elegida (p. ej. una unidad elegida desde el país)
+  setMinimapFocus(null);
   const sel = map?.__entSelected;
   if (!sel) return false;
   clearState(map, sel.id, 'selected');

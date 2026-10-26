@@ -4,9 +4,9 @@
 import { cumpColor, unidadIcon } from './map-unidades.js';
 
 const BIG = 3.1;             // el mapa ocupa BIG veces la carta; la animación CSS lo muestra entre 2.3 y 3.1
-const ENTITY_SHARE = 1.8;    // el estado elegido ocupa 1.8 veces la carta, centrado (antes 0.9)
+const ENTITY_SHARE = 1.8;    // el estado elegido ocupa 1.8 veces la carta, centrado
 const FLY_MS = 2400;         // vuelo lento entre niveles
-const PIN_AT = [0.64, 0.5];   // el pin de la unidad cae a la derecha de su caja, entre el texto (fracción de la caja)
+const PIN_AT = [0.8, 0.3];   // el pin de la unidad cae arriba a la derecha de su caja (fracción de la caja), entre el texto
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
@@ -44,8 +44,9 @@ const getJson = (url) => {
 
 /**
  * Dibuja el país dentro de host. Cada llamada reemplaza a la anterior.
- * focus: { entity: { eid, bounds: [[s, w], [n, e]], color } | null, unit: { lat, lon, color } | null }
- * El control queda en host.__mapLive (focus y destroy). El host recibe la clase "ready" cuando ya tiene su encuadre.
+ * focus: { entity: { eid, bounds: [[s, w], [n, e]], color } | null, unit: { lat, lon, color, ind } | null }
+ * El control queda en host.__mapLive (focus y destroy). El host recibe "ready" (país) o "full" (estado/unidad)
+ * cuando ya tiene su encuadre; la transición de opacidad la pone el CSS.
  */
 export async function mountCountryMap(host, S, focus = null) {
   const token = host.__mapToken = (host.__mapToken || 0) + 1;
@@ -95,12 +96,12 @@ export async function mountCountryMap(host, S, focus = null) {
   const frame = mainBounds(L, rings);
   const sized = () => host.clientWidth > 0 && host.clientHeight > 0;
 
-  /** Encuadre de la entidad: su caja ocupa el 45% de la carta, es decir 45%/BIG del mapa, centrado. */
-  // centro del mapa para que el pin quede en PIN_AT de la caja (no en el centro, donde tapa el texto)
+  // centro del mapa para que el pin quede en PIN_AT de la caja, no en el centro donde tapa el texto
   const centerFor = (ll, z) => {
     const w = host.clientWidth, h = host.clientHeight;
     return map.unproject(map.project(ll, z).add(L.point((0.5 - PIN_AT[0]) * w, (0.5 - PIN_AT[1]) * h)), z);
   };
+  // estado: su caja ocupa ENTITY_SHARE/BIG del mapa, centrada
   const entityPad = () => {
     const share = ENTITY_SHARE / BIG;
     return [host.clientWidth * (1 - share) / 2, host.clientHeight * (1 - share) / 2];
@@ -109,10 +110,12 @@ export async function mountCountryMap(host, S, focus = null) {
   let current = null;
   let settleT = 0;
 
-  /** Aplica un foco. Sin tamaño (la ficha oculta) solo guarda el foco; el ResizeObserver lo aplica al mostrarse. */
+  /**
+   * Aplica un foco. Las capas y las clases se actualizan siempre (también con la ficha oculta), así nunca queda
+   * el foco anterior. Solo el encuadre necesita tamaño: si la ficha está oculta, el ResizeObserver lo hace al mostrarse.
+   */
   const apply = (f, instant = false) => {
     current = f;
-    if (!sized()) return;
     const ent = f?.entity || null;
     const unit = f?.unit || null;
 
@@ -131,20 +134,21 @@ export async function mountCountryMap(host, S, focus = null) {
         icon: L.divIcon({ className: 'rm-pin', html: `<img src="${unidadIcon(unit.ind)}" alt="">`, iconSize: [60, 60], iconAnchor: [30, 60] }),
       }).addTo(unitLayer);
     }
-
-    map.invalidateSize();
     host.classList.toggle('is-unit', !!unit);
     host.classList.toggle('is-entity', !!ent && !unit);
+
+    // el fondo aparece con su transición de opacidad solo cuando ya tiene el encuadre pintado
+    clearTimeout(settleT);
+    const cls = ent || unit ? 'full' : 'ready';
+    host.classList.remove(cls === 'full' ? 'ready' : 'full');
+
+    if (!sized()) return;
+    map.invalidateSize();
     const animate = !instant && !reduced;
     if (unit) map.flyTo(centerFor([unit.lat, unit.lon], 16.1), 16.1, { duration: dur, animate });
     else if (ent) map.flyToBounds(L.latLngBounds(ent.bounds), { padding: entityPad(), duration: dur, animate });
     else map.flyToBounds(frame, { padding: [16, 16], duration: dur, animate });
 
-    // el fondo aparece con su transición de opacidad solo cuando ya tiene el encuadre pintado
-    // estado y unidad: aparecen al terminar el vuelo, ya escalados; el país queda con su opacidad base
-    clearTimeout(settleT);
-    const cls = ent || unit ? 'full' : 'ready';
-    host.classList.remove(cls === 'full' ? 'ready' : 'full');
     if (instant || reduced) host.classList.add(cls);
     else { host.classList.remove(cls); settleT = setTimeout(() => host.classList.add(cls), dur * 1000 + 80); }
   };
