@@ -148,8 +148,8 @@ export function createEntidadCard() {
   el.innerHTML = `
     <div class="ent-panel">
       <span class="ent-sheen" aria-hidden="true"></span>
+      <div class="cty-mini" hidden aria-hidden="true"></div>
       <header>
-        <div class="cty-mini" hidden aria-hidden="true"></div>
         <div><span class="ent-kicker"></span><h3></h3><small class="ent-periodo"></small></div>
         <button type="button" class="ent-x" hidden aria-label="Volver al país"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
       </header>
