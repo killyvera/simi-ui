@@ -1,15 +1,12 @@
 // Capa ADM1 (estados / regiones / departamentos) y ficha lateral.
 // Los polígonos y las métricas salen de Digital Room ya unidos en /map/entidades.geojson.
 import { cumpColor, setUnidadesEntity, unidadRowsHtml, unidadesPointerLayers } from './map-unidades.js';
+import { countryUnits, mountCountryMap } from './report-map.js';
 
-/** Canvas espejo del globo (lo llena stage.js en cada cuadro). La cabecera de la ficha de país los registra aquí. */
-export const globeMirror = new Set();
-
-function mountMirror(canvas) {
-  const r = canvas.getBoundingClientRect();
-  canvas.width = Math.max(1, Math.round(r.width));
-  canvas.height = Math.max(1, Math.round(r.height));
-  globeMirror.add(canvas);
+// Minimapa de la ficha de país: la misma silueta y luces que la portada de Resumen.
+function mountMinimap(host, iso, cumpl) {
+  if (!host) return;
+  countryUnits(iso).then((all) => mountCountryMap(host, { iso, official: { cumpl }, all })).catch(() => {});
 }
 
 const LEVEL = { MX: 'Estado', CL: 'Región', CO: 'Departamento' };
@@ -153,7 +150,7 @@ export function createEntidadCard() {
     <div class="ent-panel">
       <span class="ent-sheen" aria-hidden="true"></span>
       <header>
-        <canvas class="cty-mini" hidden aria-hidden="true"></canvas>
+        <div class="cty-mini" hidden aria-hidden="true"></div>
         <div><span class="ent-kicker"></span><h3></h3><small class="ent-periodo"></small></div>
         <button type="button" class="ent-x" hidden aria-label="Volver al país"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
       </header>
@@ -194,7 +191,7 @@ export function createEntidadCard() {
       rows.innerHTML = next.html;
       const mini = el.querySelector('.cty-mini');
       mini.hidden = !next.iso;
-      if (next.iso) mountMirror(mini);
+      if (next.iso) mountMinimap(mini, next.iso, next.cumpl);
       note.textContent = next.note || '';
       back.hidden = !next.back;
       el.classList.toggle('is-country', !!next.country);

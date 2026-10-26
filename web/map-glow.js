@@ -83,26 +83,5 @@ export function createOutlineGlow(map, url) {
     load,
     /** Color de colorimetría del país: el trazo ancho y el núcleo toman el mismo tono. */
     setColor(color) { wide.style.stroke = color; core.style.stroke = color; },
-    /** Dibuja el mismo brillo sobre un canvas espejo: k y ox/oy llevan coordenadas CSS del globo al canvas. */
-    draw(ctx, k, ox, oy) {
-      const d = wide.getAttribute('d');
-      if (!svg.classList.contains('on') || !d) return;
-      const path = new Path2D(d);
-      ctx.save();
-      ctx.setTransform(k, 0, 0, k, ox, oy);
-      ctx.globalCompositeOperation = 'screen';
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = wide.style.stroke || '#8fe3ff';
-      ctx.filter = 'blur(9px)';
-      ctx.globalAlpha = 0.55;
-      ctx.lineWidth = 10;
-      ctx.stroke(path);
-      ctx.filter = 'blur(2.5px)';
-      ctx.globalAlpha = 0.6;
-      ctx.lineWidth = 3;
-      ctx.stroke(path);
-      ctx.restore();
-    },
   };
 }
