@@ -109,15 +109,19 @@ export async function mountCountryMap(host, S, focus = null) {
 
   let current = null;
   let settleT = 0;
+  let pinKey = '';    // unidad dibujada: el pin se crea una vez por unidad, no en cada cambio de foco
+  let revealSeq = 0;  // cada aplicación invalida las revelaciones pendientes de la anterior
 
   /**
-   * Aplica un foco. Las capas y las clases se actualizan siempre (también con la ficha oculta), así nunca queda
-   * el foco anterior. Solo el encuadre necesita tamaño: si la ficha está oculta, el ResizeObserver lo hace al mostrarse.
+   * Aplica un foco. Las capas y las clases quedan al día siempre (también con la ficha oculta). El fondo de estado
+   * o unidad solo se muestra cuando todo está listo: terminó el vuelo y, en nivel unidad, cargaron las calles
+   * (con un tope de espera). Mientras tanto la opacidad queda en su valor inicial, 0.
    */
   const apply = (f, instant = false) => {
     current = f;
     const ent = f?.entity || null;
     const unit = f?.unit || null;
+    const seq = ++revealSeq;
 
     shape.setStyle(ent || unit ? { opacity: 0, fillOpacity: 0 } : { opacity: 1, fillOpacity: 0.85 });
     entLayer.setStyle((ft) => {
@@ -126,31 +130,45 @@ export async function mountCountryMap(host, S, focus = null) {
       return { opacity: on ? 0.9 : 0, weight: 0.45, color: c, fillColor: c, fillOpacity: on ? 0.6 : 0 };
     });
     if (unit) { streets.addTo(map); credit.addTo(map); } else { streets.remove(); credit.remove(); }
-    unitLayer.clearLayers();
-    if (unit) {
-      // el pin del globo: icono SVG por propiedad ind (triángulo incluido), en su posición del geojson
-      L.marker([unit.lat, unit.lon], {
-        interactive: false,
-        icon: L.divIcon({ className: 'rm-pin', html: `<img src="${unidadIcon(unit.ind)}" alt="">`, iconSize: [60, 60], iconAnchor: [30, 60] }),
-      }).addTo(unitLayer);
+
+    const key = unit ? `${unit.lat},${unit.lon},${unit.ind}` : '';
+    if (key !== pinKey) {
+      pinKey = key;
+      unitLayer.clearLayers();
+      if (unit) {
+        // el pin del globo: icono SVG por propiedad ind (triángulo incluido), en su posición del geojson
+        L.marker([unit.lat, unit.lon], {
+          interactive: false,
+          icon: L.divIcon({ className: 'rm-pin', html: `<img src="${unidadIcon(unit.ind)}" alt="">`, iconSize: [60, 60], iconAnchor: [30, 60] }),
+        }).addTo(unitLayer);
+      }
     }
     host.classList.toggle('is-unit', !!unit);
     host.classList.toggle('is-entity', !!ent && !unit);
 
-    // el fondo aparece con su transición de opacidad solo cuando ya tiene el encuadre pintado
     clearTimeout(settleT);
     const cls = ent || unit ? 'full' : 'ready';
     host.classList.remove(cls === 'full' ? 'ready' : 'full');
+    if (!sized()) { host.classList.remove(cls); return; }   // oculta: el ResizeObserver encuadra al mostrarse
 
-    if (!sized()) return;
     map.invalidateSize();
     const animate = !instant && !reduced;
     if (unit) map.flyTo(centerFor([unit.lat, unit.lon], 16.1), 16.1, { duration: dur, animate });
     else if (ent) map.flyToBounds(L.latLngBounds(ent.bounds), { padding: entityPad(), duration: dur, animate });
     else map.flyToBounds(frame, { padding: [16, 16], duration: dur, animate });
 
-    if (instant || reduced) host.classList.add(cls);
-    else { host.classList.remove(cls); settleT = setTimeout(() => host.classList.add(cls), dur * 1000 + 80); }
+    if (instant || reduced) { host.classList.add(cls); return; }
+
+    // se muestra al terminar el vuelo y, en nivel unidad, al cargar las calles (o al agotar la espera)
+    host.classList.remove(cls);
+    let flown = false;
+    let drawn = !unit;
+    const reveal = () => { if (seq === revealSeq && flown && drawn) host.classList.add(cls); };
+    settleT = setTimeout(() => { flown = true; reveal(); }, dur * 1000 + 80);
+    if (unit) {
+      streets.once('load', () => { drawn = true; reveal(); });
+      setTimeout(() => { drawn = true; reveal(); }, 1500);
+    }
   };
 
   // se re-encuadra solo cuando cambia el tamaño (la ficha aparece o la ventana cambia), sin animar
