@@ -1,18 +1,25 @@
 /**
  * Pruebas de Sentiment (Node plano, sin dependencias): léxico, puntaje neto, serie de 14 días, deduplicación, tendencias, consulta
- * libre, caché y forma del contrato. Con datos embebidos y sin red; con --live además pide Google de verdad y valida la forma.
+ * libre, caché y forma del contrato; y el pipeline de imágenes (metadatos og/twitter/JSON-LD, descarte, anti-SSRF, redirecciones, tope de
+ * bytes, caché por nota, plazo, cortacircuitos). Con datos embebidos y sin red (el DNS y el transporte son falsos); con --live además
+ * pide Google de verdad: valida la forma y resuelve+extrae unas pocas notas reales con tasa mínima.
  * Uso: node scripts/check-sentimiento.mjs [--live]      (sale con código 1 si algo falla)
  */
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import zlib from 'node:zlib';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const core = await import(pathToFileURL(path.join(root, 'netlify', 'functions', 'lib', 'sentimiento-core.mjs')).href);
 const { EMOTIONS, analyzeText, parseNewsRss, parseTrendsRss, buildTopic, getSentiment, sanitizeQuery, normalizeTitle,
-  netScore, moodOf, trafficLabel, parseTraffic, lexiconStats, newsUrl, clearCache } = core;
+  netScore, moodOf, trafficLabel, parseTraffic, lexiconStats, newsUrl, clearCache,
+  extractImage, isPublicIp, urlProblem, safeGet, _net, resolveGoogleArticle, parseGartUrl, fetchPageHead, enrichImages,
+  imageCacheSize, breakerState, safeHttps, hostOf } = core;
 
 const LIVE = process.argv.includes('--live');
 
@@ -33,6 +40,9 @@ const isInt = (v) => Number.isInteger(v);
 const isIso = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(v) && Number.isFinite(Date.parse(v));
 const isStr = (v) => typeof v === 'string';
 const is2dec = (v) => Math.abs(Math.round(v * 100) - v * 100) < 1e-9;
+const IMG_STATES = ['ok', 'partial', 'error', 'skipped'];
+const isHttps = (v) => typeof v === 'string' && v.length <= 2000 && /^https:\/\/[^\s/@]+(?:[/?#]\S*)?$/.test(v) && !/^https:\/\/[^/]*@/.test(v);
+const isHost = (v) => typeof v === 'string' && v.length <= 100 && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v) && !v.startsWith('www.');
 
 /** revisa todos los campos y tipos del spec; devuelve la lista de problemas (vacía si está bien) */
 function validateContract(d, { custom = false } = {}) {
@@ -47,6 +57,9 @@ function validateContract(d, { custom = false } = {}) {
   if (d.source === 'demo' && d.stale !== undefined) bad('el demo no lleva stale');
   if (d.geo !== 'MX') bad('geo debe ser MX');
   if (!isObj(d.sources) || !['ok', 'error'].includes(d.sources.news) || !['ok', 'error'].includes(d.sources.trends)) bad('sources mal formado');
+  else if (!IMG_STATES.includes(d.sources.images)) bad('sources.images debe ser ok, partial, error o skipped');
+  const im = d.imagesMeta;
+  if (!isObj(im) || !isInt(im.enriched) || !isInt(im.total) || !isInt(im.ms) || im.enriched < 0 || im.total < im.enriched || im.ms < 0) bad('imagesMeta debe ser { enriched, total, ms } de enteros con enriched <= total');
   if (!Array.isArray(d.topics) || !d.topics.length) { bad('topics vacío'); return errs; }
   const ids = d.topics.map((t) => t && t.id);
   if (custom) { if (ids.length !== 1 || ids[0] !== 'custom') bad('con ?q los topics son [custom]'); }
@@ -126,9 +139,23 @@ function validateTopic(t, p, bad) {
       if (!isNum(h.polarity) || h.polarity < -1 || h.polarity > 1 || !is2dec(h.polarity)) bad(q + '.polarity -1..1 con 2 decimales');
       if (!EMO.includes(h.emotion)) bad(q + '.emotion');
       if (!isNum(h.intensity) || h.intensity < 0 || h.intensity > 1) bad(q + '.intensity 0..1');
+      validateImage(h.image, q + '.image', bad);
+      if (h.host !== null && !isHost(h.host)) bad(q + '.host debe ser null o un dominio sin www');
+      if (h.canonical !== null && !isHttps(h.canonical)) bad(q + '.canonical debe ser null o una URL https');
       if (i && isIso(h.ts) && isIso(t.headlines[i - 1].ts) && Date.parse(h.ts) > Date.parse(t.headlines[i - 1].ts)) bad(q + ' no va del más nuevo al más viejo');
     });
   }
+}
+
+/** Headline.image: null o { url https, width, height, source, credit }, sin campos de más */
+function validateImage(v, p, bad) {
+  if (v === null) return;
+  if (!isObj(v)) return bad(p + ' debe ser null u objeto');
+  if (Object.keys(v).sort().join() !== 'credit,height,source,url,width') bad(p + ' debe tener exactamente url, width, height, source y credit');
+  if (!isHttps(v.url)) bad(p + '.url debe ser https');
+  for (const k of ['width', 'height']) if (v[k] !== null && !(isInt(v[k]) && v[k] > 0)) bad(p + '.' + k + ' debe ser entero > 0 o null');
+  if (!['og', 'twitter', 'ld', 'bing'].includes(v.source)) bad(p + '.source');
+  if (v.credit !== null && !isStr(v.credit)) bad(p + '.credit');
 }
 
 function validateTrend(x, i, p, bad) {
@@ -149,6 +176,10 @@ function validateTrend(x, i, p, bad) {
   else x.news.forEach((n, j) => {
     if (!isObj(n) || !isStr(n.title) || !n.title || !isStr(n.source) || !isStr(n.url)) bad(p + '.news[' + j + ']');
     else if (n.url && !/^https?:\/\//.test(n.url)) bad(p + '.news[' + j + '].url debe ser http(s)');
+    else {
+      if (n.image !== null && !isHttps(n.image)) bad(p + '.news[' + j + '].image debe ser null o una URL https');
+      if (n.host !== null && !isHost(n.host)) bad(p + '.news[' + j + '].host debe ser null o un dominio sin www');
+    }
   });
 }
 
@@ -391,7 +422,7 @@ test('parseNewsRss: título sin medio, medio, fecha ISO, enlace', () => {
   // 13 elementos: se descartan el de fecha inválida y el que no tiene título
   is(it.length, 11);
   const by = (s) => it.find((x) => x.title.startsWith(s));
-  eq(by('Dr. Simi lanza'), { title: 'Dr. Simi lanza peluches de Halloween', source: 'Eje Central', url: it[0].url, ts: new Date(NOW - D).toISOString() });
+  eq(by('Dr. Simi lanza'), { title: 'Dr. Simi lanza peluches de Halloween', source: 'Eje Central', url: it[0].url, ts: new Date(NOW - D).toISOString(), host: 'example.com' });
   ok(it[0].url.startsWith('https://news.google.com/rss/articles/'));
   is(by('Muere fundador').title, 'Muere fundador de cadena de farmacias');
   is(by('Muere fundador').source, 'La Jornada', 'sin <source> el medio sale del sufijo');
@@ -425,7 +456,7 @@ test('parseTrendsRss: campos, tráfico, notas, límite y related', () => {
   is(d.ts, '2026-10-26T17:10:00.000Z', 'la hora con -0700 pasa a UTC');
   is(d.picture, 'https://img.test/pic.jpg'); is(d.pictureSource, 'Medio Z');
   is(d.news.length, 3, 'máximo 3 notas');
-  eq(d.news[0], { title: 'Brote de dengue: alerta sanitaria en Veracruz', source: 'El Universal', url: 'https://a.test/1' });
+  eq(d.news[0], { title: 'Brote de dengue: alerta sanitaria en Veracruz', source: 'El Universal', url: 'https://a.test/1', image: 'https://img.test/p.jpg', host: 'a.test' });
   is(d.related, true);
   ok(d.polarity < -0.15 && d.emotion === 'miedo' && d.intensity > 0);
   const c = tr[1];
@@ -651,7 +682,7 @@ test('getSentiment: contrato completo, hosts fijos, en paralelo y con timeout', 
   const d = await getSentiment({ now: NOW, fetchImpl: f, noCache: false });
   eq(validateContract(d), []);
   is(d.source, 'live'); is(d.generatedAt, new Date(NOW).toISOString()); is(d.stale, undefined);
-  eq(d.sources, { news: 'ok', trends: 'ok' });
+  eq(d.sources, { news: 'ok', trends: 'ok', images: 'skipped' });
   eq(d.topics.map((t) => [t.id, t.label]), [['drsimi', 'Dr. Simi'], ['similares', 'Farmacias Similares'], ['sector', 'Farmacias en México']]);
   is(d.trends.items.length, 10); is(d.trends.fetchedAt, d.generatedAt); is(d.trends.geo, 'MX');
   is(f.calls.length, 4);
@@ -734,7 +765,7 @@ test('getSentiment: si Google falla sirve la copia vieja con stale:true', async 
   is(dead.calls.length, 4);
   is(s.stale, true);
   eq(s.topics, a.topics); eq(s.trends, a.trends);
-  eq(s.sources, { news: 'error', trends: 'error' }, 'avisa que Google falló');
+  eq(s.sources, { news: 'error', trends: 'error', images: 'skipped' }, 'avisa que Google falló');
   is(s.generatedAt, a.generatedAt, 'conserva la fecha en que se armó');
   eq(validateContract(s), []);
   // no se golpea a un Google caído en cada visita: 2 minutos se sirve la copia sin salir a la red
@@ -749,7 +780,7 @@ test('getSentiment: si Google falla sirve la copia vieja con stale:true', async 
   is((await getSentiment({ now: NOW + 50 * MIN, fetchImpl: huge })).stale, true, 'una respuesta de más de 3 MB se descarta'); is(huge.calls.length, 4);
   // cuando Google vuelve, todo se renueva y deja de ser stale
   const back = await getSentiment({ now: NOW + 60 * MIN, fetchImpl: good });
-  is(back.stale, undefined); eq(back.sources, { news: 'ok', trends: 'ok' }); is(back.generatedAt, new Date(NOW + 60 * MIN).toISOString());
+  is(back.stale, undefined); eq(back.sources, { news: 'ok', trends: 'ok', images: 'skipped' }); is(back.generatedAt, new Date(NOW + 60 * MIN).toISOString());
   clearCache();
   await getSentiment({ now: NOW, fetchImpl: good });
   is((await getSentiment({ now: NOW + 20 * MIN, fetchImpl: dead })).stale, true);
@@ -771,27 +802,27 @@ test('getSentiment: una parte que falla queda vacía y el resto sigue', async ()
   const f = fakeFetch({ fail: failQuery('"Farmacias Similares"') });
   const d = await getSentiment({ now: NOW, fetchImpl: f });
   eq(validateContract(d), []);
-  eq(d.sources, { news: 'error', trends: 'ok' });
+  eq(d.sources, { news: 'error', trends: 'ok', images: 'skipped' });
   is(d.topics[1].id, 'similares'); is(d.topics[1].n, 0); is(d.topics[1].score, null);
   ok(d.topics[0].n > 0 && d.topics[2].n > 0); is(d.stale, undefined);
   ok(d.trends.items.length > 0);
   // y se reintenta pronto (lo incompleto vive 2 minutos, no 15)
   const ok2 = fakeFetch();
   const d2 = await getSentiment({ now: NOW + 3 * MIN, fetchImpl: ok2 });
-  is(ok2.calls.length, 4); eq(d2.sources, { news: 'ok', trends: 'ok' }); ok(d2.topics[1].n > 0);
+  is(ok2.calls.length, 4); eq(d2.sources, { news: 'ok', trends: 'ok', images: 'skipped' }); ok(d2.topics[1].n > 0);
 
   clearCache();
   const t = fakeFetch({ fail: (u) => u.startsWith('https://trends.google.com/') && 'throw' });
   const d3 = await getSentiment({ now: NOW, fetchImpl: t });
   eq(validateContract(d3), []);
-  is(d3.trends, null); eq(d3.sources, { news: 'ok', trends: 'error' });
+  is(d3.trends, null); eq(d3.sources, { news: 'ok', trends: 'error', images: 'skipped' });
   ok(d3.topics.every((x) => x.n > 0));
 
   // las noticias caídas pero las tendencias bien: sin caché va lo que hay
   clearCache();
   const n = fakeFetch({ fail: (u) => u.startsWith('https://news.google.com/') && '503' });
   const d4 = await getSentiment({ now: NOW, fetchImpl: n });
-  eq(d4.sources, { news: 'error', trends: 'ok' }); ok(d4.topics.every((x) => x.n === 0)); ok(d4.trends.items.length > 0);
+  eq(d4.sources, { news: 'error', trends: 'ok', images: 'skipped' }); ok(d4.topics.every((x) => x.n === 0)); ok(d4.trends.items.length > 0);
   eq(validateContract(d4), []);
 });
 
@@ -801,7 +832,7 @@ test('getSentiment: la parte caída se completa con su copia vieja (stale)', asy
   const a = await getSentiment({ now: NOW, fetchImpl: good });
   const f = fakeFetch({ fail: failQuery('"Dr. Simi"') });
   const d = await getSentiment({ now: NOW + 20 * MIN, fetchImpl: f });
-  is(d.stale, true); eq(d.sources, { news: 'error', trends: 'ok' });
+  is(d.stale, true); eq(d.sources, { news: 'error', trends: 'ok', images: 'skipped' });
   eq(d.topics[0], a.topics[0], 'el tema caído viene de la caché');
   is(d.generatedAt, new Date(NOW + 20 * MIN).toISOString());
   eq(validateContract(d), []);
@@ -879,7 +910,7 @@ test('getSentiment: un RSS válido pero vacío no pisa la copia buena y se reint
   const s = await getSentiment({ now: NOW + 16 * MIN, fetchImpl: empty });
   is(empty.calls.length, 4);
   is(s.stale, true); eq(s.topics, a.topics); eq(s.trends, a.trends);
-  eq(s.sources, { news: 'error', trends: 'error' });
+  eq(s.sources, { news: 'error', trends: 'error', images: 'skipped' });
   eq(validateContract(s), []);
   const back = await getSentiment({ now: NOW + 19 * MIN, fetchImpl: good });      // lo recordado dura 2 minutos, no 15
   is(back.stale, undefined); ok(back.topics.every((t) => t.n > 0)); is(good.calls.length, 8);
@@ -892,11 +923,11 @@ test('getSentiment: un RSS válido pero vacío no pisa la copia buena y se reint
   const base = fakeFetch();
   const oneEmpty = async (url, init) => (String(url).includes('Farmacias+Similares') ? { ok: true, status: 200, text: async () => rss([]) } : base(url, init));
   const d = await getSentiment({ now: NOW + 16 * MIN, fetchImpl: oneEmpty });
-  is(d.stale, true); eq(d.sources, { news: 'error', trends: 'ok' }); eq(d.topics[1], a2.topics[1]); eq(validateContract(d), []);
+  is(d.stale, true); eq(d.sources, { news: 'error', trends: 'ok', images: 'skipped' }); eq(d.topics[1], a2.topics[1]); eq(validateContract(d), []);
   // una consulta libre que de verdad no tiene notas (sin copia previa) es n = 0, sin error, y se reintenta a los 2 minutos
   clearCache();
   const q1 = await getSentiment({ q: 'tema sin notas', now: NOW, fetchImpl: fakeFetch({ news: rss([]) }) });
-  is(q1.topics[0].n, 0); is(q1.topics[0].score, null); eq(q1.sources, { news: 'ok', trends: 'ok' }); eq(validateContract(q1, { custom: true }), []);
+  is(q1.topics[0].n, 0); is(q1.topics[0].score, null); eq(q1.sources, { news: 'ok', trends: 'ok', images: 'skipped' }); eq(validateContract(q1, { custom: true }), []);
   const f2 = fakeFetch();
   const q2 = await getSentiment({ q: 'tema sin notas', now: NOW + 3 * MIN, fetchImpl: f2 });
   is(f2.calls.length, 1); ok(q2.topics[0].n > 0);
@@ -1050,7 +1081,7 @@ if (LIVE) {
     ok(d, 'Google no respondió (¿sin red?)');
     const errs = validateContract(d);
     eq(errs, []);
-    eq(d.sources, { news: 'ok', trends: 'ok' });
+    eq(d.sources, { news: 'ok', trends: 'ok', images: 'skipped' });
     ok(d.topics[0].n > 0 && d.topics[1].n > 0, 'Dr. Simi y Farmacias Similares deben tener titulares');
     ok(d.trends.items.length > 0);
     const tops = d.topics.map((t) => `${t.id}: n=${t.n} score=${t.score} (${t.mood}) dominante=${t.dominant}`).join('\n    ');

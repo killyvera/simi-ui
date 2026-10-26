@@ -62,6 +62,7 @@ import { createAssistantHome } from './home-assistant.js';
 import { getAvatarScale, bindAvatarPinch, exposeAvatarScaleGlobal, effectiveAvatarScale, AVATAR_SCALE_MIN } from './simi-scale.js';
 import { createAvatarInput, installPageTouchGuards } from './simi-input.js';
 import { createSimiInteractionLog } from './simi-interaction-log.js';
+import { createGaze } from './simi-gaze.js';
 initTheme();
 initHome();
 exposeAvatarScaleGlobal();
@@ -125,6 +126,7 @@ let simi = null, chat = null, kpi = null, summary = null, strategies = null, sen
 const sides = new Set();   // paneles que piden a Simi hacerse a un lado (chat, kpi, summary)
 const clock = new THREE.Clock();
 const mouse = { x: 0, y: 0 };
+const gaze = createGaze();   // una seccion (Sentiment) puede fijar a donde mira Simi; sin objetivo manda el puntero
 // Simi SIEMPRE esta en el origen del mundo y la camara la mira de frente. Para colocarla en pantalla (centro, mitad izquierda,
 // donde la arrastres) no se mueve el modelo sino la ventana de proyeccion (camera.setViewOffset, un "lens shift"): el
 // modelo se desplaza en pantalla sin cambiar su perspectiva, asi que se ve igual de frontal en el centro que en un borde.
@@ -190,9 +192,10 @@ const slotTarget = (r) => {
   return { x: (r.left + r.width / 2 - innerWidth / 2) / ppw, y: 0.45 + (innerHeight / 2 - (r.top + r.height / 2)) / ppw, s, bias: 0 };
 };
 const assistantTarget = () => slotTarget(assistant.slot());
-// la sala de Sentiment reserva su propio hueco para Simi (sentiment.js, .sn-avatar); mientras no tenga medida, Simi sigue el diseno de paneles
+// Sentiment en pantalla ancha usa el dock de Resumen (Simi a la izquierda, el celular a la derecha); en vertical o angosto reserva
+// un hueco propio para Simi (sentiment.js, slot()). Mientras ese hueco no tenga medida, Simi sigue el diseno de paneles.
 const sentimentSlot = () => {
-  if (!sentiment?.isOpen) return null;
+  if (!sentiment?.isOpen || sentiment.docked) return null;
   const r = sentiment.slot();
   return r.width > 8 && r.height > 8 ? r : null;
 };
@@ -200,7 +203,7 @@ const sentimentSlot = () => {
 //   borde | g | Simi | g | iconos | g | carta | g | borde.   La carta mide ~45 % del ancho; g sale de lo que sobra.
 const ICON_W = 60, RAIL_W = 106;   // = .sum-ic y .sum-rail de summary.css
 function dockLayout() {
-  if (innerHeight > innerWidth || !sides.size || !document.querySelector('.sumPanel.open')) return null;
+  if (innerHeight > innerWidth || !sides.size || !(document.querySelector('.sumPanel.open') || (sentiment?.isOpen && sentiment.docked))) return null;
   const halfW = half() * camera.aspect, s = Math.min(0.85, (0.3 * halfW) / 0.42);
   const D = 2 * 0.5 * s * effectiveAvatarScale() * ((innerHeight / 2) / half());
   const W = innerWidth, u = Math.min(W, innerHeight) / 100;
@@ -214,10 +217,11 @@ const setDockVars = (d) => {
   dockKey = key;
   const st = document.documentElement.style;
   const bs = document.body.style;
-  if (!d) { for (const k of ['--dock-g', '--dock-pl', '--dock-left']) st.removeProperty(k); bs.removeProperty('--bx'); bs.removeProperty('--dock-bar-w'); return; }
+  if (!d) { for (const k of ['--dock-g', '--dock-pl', '--dock-left', '--dock-d', '--dock-cx']) st.removeProperty(k); bs.removeProperty('--bx'); bs.removeProperty('--dock-bar-w'); return; }
   // la barra de texto y las sugerencias se centran bajo Simi y no llegan al riel de iconos
   bs.setProperty('--bx', Math.round(d.cx) + 'px'); bs.setProperty('--dock-bar-w', Math.round(d.D + d.g) + 'px');
   st.setProperty('--dock-g', Math.round(d.g) + 'px'); st.setProperty('--dock-pl', '0px'); st.setProperty('--dock-left', Math.round(d.left) + 'px');
+  st.setProperty('--dock-d', Math.round(d.D) + 'px'); st.setProperty('--dock-cx', Math.round(d.cx) + 'px');   // diametro y centro de Simi (Sentiment coloca ahi su columna)
 };
 const target = () => {
   if (assistantOn()) return assistantTarget();
@@ -266,7 +270,7 @@ loadSimi().then((s) => {
   kpi = createChat(s, { onLayout: layout('kpi'), title: 'KPI · Dr. Simi (demo)', placeholder: 'Pregunta por un KPI…', chips: KPI_CHIPS, respond: kpiRespond });
   summary = createSummary(s, { onLayout: layout('summary') });
   strategies = createStrategies(s, { onLayout: layout('strategies') });
-  sentiment = createSentiment(s, { onLayout: layout('sentiment') });
+  sentiment = createSentiment(s, { onLayout: layout('sentiment'), gaze });
   voice = createVoice(s, { onLayout: layout('voice') });
   settings = createSettings(s, { onLayout: layout('settings') });
   // entrada del inicio Asistente: Simi espera oculta en su hueco hasta que todo cargo y entra primero, con un pequeno rebote
@@ -277,6 +281,7 @@ loadSimi().then((s) => {
     intro.t0 = performance.now();
     s.expr('feliz', 1.4);
   } });
+  let nodApplied = 0;   // cabeceo de la mirada ya sumado a rotation.x (se resta antes de suavizar)
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta(), t = clock.elapsedTime, k = 1 - Math.exp(-dt * 3.5);   // suavizado independiente del fps
     s.update(dt);
@@ -293,6 +298,7 @@ loadSimi().then((s) => {
     if (cardOn !== assistant.isShown) { if (cardOn) assistant.show(); else assistant.hide(); settle = true; }
     if (cardOn) avatarInput.lock('assistant-home'); else avatarInput.unlock('assistant-home');
     if (sentiment.isOpen) avatarInput.lock('sentiment'); else avatarInput.unlock('sentiment');   // en la sala Simi no se arrastra ni se escala: su sitio es el hueco
+    if (!sentiment.isOpen) gaze.release();   // red de seguridad: aunque la sala falle al cerrarse, la mirada no queda pegada
     if (settle && !drag) {
       user.x += (0 - user.x) * k; user.y += (0 - user.y) * k;
       mom.multiplyScalar(0.82);
@@ -313,10 +319,17 @@ loadSimi().then((s) => {
     // mira de frente y sigue un poco al raton: el giro depende de donde esta el puntero RESPECTO A ELLA, no de la pantalla
     const ax = (pose.x + user.x) / (half() * camera.aspect), ay = (pose.y + user.y - 0.45) / half();
     const rk = document.documentElement.dataset.theme === 'space' ? 0.6 : 1;   // con casco la cabeza gira menos para no rozar la pared
-    const yaw = THREE.MathUtils.clamp((mouse.x - ax) * 0.35, -0.4, 0.4) * rk + g.bias;
-    const pitch = THREE.MathUtils.clamp(-(mouse.y - ay) * 0.2, -0.25, 0.25) * rk;
-    s.root.rotation.y += (yaw - s.root.rotation.y) * 0.05;
-    s.root.rotation.x += (pitch + vel.y * 0.5 - s.root.rotation.x) * 0.05;
+    // si una seccion fija la mirada (Sentiment: el celular) Simi mira ese punto en vez del puntero; sin objetivo, todo igual que siempre
+    const gz = gaze.frame(dt, W, H);
+    const yaw = gz ? THREE.MathUtils.clamp((gz.x - ax) * gz.yawK, -gz.yawMax, gz.yawMax) * rk + gz.bias
+      : THREE.MathUtils.clamp((mouse.x - ax) * 0.35, -0.4, 0.4) * rk + g.bias;
+    const pitch = gz ? THREE.MathUtils.clamp(-(gz.y - ay) * gz.pitchK, -gz.pitchMax, gz.pitchMax) * rk
+      : THREE.MathUtils.clamp(-(mouse.y - ay) * 0.2, -0.25, 0.25) * rk;
+    const kr = gz ? 1 - Math.exp(-dt * gz.rate) : 0.05;   // el puntero conserva su 0.05 por cuadro
+    const nodNow = gz ? gz.nod : (Math.abs(nodApplied) > 1e-4 ? nodApplied * Math.exp(-dt * 10) : 0);   // al soltar, el asentimiento se apaga solo
+    s.root.rotation.y += (yaw - s.root.rotation.y) * kr;
+    const baseX = s.root.rotation.x - nodApplied;   // el asentimiento se suma DESPUES de suavizar; si no, el suavizado lo recortaria
+    s.root.rotation.x = baseX + (pitch + vel.y * 0.5 - baseX) * kr + nodNow; nodApplied = nodNow;
     s.root.rotation.z += (-vel.x * 0.5 - s.root.rotation.z) * 0.15;
     vel.multiplyScalar(0.85);
     simiLog.state('simi', {
