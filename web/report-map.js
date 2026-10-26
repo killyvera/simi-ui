@@ -10,6 +10,7 @@ const FLY_MS = 2400;         // vuelo lento: cámara en cámara lenta, como pidi
 // Brillo del mismo color que el relleno: sombra de dos radios, como en la ficha del globo.
 const glow = (el, color) => { if (el) el.style.filter = `drop-shadow(0 0 3px ${color}) drop-shadow(0 0 9px ${color}aa)`; };
 
+const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 
 let leafletP = null;
@@ -59,7 +60,7 @@ export async function mountCountryMap(host, S, focus = null, opts = {}) {
 
   const map = L.map(host, {
     zoomControl: false, attributionControl: false, zoomSnap: 0.05, dragging: false, scrollWheelZoom: false,
-    doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false, maxZoom: 10,
+    doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false, maxZoom: 18,
   });
 
   // país: contorno y relleno con su color de colorimetría de cumplimiento
@@ -109,34 +110,39 @@ export async function mountCountryMap(host, S, focus = null, opts = {}) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fly = (fn) => (reduced ? fn(false) : fn(true));
 
-  /** Aplica el foco: país, estado (encuadrado al 45%) o unidad (punto + acercamiento). */
+  // calles de OpenStreetMap solo a nivel unidad, con su crédito; se quitan en los demás niveles
+  const streets = L.tileLayer(TILES, { className: 'rm-tiles', maxZoom: 18 });
+  const credit = L.control.attribution({ prefix: false });
+  credit.addAttribution('&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
+
+  /** Aplica el foco. País: solo su colorimetría. Estado: solo ese estado, sin el país. Unidad: calles y el icono. */
   const apply = (f) => {
     markBusy(FLY_MS + 300);   // mientras vuela no respira
     const ent = f?.entity || null;
     const unit = f?.unit || null;
-    shape.setStyle({ fillOpacity: ent ? 0.12 : 0.85 });
+    shape.setStyle(ent || unit ? { opacity: 0, fillOpacity: 0 } : { opacity: 1, fillOpacity: 0.85 });
     entLayer.setStyle((ft) => {
-      const on = ent && ft.properties?.eid === ent.eid;
+      const on = !unit && ent && ft.properties?.eid === ent.eid;
       const c = ft.properties?.color || '#7fc8f0';
       return { opacity: on ? 0.9 : 0, color: c, fillColor: c, fillOpacity: on ? 0.5 : 0 };
     });
+    if (unit) { streets.addTo(map); credit.addTo(map); } else { streets.remove(); credit.remove(); }
     unitLayer.clearLayers();
     if (unit) {
       const c = unit.color || '#8ea8d0';
-      L.circleMarker([unit.lat, unit.lon], { radius: 11, stroke: false, fillColor: c, fillOpacity: 0.2, interactive: false }).addTo(unitLayer);
-      L.circleMarker([unit.lat, unit.lon], { radius: 4, stroke: false, fillColor: c, fillOpacity: 0.95, interactive: false }).addTo(unitLayer);
+      L.marker([unit.lat, unit.lon], {
+        interactive: false,
+        icon: L.divIcon({ className: 'rm-pin', html: `<span style="--c:${c}"></span>`, iconSize: [16, 16], iconAnchor: [8, 8] }),
+      }).addTo(unitLayer);
     }
     map.invalidateSize();
-    if (ent) {
+    if (unit) {
+      fly((animate) => map.flyTo([unit.lat, unit.lon], 14.5, { duration: FLY_MS / 1000, animate }));
+    } else if (ent) {
       const b = L.latLngBounds(ent.bounds);
       const w = host.clientWidth, h = host.clientHeight;
       const pad = [w * (1 - ENTITY_SHARE) / 2, h * (1 - ENTITY_SHARE) / 2];   // deja el 45% central
       fly((animate) => map.flyToBounds(b, { padding: pad, duration: FLY_MS / 1000, animate }));
-      if (unit) {
-        fly((animate) => map.flyTo([unit.lat, unit.lon], Math.min(10, map.getBoundsZoom(b) + 2), { duration: FLY_MS / 1000, animate }));
-      }
-    } else if (unit) {
-      fly((animate) => map.flyTo([unit.lat, unit.lon], 6, { duration: FLY_MS / 1000, animate }));
     } else {
       fly((animate) => map.flyToBounds(shape.getBounds(), { ...frame(), duration: FLY_MS / 1000, animate }));
     }
