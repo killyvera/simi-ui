@@ -81,5 +81,7 @@ export function createOutlineGlow(map, url) {
     },
     hide() { armed = false; svg.classList.remove('on'); },
     load,
+    /** Color de colorimetría del país: el trazo ancho y el núcleo toman el mismo tono. */
+    setColor(color) { wide.style.stroke = color; core.style.stroke = color; },
   };
 }

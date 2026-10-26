@@ -1,6 +1,13 @@
 // Capa ADM1 (estados / regiones / departamentos) y ficha lateral.
 // Los polígonos y las métricas salen de Digital Room ya unidos en /map/entidades.geojson.
 import { cumpColor, setUnidadesEntity, unidadRowsHtml, unidadesPointerLayers } from './map-unidades.js';
+import { countryUnits, mountCountryMap } from './report-map.js';
+
+// Minimapa de la ficha de país: la misma silueta y luces que la portada de Resumen.
+function mountMinimap(host, iso, cumpl) {
+  if (!host) return;
+  countryUnits(iso).then((all) => mountCountryMap(host, { iso, official: { cumpl }, all })).catch(() => {});
+}
 
 const LEVEL = { MX: 'Estado', CL: 'Región', CO: 'Departamento' };
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -120,6 +127,7 @@ function countryHtml(p) {
       + ctyRow('Desabasto sin faltante', pctAlready(p.PorCientoDesabSinFaltante), 'down')
       + ctyRow('Inventario', money(p.Inv));
   return `
+    <div class="cty-mini" aria-hidden="true"></div>
     <div class="cty-hero">
       <span class="cty-label">Importe proyectado</span>
       <strong class="cty-big">${esc(money(p.Imp))}</strong>
@@ -181,6 +189,7 @@ export function createEntidadCard() {
       title.textContent = next.title;
       when.textContent = next.periodo ? 'Corte ' + next.periodo : '';
       rows.innerHTML = next.html;
+      if (next.iso) mountMinimap(rows.querySelector('.cty-mini'), next.iso, next.cumpl);
       note.textContent = next.note || '';
       back.hidden = !next.back;
       el.classList.toggle('is-country', !!next.country);
@@ -199,6 +208,8 @@ export function createEntidadCard() {
       before = null;
       paint({
         country: true,
+        iso: p.iso,
+        cumpl: p.CumpMeta,
         accent: cumpColor(p.CumpMeta),
         kicker: 'Reporte de ventas',
         title: p.name || p.pais || '',
@@ -271,7 +282,7 @@ export function paintCountryFill(map) {
   const iso = map.__entIso || 'MX';
   const pais = (map.__entPaises || []).find((p) => p.iso === iso);
   const color = cumpColor(pais?.CumpMeta);
-  if (map.__focusColor !== color) { map.__focusColor = color; map.setPaintProperty('focus-fill', 'fill-color', color); }
+  if (map.__focusColor !== color) { map.__focusColor = color; map.setPaintProperty('focus-fill', 'fill-color', color); map.fire('paiscolor', { color }); }
   const t = map.__focusT || 0;
   map.setPaintProperty('focus-fill', 'fill-opacity', +(0.5 * t * (1 - 0.9 * (map.__entZoom || 0))).toFixed(3));
 }
