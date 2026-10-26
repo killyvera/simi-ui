@@ -169,8 +169,6 @@
 .rm-map { position:absolute; top:0; right:4%; width:64%; height:100%; pointer-events:none; overflow:hidden; background:none; border:0; border-radius:0;
   -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 42%); mask-image:linear-gradient(90deg, transparent 0%, #000 42%); }
 .rm-map.leaflet-container { background:none; font:inherit; outline:none; pointer-events:none; }
-.rm-map .rm-outline { filter:drop-shadow(0 0 4px rgba(120, 220, 255, .95)) drop-shadow(0 0 10px rgba(47, 168, 255, .7)); }
-.rm-map .rm-ent { filter:drop-shadow(0 0 2px rgba(120, 210, 255, .55)); }
 .rp-hero { display:grid; gap:calc(var(--u) * .45); padding:calc(var(--u) * 1.2) calc(var(--u) * 1.3); border-radius:18px; border:1px solid rgba(130, 190, 255, .2); background:linear-gradient(170deg, rgba(14, 34, 74, .75), rgba(5, 13, 32, .8)); }
 .rm-msg { position:absolute; inset:0; margin:0; display:grid; place-items:center; color:#8fa6c4; font-size:.8rem; }
 .rm-legend { display:flex; flex-wrap:wrap; gap:.3em 1em; margin:0; padding:0; list-style:none; font-size:.7rem; color:#a9c6e8; }

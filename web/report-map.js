@@ -2,7 +2,10 @@
 // y toma el color del fondo, así solo se ven el contorno del país, las entidades (estados, regiones o
 // departamentos) y cada unidad como punto del color de su banda de cumplimiento.
 // Contorno desde outline-<iso>.json; entidades desde entidades.geojson filtradas por país.
-import { BANDS, bandOf } from './map-unidades.js';
+import { BANDS, bandOf, cumpColor } from './map-unidades.js';
+
+// Brillo del mismo color que el relleno: sombra de dos radios, como en la ficha del globo.
+const glow = (el, color) => { if (el) el.style.filter = `drop-shadow(0 0 3px ${color}) drop-shadow(0 0 9px ${color}aa)`; };
 
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 
@@ -57,14 +60,22 @@ export async function mountCountryMap(host, S) {
   });
   const canvas = L.canvas();   // miles de puntos: en canvas; contorno y entidades van en SVG para poder darles brillo por CSS
 
+  // contorno y brillo del país: color de colorimetría de su cumplimiento, igual que sus entidades rellenas
+  const paisColor = cumpColor(S.official.cumpl);
   const rings = outline.rings.map((ring) => ring.map(([lon, lat]) => [lat, lon]));
-  const shape = L.polygon(rings, { className: 'rm-outline', color: '#8fe3ff', weight: 1.3, fillColor: '#2fa8ff', fillOpacity: 0.07, interactive: false }).addTo(map);
+  const shape = L.polygon(rings, { className: 'rm-outline', color: paisColor, weight: 1.3, fillColor: paisColor, fillOpacity: 0.1, interactive: false }).addTo(map);
+  glow(shape.getElement(), paisColor);
 
+  // entidades: relleno y contorno con su color de colorimetría (propiedad color del corte)
   const feats = ents.features.filter((f) => f.properties?.iso === S.iso);
-  L.geoJSON({ type: 'FeatureCollection', features: feats }, {
+  const entLayer = L.geoJSON({ type: 'FeatureCollection', features: feats }, {
     interactive: false,
-    style: () => ({ className: 'rm-ent', color: '#7fc8f0', weight: 0.6, fillColor: '#2fa8ff', fillOpacity: 0.03 }),
+    style: (f) => {
+      const c = f.properties?.color || '#7fc8f0';
+      return { className: 'rm-ent', color: c, weight: 0.7, fillColor: c, fillOpacity: 0.22 };
+    },
   }).addTo(map);
+  entLayer.eachLayer((l) => glow(l.getElement(), l.options.color));
 
   const dots = [];
   for (const u of S.all) {
@@ -75,7 +86,12 @@ export async function mountCountryMap(host, S) {
   }
   L.layerGroup(dots).addTo(map);
 
-  const fit = () => { map.invalidateSize(); map.fitBounds(shape.getBounds(), { padding: [16, 16], animate: false }); };
+  // sin tamaño (la carta aún no se pinta) Leaflet calcula zoom NaN y el mapa queda roto: se espera al ResizeObserver
+  const fit = () => {
+    if (!host.clientWidth || !host.clientHeight) return;
+    map.invalidateSize();
+    map.fitBounds(shape.getBounds(), { padding: [16, 16], animate: false });
+  };
   const ro = new ResizeObserver(fit);
   ro.observe(host);
   fit();
