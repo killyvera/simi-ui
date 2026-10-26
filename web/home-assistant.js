@@ -3,7 +3,7 @@
 // inclina con el puntero; los accesos son iconos 3D (icon3d.js) con su nombre debajo. Simi se dibuja en el hueco central: su
 // canvas va por encima (z 30 contra 29).
 //
-//   const home = createAssistantHome({ items, onSelect, onAsk, onListen });
+//   const home = createAssistantHome({ items, onSelect, onAsk, onListen });   items: [{ id, label, icon, faces?, faceColors? }]
 //   home.show() / home.hide()   home.slot() -> DOMRect del hueco de Simi   home.el
 //   home.reveal({ onAvatar(k) })  cuando Simi ya cargo: espera los iconos y hace la entrada; onAvatar(1) = presenta a Simi
 //                                 con animacion, onAvatar(0) = mostrarla sin animacion
@@ -83,6 +83,7 @@ export function createAssistantHome({ items = [], onSelect = () => {}, onAsk = (
     icons = createIcons3D(canvas, tileEls.map((b, i) => ({
       el: b.querySelector('.ah-ic'),
       name: items[i].icon.replace(/^ti ti-/, ''),
+      names: items[i].faces, colors: items[i].faceColors,   // un acceso puede ser un icono que cambia de carita (Sentiment)
       hover: () => b.matches(':hover') || b.matches(':focus-visible'),
     })));
     iconsReady = icons.ready.then(() => { el.classList.add('icons3d'); return true; }, () => { icons.stop(); icons = null; return false; });
