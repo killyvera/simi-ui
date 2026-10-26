@@ -194,6 +194,8 @@ export const BANDS = [
   { min: -Infinity, color: '#E75445', label: '< 97 %', note: 'Debajo' },
 ];
 
+export function unidadIcon(ind) { return '/map/icons/' + (ICON[ind] || ICON.SNN); }
+
 const PIN_KEY = [
   ['z_Ico_blue.svg', 'Sucursal', 'pin azul'],
   ['z_Ico_green.svg', 'Franquicia', 'pin verde'],
