@@ -83,6 +83,57 @@ function rowsFor(p) {
   return pairs.filter(([, value]) => value != null).map(([label, value]) => `<p><b>${esc(label)}</b><b>${esc(value)}</b></p>`).join('');
 }
 
+// Ficha de país con el mismo orden que el reporte: importe, meta, tarjetas de cifras y crecimiento.
+function ctyRow(label, value, trend) {
+  if (value == null) return '';
+  const icon = trend ? `<i class="ti ti-trend-${trend}" aria-hidden="true"></i>` : '';
+  return `<p><span>${esc(label)}</span><b class="${trend || ''}">${icon}${esc(value)}</b></p>`;
+}
+function ctyTile(color, icon, label, value) {
+  if (value == null) return '';
+  return `<div class="cty-tile" style="--t:${color}"><i class="ti ti-${icon}" aria-hidden="true"></i><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
+}
+function countryHtml(p) {
+  const colombia = p.iso === 'CO';
+  const imp = Number(p.Imp);
+  const meta = Number(p.Meta);
+  const cumpl = Number(p.CumpMeta);
+  const width = Number.isFinite(cumpl) ? Math.max(0, Math.min(cumpl, 1)) * 100 : 0;
+  const diff = Number.isFinite(imp) && Number.isFinite(meta) ? imp - meta : null;
+  const ava = Number(p.CrecTodas);
+  const avaTrend = Number.isFinite(ava) ? (ava < 0 ? 'down' : 'up') : null;
+  const exc = Number(p.Exc);
+  const delta = !colombia && avaTrend
+    ? `<span class="cty-delta ${avaTrend}"><i class="ti ti-caret-${avaTrend}-filled" aria-hidden="true"></i>${esc(pctRatio(p.CrecTodas))}<em class="cty-vs">vs. mes anterior</em></span>`
+    : '';
+  const tiles = [
+    ctyTile('#3ddc97', 'building-store', 'Farmacias', tickets(p.NoFar)),
+    ctyTile('#4aa8ff', 'shopping-cart', 'Tickets', tickets(p.Tick)),
+    ctyTile('#a98bff', 'file-invoice', 'Promedio por farmacia', money(p.PxF)),
+    ctyTile('#ffd54a', 'receipt', 'Promedio por nota', money(p.PxN, 1)),
+  ].join('');
+  const list = colombia
+    ? ctyRow('Importe acumulado', money(p.ImpAcum)) + ctyRow('Tickets acumulados', tickets(p.TcksAcum))
+    : ctyRow('Crecimiento AvA', pctRatio(p.CrecTodas), avaTrend)
+      + ctyRow('Excedente', Number.isFinite(exc) && imp > 0 ? pctRatio(exc / imp) : null, 'up')
+      + ctyRow('Desabasto a 7 días', pctAlready(p.PorCientoDesab), 'down')
+      + ctyRow('Desabasto sin faltante', pctAlready(p.PorCientoDesabSinFaltante), 'down')
+      + ctyRow('Inventario', money(p.Inv));
+  return `
+    <div class="cty-hero">
+      <span class="cty-label">Importe proyectado</span>
+      <strong class="cty-big">${esc(money(p.Imp))}</strong>
+      ${delta}
+    </div>
+    <div class="cty-meter">
+      <div class="cty-meter-top"><span>Meta</span><b>${esc(money(p.Meta))}</b></div>
+      <div class="cty-bar"><i style="width:${width.toFixed(1)}%"></i></div>
+      <div class="cty-meter-foot"><span>${esc(pctRatio(p.CumpMeta))} del objetivo</span><b class="${diff < 0 ? 'down' : 'up'}">${esc(money(diff))}</b></div>
+    </div>
+    ${tiles ? `<div class="cty-tiles">${tiles}</div>` : ''}
+    <div class="cty-list">${list}</div>`;
+}
+
 export function createEntidadCard() {
   const el = document.createElement('aside');
   el.className = 'ent-card';
@@ -132,6 +183,7 @@ export function createEntidadCard() {
       rows.innerHTML = next.html;
       note.textContent = next.note || '';
       back.hidden = !next.back;
+      el.classList.toggle('is-country', !!next.country);
       el.classList.add('on');
       el.classList.remove('swap');
     };
@@ -146,11 +198,12 @@ export function createEntidadCard() {
       if (!p) { el.classList.remove('on'); return; }
       before = null;
       paint({
+        country: true,
         accent: cumpColor(p.CumpMeta),
-        kicker: 'País',
+        kicker: 'Reporte de ventas',
         title: p.name || p.pais || '',
         periodo: periodo(p.Periodo),
-        html: rowsFor(p),
+        html: countryHtml(p),
         note: 'Acerca el mapa para ver las entidades.',
         back: false,
       });
