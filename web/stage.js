@@ -1,7 +1,7 @@
 // stage.js: escena three.js a pantalla completa (renderer, cámara, luces) y utilidades comunes a home y demo.
 import * as THREE from 'three';
 import { bindUnidadHooks, loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry } from './map-unidades.js';
-import { bindEntidadHooks, clearEntidadSelection, createEntidadCard, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry } from './map-entidades.js';
+import { bindEntidadHooks, clearEntidadSelection, createEntidadCard, globeMirror, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry } from './map-entidades.js';
 import { createOutlineGlow } from './map-glow.js';
 import { createCountryPicker } from './map-countries.js';
 
@@ -258,6 +258,27 @@ const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 let focusRaf = 0;
 let countryGlow = null;
 
+/** Copia el globo en cada canvas espejo registrado (recorte centrado que cubre el canvas) y encima el brillo del país. */
+function drawMirror(map) {
+  if (!globeMirror.size) return;
+  const src = map.getCanvas();
+  const cssW = map.getContainer().clientWidth;
+  if (!cssW) return;
+  const dpr = src.width / cssW;                       // píxeles del canvas del globo por píxel CSS
+  for (const c of globeMirror) {
+    if (!c.isConnected) { globeMirror.delete(c); continue; }
+    if (c.hidden || !c.width || !c.height) continue;
+    const ctx = c.getContext('2d');
+    const s = Math.max(c.width / src.width, c.height / src.height);   // escala para cubrir el espejo
+    const sw = c.width / s, sh = c.height / s;                       // región del globo que cabe
+    const sx = (src.width - sw) / 2, sy = (src.height - sh) / 2;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    const f = c.width / sw;
+    countryGlow?.draw(ctx, dpr * f, -sx * f, -sy * f);
+  }
+}
+
 function focusCamera(map) {
   const pad = Math.round(Math.min(innerWidth, innerHeight) * 0.05);
   const cam = map.cameraForBounds(FOCUS_COUNTRY.bounds, { padding: { top: pad, bottom: pad, left: pad, right: pad } });
@@ -412,6 +433,10 @@ export async function openGlobe(onClose) {
     // el brillo del contorno sigue la colorimetría de cumplimiento del país enfocado (paintCountryFill la publica)
     mapInstance.on('paiscolor', (e) => countryGlow?.setColor(e.color));
     if (mapInstance.__focusColor) countryGlow.setColor(mapInstance.__focusColor);
+    // espejo: la cabecera de la ficha de país copia lo que el globo muestra (zoom, país, entidades, colorimetría)
+    let mirrorAt = 0;
+    mapInstance.on('render', () => { const t = performance.now(); if (t - mirrorAt < 66) return; mirrorAt = t; drawMirror(mapInstance); });
+    mapInstance.on('idle', () => drawMirror(mapInstance));
     addCountryPicker(mapInstance);
     mapInstance.on('style.load', () => onGlobeStyleReady(mapInstance));
     mapInstance.on('error', (e) => toast('Mapa: ' + (e.error && e.error.message || 'error'), 8000));
