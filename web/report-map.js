@@ -8,7 +8,7 @@ const ENTITY_SHARE = 0.45;   // la entidad elegida ocupa el 45% del mapa, centra
 const FLY_MS = 2400;         // vuelo lento: cámara en cámara lenta, como pidió el usuario
 
 // Brillo del mismo color que el relleno: sombra de dos radios, como en la ficha del globo.
-const glow = (el, color) => { if (el) el.style.filter = `drop-shadow(0 0 3px ${color}) drop-shadow(0 0 9px ${color}aa)`; };
+const glow = (el, color) => { if (el) el.style.filter = `drop-shadow(0 0 2px ${color})`; };
 
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
@@ -66,7 +66,7 @@ export async function mountCountryMap(host, S, focus = null, opts = {}) {
   // país: contorno y relleno con su color de colorimetría de cumplimiento
   const paisColor = cumpColor(S.official.cumpl);
   const rings = outline.rings.map((ring) => ring.map(([lon, lat]) => [lat, lon]));
-  const shape = L.polygon(rings, { className: 'rm-outline', color: paisColor, weight: 1.3, fillColor: paisColor, fillOpacity: 0.85, interactive: false }).addTo(map);
+  const shape = L.polygon(rings, { className: 'rm-outline', color: paisColor, weight: 0.6, fillColor: paisColor, fillOpacity: 0.85, interactive: false }).addTo(map);
   glow(shape.getElement(), paisColor);
 
   // estados: ocultos hasta que se elige uno; ese se pinta con su colorimetría
@@ -85,10 +85,9 @@ export async function mountCountryMap(host, S, focus = null, opts = {}) {
   const BREATH_BASE = 1.2;   // niveles de zoom sobre el encuadre (≈ 2.3 veces)
   const BREATH_AMP = 0.43;   // amplitud de la oscilación (≈ de 2.3 a 3.1 veces)
   const BREATH_MS = 36000;   // un ciclo completo de ida y vuelta
-  let busyUntil = 0, refZoom = null, t0 = 0, raf = 0;
+  let busyUntil = 0, refZoom = null, t0 = 0, breathTimer = 0;
   const markBusy = (ms) => { busyUntil = performance.now() + ms; refZoom = null; };
   const breathFrame = (now) => {
-    raf = requestAnimationFrame(breathFrame);
     if (now < busyUntil || !host.clientWidth) return;
     if (refZoom == null) { refZoom = map.getZoom() + BREATH_BASE; t0 = now; }
     const k = (1 - Math.cos(2 * Math.PI * (now - t0) / BREATH_MS)) / 2;
@@ -124,7 +123,7 @@ export async function mountCountryMap(host, S, focus = null, opts = {}) {
     entLayer.setStyle((ft) => {
       const on = !unit && ent && ft.properties?.eid === ent.eid;
       const c = ft.properties?.color || '#7fc8f0';
-      return { opacity: on ? 0.9 : 0, color: c, fillColor: c, fillOpacity: on ? 0.5 : 0 };
+      return { opacity: on ? 0.9 : 0, weight: 0.45, color: c, fillColor: c, fillOpacity: on ? 0.5 : 0 };
     });
     if (unit) { streets.addTo(map); credit.addTo(map); } else { streets.remove(); credit.remove(); }
     unitLayer.clearLayers();
@@ -149,9 +148,10 @@ export async function mountCountryMap(host, S, focus = null, opts = {}) {
   };
 
   host.__mapLive = {
-    destroy() { cancelAnimationFrame(raf); clearTimeout(settle); ro.disconnect(); map.remove(); },
+    destroy() { clearInterval(breathTimer); clearTimeout(settle); ro.disconnect(); map.remove(); },
     focus: apply,
   };
   if (focus) apply(focus); else markBusy(900);
-  if (breathing) raf = requestAnimationFrame(breathFrame);
+  // el zoom de la respiración se actualiza cada 250 ms: basta para moverse despacio y no re-proyectar a 60 fps
+  if (breathing) breathTimer = setInterval(() => breathFrame(performance.now()), 250);
 }
