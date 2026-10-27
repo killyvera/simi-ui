@@ -336,6 +336,10 @@ function applyPaint(map) {
     ['boolean', ['feature-state', 'hover'], false], reveal * 0.7 * zf,
     0,
   ]);
+  if (map.getLayer('ent-label')) {
+    map.setPaintProperty('ent-label', 'text-opacity-transition', { duration: dur });
+    map.setPaintProperty('ent-label', 'text-opacity', Number((reveal * zf).toFixed(3)));
+  }
 }
 
 function animateReveal(map, to) {
@@ -355,7 +359,7 @@ function animateReveal(map, to) {
 
 function setFilter(map) {
   const filter = ['==', ['get', 'iso'], map.__entIso || 'MX'];
-  for (const id of ['ent-fill', 'ent-line', 'ent-hi']) if (map.getLayer(id)) map.setFilter(id, filter);
+  for (const id of ['ent-fill', 'ent-line', 'ent-hi', 'ent-label']) if (map.getLayer(id)) map.setFilter(id, filter);
 }
 
 function setStreet(map, t) {
@@ -509,14 +513,64 @@ function propsOf(map, feature) {
   return bag.get(feature.id) || bag.get(Number(feature.id)) || feature.properties || {};
 }
 
+/** Corte horizontal más largo dentro del polígono: ahí cabe mejor el nombre, aunque la entidad sea cóncava. */
+function widestChord(rings) {
+  let s = Infinity;
+  let n = -Infinity;
+  for (const [, y] of rings[0]) { s = Math.min(s, y); n = Math.max(n, y); }
+  let best = null;
+  for (let i = 1; i < 24; i++) {
+    const y = s + ((n - s) * i) / 24;
+    const xs = [];
+    for (const ring of rings) {
+      for (let j = 0, k = ring.length - 1; j < ring.length; k = j++) {
+        const [x1, y1] = ring[j];
+        const [x2, y2] = ring[k];
+        if ((y1 > y) !== (y2 > y)) xs.push(x1 + ((y - y1) * (x2 - x1)) / (y2 - y1));
+      }
+    }
+    xs.sort((a, b) => a - b);
+    for (let q = 0; q + 1 < xs.length; q += 2) {
+      const len = xs[q + 1] - xs[q];
+      if (!best || len > best.len) best = { len, pt: [(xs[q] + xs[q + 1]) / 2, y] };
+    }
+  }
+  return best;
+}
+
+/** Punto del nombre: la cuerda más larga entre todas las partes de la entidad (MultiPolygon incluido). */
+function labelPoint(geometry) {
+  if (!geometry) return null;
+  const parts = geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates];
+  let best = null;
+  for (const rings of parts) {
+    const c = widestChord(rings);
+    if (c && (!best || c.len > best.len)) best = c;
+  }
+  return best?.pt || null;
+}
+
+/** Una etiqueta por entidad con su nombre, en un punto dentro del polígono. */
+function labelsOf(geo) {
+  const features = [];
+  for (const f of geo.features || []) {
+    const pt = labelPoint(f.geometry);
+    if (!pt || !f.properties?.nombre) continue;
+    features.push({ type: 'Feature', properties: { nombre: f.properties.nombre, iso: f.properties.iso }, geometry: { type: 'Point', coordinates: pt } });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
 function addLayers(map, data) {
   for (const f of data.features || []) if (f.properties) f.properties.id = f.id;
   remember(map, data);
   if (map.getSource('entidades')) {
     map.getSource('entidades').setData(data);
+    map.getSource('entidades-labels').setData(labelsOf(data));
     return;
   }
   map.addSource('entidades', { type: 'geojson', data, promoteId: 'id' });
+  map.addSource('entidades-labels', { type: 'geojson', data: labelsOf(data) });
   const before = map.getLayer('unidades-cl-0-r2') ? 'unidades-cl-0-r2' : undefined;
   const filter = ['==', ['get', 'iso'], map.__entIso || 'MX'];
   map.addLayer({
@@ -541,6 +595,25 @@ function addLayers(map, data) {
     filter,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': ['get', 'color'], 'line-width': 3.2, 'line-opacity': 0, 'line-blur': 0.6 },
+  }, before);
+  map.addLayer({
+    id: 'ent-label',
+    type: 'symbol',
+    source: 'entidades-labels',
+    filter,
+    layout: {
+      'text-field': ['get', 'nombre'],
+      'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 7, 13],
+      'text-max-width': 7,
+    },
+    paint: {
+      'text-color': '#ffffff',
+      'text-halo-color': 'rgba(8,14,26,0.85)',
+      'text-halo-width': 1.4,
+      'text-opacity': 0,
+      'text-opacity-transition': { duration: 0 },
+    },
   }, before);
   bind(map);
 }
