@@ -320,13 +320,13 @@ const home = fs.readFileSync(path.join(root, 'web', 'home.html'), 'utf8');
 test('home.html: cableado de la mirada', () => {
   ok(/import \{ createGaze \} from '\.\/simi-gaze\.js';/.test(home), 'importa createGaze');
   is((home.match(/createGaze\(\)/g) || []).length, 1, 'una sola instancia');
-  ok(/createSentiment\(s, \{ onLayout: layout\('sentiment'\), gaze \}\)/.test(home), 'se la pasa a Sentiment');
+  ok(/createSentiment\(s, \{ onLayout: layout\('sentiment'\), gaze, onAsk: /.test(home), 'se la pasa a Sentiment');
   ok(/if \(!sentiment\.isOpen\) gaze\.release\(\);/.test(home), 'red de seguridad');
   is((home.match(/gaze\.frame\(dt, W, H\)/g) || []).length, 1, 'frame una vez por cuadro');
-  ok(/if \(!sentiment\?\.isOpen \|\| sentiment\.docked\) return null;/.test(home), 'el slot solo en vertical/angosto');
-  ok(/\(sentiment\?\.isOpen && sentiment\.docked\)/.test(home), 'dockLayout tambien con Sentiment');
+  ok(/if \(!sentiment\?\.isOpen\) return null;/.test(home), 'el hueco de Simi existe siempre que Sentiment este abierto (horizontal o vertical)');
+  ok(!/\(sentiment\?\.isOpen && sentiment\.docked\)/.test(home), 'Sentiment ya no usa el dock de Resumen: Simi va en su hueco de la derecha');
   ok(home.includes("'--dock-d', '--dock-cx'") && home.includes("'--dock-left', Math.round(d.left)"), 'variables del dock');
-  // --dock-left es la unica variable que Sentiment necesita fuera de Resumen y ya existia
+  // --dock-left la usa Resumen (summary.css); Sentiment ya no la lee
   ok(/st\.setProperty\('--dock-left'/.test(home));
 });
 

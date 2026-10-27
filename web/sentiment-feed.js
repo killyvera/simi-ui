@@ -128,7 +128,7 @@ export function buildFocusItems({ slides = [], trends = [], panel = null, posts 
       why: d ? `${d.pct}% de los titulares se sienten ${d.name.toLowerCase()}` : panel.phrase, line: panel.phrase,
     });
   }
-  for (const p of posts) out.push({ id: 'post:' + p.id, kind: 'post', emotion: p.emotion, intensity: p.intensity, why: `«${p.title}»` });
+  for (const p of posts) out.push({ id: 'post:' + p.id, kind: 'post', emotion: p.emotion, intensity: p.intensity, why: `«${p.title}»`, title: p.title, link: p.link, topic: p.topic });
   return out;
 }
 

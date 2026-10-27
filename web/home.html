@@ -192,10 +192,10 @@ const slotTarget = (r) => {
   return { x: (r.left + r.width / 2 - innerWidth / 2) / ppw, y: 0.45 + (innerHeight / 2 - (r.top + r.height / 2)) / ppw, s, bias: 0 };
 };
 const assistantTarget = () => slotTarget(assistant.slot());
-// Sentiment en pantalla ancha usa el dock de Resumen (Simi a la izquierda, el celular a la derecha); en vertical o angosto reserva
-// un hueco propio para Simi (sentiment.js, slot()). Mientras ese hueco no tenga medida, Simi sigue el diseno de paneles.
+// Sentiment reserva un hueco para Simi (sentiment.js, slot()) y la hoja lo coloca en CSS: a la derecha en horizontal, arriba en vertical.
+// Mientras ese hueco no tenga medida, Simi sigue el diseno de paneles.
 const sentimentSlot = () => {
-  if (!sentiment?.isOpen || sentiment.docked) return null;
+  if (!sentiment?.isOpen) return null;
   const r = sentiment.slot();
   return r.width > 8 && r.height > 8 ? r : null;
 };
@@ -203,7 +203,7 @@ const sentimentSlot = () => {
 //   borde | g | Simi | g | iconos | g | carta | g | borde.   La carta mide ~45 % del ancho; g sale de lo que sobra.
 const ICON_W = 60, RAIL_W = 106;   // = .sum-ic y .sum-rail de summary.css
 function dockLayout() {
-  if (innerHeight > innerWidth || !sides.size || !(document.querySelector('.sumPanel.open') || (sentiment?.isOpen && sentiment.docked))) return null;
+  if (innerHeight > innerWidth || !sides.size || !document.querySelector('.sumPanel.open')) return null;
   const halfW = half() * camera.aspect, s = Math.min(0.85, (0.3 * halfW) / 0.42);
   const D = 2 * 0.5 * s * effectiveAvatarScale() * ((innerHeight / 2) / half());
   const W = innerWidth, u = Math.min(W, innerHeight) / 100;
@@ -270,7 +270,7 @@ loadSimi().then((s) => {
   kpi = createChat(s, { onLayout: layout('kpi'), title: 'KPI · Dr. Simi (demo)', placeholder: 'Pregunta por un KPI…', chips: KPI_CHIPS, respond: kpiRespond });
   summary = createSummary(s, { onLayout: layout('summary') });
   strategies = createStrategies(s, { onLayout: layout('strategies') });
-  sentiment = createSentiment(s, { onLayout: layout('sentiment'), gaze });
+  sentiment = createSentiment(s, { onLayout: layout('sentiment'), gaze, onAsk: (text) => { openPanel('chat'); chat?.ask(text); } });
   voice = createVoice(s, { onLayout: layout('voice') });
   settings = createSettings(s, { onLayout: layout('settings') });
   // entrada del inicio Asistente: Simi espera oculta en su hueco hasta que todo cargo y entra primero, con un pequeno rebote

@@ -1,13 +1,13 @@
 # Sentiment: la red social de Dr. Simi en un celular 3D
 
-Sección para una **pantalla grande** (16:9: sala de juntas, pared de una sucursal). Muestra qué se dice y qué se siente en línea sobre **Dr. Simi** y **Farmacias Similares**, y el top de búsquedas de México, dentro de una red social ficticia en un **celular 3D gigante**, mientras la carita 3D de Simi, a la izquierda, lo mira y **reacciona en tiempo real** a lo que se enfoca. Es una propuesta construida, no un producto cerrado: ver "Límites y siguientes pasos".
+Sección para una **pantalla grande** (16:9: sala de juntas, pared de una sucursal). Muestra qué se dice y qué se siente en línea sobre **Dr. Simi** y **Farmacias Similares**, y el top de búsquedas de México, dentro de una red social ficticia en un **celular 3D gigante**, mientras la carita 3D de Simi, a la derecha, lo mira y **reacciona en tiempo real** a lo que se enfoca. Es una propuesta construida, no un producto cerrado: ver "Límites y siguientes pasos".
 
 El diseño y las decisiones están en `docs/superpowers/specs/2026-10-26-sentiment-phone-design.md` (su última sección, "Estado al cerrar", dice qué cambió respecto al spec). La presentación anterior en "sala" (`2026-10-26-sentiment-design.md`) queda como antecedente: los datos, el léxico y las emociones se conservan. Aquí va cómo funciona lo que quedó construido.
 
 Tres reglas del usuario gobiernan la sección y se respetan en el código:
 
 1. **Solo cambia Sentiment.** Resumen y lo compartido (`deck.js`, `deck.css`, `summary.css`, `report-*.js`, `chat.js`, `strategies.js`) no se tocan: el estilo de la carta 3D de Resumen se copió a clases propias (`sn-phone-*`).
-2. **Simi se ve siempre**, a la izquierda, grande, mirando el celular.
+2. **Simi se ve siempre**, a la derecha, grande, mirando el celular.
 3. **El celular está recto y casi quieto**: pose fija de tres cuartos muy leve, sin giro lateral ni balanceo en reposo.
 
 ---
@@ -35,9 +35,9 @@ Tres reglas del usuario gobiernan la sección y se respetan en el código:
 
 ## 2. Qué se ve
 
-Pantalla completa por debajo del canvas de Simi (z 29 contra 30). En horizontal (ancho >= alto y >= 900 px) la composición es la de Resumen: borde, Simi, zona del celular; `home.html` calcula el dock (`--dock-left`, `--dock-d`, `--dock-cx`) y Sentiment lo usa. En vertical o angosto no hay marco: franja de Simi arriba y la app a pantalla completa debajo, con la misma app y el mismo director.
+Pantalla completa por debajo del canvas de Simi (z 29 contra 30). En horizontal (ancho >= alto y >= 900 px) la composición es la de la propuesta: cifras a la izquierda (% positivo y menciones), celular al centro, Simi a la derecha con su burbuja, tarjeta "Explorar esta nota" abajo a la derecha y barra para preguntarle a Simi abajo. El hueco de Simi lo mide `sentiment.slot()` y `home.html` la coloca ahí. El celular se arrastra por su marco (la pantalla sigue siendo de la app). En vertical o angosto no hay marco: franja de Simi arriba y la app a pantalla completa debajo, con la misma app y el mismo director.
 
-1. **Simi y su placa.** A la izquierda, grande (cerca del 42 % del alto a 1080p), girada hacia el celular con `simi-gaze.js`: ignora el puntero mientras Sentiment está abierto y lo retoma al cerrar. Debajo, la placa "Simi se siente" con la emoción, su intensidad y la frase como burbuja (`aria-live`). El color de la emoción se derrama como ambiente (`--emo`, animado) y suben reacciones flotantes del canto del celular hacia ella.
+1. **Simi y su placa.** A la derecha, grande (cerca del 42 % del alto a 1080p), girada hacia el celular con `simi-gaze.js`: ignora el puntero mientras Sentiment está abierto y lo retoma al cerrar. Debajo, la placa "Simi se siente" con la emoción, su intensidad y la frase como burbuja (`aria-live`). El color de la emoción se derrama como ambiente (`--emo`, animado) y suben reacciones flotantes del canto del celular hacia ella.
 2. **El celular.** Recto y casi quieto: pose fija `rotateY(-8deg) rotateX(1.5deg)` sin `rotateZ`, perspectiva 1400 px y sin balanceo en reposo (con el puntero quieto la pose no cambia nada). Solo el puntero lo mueve +-1.5 grados con un muelle amortiguado y el scroll lo cabecea 0.6 grados como máximo; el bucle de animación se apaga solo en cuanto todo está quieto. Mide 118 % del alto de la ventana (sale por arriba y por abajo) con proporción 9:19.5 y su canto derecho se ve unos 16 px (13.6 como mínimo con el puntero en la esquina). El grosor son 14 rebanadas `translateZ`; el mazo de dos placas asoma por el lado de Simi y la sombra es larga, como en Resumen. No hay WebGL dentro de la pantalla.
 3. **La app (Sentiment).** Barra de estado, cabecera, historias (un anillo por tema y uno para Tendencias) y, en este orden: **Pulso** (carrusel con `scroll-snap`, un slide por tema con neto, variación y minigráfica de 14 días), **Top de búsquedas** (filas que se expanden con la nota y su imagen), **Qué sienten** (las siete emociones como reacciones) y **Lo que se dice** (chips de filtro y publicaciones con la imagen de la nota o arte de respaldo). Barra de pestañas inferior que sigue el scroll.
 4. **Cabecera de la columna.** Icono 3D propio que cambia de carita y de color con la emoción, indicador En vivo / Datos de ejemplo, pausa del recorrido, actualizar y cerrar. La pastilla de dentro del celular repite el estado de los datos y avanza igual ("hace N min" se refresca cada 15 s).

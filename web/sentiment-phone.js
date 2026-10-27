@@ -1,6 +1,6 @@
 // sentiment-phone.js: el celular 3D de Sentiment. CSS 3D puro con la pantalla DOM real (texto nitido, scroll y toque nativos, ningun
 // contexto WebGL). Toma de la carta 3D de Resumen la perspectiva, la pose de tres cuartos mirando hacia Simi, el brillo, la sombra larga y
-// el mazo detras, pero engrosada y alargada: 118 % del alto de la ventana, 9:19.5, y sale por arriba y por abajo.
+// el mazo detras, pero engrosada: 9:19.5 y del alto de la zona que le da sentiment.js. El marco se agarra y se arrastra (solo el marco: la pantalla es de la app).
 //
 //   const phone = createPhone(zona, { reduced });
 //   phone.screen            donde vive la app (hoja plana; trae --vis-top y --vis-bottom en px, el texto base sigue al ancho)
@@ -20,10 +20,9 @@ const BASE = { rx: 1.5, ry: -8 };
 const PAR_Y = 1.5, PAR_X = 1;   // paralaje maximo del puntero (grados)
 const KICK = 0.6;               // cabeceo maximo por scroll (grados)
 const ASPECT = 9 / 19.5;
-const SCALE = 1.18;             // alto del celular / alto de la zona
+const SCALE = 1;                // alto del celular / alto de la zona: la zona ya deja sitio a la barra de abajo y a la cabecera
 const THICK = 0.15;             // grosor / ancho
 const EDGE = 16;                // canto derecho visible en reposo (px); con el puntero en la esquina opuesta baja ~2 px y sigue por encima de 12
-const CENTER = 0.74;            // el centro del celular, como fraccion del ancho de la ventana
 const SLICES = 14;
 const PEEK = 16;               // cuanto asoma cada placa del mazo por el lado de Simi (px)
 
@@ -41,7 +40,7 @@ function projector(cx, cy, pose, eyeX) {
 }
 
 export function createPhone(host, { reduced = false } = {}) {
-  const el = div('sn-phone'), body = div('sn-phone-body'), front = div('sn-phone-front'), glass = div('sn-phone-glass'), screen = div('sn-screen');
+  const el = div('sn-phone'), body = div('sn-phone-body'), front = div('sn-phone-front'), glass = div('sn-phone-glass'), screen = div('sn-screen'), bezel = div('sn-phone-bezel');
   const probe = div('sn-phone-probe');
   body.append(div('sn-phone-shadow'));
   const ghosts = [1, 2].map((g) => { const gh = div('sn-phone-ghost'); gh.style.setProperty('--g', g); body.append(gh); return gh; });
@@ -49,13 +48,15 @@ export function createPhone(host, { reduced = false } = {}) {
   glass.append(screen, div('sn-phone-sheen'));
   const glare = div('sn-phone-glare'); glare.append(document.createElement('i'));
   glass.append(glare);
-  front.append(div('sn-phone-bezel'), glass);
+  front.append(bezel, glass);
   body.append(front);
   el.append(body, probe);
   el.style.perspective = D + 'px';
   host.append(el);
 
   let geo = null, flatMode = false, alive = true, last = '';
+  const offset = { x: 0, y: 0 };   // lo que el usuario arrastro el celular desde el centro de su zona (px)
+  let drag = null;
   const subs = new Set();
   const pose = { rx: BASE.rx, ry: BASE.ry, vx: 0, vy: 0 };
   let ptr = { x: 0, y: 0 }, kick = 0, raf = 0, t0 = 0;
@@ -66,9 +67,10 @@ export function createPhone(host, { reduced = false } = {}) {
 
   function measure(r) {
     const vw = innerWidth, vh = innerHeight;
-    const ph = r.height * SCALE, pw = ph * ASPECT, T = pw * THICK;
-    const cy = r.top + r.height / 2;
-    let cx = Math.max(vw * CENTER, r.left + pw / 2 + Math.max(16, r.width * 0.03));
+    const ph = Math.min(r.height, r.width / ASPECT) * SCALE, pw = ph * ASPECT, T = pw * THICK;   // si la zona es angosta, el celular se achica para caber
+    // centro de la zona mas el arrastre; el celular no se va del todo fuera de la ventana (siempre queda una parte a la que agarrarse)
+    const cy = clamp(r.top + r.height / 2 + offset.y, ph * 0.3, vh - ph * 0.3);
+    const cx = clamp(r.left + r.width / 2 + offset.x, pw * 0.3, vw - pw * 0.3);
     let eyeX = cx + pw * 0.6;
     const g = { pw, ph, T, cx, cy };
     for (let i = 0; i < 3; i++) {
@@ -79,7 +81,7 @@ export function createPhone(host, { reduced = false } = {}) {
       const rim = projector(g.cx, g.cy, BASE, eyeX)(pw / 2, 0, -T).x;
       const over = rim - (vw - 8);
       if (over <= 0) break;
-      g.cx = Math.max(r.left + pw / 2 + 8, g.cx - over);
+      g.cx = Math.max(pw / 2 + 8, g.cx - over);
     }
     g.eyeX = eyeX;
     // el mazo de atras queda mas lejos y la perspectiva lo encoge hacia el ojo: cada placa se corre a la izquierda lo justo para asomar PEEK px por g
@@ -126,7 +128,7 @@ export function createPhone(host, { reduced = false } = {}) {
       geo = measure(r);
       const g = geo;
       el.style.perspectiveOrigin = `${(g.eyeX - r.left).toFixed(1)}px ${(g.cy - r.top).toFixed(1)}px`;
-      for (const [k, v] of Object.entries({ pw: g.pw, ph: g.ph, pt: g.T, pr: g.pr, bz: g.bz, fr: g.fr, ps: Math.min(40, g.pw * 0.07), pcx: g.cx - r.left, sw: g.sw })) el.style.setProperty('--' + k, v.toFixed(2) + 'px');
+      for (const [k, v] of Object.entries({ pw: g.pw, ph: g.ph, pt: g.T, pr: g.pr, bz: g.bz, fr: g.fr, ps: Math.min(40, g.pw * 0.07), pcx: g.cx - r.left, pcy: g.cy - r.top, sw: g.sw })) el.style.setProperty('--' + k, v.toFixed(2) + 'px');
     }
     ghosts.forEach((gh, i) => gh.style.setProperty('--gx', (geo ? geo.gx[i] : 0).toFixed(1) + 'px'));
     const v = compute();
@@ -173,6 +175,31 @@ export function createPhone(host, { reduced = false } = {}) {
     addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('mouseleave', onLeave);
   }
+
+  // ------------------------------------------------------------------ arrastre por el marco
+  // solo el marco agarra el celular: lo que cae dentro de la pantalla (scroll, toques) es de la app. Mover el celular no cambia la app; visible() ya trae el nuevo sitio para la mirada de Simi
+  const grab = (e) => {
+    if (e.button > 0 || flatMode || !alive || e.target.closest('.sn-screen')) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: offset.x, oy: offset.y };
+    front.setPointerCapture(e.pointerId);
+    el.classList.add('is-grab');
+    e.preventDefault();
+  };
+  const dragTo = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    offset.x = drag.ox + e.clientX - drag.x;
+    offset.y = drag.oy + e.clientY - drag.y;
+    layout();
+  };
+  const drop = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null;
+    el.classList.remove('is-grab');
+  };
+  front.addEventListener('pointerdown', grab);
+  front.addEventListener('pointermove', dragTo);
+  front.addEventListener('pointerup', drop);
+  front.addEventListener('pointercancel', drop);
 
   layout();
 

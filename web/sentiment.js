@@ -1,20 +1,23 @@
 // sentiment.js: Sentiment, la red social de Simi. Pantalla completa (z 29, por debajo del canvas de Simi, igual que el inicio Asistente)
 // pensada para una pantalla grande:
-//   Simi         a la izquierda, grande, mirando el celular; CAMBIA DE EXPRESION Y HABLA segun lo que se enfoca en la app
-//   placa        "Simi se siente": la emocion en grande y su frase, bajo la cara de Simi
-//   celular      CSS 3D (sentiment-phone.js) con la app: Pulso, Top, Que sienten y Lo que se dice (sentiment-feed.js)
+//   Simi         a la derecha, grande, mirando el celular; CAMBIA DE EXPRESION Y HABLA segun lo que se enfoca en la app
+//   placa        la emocion en grande y su frase, como burbuja a la izquierda de Simi ("Esta nota transmite…" si es un titular)
+//   cifras       a la izquierda: % positivo y menciones, calculadas de los datos
+//   celular      CSS 3D (sentiment-phone.js) en el centro, arrastrable por el marco, con la app: Pulso, Top, Que sienten y Lo que se dice (sentiment-feed.js)
+//   explorar     la nota enfocada: ver la fuente o ir a sus notas relacionadas; la barra inferior le pregunta a Simi (onAsk)
 //   director     cada elemento que queda al centro de la pantalla visible del celular dirige a Simi, al color del ambiente,
 //                a las reacciones que suben hacia ella, a las particulas y a su mirada
 //   automatico   recorre la app solo, elemento por elemento; la rueda, el toque o una tecla lo pausan y se reanuda a los 20 s
 // Los datos salen de sentiment-data.js (/api/sentimiento o la foto demo).
 //
-//   const sn = createSentiment(simi, { onLayout, gaze });   sn.open() / close() / toggle() / isOpen / docked / slot()
-// docked: true en horizontal (>= 900 px y ancho >= alto): Simi va en el dock que calcula home.html; si no, slot() es el hueco de Simi.
+//   const sn = createSentiment(simi, { onLayout, gaze, onAsk });   sn.open() / close() / toggle() / isOpen / docked / slot()
+// onAsk(texto): la barra de abajo manda la pregunta (home.html abre el chat con ella).
+// docked: true en horizontal (>= 900 px y ancho >= alto). En ambos casos Simi va en el hueco que slot() mide (la hoja lo coloca en CSS).
 import { createIcons3D } from './icon3d.js';
 import { createMoodFx } from './sentiment-fx.js';
 import { createPhone } from './sentiment-phone.js';
 import { createFeed } from './sentiment-feed.js';
-import { EMOTIONS, EMO_ORDER, emo, timeAgo, loadSentiment, greeting } from './sentiment-data.js';
+import { EMOTIONS, EMO_ORDER, emo, timeAgo, loadSentiment, greeting, buildPosts, focusTotals } from './sentiment-data.js';
 
 const REFRESH = 10 * 60e3;    // se actualiza solo mientras esta abierto
 const RESUME = 20000;         // tras tocar algo, el recorrido automatico espera esto antes de seguir
@@ -32,7 +35,7 @@ const speechMs = (t) => clamp(t.length * 65, 1200, 20000);   // lo que tarda sim
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
-export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {}) {
+export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE, onAsk = () => {} } = {}) {
   let root = null, isOpen = false, gen = 0;
   let data = null, live = false;
   let phone = null, feed = null, fx = null, icons = null, offVisible = null, ui = {};
@@ -56,14 +59,28 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
         <span class="sn-mark" aria-hidden="true"><i class="ti ti-mood-heart"></i></span>
         <div class="sn-title">
           <h2>Sentiment</h2>
-          <span class="sn-live" role="status"><i aria-hidden="true"></i><b>Cargando…</b><small></small></span>
+          <p class="sn-sub">Mirada social</p>
         </div>
         <div class="sn-tools">
+          <span class="sn-live" role="status"><i aria-hidden="true"></i><b>Cargando…</b><small></small></span>
           <button type="button" class="sn-btn" data-act="play"><i class="ti ti-player-pause" aria-hidden="true"></i></button>
           <button type="button" class="sn-btn" data-act="refresh" aria-label="Actualizar datos"><i class="ti ti-refresh" aria-hidden="true"></i></button>
           <button type="button" class="sn-btn" data-act="close" aria-label="Cerrar Sentiment"><i class="ti ti-x" aria-hidden="true"></i></button>
         </div>
       </header>
+      <aside class="sn-stats" aria-label="Cifras de las menciones">
+        <section class="sn-stat sn-stat-pos">
+          <div class="sn-ring-box" aria-hidden="true">
+            <svg class="sn-ring" viewBox="0 0 36 36"><circle class="sn-ring-bg" cx="18" cy="18" r="15.5"></circle><circle class="sn-ring-fg" cx="18" cy="18" r="15.5" pathLength="100"></circle></svg>
+            <i class="ti ti-mood-happy"></i>
+          </div>
+          <div class="sn-stat-txt"><b class="sn-stat-v">—</b><span>Positivo</span></div>
+        </section>
+        <section class="sn-stat sn-stat-men">
+          <span class="sn-stat-ic" aria-hidden="true"><i class="ti ti-message-circle"></i></span>
+          <div class="sn-stat-txt"><b class="sn-stat-v">—</b><span>Menciones</span><small>titulares, 30 días</small></div>
+        </section>
+      </aside>
       <div class="sn-avatar" aria-hidden="true"><i class="sn-pedestal"></i></div>
       <div class="sn-plaque" aria-live="polite" aria-label="Simi se siente">
         <span class="sn-pl-k">Simi se siente</span>
@@ -72,6 +89,15 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
         <p class="sn-pl-say"></p>
         <small class="sn-pl-why"></small>
       </div>
+      <section class="sn-explore" aria-label="Explorar esta nota">
+        <h3><i class="ti ti-compass" aria-hidden="true"></i>Explorar esta nota</h3>
+        <button type="button" class="sn-ex" data-act="source" disabled><span>Ver fuente</span><i class="ti ti-external-link" aria-hidden="true"></i></button>
+        <button type="button" class="sn-ex" data-act="related" disabled><span>Notas relacionadas</span><i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+      </section>
+      <form class="sn-ask" role="search">
+        <input type="text" class="sn-ask-in" aria-label="Pregunta a Simi" placeholder="Simi, explícame esta noticia…" autocomplete="off">
+        <button type="submit" class="sn-ask-go" aria-label="Enviar a Simi"><i class="ti ti-send" aria-hidden="true"></i></button>
+      </form>
       <div class="sn-zone"></div>
       <div class="sn-reacts" aria-hidden="true"></div>`;
     document.body.appendChild(root);
@@ -79,13 +105,18 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
     const $ = (s) => root.querySelector(s);
     ui = {
       live: $('.sn-live'), play: $('[data-act="play"]'), refresh: $('[data-act="refresh"]'), mark: $('.sn-mark'), icons: $('.sn-icons3d'),
-      avatar: $('.sn-avatar'), plaque: $('.sn-plaque'), plEmo: $('.sn-pl-emo'), plMeter: $('.sn-pl-meter i'), plSay: $('.sn-pl-say'), plWhy: $('.sn-pl-why'),
+      avatar: $('.sn-avatar'), plaque: $('.sn-plaque'), plK: $('.sn-pl-k'), plEmo: $('.sn-pl-emo'), plMeter: $('.sn-pl-meter i'), plSay: $('.sn-pl-say'), plWhy: $('.sn-pl-why'),
       zone: $('.sn-zone'), reacts: $('.sn-reacts'),
+      posV: $('.sn-stat-pos .sn-stat-v'), posRing: $('.sn-ring-fg'), menV: $('.sn-stat-men .sn-stat-v'),
+      explore: $('.sn-explore'), src: $('[data-act="source"]'), rel: $('[data-act="related"]'), ask: $('.sn-ask'), askIn: $('.sn-ask-in'),
     };
     $('[data-act="close"]').addEventListener('click', close);
     ui.refresh.addEventListener('click', () => refresh(true));
     ui.play.addEventListener('click', () => setAuto(!auto));
     ui.play.hidden = !motion();   // con movimiento reducido no hay recorrido automatico
+    ui.src.addEventListener('click', openSource);
+    ui.rel.addEventListener('click', relatedNotes);
+    ui.ask.addEventListener('submit', askSimi);
 
     // icono 3D propio: la carita cambia de emocion (la dirige actuate) y de color
     try {
@@ -136,10 +167,11 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
     fx.setOrigin(a.left - r0.left + a.width / 2, a.top - r0.top + a.height / 2, Math.min(a.width, a.height) * 0.42);
   }
   /** Simi actua una emocion: cara, boca, color del ambiente, particulas, reacciones, icono y placa. */
-  function actuate(id, { line, why = '', intensity = 0.6, burst = true } = {}) {
+  function actuate(id, { line, why = '', intensity = 0.6, burst = true, kind = '' } = {}) {
     const E = emo(id), say = line || nextLine(E.id);
     root.style.setProperty('--emo', E.color);
     phone?.setTint(E.color);
+    ui.plK.textContent = kind === 'post' ? 'Esta nota transmite' : 'Simi se siente';
     ui.plEmo.textContent = E.name;
     ui.plSay.textContent = say;
     ui.plWhy.textContent = why;
@@ -187,6 +219,7 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
   /** Un elemento quedo al centro (ya estable en el feed). Siempre se mira; la expresion y la frase siguen las reglas de ritmo. */
   function onFocus(item, { via } = {}) {
     if (!isOpen || !item) return;
+    paintExplore();
     look(item);
     want = item;
     if (via === 'tap') { tryAct(true); return; }          // el usuario lo pidio: se actua ya
@@ -202,7 +235,7 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
     if (wait > 0) { tAct = setTimeout(() => tryAct(false), wait); return; }   // entre frases, al menos MIN_SAY; gana el ultimo elemento
     want = null; acted = it.id;
     gaze.nudge(it.emotion === 'sorpresa' || it.emotion === 'miedo' ? -0.1 : 0.12);   // asiente al fijarse; con sorpresa o miedo levanta la cabeza
-    actuate(it.emotion, { line: it.line, why: it.why, intensity: it.intensity });
+    actuate(it.emotion, { line: it.line, why: it.why, intensity: it.intensity, kind: it.kind });
   }
   function onScroll(s) {
     if (!isOpen || !s) return;
@@ -276,6 +309,50 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
     if (auto) { syncIdx(); schedule(600); }
   }
 
+  // ------------------------------------------------------------------ la nota enfocada: fuente, relacionadas y preguntarle a Simi
+  /** Solo un titular es una nota: el pulso, las tendencias y las emociones no tienen fuente ni notas relacionadas. */
+  const focusedNote = () => { const f = feed?.focused(); return f && f.kind === 'post' ? f : null; };
+  function paintExplore() {
+    if (!ui.explore) return;
+    const n = focusedNote();
+    ui.explore.classList.toggle('is-idle', !n);
+    ui.src.disabled = !n || !n.link;
+    ui.rel.disabled = !n;
+  }
+  function openSource() {
+    const n = focusedNote();
+    if (!n?.link) return;
+    hold();
+    window.open(n.link, '_blank', 'noopener,noreferrer');
+  }
+  /** Notas relacionadas: la app va a "Lo que se dice" filtrada por el tema de la nota enfocada. */
+  function relatedNotes() {
+    const n = focusedNote();
+    if (!n || !feed) return;
+    hold();
+    feed.setFilter(n.topic || 'all');
+    feed.jump('dicen');
+  }
+  /** La barra de abajo: lo escrito, o si esta vacia y hay una nota enfocada, que Simi la explique. Abre el chat (cierra Sentiment). */
+  function askSimi(e) {
+    e.preventDefault();
+    const n = focusedNote(), typed = ui.askIn.value.trim();
+    const q = typed || (n ? `Explícame esta noticia: «${n.title}»` : '');
+    if (!q) return;
+    ui.askIn.value = '';
+    onAsk(q);
+  }
+  /** Las cifras de la izquierda: positivo (parte de los titulares con tono positivo) y menciones (titulares de los dos temas). */
+  function paintStats() {
+    if (!data || !ui.posV) return;
+    const posts = buildPosts(data, 'all', { limit: Infinity });
+    const pos = posts.filter((p) => p.pill.id === 'pos').length;
+    const pct = posts.length ? Math.round((pos / posts.length) * 100) : null;
+    ui.posV.textContent = pct == null ? '—' : pct + '%';
+    ui.posRing.style.strokeDasharray = `${pct ?? 0} 100`;
+    ui.menV.textContent = String(focusTotals(data, 'all').n);
+  }
+
   // ------------------------------------------------------------------ datos
   function setLive() {
     const t = data.generatedAt || data.capturedAt;
@@ -296,6 +373,7 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
       data = r.data; live = r.live;
       setLive();
       feed.setData(r);   // al actualizar, la app conserva el lugar (el elemento enfocado sigue al centro)
+      paintStats();
       if (first) begin();
       else syncIdx();
     } catch (e) {
@@ -334,6 +412,7 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
     isOpen = true; gen++;
     build();
     mount();
+    paintExplore();
     setAuto(motion());
     simi.expr('feliz', 1.5);
     onLayout('side');
@@ -368,10 +447,10 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
 
   return {
     open, close, toggle: () => (isOpen ? close() : open()),
-    /** Hueco de Simi en pantalla (px); home.html la coloca ahi cuando no esta en el dock. */
+    /** Hueco de Simi en pantalla (px); home.html la coloca ahi. */
     slot: () => (ui.avatar ? ui.avatar.getBoundingClientRect() : new DOMRect(0, 0, 0, 0)),
     get isOpen() { return isOpen; },
-    /** Horizontal: Simi va en el dock que calcula home.html. Vertical o angosto: se usa slot(). */
+    /** Horizontal: Simi a la derecha, en el hueco de la hoja. Vertical o angosto: franja de Simi arriba. */
     get docked() { return isOpen && wide(); },
   };
 }
