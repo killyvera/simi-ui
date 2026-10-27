@@ -18,7 +18,7 @@ Tres reglas del usuario gobiernan la sección y se respetan en el código:
 |---|---|
 | Acceso | 5º icono del inicio Asistente (su icono 3D **cambia de carita**), burbuja rosa del menú orbital, `home.html?open=sentiment` |
 | Orquestador: columna de Simi, placa, director de emociones, modo automático, reacciones | `web/sentiment.js` y `web/sentiment.css` |
-| Celular 3D (CSS puro, pantalla DOM real) | `web/sentiment-phone.js` y `web/sentiment-phone.css` |
+| Celular 3D (caratula CSS con pantalla DOM real; cuerpo de titanio extruido desde un SVG en three.js, en un canvas detrás) | `web/sentiment-phone.js` y `web/sentiment-phone.css` |
 | La app dentro del celular (Pulso, Top, Qué sienten, Lo que se dice) | `web/sentiment-feed.js` y `web/sentiment-feed.css` |
 | Datos del cliente (emociones, carga con respaldo, armado de slides, filas y publicaciones, arte de respaldo) | `web/sentiment-data.js` |
 | Mirada de Simi (puro, sin DOM) | `web/simi-gaze.js`; `web/home.html` la aplica una vez por cuadro |

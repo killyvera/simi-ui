@@ -3,7 +3,7 @@
 //   Simi         a la derecha, grande, mirando el celular; CAMBIA DE EXPRESION Y HABLA segun lo que se enfoca en la app
 //   placa        la emocion en grande y su frase, como burbuja a la izquierda de Simi ("Esta nota transmite…" si es un titular)
 //   cifras       a la izquierda: % positivo y menciones, calculadas de los datos
-//   celular      CSS 3D (sentiment-phone.js) en el centro, arrastrable por el marco, con la app: Pulso, Top, Que sienten y Lo que se dice (sentiment-feed.js)
+//   celular      3D (sentiment-phone.js): caratula CSS y cuerpo de titanio extruido en three.js; en el centro, arrastrable por el marco, con la app: Pulso, Top, Que sienten y Lo que se dice (sentiment-feed.js)
 //   explorar     la nota enfocada: ver la fuente o ir a sus notas relacionadas; la barra inferior le pregunta a Simi (onAsk)
 //   director     cada elemento que queda al centro de la pantalla visible del celular dirige a Simi, al color del ambiente,
 //                a las reacciones que suben hacia ella, a las particulas y a su mirada
