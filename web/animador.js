@@ -130,9 +130,9 @@ new GLTFLoader().load(MODEL_URL, (gltf) => {
     const nodo = new THREE.Object3D(); nodo.name = 'pieza_' + m.name;
     nodo.position.copy(model.worldToLocal(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3())));
     model.add(nodo); nodo.updateMatrix();
-    const src = m.skeleton.bones.slice(), proxies = src.map((b) => { const q = new THREE.Bone(); q.name = b.name; return q; });
-    m.skeleton = new THREE.Skeleton(proxies, m.skeleton.boneInverses);
-    app.piezas.push({ nodo, mesh: m, rest0: nodo.matrix.clone(), src, proxies });
+    const skelOrig = m.skeleton, src = skelOrig.bones.slice(), proxies = src.map((b) => { const q = new THREE.Bone(); q.name = b.name; return q; });
+    m.skeleton = new THREE.Skeleton(proxies, skelOrig.boneInverses);
+    app.piezas.push({ nodo, mesh: m, rest0: nodo.matrix.clone(), src, proxies, skelOrig, skelProxy: m.skeleton });
     boneObj.set(nodo.name, nodo);
     restObj.set(nodo.name, { p: nodo.position.clone(), q: nodo.quaternion.clone(), s: nodo.scale.clone() });
     rest.set(nodo.name, { p: nodo.position.toArray(), q: nodo.quaternion.toArray(), s: nodo.scale.toArray() });

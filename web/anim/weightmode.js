@@ -174,7 +174,9 @@ export function initWeightMode(app) {
     const twins = [];
     root.traverse((o) => { if (o.userData.wireTwin && o.parent) twins.push([o, o.parent]); });
     for (const [o] of twins) o.removeFromParent();
-    const back = () => { for (const [o, p] of twins) p.add(o); };
+    // las mallas con pieza usan huesos proxy (fuera de la escena): el GLB guarda el esqueleto original y luego se vuelve a los proxy
+    for (const pz of app.piezas) pz.mesh.skeleton = pz.skelOrig;
+    const back = () => { for (const [o, p] of twins) p.add(o); for (const pz of app.piezas) pz.mesh.skeleton = pz.skelProxy; };
     new GLTFExporter().parse(root, (glb) => {
       back();
       const a = document.createElement('a');
