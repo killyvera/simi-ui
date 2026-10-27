@@ -1,7 +1,7 @@
 // Service worker de la PWA. Código propio: red primero (siempre la versión nueva) con copia offline.
 // Librerías de CDN, modelo e íconos: caché primero. Datos de unidades: caché y se refresca en segundo plano.
 // /api/* y los tiles de Mapbox no se guardan (token y condiciones de uso de Mapbox).
-const VERSION = 'simi-v80';
+const VERSION = 'simi-v81';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 
