@@ -1,5 +1,5 @@
-/* Celular 3D de Sentiment (sentiment-phone.js). El lenguaje es el de la carta 3D de Resumen (degradado azul oscuro, borde claro, brillo,
-   sombra larga, mazo detras) pero con clases propias: Resumen no se toca. El celular es una hoja plana con la pantalla DOM real; el
+/* Celular 3D de Sentiment (sentiment-phone.js). Marco de titanio con bisel negro, boton lateral, cristal con reflejo y sombra larga
+   (la sombra es la de la carta de Resumen), con clases propias: Resumen no se toca. El celular es una hoja plana con la pantalla DOM real; el
    grosor son rebanadas translateZ que solo existen en el canto derecho, el unico que puede verse (la ventana corta el celular por
    arriba y por abajo, y el punto de fuga cae a la derecha). Todas las medidas en px las calcula el JS y llegan como variables:
    --pw ancho, --ph alto, --pt grosor, --pr esquina, --bz margen del vidrio, --fr marco, --ps ancho de rebanada, --pcx centro, --sw ancho de pantalla.
@@ -14,25 +14,27 @@
 .sn-phone-shadow { position:absolute; inset:0; border-radius:var(--pr); background:#000; transform:translateZ(calc(var(--pt) * -1 - 2px)); transition:box-shadow .35s ease;
   box-shadow:0 calc(var(--u) * 3) calc(var(--u) * 4.3) rgba(0, 0, 0, .55), calc(var(--u) * -1.4) calc(var(--u) * .8) calc(var(--u) * 4) rgba(0, 0, 0, .38); }
 
-/* mazo detras: placas finas y oscuras que asoman por el lado de Simi */
-.sn-phone-ghost { position:absolute; left:0; top:0; width:30%; height:100%; border-radius:var(--pr) 0 0 var(--pr); border:1px solid rgba(58, 118, 200, .38); border-right:0;
-  background:linear-gradient(158deg, rgba(5, 14, 38, .94), rgba(2, 6, 20, .97));
-  transform:translate3d(var(--gx, 0px), calc(var(--g) * 14px), calc(var(--pt) * -1 - var(--g) * 60px)); opacity:calc(.8 / var(--g)); }
-
-/* canto: cada rebanada es una tira pegada al borde derecho; claro cerca de la placa frontal y oscuro hacia atras (--k: 0 frente, 1 fondo).
-   Lo que se ve de cada una es solo su borde derecho, asi que el degradado corre a lo largo del canto: reflejo metalico y tinte de la emocion. */
+/* canto: cada rebanada es una tira pegada al borde derecho; clara cerca de la placa frontal y oscura hacia atras (--k: 0 frente, 1 fondo).
+   Titanio: el degradado corre a lo largo del canto (reflejo metalico) y el tinte de la emocion apenas lo colorea. */
 .sn-phone-slice { position:absolute; right:0; top:0; width:var(--ps); height:100%; transform:translateZ(calc(var(--k) * var(--pt) * -1));
   background:linear-gradient(180deg,
-    color-mix(in srgb, color-mix(in srgb, #c4e0ff, #0b1a33 calc(var(--k) * 100%)), var(--sn-tint) 14%) 0,
-    color-mix(in srgb, color-mix(in srgb, #6a93c9, #09131f calc(var(--k) * 100%)), var(--sn-tint) 14%) 24%,
-    color-mix(in srgb, color-mix(in srgb, #2d4a75, #060c17 calc(var(--k) * 100%)), var(--sn-tint) 14%) 50%,
-    color-mix(in srgb, color-mix(in srgb, #7da4d8, #09131f calc(var(--k) * 100%)), var(--sn-tint) 14%) 76%,
-    color-mix(in srgb, color-mix(in srgb, #c4e0ff, #0b1a33 calc(var(--k) * 100%)), var(--sn-tint) 14%) 100%); }
+    color-mix(in srgb, color-mix(in srgb, #eef3fa, #161c26 calc(var(--k) * 100%)), var(--sn-tint) 10%) 0,
+    color-mix(in srgb, color-mix(in srgb, #9aa6b8, #0d121b calc(var(--k) * 100%)), var(--sn-tint) 10%) 26%,
+    color-mix(in srgb, color-mix(in srgb, #4a5365, #05080d calc(var(--k) * 100%)), var(--sn-tint) 10%) 52%,
+    color-mix(in srgb, color-mix(in srgb, #b6c1d1, #0d121b calc(var(--k) * 100%)), var(--sn-tint) 10%) 78%,
+    color-mix(in srgb, color-mix(in srgb, #eef3fa, #161c26 calc(var(--k) * 100%)), var(--sn-tint) 10%) 100%); }
 
-/* placa frontal: marco metalico, bisel negro y vidrio. Todo lo de dentro es plano, asi que aqui si se puede recortar con overflow */
+/* boton de encendido: una pieza de metal que sobresale del canto derecho, a la altura del cuarto superior (sin el, el canto se ve plano) */
+.sn-phone-btn { position:absolute; right:0; top:calc(var(--ph, 600px) * .24); width:var(--ps); height:calc(var(--ph, 600px) * .09); border-radius:2px;
+  transform:translate3d(calc(var(--ps) * .7), 0, calc(var(--pt) * -.5));
+  background:linear-gradient(90deg, #4a5366, #e8eef7 38%, #a9b4c4 66%, #3d4659); box-shadow:0 0 3px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .25); }
+
+/* placa frontal: banda de titanio (el metal se ve en el borde), bisel negro y vidrio. Todo lo de dentro es plano, asi que aqui si se puede recortar con overflow.
+   El metal es un degradado conico con cuatro bandas claras y oscuras (como el brillo de un marco pulido); el filete interior le da el bisel. */
 .sn-phone-front { position:absolute; inset:0; border-radius:var(--pr); pointer-events:auto; transform-style:preserve-3d;
-  background:conic-gradient(from 200deg at 50% 50%, #9cc2f2, #3b5a8c 14%, #1a2b47 36%, #5f86bd 56%, #213655 76%, #9cc2f2);
-  box-shadow:0 0 0 1px rgba(126, 200, 255, .5), 0 0 calc(var(--u) * 2.6) color-mix(in srgb, var(--sn-tint) 28%, transparent); }
+  background:conic-gradient(from 200deg at 50% 50%, #f1f5fb, #8e99ab 11%, #39414f 27%, #c3ccd9 41%, #6d788b 56%, #2a313d 72%, #b7c1d0 86%, #f1f5fb);
+  box-shadow:inset 0 0 0 1px rgba(255, 255, 255, .6), inset 0 0 0 calc(var(--fr) * .45) rgba(20, 26, 36, .45), 0 0 0 1px rgba(4, 8, 16, .9),
+    0 0 calc(var(--u) * 2.6) color-mix(in srgb, var(--sn-tint) 28%, transparent); }
 /* el marco es el bisel negro (fuera del cristal) y el metal de la placa de atras: ahi se agarra el celular. El cristal no se solapa con el marco
    (si el marco cubriera el cristal, la prueba de impactos se lo come en un costado). La pantalla sigue siendo de la app */
 .sn-phone-bezel { position:absolute; inset:var(--fr); border-radius:calc(var(--pr) - var(--fr)); background:#04070d; pointer-events:auto; touch-action:none; transform:translateZ(-.5px); }
@@ -53,19 +55,23 @@
 .sn-screen :focus-visible { outline:2px solid #8fe3ff; outline-offset:2px; }
 
 /* brillo: el de la carta de Resumen (.deck-sheen), mas un reflejo diagonal que se corre un poco con la pose */
-.sn-phone-sheen { position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:6; background:radial-gradient(90% 40% at 20% 7%, rgba(160, 220, 255, .14), transparent 62%); }
+/* cristal: reflejo diagonal que cruza la pantalla (el de la luz de la sala), un poco de brillo arriba a la izquierda y un filete claro en el borde */
+.sn-phone-sheen { position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:6;
+  background:linear-gradient(118deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .035) 26%, transparent 44%, transparent 68%, rgba(255, 255, 255, .05) 77%, transparent 84%),
+    radial-gradient(90% 40% at 20% 7%, rgba(160, 220, 255, .12), transparent 62%);
+  box-shadow:inset 0 0 0 1px rgba(255, 255, 255, .18), inset 0 0 calc(var(--u) * 1.4) rgba(160, 210, 255, .16); }
 .sn-phone-glare { position:absolute; inset:0; pointer-events:none; z-index:6; overflow:hidden; border-radius:inherit; }
 .sn-phone-glare i { position:absolute; inset:-10% -40%; transform:translate3d(var(--gl, 0%), 0, 0);
   background:linear-gradient(112deg, transparent 38%, rgba(255, 255, 255, .05) 45%, rgba(255, 255, 255, .012) 52%, transparent 60%); }
 /* isla de la cámara del celular de la propuesta: decorativa, sobre la barra de estado de la app */
 .sn-phone-glass::after { content:""; position:absolute; z-index:7; left:50%; top:calc(var(--ph, 600px) * .018); width:calc(var(--pw, 300px) * .3); height:calc(var(--pw, 300px) * .085);
-  transform:translateX(-50%); border-radius:999px; background:#02040a; box-shadow:0 0 0 1px rgba(126, 200, 255, .12); pointer-events:none; }
+  transform:translateX(-50%); border-radius:999px; background:radial-gradient(circle at 76% 50%, #24386a 0 11%, #05080f 17% 100%); box-shadow:0 0 0 1px rgba(126, 200, 255, .12); pointer-events:none; }
 .sn-phone.is-flat .sn-phone-glass::after { display:none; }
 .sn-phone-probe { position:absolute; width:0; height:0; padding:env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); visibility:hidden; pointer-events:none; }
 
 /* sin marco (vertical o angosto): la app ocupa toda la zona, sin rebanadas ni sombra */
 .sn-phone.is-flat .sn-phone-body { left:0; top:0; width:100%; height:100%; transform:none !important; will-change:auto; }
-.sn-phone.is-flat :is(.sn-phone-shadow, .sn-phone-ghost, .sn-phone-slice, .sn-phone-bezel, .sn-phone-sheen, .sn-phone-glare) { display:none; }
+.sn-phone.is-flat :is(.sn-phone-shadow, .sn-phone-btn, .sn-phone-slice, .sn-phone-bezel, .sn-phone-sheen, .sn-phone-glare) { display:none; }
 .sn-phone.is-flat .sn-phone-front { border-radius:0; box-shadow:none; background:none; transform-style:flat; }
 .sn-phone.is-flat .sn-phone-glass { inset:0; border-radius:0; transform:none; }
 

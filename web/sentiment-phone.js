@@ -1,6 +1,6 @@
 // sentiment-phone.js: el celular 3D de Sentiment. CSS 3D puro con la pantalla DOM real (texto nitido, scroll y toque nativos, ningun
-// contexto WebGL). Toma de la carta 3D de Resumen la perspectiva, la pose de tres cuartos mirando hacia Simi, el brillo, la sombra larga y
-// el mazo detras, pero engrosada: 9:19.5 y del alto de la zona que le da sentiment.js. El marco se agarra y se arrastra (solo el marco: la pantalla es de la app).
+// contexto WebGL). Toma de la carta 3D de Resumen la perspectiva, la pose de tres cuartos mirando hacia Simi y la sombra larga; el marco es
+// de titanio con boton lateral. 9:19.5 y del alto de la zona que le da sentiment.js. El marco se agarra y se arrastra (solo el marco: la pantalla es de la app).
 //
 //   const phone = createPhone(zona, { reduced });
 //   phone.screen            donde vive la app (hoja plana; trae --vis-top y --vis-bottom en px, el texto base sigue al ancho)
@@ -21,10 +21,9 @@ const PAR_Y = 1.5, PAR_X = 1;   // paralaje maximo del puntero (grados)
 const KICK = 0.6;               // cabeceo maximo por scroll (grados)
 const ASPECT = 9 / 19.5;
 const SCALE = 1;                // alto del celular / alto de la zona: la zona ya deja sitio a la barra de abajo y a la cabecera
-const THICK = 0.15;             // grosor / ancho
+const THICK = 0.12;             // grosor / ancho (un celular real: ~0.11 a 0.13)
 const EDGE = 16;                // canto derecho visible en reposo (px); con el puntero en la esquina opuesta baja ~2 px y sigue por encima de 12
 const SLICES = 14;
-const PEEK = 16;               // cuanto asoma cada placa del mazo por el lado de Simi (px)
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const div = (cls) => { const n = document.createElement('div'); n.className = cls; return n; };
@@ -43,8 +42,8 @@ export function createPhone(host, { reduced = false } = {}) {
   const el = div('sn-phone'), body = div('sn-phone-body'), front = div('sn-phone-front'), glass = div('sn-phone-glass'), screen = div('sn-screen'), bezel = div('sn-phone-bezel');
   const probe = div('sn-phone-probe');
   body.append(div('sn-phone-shadow'));
-  const ghosts = [1, 2].map((g) => { const gh = div('sn-phone-ghost'); gh.style.setProperty('--g', g); body.append(gh); return gh; });
   for (let i = 1; i <= SLICES; i++) { const sl = div('sn-phone-slice'); sl.style.setProperty('--k', (i / SLICES).toFixed(3)); body.append(sl); }
+  body.append(div('sn-phone-btn'));   // boton de encendido: sobresale del canto derecho, el unico que se ve
   glass.append(screen, div('sn-phone-sheen'));
   const glare = div('sn-phone-glare'); glare.append(document.createElement('i'));
   glass.append(glare);
@@ -84,10 +83,8 @@ export function createPhone(host, { reduced = false } = {}) {
       g.cx = Math.max(pw / 2 + 8, g.cx - over);
     }
     g.eyeX = eyeX;
-    // el mazo de atras queda mas lejos y la perspectiva lo encoge hacia el ojo: cada placa se corre a la izquierda lo justo para asomar PEEK px por g
-    const P = projector(g.cx, g.cy, BASE, eyeX), edge = P(-pw / 2, 0, 0).x;
-    g.gx = [1, 2].map((n) => { let lo = -pw, hi = 0; for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (P(-pw / 2 + mid, 0, -(T + n * 60)).x < edge - n * PEEK) lo = mid; else hi = mid; } return (lo + hi) / 2; });
-    g.bz = pw * 0.028; g.fr = Math.max(2, pw * 0.009); g.pr = pw * 0.145;
+    // fr: la banda de titanio (lo que se ve del metal); bz: el bisel negro fino que sigue, y luego el cristal
+    g.fr = pw * 0.03; g.bz = g.fr + Math.max(2, pw * 0.009); g.pr = pw * 0.145;
     g.sw = pw - 2 * g.bz; g.sh = ph - 2 * g.bz;
     g.r = r; g.vw = vw; g.vh = vh;
     return g;
@@ -130,7 +127,6 @@ export function createPhone(host, { reduced = false } = {}) {
       el.style.perspectiveOrigin = `${(g.eyeX - r.left).toFixed(1)}px ${(g.cy - r.top).toFixed(1)}px`;
       for (const [k, v] of Object.entries({ pw: g.pw, ph: g.ph, pt: g.T, pr: g.pr, bz: g.bz, fr: g.fr, ps: Math.min(40, g.pw * 0.07), pcx: g.cx - r.left, pcy: g.cy - r.top, sw: g.sw })) el.style.setProperty('--' + k, v.toFixed(2) + 'px');
     }
-    ghosts.forEach((gh, i) => gh.style.setProperty('--gx', (geo ? geo.gx[i] : 0).toFixed(1) + 'px'));
     const v = compute();
     screen.style.setProperty('--vis-top', v.insetTop + 'px');
     screen.style.setProperty('--vis-bottom', v.insetBottom + 'px');
