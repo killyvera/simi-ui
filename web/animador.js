@@ -8,6 +8,8 @@ import { simulate, sampleLip, applyLip, MouthShapes } from './anim/lipsync.js';
 import { Timeline } from './anim/timeline.js';
 import { VertexSystem } from './anim/verts.js';
 import { initVertexMode } from './anim/vertmode.js';
+import { initWeightMode } from './anim/weightmode.js';
+import { partnerName, sideOf, mirrorPose } from './anim/espejo.js';
 import { MOUTH_BONES, GESTURE_BONES, lipChannel, shiftKeys, scaleOpen, smoothKeys, simplifyKeys } from './anim/fx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -117,6 +119,26 @@ new GLTFLoader().load(MODEL_URL, (gltf) => {
   }
   app.clips = gltf.animations;
   applyMaterials(); weldNormals();
+  // piezas: cada malla con piel (nariz, ojos, cejas...) tiene un nodo pieza_<nombre> con su pivote en su centro. Sus claves la mueven,
+  // giran y escalan como a un objeto. La malla sigue cargando la piel de sus huesos: el cambio del nodo se aplica encima, con una copia
+  // del esqueleto cuyos huesos son proxies (ver updatePiezas)
+  app.piezas = [];
+  model.updateMatrixWorld(true);
+  const mallas = [];
+  model.traverse((o) => { if (o.isSkinnedMesh && !o.userData.wireTwin && o.visible) mallas.push(o); });
+  for (const m of mallas) {
+    const nodo = new THREE.Object3D(); nodo.name = 'pieza_' + m.name;
+    nodo.position.copy(model.worldToLocal(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3())));
+    model.add(nodo); nodo.updateMatrix();
+    const src = m.skeleton.bones.slice(), proxies = src.map((b) => { const q = new THREE.Bone(); q.name = b.name; return q; });
+    m.skeleton = new THREE.Skeleton(proxies, m.skeleton.boneInverses);
+    app.piezas.push({ nodo, mesh: m, rest0: nodo.matrix.clone(), src, proxies });
+    boneObj.set(nodo.name, nodo);
+    restObj.set(nodo.name, { p: nodo.position.clone(), q: nodo.quaternion.clone(), s: nodo.scale.clone() });
+    rest.set(nodo.name, { p: nodo.position.toArray(), q: nodo.quaternion.toArray(), s: nodo.scale.toArray() });
+    baseXf.set(nodo.name, { p: nodo.position.toArray(), q: nodo.quaternion.toArray(), s: nodo.scale.toArray() });
+  }
+  updatePiezas();   // las matrices de los huesos proxy existen desde ya: las miniaturas se generan antes del primer cuadro
   rig = { bone: (n) => boneObj.get(n), rest: (n) => restObj.get(n), names: [...boneObj.keys()] };
   mouth = new MouthShapes(model, rig);
   app.vs = new VertexSystem();
@@ -125,6 +147,8 @@ new GLTFLoader().load(MODEL_URL, (gltf) => {
   buildHandles();
   app.ready = true;
   app.vm = initVertexMode(app);
+  app.wm = initWeightMode(app);
+  buildEspejoUI();
   setProject(new Project(), null, true);
   buildGalleries();
   $('topInfo').textContent = boneObj.size + ' huesos · ' + app.vs.G + ' vértices';
@@ -288,7 +312,12 @@ canvas.addEventListener('pointerup', (e) => {
   const rc = new THREE.Raycaster(); rc.setFromCamera(ndc, camera);
   const hit = rc.intersectObjects(handles.filter((h) => h.visible), false)[0];
   if (hit) selectBones([hit.object.userData.bone], e.shiftKey);
-  else if (!e.shiftKey) { app.selBones.clear(); app.activeBone = null; onSelectionChanged(); }
+  else {
+    // sin punto de control: clic sobre una malla selecciona su pieza (nariz, ojo, ceja...)
+    const malla = rc.intersectObjects(app.piezas.map((pz) => pz.mesh).filter((m) => m.visible), false)[0];
+    if (malla) selectBones(['pieza_' + malla.object.name], e.shiftKey);
+    else if (!e.shiftKey) { app.selBones.clear(); app.activeBone = null; onSelectionChanged(); }
+  }
 });
 
 // ---------- claves ----------
@@ -362,6 +391,30 @@ function pasteKeys(at = app.time) {
   commit('Pegar claves'); renderLabels();
 }
 app.copyKeys = copyKeys; app.pasteKeys = pasteKeys;
+
+// pose de los huesos seleccionados: se copia la pose del cuadro actual (sin depender de los rombos) y se pega como claves en otro cuadro
+function copyPose() {
+  const names = [...app.selBones].filter((n) => boneObj.has(n));
+  if (!names.length) return say('Selecciona los huesos o piezas cuya pose quieres copiar.');
+  app.poseClip = { from: app.time, bones: names.map((n) => ({ name: n, ...boneNow(n) })) };
+  $('poseInfo').textContent = 'Copiada la pose de ' + names.length + (names.length === 1 ? ' hueso' : ' huesos') + ' del cuadro ' + app.time.toFixed(2) + ' s.';
+  say($('poseInfo').textContent);
+}
+function pastePose() {
+  const clip = app.poseClip;
+  if (!clip) return say('No hay pose copiada.');
+  let n = 0;
+  for (const b of clip.bones) {
+    if (!boneObj.has(b.name)) continue;
+    insertKeys([b.name], { p: true, q: true, s: true }, app.time, { p: b.p, q: b.q, s: b.s });
+    app.override.delete(b.name); n++;
+  }
+  commit('Pegar pose');
+  $('poseInfo').textContent = 'Pose pegada en ' + n + (n === 1 ? ' hueso' : ' huesos') + ', cuadro ' + app.time.toFixed(2) + ' s.';
+  say($('poseInfo').textContent);
+}
+$('poseCopy').onclick = copyPose;
+$('posePaste').onclick = pastePose;
 
 // ---------- filas y capas ----------
 function buildRows() {
@@ -598,6 +651,7 @@ function thumbOf(prj, t) {
   evalPose(prj, t, false);
   mouth.update(null);
   app.model.updateMatrixWorld(true);
+  updatePiezas();
   app.vs.apply(prj.shapes, (s) => prj.shapeWeight(s, t), true);
   camera.fov = 26; camera.aspect = 1.25; camera.position.set(0, 0.52, 1.5); camera.lookAt(0, 0.47, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   renderer.setSize(250, 200, false);
@@ -616,6 +670,11 @@ function card(item, kind) {
   const info = document.createElement('div'); info.className = 'info';
   info.innerHTML = '<div class="nm"></div><div class="ds"></div>';
   info.firstChild.textContent = item.name; info.lastChild.textContent = item.desc || '';
+  if (kind === 'mine' && item.produccion) {   // tu version que queda como default de produccion
+    c.dataset.prod = item.produccion;
+    const pr = document.createElement('div'); pr.className = 'ds'; pr.style.color = 'var(--ok)';
+    pr.textContent = 'Default de producción: ' + item.produccion; info.append(pr);
+  }
   const bt = document.createElement('div'); bt.className = 'bt';
   const load = document.createElement('button'); load.textContent = 'Cargar';
   load.onclick = () => { const p = projectFromItem(item); setProject(p, 'Cargar ' + item.name); togglePlay(true); say('«' + item.name + '» cargada y en reproducción.'); };
@@ -640,59 +699,6 @@ function insertProject(src, t0, name) {
   say('«' + name + '» insertada en ' + t0.toFixed(2) + ' s.');
 }
 // ---------- uso desde Home ----------
-// Lee el codigo de home.html y de todo lo que importa (simi-lite, chat, kpi, summary, voice, stage...) y busca que clips del modelo se
-// reproducen: simi.expr('feliz'), etiquetas [feliz] en los textos que dice Simi, say() (clip hablar) y el reposo (idle).
-// Una animacion "en uso" es un clip del modelo que Home reproduce; las de la galeria propia no se usan en Home.
-const USE_ENTRY = 'home.html';
-async function homeSources() {
-  const seen = new Map();
-  const load = async (path, depth) => {
-    if (seen.has(path) || depth > 3) return;
-    let txt;
-    try { const r = await fetch(path, { cache: 'no-store' }); if (!r.ok) return; txt = await r.text(); } catch (e) { return; }
-    seen.set(path, txt);
-    const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/') + 1) : '';
-    const re = /(from\s+|import\s*\(\s*|src=)(['"])([^'"]+\.js)\2/g;
-    let m;
-    while ((m = re.exec(txt))) {
-      const isSrc = m[1] === 'src=', p = m[3];
-      if (/^(https?:|three)/.test(p) || (!isSrc && !p.startsWith('.'))) continue;
-      const next = new URL(p, 'http://x/' + dir).pathname.slice(1);
-      if (/^(animador|anim\/)/.test(next)) continue;
-      await load(next, depth + 1);
-    }
-  };
-  await load(USE_ENTRY, 0);
-  return seen;
-}
-function scanUsage(files, names) {
-  const uses = new Map();                    // nombre de clip -> [{ file, line, text, how }]
-  const add = (clip, file, line, text, how) => { if (!uses.has(clip)) uses.set(clip, []); uses.get(clip).push({ file, line, text: text.trim().slice(0, 110), how }); };
-  for (const [file, txt] of files) {
-    txt.split(/\r?\n/).forEach((ln, i) => {
-      const t = ln.trim();
-      if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*') || t.startsWith('<!--')) return;
-      for (const call of ln.matchAll(/\bexpr\(([^)]*)\)/g)) {
-        for (const q of call[1].matchAll(/['"]([a-zñ_]+)['"]/gi)) {
-          const nm = q[1].toLowerCase();
-          if (nm === 'neutro') add('idle', file, i + 1, ln, "expr('neutro'): vuelve al reposo");
-          else if (names.has(nm)) add(nm, file, i + 1, ln, "expr('" + nm + "')");
-        }
-      }
-      if (/['"`]/.test(ln)) {
-        for (const tag of ln.matchAll(/\[([a-zñ_]+)(?::[\d.,]+)?\]/gi)) {
-          const nm = tag[1].toLowerCase();
-          if (nm === 'neutro') add('idle', file, i + 1, ln, 'etiqueta [neutro]: vuelve al reposo');
-          else if (names.has(nm)) add(nm, file, i + 1, ln, 'etiqueta [' + nm + '] en un texto de Simi');
-        }
-      }
-      if (/\.say\(/.test(ln) && !/function\s+say/.test(ln)) add('hablar', file, i + 1, ln, 'say(): mueve la boca mientras habla');
-      if (/actions\.idle\b/.test(ln) && /const\s+idle/.test(ln)) add('idle', file, i + 1, ln, 'reposo permanente con parpadeo');
-      if (/actions\.hablar\b/.test(ln) && /const\s+talk/.test(ln)) add('hablar', file, i + 1, ln, 'clip hablar');
-    });
-  }
-  return uses;
-}
 const baseCards = new Map();    // nombre de clip -> tarjeta de la galeria base
 let usedByClip = new Map();
 function applyUsage() {
@@ -707,7 +713,7 @@ function applyUsage() {
     for (const u of list) {
       const li = document.createElement('li');
       li.innerHTML = '<b></b> — <span></span>';
-      li.firstChild.textContent = u.file + ':' + u.line;
+      li.firstChild.textContent = (u.seccion ? u.seccion + ' · ' : '') + u.file + ':' + u.line;
       li.lastChild.textContent = u.how;
       li.title = u.text;
       d.lastChild.append(li);
@@ -719,20 +725,22 @@ function applyUsage() {
 function filterUsed() {
   const only = $('onlyUsed').checked;
   const mine = new Set(library.map((x) => x.name.toLowerCase()));
-  for (const [n, c] of builtin) c.hidden = mine.has(n) || (only && c.dataset.used !== '1');
-  for (const c of $('galAnim').children) c.hidden = only;      // las animadas y las propias no las usa Home
-  for (const c of $('galMine').children) c.hidden = only;
+  // con el filtro: el original sigue visible mientras produccion lo use (aunque hayas guardado tu version con el mismo nombre)
+  for (const [n, c] of builtin) c.hidden = only ? c.dataset.used !== '1' : mine.has(n);
+  for (const c of $('galAnim').children) c.hidden = only;      // las animadas no estan en produccion
+  for (const c of $('galMine').children) c.hidden = only && !c.dataset.prod;   // tus versiones solo si son default de produccion
   for (const [h, box] of [['hAnim', 'galAnim'], ['hMine', 'galMine'], ['hBase', 'galBase']]) $(h).hidden = only && ![...$(box).children].some((c) => !c.hidden);
   $('mineEmpty').hidden = only || library.length > 0;
 }
 $('onlyUsed').onchange = filterUsed;
+// Usos en produccion: web/model/usos-produccion.json (lo genera scripts/usos_produccion.py desde origin/main, en todas las secciones:
+// Home, Sentiment, visor, demo, chat, voz, reportes). Una animacion «en uso» es un clip del modelo que produccion reproduce.
 async function loadUsage() {
-  const files = await homeSources();
-  const names = new Set(app.clips.map((c) => c.name));
-  usedByClip = scanUsage(files, names);
+  let doc = { clips: {} };
+  try { const r = await fetch('model/usos-produccion.json', { cache: 'no-store' }); if (r.ok) doc = await r.json(); } catch (e) { /* sin archivo: sin usos */ }
+  usedByClip = new Map(Object.entries(doc.clips || {}).filter(([, l]) => l.length));
   const n = [...baseCards.keys()].filter((k) => usedByClip.has(k)).length;
-  $('usedInfo').textContent = n + ' de ' + baseCards.size + ' animaciones del modelo las usa Home (se revisaron ' + files.size + ' archivos a partir de home.html). Las de «Animadas» y «Mis expresiones» no se usan en Home.';
-  $('usedInfo').title = [...files.keys()].join('\n');
+  $('usedInfo').textContent = n + ' de ' + baseCards.size + ' animaciones del modelo están en producción' + (doc.ref ? ' (' + doc.ref + ', ' + doc.generado + ')' : '') + '. Las de «Animadas» y «Mis expresiones» no están en producción.';
   applyUsage();
 }
 const builtin = new Map();   // nombre -> tarjeta de la galeria base; se oculta si guardas una propia con ese nombre
@@ -774,11 +782,41 @@ async function saveLibrary() {
   } catch (e) { /* sin servidor */ }
   return 'navegador';
 }
+// al guardar se pregunta si la expresion queda como default de produccion; devuelve la expresion elegida, '' si solo galeria, null si cancela
+function preguntarProduccion(nombre) {
+  return new Promise((resolve) => {
+    const d = $('prodDlg');
+    $('prodQ').textContent = '¿Usar «' + nombre + '» como default para producción?';
+    $('prodExpr').value = '';
+    const cerrar = (v) => { d.close(); resolve(v); };
+    $('prodOk').onclick = () => cerrar($('prodExpr').value);
+    $('prodCancel').onclick = () => cerrar(null);
+    d.addEventListener('close', () => resolve(null), { once: true });
+    d.showModal();
+  });
+}
+// escribe el clip actual como produccion de esa expresion (web/model/produccion.json). Sin las piezas: el GLB no tiene esos nodos
+async function publicarProduccion(expr) {
+  const clip = app.project.toClip();
+  clip.name = expr;
+  clip.tracks = clip.tracks.filter((t) => !t.name.startsWith('pieza_'));
+  if (!clip.tracks.length) { say('Esta animación no tiene claves: no se publica como producción.'); return false; }
+  try {
+    const r = await fetch('/api/produccion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expr, clip: THREE.AnimationClip.toJSON(clip) }) });
+    if (r.ok) return true;
+    say('No se publicó como producción: ' + ((await r.json().catch(() => ({}))).error || r.status));
+  } catch (e) { say('No se publicó como producción: sin servidor.'); }
+  return false;
+}
 $('btnLib').onclick = async () => {
   const json = app.project.toJSON(true);
   let t = 0, best = -1;   // miniatura: el cuadro con la boca/cejas mas lejos del reposo
   for (let i = 0; i <= 12; i++) { const tt = app.project.duration * i / 12; let s = 0; for (const b of app.project.bones.keys()) for (const ch of ['p', 'q', 's']) { const v = valueAt(b, ch, tt), r = rest.get(b)[ch]; for (let j = 0; j < v.length; j++) s += Math.abs(v[j] - r[j]); } if (s > best) { best = s; t = tt; } }
   const item = { id: 'u' + Date.now().toString(36), name: app.project.name, desc: 'Guardada ' + new Date().toLocaleDateString(), json, thumbT: t, thumb: thumbOf(app.project, t) };
+  const prod = await preguntarProduccion(item.name);
+  if (prod === null) return say('Guardado cancelado.');
+  if (prod && !(await publicarProduccion(prod))) return;
+  if (prod) item.produccion = prod;
   const same = library.findIndex((x) => x.name.toLowerCase() === item.name.toLowerCase());
   if (same >= 0) {
     if (!confirm('Ya existe «' + library[same].name + '» en tu galería. ¿Sobrescribirla?')) return;
@@ -789,7 +827,7 @@ $('btnLib').onclick = async () => {
   }
   const where = await saveLibrary();
   renderMine();
-  say('«' + item.name + '» guardada en tu galería (' + (where === 'servidor' ? 'archivo web/model/expresiones.json' : 'este navegador') + ').');
+  say('«' + item.name + '» guardada en tu galería (' + (where === 'servidor' ? 'archivo web/model/expresiones.json' : 'este navegador') + ').' + (prod ? ' Default de producción para «' + prod + '»: web/model/produccion.json.' : ''));
 };
 
 // ---------- lipsync ----------
@@ -857,23 +895,89 @@ $('fxOpenGo').onclick = () => { const f = Number($('fxOpen').value); const n = s
 $('fxSmooth').onclick = () => { const n = smoothKeys(app.project, MOUTH_BONES, 1, fxFrom()); commit('Suavizar boca'); markDirty(); say(n + ' valores suavizados.'); };
 $('fxSimplify').onclick = () => { const n = simplifyKeys(app.project, MOUTH_BONES, fxFrom()); syncProjectFields(); commit('Simplificar boca'); say(n + ' canales redundantes quitados.'); };
 
+// ---------- espejo ----------
+// pares (origen -> destino) de una parte: dir 'LR' toma el lado izquierdo como origen, 'RL' el derecho
+function mirrorPairs(gid, dir) {
+  const from = dir === 'LR' ? 'L' : 'R';
+  const pairs = [];
+  for (const n of boneObj.keys()) {
+    if (sideOf(n) !== from || groupOf(n).id !== gid) continue;
+    const other = partnerName(n);
+    if (boneObj.has(other)) pairs.push({ src: n, dst: other });
+  }
+  return pairs;
+}
+function buildEspejoUI() {
+  const sel = $('espPart'); sel.textContent = '';
+  for (const g of GROUPS) if (mirrorPairs(g.id, 'LR').length) sel.add(new Option(g.name, g.id));
+  $('espInfo').textContent = sel.options.length ? '' : 'No hay huesos simétricos en el modelo.';
+}
+const espejoPart = () => ({ gid: $('espPart').value, dir: $('espDir').value });
+// copia la pose actual del lado origen al cuadro actual del lado contrario
+function espejarCuadro() {
+  const { gid, dir } = espejoPart();
+  const pairs = mirrorPairs(gid, dir);
+  if (!pairs.length) return say('No hay huesos simétricos en esa parte.');
+  const t = app.time;
+  for (const { src, dst } of pairs) {
+    insertKeys([dst], { p: true, q: true, s: true }, t, mirrorPose(rest.get(src), rest.get(dst), boneNow(src)));
+    app.override.delete(dst);
+  }
+  commit('Espejo de cuadro');
+  say('Pose espejada en ' + pairs.length + ' huesos, cuadro ' + t.toFixed(2) + ' s.');
+}
+// reescribe el lado contrario en cada cuadro donde el lado origen tiene claves (y en el reposo)
+function espejarAnimacion() {
+  const { gid, dir } = espejoPart();
+  const pairs = mirrorPairs(gid, dir);
+  if (!pairs.length) return say('No hay huesos simétricos en esa parte.');
+  const prj = app.project;
+  let n = 0;
+  for (const { src, dst } of pairs) {
+    const keys = prj.keysOf(src) || [];
+    if (!keys.length) continue;
+    const times = [...new Set([0, ...keys.map((k) => k.t)])].sort((a, b) => a - b);
+    for (const t of times) {
+      const posed = { p: valueAt(src, 'p', t), q: valueAt(src, 'q', t), s: valueAt(src, 's', t) };
+      const k = keys.find((x) => Math.abs(x.t - t) < 1e-4);
+      prj.setKey(dst, t, mirrorPose(rest.get(src), rest.get(dst), posed), k ? k.e : app.defaultEase);
+      n++;
+    }
+  }
+  if (!n) return say('Esa parte no tiene claves en el lado de origen.');
+  commit('Espejo de animación');
+  say('Animación espejada: ' + n + ' claves en el lado contrario.');
+}
+$('espFrame').onclick = espejarCuadro;
+$('espAll').onclick = espejarAnimacion;
+
 // ---------- modos y pestanas ----------
 function setMode(m) {
   if (app.mode === m || !app.ready) return;
+  const prev = app.mode;
   app.mode = m;
   $('modePose').classList.toggle('on', m === 'pose'); $('modeVert').classList.toggle('on', m === 'vert');
   $('poseTools').hidden = m !== 'pose';
+  if (prev === 'vert') app.vm.leave();
+  if (prev === 'peso') app.wm.leave();
   if (m === 'vert') { gizmo.detach(); showTab('vert'); app.vm.enter(); }
-  else { app.vm.leave(); if (app.activeBone) onSelectionChanged(); showTab('obj'); }
+  else if (m === 'peso') { gizmo.detach(); showTab('peso'); app.wm.enter(); }
+  else { if (app.activeBone) onSelectionChanged(); showTab('obj'); }
   markDirty();
 }
 app.setMode = setMode;
 $('modePose').onclick = () => setMode('pose'); $('modeVert').onclick = () => setMode('vert'); $('vEnter').onclick = () => setMode(app.mode === 'vert' ? 'pose' : 'vert');
 function showTab(t) {
   document.querySelectorAll('#tabsR button').forEach((b) => b.classList.toggle('active', b.dataset.tab === t));
-  $('panObj').hidden = t !== 'obj'; $('panVert').hidden = t !== 'vert'; $('panLip').hidden = t !== 'lip';
+  $('panObj').hidden = t !== 'obj'; $('panVert').hidden = t !== 'vert'; $('panLip').hidden = t !== 'lip'; $('panPeso').hidden = t !== 'peso';
 }
-document.querySelectorAll('#tabsR button').forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
+// la pestana Pesos entra al modo pesos; salir de el vuelve a la pose
+document.querySelectorAll('#tabsR button').forEach((b) => {
+  b.onclick = () => {
+    if (b.dataset.tab === 'peso') setMode('peso');
+    else { if (app.mode === 'peso') setMode('pose'); showTab(b.dataset.tab); }
+  };
+});
 document.addEventListener('click', (e) => { if (e.target.closest('button')) e.target.closest('button').blur(); });
 
 // ---------- teclado ----------
@@ -903,6 +1007,17 @@ document.addEventListener('keydown', (e) => {
 // ---------- bucle ----------
 const clock = new THREE.Clock();
 let uiAcc = 0, lastRev = -1;
+// aplica el cambio de cada pieza a sus huesos proxy: en reposo la malla queda igual y despues se mueve rigidamente con su nodo
+function updatePiezas() {
+  const objM = app.model.matrixWorld, objInv = objM.clone().invert();
+  for (const pz of app.piezas) {
+    pz.nodo.updateMatrix();
+    const cambio = pz.nodo.matrix.clone().multiply(pz.rest0.clone().invert());
+    const mundo = objM.clone().multiply(cambio).multiply(objInv);
+    pz.proxies.forEach((q, i) => q.matrixWorld.multiplyMatrices(mundo, pz.src[i].matrixWorld));
+    pz.mesh.skeleton.update();
+  }
+}
 function frame(dt) {
   if (!app.ready) { controls.update(); renderer.render(scene, camera); return; }
   if (app.playing) {
@@ -916,8 +1031,10 @@ function frame(dt) {
   if (lf) applyLip(rig, lf, { gestures: app.lip.gestures });
   mouth.update(lf);
   app.model.updateMatrixWorld(true);
+  updatePiezas();
   app.vs.apply(app.project.shapes, weightOf);
   app.vm.frame(dt);
+  app.wm.frame(dt);
   if (app.mode === 'pose' && gizmo.object === multiPivot && !gizmoDragging) placePivot();
   updateHandles();
   uiAcc += dt;

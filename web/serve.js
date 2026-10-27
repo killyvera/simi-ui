@@ -115,6 +115,49 @@ function saveLib(req, res) {
   });
 }
 
+// expresiones de produccion (web/model/produccion.json): { "expresiones": { "<nombre>": clip } }. Home y Sentiment las usan en lugar
+// del clip del GLB con ese nombre. Las escribe el animador al guardar, eligiendo la expresion.
+const PROD_FILE = path.join(root, 'model', 'produccion.json');
+const PROD_EXPRS = ['feliz', 'triste', 'enojado', 'sorpresa', 'miedo', 'asco', 'pensativo', 'guino'];
+function readProd(res) {
+  fs.readFile(PROD_FILE, 'utf8', (err, text) => {
+    if (err && err.code === 'ENOENT') return sendJson(res, 200, { expresiones: {} });
+    if (err) return sendJson(res, 500, { ok: false, error: err.message });
+    try { const doc = JSON.parse(text); sendJson(res, 200, { expresiones: doc.expresiones && typeof doc.expresiones === 'object' ? doc.expresiones : {} }); }
+    catch (e) { sendJson(res, 500, { ok: false, error: 'produccion.json no es JSON válido' }); }
+  });
+}
+function saveProd(req, res) {
+  if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return sendJson(res, 415, { ok: false, error: 'hace falta Content-Type application/json' });
+  const chunks = []; let size = 0, tooBig = false;
+  req.on('data', (c) => {
+    if (tooBig) return;
+    size += c.length;
+    if (size > MAX_LIB) { tooBig = true; return sendJson(res, 413, { ok: false, error: 'demasiado grande' }); }
+    chunks.push(c);
+  });
+  req.on('end', () => {
+    if (tooBig) return;
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return sendJson(res, 400, { ok: false, error: 'el cuerpo no es JSON' }); }
+    const expr = body && body.expr, clip = body && body.clip;
+    if (!PROD_EXPRS.includes(expr) || !clip || typeof clip !== 'object' || !Array.isArray(clip.tracks)) {
+      return sendJson(res, 400, { ok: false, error: 'hace falta expr (' + PROD_EXPRS.join(', ') + ') y clip con tracks' });
+    }
+    fs.readFile(PROD_FILE, 'utf8', (err, text) => {
+      let doc = { expresiones: {} };
+      if (err && err.code !== 'ENOENT') return sendJson(res, 500, { ok: false, error: err.message });
+      if (!err) { try { doc = JSON.parse(text); } catch (e) { return sendJson(res, 500, { ok: false, error: 'produccion.json no es JSON válido' }); } }
+      doc.expresiones = doc.expresiones && typeof doc.expresiones === 'object' ? doc.expresiones : {};
+      doc.expresiones[expr] = clip;
+      fs.writeFile(PROD_FILE, JSON.stringify(doc) + '\n', 'utf8', (e2) => {
+        if (e2) return sendJson(res, 500, { ok: false, error: e2.message });
+        sendJson(res, 200, { ok: true, expr });
+      });
+    });
+  });
+}
+
 // token PUBLICO de Mapbox (pk.): variable MAPBOX_TOKEN o el .env de tools/geojson.io
 function mapToken() {
   if (process.env.MAPBOX_TOKEN) return process.env.MAPBOX_TOKEN;
@@ -182,6 +225,16 @@ http.createServer((req, res) => {
         return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
       }
       return saveFaces(req, res);
+    }
+    return sendJson(res, 405, { ok: false, error: 'método no permitido' });
+  }
+  if (urlPath === '/api/produccion') {
+    if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
+    if (req.method === 'GET') return readProd(res);
+    if (req.method === 'POST') {
+      if (!isLoopback(req)) return sendJson(res, 403, { ok: false, error: 'solo desde este equipo' });
+      if (req.headers.origin !== undefined && !ALLOWED_ORIGINS.has(req.headers.origin)) return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
+      return saveProd(req, res);
     }
     return sendJson(res, 405, { ok: false, error: 'método no permitido' });
   }

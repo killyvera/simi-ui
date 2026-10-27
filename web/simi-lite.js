@@ -23,10 +23,23 @@ function materials() {
   };
 }
 
+// expresiones de produccion: web/model/produccion.json (lo escribe el animador al guardar). Cada entrada reemplaza el clip del GLB
+// con ese nombre; sin archivo o sin red quedan los clips del GLB.
+async function aplicarProduccion(mixer, actions) {
+  try {
+    const r = await fetch('model/produccion.json', { cache: 'no-store' });
+    if (!r.ok) return;
+    const doc = await r.json();
+    for (const [nombre, json] of Object.entries(doc.expresiones || {})) {
+      if (json && Array.isArray(json.tracks)) actions[nombre] = mixer.clipAction(THREE.AnimationClip.parse(json));
+    }
+  } catch (e) { /* sin archivo: se quedan los clips del GLB */ }
+}
+
 /** Carga a Simi. Devuelve { root, pick, nosePosition, expr, say, stop, setHelmet, helmetAnchor, followHelmet, update }. */
 export function loadSimi(url = 'model/head_rigged.glb') {
   return new Promise((resolve, reject) => {
-    new GLTFLoader().load(url, (gltf) => {
+    new GLTFLoader().load(url, async (gltf) => {
       const root = new THREE.Group();
       const model = gltf.scene;
       root.add(model);
@@ -72,6 +85,7 @@ export function loadSimi(url = 'model/head_rigged.glb') {
       const mixer = new THREE.AnimationMixer(model);
       const actions = {};
       for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+      await aplicarProduccion(mixer, actions);
       const idle = actions.idle;
       if (idle) idle.play();
 
