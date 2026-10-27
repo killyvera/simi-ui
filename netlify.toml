@@ -18,3 +18,8 @@
   from = "/api/expresiones"
   to = "/.netlify/functions/expresiones"
   status = 200
+
+[[redirects]]
+  from = "/api/sentimiento"
+  to = "/.netlify/functions/sentimiento"
+  status = 200

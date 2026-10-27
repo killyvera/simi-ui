@@ -3,6 +3,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
 
 const root = __dirname;
 const port = Number(process.env.PORT) || 8080;
@@ -34,8 +35,8 @@ const MAX_BODY = 1024 * 1024;
 const ALLOWED_HOSTS = new Set(['localhost:' + port, '127.0.0.1:' + port, ...lanIps.map((ip) => ip + ':' + port)]);
 const ALLOWED_ORIGINS = new Set(['http://localhost:' + port, 'http://127.0.0.1:' + port, ...lanIps.map((ip) => 'http://' + ip + ':' + port)]);
 
-const sendJson = (res, code, obj) => {
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
+const sendJson = (res, code, obj, headers) => {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache', ...headers });
   res.end(JSON.stringify(obj));
 };
 
@@ -204,6 +205,30 @@ function chat(req, res) {
   });
 }
 
+// Sentiment (titulares de Google Noticias + tendencias): la lógica es la misma de la función de Netlify. Es un módulo ESM, así que se
+// importa la primera vez que alguien lo pide; el servidor sigue siendo CommonJS.
+let sentimientoCore;
+async function sentimiento(req, res) {
+  try {
+    sentimientoCore = sentimientoCore || await import(pathToFileURL(path.join(root, '..', 'netlify', 'functions', 'lib', 'sentimiento-core.mjs')).href);
+    const raw = new URL(req.url, 'http://localhost').searchParams.get('q');
+    let q;
+    if (raw !== null && raw !== '') {
+      q = sentimientoCore.sanitizeQuery(raw);
+      if (!q) return sendJson(res, 400, { error: 'consulta inválida: usa de 2 a 60 letras, números, espacios o . , - &' });
+    }
+    const data = await sentimientoCore.getSentiment({ q });
+    if (!data) return sendJson(res, 502, { error: 'sin datos' });
+    // mismas cabeceras que la función de Netlify, con max-age corto para ver los cambios al desarrollar
+    // una copia vieja o sin todas sus imágenes se reintenta pronto (el núcleo la guarda 2 minutos)
+    const incomplete = data.stale === true || (data.sources && data.sources.images !== 'ok');
+    sendJson(res, 200, data, { 'Cache-Control': incomplete ? 'public, max-age=30' : 'public, max-age=60, stale-while-revalidate=3600' });
+  } catch (e) {
+    if (e && e.code === 'RATE_LIMIT') return sendJson(res, 429, { error: 'demasiadas consultas, intenta en un momento' }, { 'Retry-After': String(e.retryAfter || 60) });
+    sendJson(res, 502, { error: 'sin datos' });
+  }
+}
+
 http.createServer((req, res) => {
   let urlPath;
   try {
@@ -259,6 +284,14 @@ http.createServer((req, res) => {
       return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
     }
     return chat(req, res);
+  }
+  if (urlPath === '/api/sentimiento') {
+    if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
+    if (req.method !== 'GET') return sendJson(res, 405, { ok: false, error: 'método no permitido' });
+    if (req.headers.origin !== undefined && !ALLOWED_ORIGINS.has(req.headers.origin)) {
+      return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
+    }
+    return sentimiento(req, res);
   }
   const file = path.join(root, urlPath === '/' ? 'home.html' : urlPath);
   if (file !== root && !file.startsWith(root + path.sep)) {

@@ -1,7 +1,7 @@
 // stage.js: escena three.js a pantalla completa (renderer, cámara, luces) y utilidades comunes a home y demo.
 import * as THREE from 'three';
 import { bindUnidadHooks, loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry } from './map-unidades.js';
-import { bindEntidadHooks, clearEntidadSelection, createEntidadCard, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry } from './map-entidades.js';
+import { bindEntidadHooks, clearEntidadSelection, createEntidadCard, focusUnidad, frameEntidadSel, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry } from './map-entidades.js';
 import { createOutlineGlow } from './map-glow.js';
 import { createCountryPicker } from './map-countries.js';
 
@@ -172,11 +172,13 @@ const GLOBE_COUNTRY_STYLE = {
       'source-layer': 'place_label',
       filter: ['==', ['get', 'class'], 'country'],
       layout: {
+        visibility: 'none',   // solo se ven las labels de región: las de país se encimaban con ellas
         'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-transform': 'uppercase',
         'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
         'text-size': ['interpolate', ['linear'], ['zoom'], 1, 9, 4, 13],
       },
-      paint: { 'text-color': '#8b9cb3', 'text-halo-color': '#12182a', 'text-halo-width': 1.2 },
+      paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(8,14,26,0.85)', 'text-halo-width': 1.4 },
     },
   ],
 };
@@ -397,8 +399,12 @@ export async function openGlobe(onClose) {
     globe.appendChild(createCumpLegend());
     const card = createEntidadCard();
     globe.appendChild(card.el);
-    bindUnidadHooks({ onSelect(p, c) { card.showUnit(p, c); } });
-    bindEntidadHooks({ onLeave() { if (mapInstance) leaveEntidad(mapInstance); } });
+    bindUnidadHooks({ onSelect(p, c) { if (mapInstance) focusUnidad(mapInstance, p, c); } });
+    bindEntidadHooks({
+      onLeave() { if (mapInstance) leaveEntidad(mapInstance); },
+      // volver desde un pin: al estado; si la unidad no tiene estado, al país
+      onUnitLeave() { if (mapInstance && !frameEntidadSel(mapInstance)) flyToCountry(mapInstance, FOCUS_COUNTRY); },
+    });
     document.body.appendChild(globe);
     if (globeActive) requestAnimationFrame(() => globe && globe.classList.add('on'));
     globe.querySelector('button').addEventListener('click', closeGlobe);

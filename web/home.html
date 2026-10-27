@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="glass.css">
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="home-assistant.css">
+<link rel="stylesheet" href="sentiment.css">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem("simi-theme") || "bubbles"; document.documentElement.dataset.home = localStorage.getItem("simi-home") || "assistant"; } catch (e) { document.documentElement.dataset.theme = "bubbles"; document.documentElement.dataset.home = "assistant"; }   /* tema e inicio guardados, antes de pintar */</script>
 <script type="importmap">
 { "imports": {
@@ -50,6 +51,7 @@ import { createChat } from './chat.js';
 import { kpiRespond, KPI_CHIPS } from './kpi.js';
 import { createSummary } from './summary.js';
 import { createStrategies } from './strategies.js';
+import { createSentiment } from './sentiment.js';
 import { createReportPanel } from './report-panel.js';
 import { CHAT_SECTIONS, CHAT_CHIPS, chatRespond, setChatLog } from './chat-data.js';
 import { createVoice } from './voice.js';
@@ -60,6 +62,7 @@ import { createAssistantHome } from './home-assistant.js';
 import { getAvatarScale, bindAvatarPinch, exposeAvatarScaleGlobal, effectiveAvatarScale, AVATAR_SCALE_MIN } from './simi-scale.js';
 import { createAvatarInput, installPageTouchGuards } from './simi-input.js';
 import { createSimiInteractionLog } from './simi-interaction-log.js';
+import { createGaze } from './simi-gaze.js';
 initTheme();
 initHome();
 exposeAvatarScaleGlobal();
@@ -72,7 +75,7 @@ document.addEventListener('simi-avatar-scale', (e) => {
   avatarScale = e.detail;
   simiLog.event('scale', { value: avatarScale });
 });
-const UI = '.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl, .ah-top, .ah-ask, .ah-tiles';
+const UI = '.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl, .ah-top, .ah-ask, .ah-tiles, .sentiment';
 
 const { THREE, renderer, scene, camera, ndc, faceCircle } = createStage(document.getElementById('stage'));
 const hint = document.getElementById('hint');
@@ -81,6 +84,7 @@ const items = () => [
   { id: 'chat', label: 'Chat IA', icon: 'ti ti-message-circle' },
   { id: 'kpi', label: 'KPI', icon: 'ti ti-chart-bar' },
   { id: 'summary', label: 'Resumen', icon: 'ti ti-file-text' },
+  { id: 'sentiment', label: 'Sentiment', icon: 'ti ti-mood-heart' },
   { id: 'mic', label: 'Voz', icon: 'ti ti-microphone' },
   { id: 'settings', label: 'Ajustes', icon: 'ti ti-settings' },
 ];
@@ -97,6 +101,10 @@ const assistant = createAssistantHome({
     { id: 'summary', label: 'Resumen', icon: 'ti ti-report-analytics' },
     { id: 'strategies', label: 'Estrategias', icon: 'ti ti-target-arrow' },
     { id: 'map', label: 'Mapa', icon: 'ti ti-map-2' },
+    // su icono 3D cambia de carita (icon3d.js, names + colors): feliz, sorprendida, triste, enojada, guiño y corazón
+    { id: 'sentiment', label: 'Sentiment', icon: 'ti ti-mood-heart',
+      faces: ['mood-happy', 'mood-surprised', 'mood-sad', 'mood-angry', 'mood-smile-beam', 'mood-heart'],
+      faceColors: ['#ffd24a', '#5ad7ff', '#6c8cff', '#ff5d6c', '#4ee6a1', '#ff7ab8'] },
     { id: 'chat', label: 'Chat', icon: 'ti ti-message-chatbot' },
   ],
   onSelect: (id) => {
@@ -114,10 +122,11 @@ addEventListener('homechange', () => {
 });
 
 // Simi se acomoda en pantalla: al centro en la home, a la izquierda y mas chico con el mapa detras
-let simi = null, chat = null, kpi = null, summary = null, strategies = null, voice = null, settings = null, mapOn = false;
+let simi = null, chat = null, kpi = null, summary = null, strategies = null, sentiment = null, voice = null, settings = null, mapOn = false;
 const sides = new Set();   // paneles que piden a Simi hacerse a un lado (chat, kpi, summary)
 const clock = new THREE.Clock();
 const mouse = { x: 0, y: 0 };
+const gaze = createGaze();   // una seccion (Sentiment) puede fijar a donde mira Simi; sin objetivo manda el puntero
 // Simi SIEMPRE esta en el origen del mundo y la camara la mira de frente. Para colocarla en pantalla (centro, mitad izquierda,
 // donde la arrastres) no se mueve el modelo sino la ventana de proyeccion (camera.setViewOffset, un "lens shift"): el
 // modelo se desplaza en pantalla sin cambiar su perspectiva, asi que se ve igual de frontal en el centro que en un borde.
@@ -176,11 +185,19 @@ const mapCornerTarget = () => {
   return { x: b.maxX - padX - faceR, y: b.minY + padY + faceR, s, bias: -0.06 };
 };
 // hueco de la tarjeta Asistente (px) convertido a la pose de Simi; la escala del pinch se descuenta para que siempre quepa
-const assistantTarget = () => {
-  const r = assistant.slot(), ppw = (innerHeight / 2) / half();
+const slotTarget = (r) => {
+  const ppw = (innerHeight / 2) / half();
   const faceR = document.documentElement.dataset.theme === 'space' ? 0.64 : 0.5;
   const s = (Math.min(r.width, r.height) / 2) / (faceR * ppw) / effectiveAvatarScale();
   return { x: (r.left + r.width / 2 - innerWidth / 2) / ppw, y: 0.45 + (innerHeight / 2 - (r.top + r.height / 2)) / ppw, s, bias: 0 };
+};
+const assistantTarget = () => slotTarget(assistant.slot());
+// Sentiment reserva un hueco para Simi (sentiment.js, slot()) y la hoja lo coloca en CSS: a la derecha en horizontal, arriba en vertical.
+// Mientras ese hueco no tenga medida, Simi sigue el diseno de paneles.
+const sentimentSlot = () => {
+  if (!sentiment?.isOpen) return null;
+  const r = sentiment.slot();
+  return r.width > 8 && r.height > 8 ? r : null;
 };
 // Con un panel de cartas abierto (pantalla horizontal) Simi, el riel de iconos, la carta y los bordes quedan a la misma distancia g:
 //   borde | g | Simi | g | iconos | g | carta | g | borde.   La carta mide ~45 % del ancho; g sale de lo que sobra.
@@ -200,13 +217,16 @@ const setDockVars = (d) => {
   dockKey = key;
   const st = document.documentElement.style;
   const bs = document.body.style;
-  if (!d) { for (const k of ['--dock-g', '--dock-pl', '--dock-left']) st.removeProperty(k); bs.removeProperty('--bx'); bs.removeProperty('--dock-bar-w'); return; }
+  if (!d) { for (const k of ['--dock-g', '--dock-pl', '--dock-left', '--dock-d', '--dock-cx']) st.removeProperty(k); bs.removeProperty('--bx'); bs.removeProperty('--dock-bar-w'); return; }
   // la barra de texto y las sugerencias se centran bajo Simi y no llegan al riel de iconos
   bs.setProperty('--bx', Math.round(d.cx) + 'px'); bs.setProperty('--dock-bar-w', Math.round(d.D + d.g) + 'px');
   st.setProperty('--dock-g', Math.round(d.g) + 'px'); st.setProperty('--dock-pl', '0px'); st.setProperty('--dock-left', Math.round(d.left) + 'px');
+  st.setProperty('--dock-d', Math.round(d.D) + 'px'); st.setProperty('--dock-cx', Math.round(d.cx) + 'px');   // diametro y centro de Simi (Sentiment coloca ahi su columna)
 };
 const target = () => {
   if (assistantOn()) return assistantTarget();
+  const sentimentR = sentimentSlot();
+  if (sentimentR) return slotTarget(sentimentR);
   if (!mapOn && !sides.size) return { x: 0, y: 0.45, s: 1, bias: 0 };
   if (mapCornerOnly()) return mapCornerTarget();
   // paneles: Simi a un lado
@@ -250,6 +270,7 @@ loadSimi().then((s) => {
   kpi = createChat(s, { onLayout: layout('kpi'), title: 'KPI · Dr. Simi (demo)', placeholder: 'Pregunta por un KPI…', chips: KPI_CHIPS, respond: kpiRespond });
   summary = createSummary(s, { onLayout: layout('summary') });
   strategies = createStrategies(s, { onLayout: layout('strategies') });
+  sentiment = createSentiment(s, { onLayout: layout('sentiment'), gaze, onAsk: (text) => { openPanel('chat'); chat?.ask(text); } });
   voice = createVoice(s, { onLayout: layout('voice') });
   settings = createSettings(s, { onLayout: layout('settings') });
   // entrada del inicio Asistente: Simi espera oculta en su hueco hasta que todo cargo y entra primero, con un pequeno rebote
@@ -260,6 +281,7 @@ loadSimi().then((s) => {
     intro.t0 = performance.now();
     s.expr('feliz', 1.4);
   } });
+  let nodApplied = 0;   // cabeceo de la mirada ya sumado a rotation.x (se resta antes de suavizar)
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta(), t = clock.elapsedTime, k = 1 - Math.exp(-dt * 3.5);   // suavizado independiente del fps
     s.update(dt);
@@ -275,6 +297,8 @@ loadSimi().then((s) => {
     const cardOn = assistantOn();
     if (cardOn !== assistant.isShown) { if (cardOn) assistant.show(); else assistant.hide(); settle = true; }
     if (cardOn) avatarInput.lock('assistant-home'); else avatarInput.unlock('assistant-home');
+    if (sentiment.isOpen) avatarInput.lock('sentiment'); else avatarInput.unlock('sentiment');   // en la sala Simi no se arrastra ni se escala: su sitio es el hueco
+    if (!sentiment.isOpen) gaze.release();   // red de seguridad: aunque la sala falle al cerrarse, la mirada no queda pegada
     if (settle && !drag) {
       user.x += (0 - user.x) * k; user.y += (0 - user.y) * k;
       mom.multiplyScalar(0.82);
@@ -295,10 +319,17 @@ loadSimi().then((s) => {
     // mira de frente y sigue un poco al raton: el giro depende de donde esta el puntero RESPECTO A ELLA, no de la pantalla
     const ax = (pose.x + user.x) / (half() * camera.aspect), ay = (pose.y + user.y - 0.45) / half();
     const rk = document.documentElement.dataset.theme === 'space' ? 0.6 : 1;   // con casco la cabeza gira menos para no rozar la pared
-    const yaw = THREE.MathUtils.clamp((mouse.x - ax) * 0.35, -0.4, 0.4) * rk + g.bias;
-    const pitch = THREE.MathUtils.clamp(-(mouse.y - ay) * 0.2, -0.25, 0.25) * rk;
-    s.root.rotation.y += (yaw - s.root.rotation.y) * 0.05;
-    s.root.rotation.x += (pitch + vel.y * 0.5 - s.root.rotation.x) * 0.05;
+    // si una seccion fija la mirada (Sentiment: el celular) Simi mira ese punto en vez del puntero; sin objetivo, todo igual que siempre
+    const gz = gaze.frame(dt, W, H);
+    const yaw = gz ? THREE.MathUtils.clamp((gz.x - ax) * gz.yawK, -gz.yawMax, gz.yawMax) * rk + gz.bias
+      : THREE.MathUtils.clamp((mouse.x - ax) * 0.35, -0.4, 0.4) * rk + g.bias;
+    const pitch = gz ? THREE.MathUtils.clamp(-(gz.y - ay) * gz.pitchK, -gz.pitchMax, gz.pitchMax) * rk
+      : THREE.MathUtils.clamp(-(mouse.y - ay) * 0.2, -0.25, 0.25) * rk;
+    const kr = gz ? 1 - Math.exp(-dt * gz.rate) : 0.05;   // el puntero conserva su 0.05 por cuadro
+    const nodNow = gz ? gz.nod : (Math.abs(nodApplied) > 1e-4 ? nodApplied * Math.exp(-dt * 10) : 0);   // al soltar, el asentimiento se apaga solo
+    s.root.rotation.y += (yaw - s.root.rotation.y) * kr;
+    const baseX = s.root.rotation.x - nodApplied;   // el asentimiento se suma DESPUES de suavizar; si no, el suavizado lo recortaria
+    s.root.rotation.x = baseX + (pitch + vel.y * 0.5 - baseX) * kr + nodNow; nodApplied = nodNow;
     s.root.rotation.z += (-vel.x * 0.5 - s.root.rotation.z) * 0.15;
     vel.multiplyScalar(0.85);
     simiLog.state('simi', {
@@ -347,7 +378,7 @@ loadSimi().then((s) => {
     prefetchUnidades().catch((e) => console.warn('[simi] prefetch unidades', e));
   }, { timeout: 2500 });
   const shortcut = new URLSearchParams(location.search).get('open');
-  if (['map', 'chat', 'kpi', 'summary', 'strategies', 'settings'].includes(shortcut)) setTimeout(() => select(shortcut), 600);
+  if (['map', 'chat', 'kpi', 'summary', 'strategies', 'sentiment', 'settings'].includes(shortcut)) setTimeout(() => select(shortcut), 600);
 }).catch((e) => toast('No se pudo cargar el modelo: ' + e.message + '. Sirve la carpeta web/ por http.'));
 
 // el canvas no recibe eventos (deja pasar al mapa); Simi se detecta con raycast sobre la ventana
@@ -439,7 +470,7 @@ addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; 
 addEventListener('click', (e) => {
   const moved = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5;   // arrastrar el mapa no es click en Simi
   if (swallowed) { swallowed = false; return; }
-  if (!simi || moved || menu.busy || avatarInput.busy || e.target.closest('.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl, .cump-legend, .ent-card, .country-picker, .mapboxgl-popup, .ah-top, .ah-ask, .ah-tiles')) return;
+  if (!simi || moved || menu.busy || avatarInput.busy || e.target.closest('.rmenu-item, .chatBar, .chatChips, .voiceBar, #pane, #globe button, .mapboxgl-ctrl, .cump-legend, .ent-card, .country-picker, .mapboxgl-popup, .ah-top, .ah-ask, .ah-tiles, .sentiment')) return;
   const pk = simi.pick(ndc(e), camera);
   if (!pk) return;
   if (anyFeatureOpen()) {
@@ -463,7 +494,7 @@ let homeTimer = 0;
 function backHome(tries = 12) {
   clearTimeout(homeTimer);
   homeTimer = setTimeout(() => {
-    const anyOpen = mapOn || [chat, kpi, summary, strategies, voice, settings].some((p) => p && p.isOpen);
+    const anyOpen = mapOn || [chat, kpi, summary, strategies, sentiment, voice, settings].some((p) => p && p.isOpen);
     if (anyOpen || drag || avatarInput.busy || getHome() === 'assistant') return;
     if (menu.phase === 'closed') { hint.style.opacity = 0; menu.open(); }
     else if (menu.phase === 'closing' && tries > 0) backHome(tries - 1);   // aun replegandose: reintentar
@@ -471,7 +502,7 @@ function backHome(tries = 12) {
 }
 
 // un solo panel a la vez (el mapa puede quedar detras)
-const panels = () => ({ chat, kpi, summary, strategies, voice, settings });
+const panels = () => ({ chat, kpi, summary, strategies, sentiment, voice, settings });
 function anyFeatureOpen() {
   return mapOn || Object.values(panels()).some((p) => p && p.isOpen);
 }
@@ -489,6 +520,7 @@ function select(id) {
   else if (id === 'kpi') openPanel('kpi');
   else if (id === 'summary') openPanel('summary');
   else if (id === 'strategies') openPanel('strategies');
+  else if (id === 'sentiment') { if (mapOn) closeGlobe(); openPanel('sentiment'); }   // pantalla completa: el mapa no se queda detras
   else if (id === 'settings') openPanel('settings');
   else if (id === 'mic') { if (voice.isOpen) voice.close(); else openPanel('voice'); }
 }

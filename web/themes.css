@@ -71,6 +71,7 @@ html[data-theme="space"] .rmenu-item[data-id="chat"] { animation-delay: -1.6s; }
 html[data-theme="space"] .rmenu-item[data-id="kpi"] { animation-delay: -3.2s; }
 html[data-theme="space"] .rmenu-item[data-id="summary"] { animation-delay: -4.8s; }
 html[data-theme="space"] .rmenu-item[data-id="mic"] { animation-delay: -6.4s; }
+html[data-theme="space"] .rmenu-item[data-id="sentiment"] { animation-delay: -7.1s; }
 html[data-theme="space"] .rmenu-item[data-id="settings"] { animation-delay: -7.8s; }
 /* estela: cola fina que se desvanece (punta lejana) y abulta junto a la roca, como meteorito real */
 html[data-theme="space"] .rmenu-item::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--s) * 3.6); height: calc(var(--s) * .14); pointer-events: none; z-index: -1; opacity: .92;
