@@ -360,7 +360,7 @@ const RING_RADIUS = RINGS.map((r) => radiusFor(r.f));
 const LIGHT_BANDS = new Set([1, 2, 3]);
 const CLUSTER_IDS = BANDS.flatMap((_, b) => [clusterId(b), ...RINGS.map((_, j) => ringId(b, j))]);
 const COUNT_IDS = Array.from({ length: BAND_COUNT }, (_, b) => countId(b));
-const normEnt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/\s+/g, ' ');
+export const normEnt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/\s+/g, ' ');
 let focusEnt = '';
 let unidadesMap = null;
 

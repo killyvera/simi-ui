@@ -1,6 +1,6 @@
 // Capa ADM1 (estados / regiones / departamentos) y ficha lateral.
 // Los polígonos y las métricas salen de Digital Room ya unidos en /map/entidades.geojson.
-import { cumpColor, setUnidadesEntity, unidadesPointerLayers } from './map-unidades.js';
+import { cumpColor, normEnt, setUnidadesEntity, unidadesPointerLayers } from './map-unidades.js';
 import { mountCountryMap } from './report-map.js';
 
 // Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
@@ -35,7 +35,7 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 let cache = null;
 let card = null;
-const hooks = { onLeave() {} };
+const hooks = { onLeave() {}, onUnitLeave() {} };
 
 function loadData() {
   if (cache) return cache;
@@ -162,7 +162,7 @@ export function createEntidadCard() {
   const rows = el.querySelector('.ent-rows');
   const note = el.querySelector('.ent-note');
   const back = el.querySelector('.ent-x');
-  back.addEventListener('click', () => { if (!card.leaveUnit()) hooks.onLeave(); });
+  back.addEventListener('click', () => { if (card.leaveUnit()) hooks.onUnitLeave(); else hooks.onLeave(); });
   const panel = el.querySelector('.ent-panel');
   panel.addEventListener('pointermove', (e) => {
     const r = panel.getBoundingClientRect();
@@ -441,7 +441,7 @@ export function clearEntidadSelection(map) {
   return true;
 }
 
-function selectEntidad(map, feature) {
+function selectEntidad(map, feature, { fly = true } = {}) {
   const p = propsOf(map, feature);
   const prev = map.__entSelected;
   if (prev?.id === feature.id) return;
@@ -454,9 +454,46 @@ function selectEntidad(map, feature) {
   setUnidadesEntity(String(p.eid || '').split('|')[1] || '');
   card?.showEntity(p);
   applyPaint(map);
+  if (!fly) return;
   const motion = reducedMotion();
   if (motion) map.jumpTo({ ...(cam || {}), pitch: 0, bearing: 0 });
   else map.fitBounds(bounds, { padding: padding(), duration: 1500, pitch: 0, bearing: 0, essential: true });
+}
+
+/** Estado de la unidad: el mismo criterio que el filtro de unidades por entidad. */
+function entidadDeUnidad(map, p) {
+  const ent = p.ent ?? normEnt(p.estado);
+  for (const [id, props] of map.__entById || []) {
+    if (props.iso === p.pais && normEnt(props.nombre) === ent) return { id, properties: props };
+  }
+  return null;
+}
+
+const UNIT_ZOOM = 16;   // a este zoom ya se ven las calles y sus nombres
+
+/** Vuelo a la unidad, con la misma animación que una entidad. */
+function flyUnidad(map, c) {
+  if (!c) return;
+  const to = { center: c, zoom: UNIT_ZOOM, pitch: 0, bearing: 0 };
+  if (reducedMotion()) map.jumpTo(to);
+  else map.flyTo({ ...to, duration: 1500, essential: true });
+}
+
+/** Pin de unidad: deja seleccionado su estado (al que se vuelve con el botón de vuelta) y acerca la unidad. */
+export function focusUnidad(map, p, c) {
+  const feature = entidadDeUnidad(map, p);
+  if (feature) selectEntidad(map, feature, { fly: false });
+  card.showUnit(p, c);
+  flyUnidad(map, c);
+}
+
+/** Encuadra el estado seleccionado. Devuelve false si no hay ninguno. */
+export function frameEntidadSel(map) {
+  const sel = map?.__entSelected;
+  if (!sel) return false;
+  const bounds = [[sel.bw, sel.bs], [sel.be, sel.bn]];
+  map.fitBounds(bounds, { padding: padding(), duration: reducedMotion() ? 0 : 1500, pitch: 0, bearing: 0, essential: true });
+  return true;
 }
 
 function hitUnits(map, point) {
@@ -497,7 +534,7 @@ function bind(map) {
     if (swallowed) { swallowed = false; return; }
     if (card?.isUnit()) {
       const hit = map.queryRenderedFeatures(e.point, { layers: unidadesPointerLayers().filter((id) => map.getLayer(id)) });
-      if (!hit.length) card.leaveUnit();
+      if (!hit.length && card.leaveUnit()) hooks.onUnitLeave();
       return;
     }
     if (!map.__entSelected) return;
