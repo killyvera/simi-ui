@@ -1,9 +1,9 @@
 // sentiment-fx.js: particulas 2D del ambiente emocional de Sentiment. Una sola capa (canvas) detras de las tarjetas y de Simi:
 // cada emocion tiene su propio clima (confeti dorado, anillos, destellos, gotas, parpadeo, brasas, burbujas, polvo) y `burst()` lanza
-// una rafaga desde Simi cuando cambia la carta de la pasarela.
+// una rafaga desde Simi cuando Simi reacciona a una nota del celular.
 //
 //   const fx = createMoodFx(canvas);
-//   fx.setEmotion('confetti', '#ffd24a');  fx.setOrigin(x, y, r);  fx.burst();  fx.start(); fx.stop();
+//   fx.setEmotion('confetti', '#ffd24a');  fx.setOrigin(x, y, r);  fx.burst();  fx.start(); fx.stop(); fx.dispose();
 // El primer argumento es el clima (confetti, ring, spark, drop, flicker, ember, bubble o dust); cada emocion trae el suyo en EMOTIONS[id].fx.
 // Con prefers-reduced-motion no dibuja nada.
 
@@ -14,7 +14,7 @@ const MAX = 320;
 export function createMoodFx(canvas) {
   const ctx = canvas.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!ctx || reduced) return { setEmotion() {}, setOrigin() {}, burst() {}, start() {}, stop() {}, resize() {} };
+  if (!ctx || reduced) return { setEmotion() {}, setOrigin() {}, burst() {}, start() {}, stop() {}, resize() {}, dispose() {} };
 
   let W = 0, H = 0, raf = 0, last = 0, acc = 0, type = 'dust', color = '#9fb3d1', t = 0;
   let origin = { x: 0, y: 0, r: 120 };
@@ -119,7 +119,8 @@ export function createMoodFx(canvas) {
     ctx.globalAlpha = 1;
   }
 
-  new ResizeObserver(resize).observe(canvas);
+  const ro = new ResizeObserver(resize);
+  ro.observe(canvas);
   resize();
   return {
     resize,
@@ -128,5 +129,6 @@ export function createMoodFx(canvas) {
     burst() { const n = type === 'confetti' ? 70 : type === 'spark' ? 46 : type === 'ring' ? 3 : 26; for (let i = 0; i < n; i++) spawn({ x: origin.x, y: origin.y }); },
     start() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } },
     stop() { cancelAnimationFrame(raf); raf = 0; parts.length = 0; ctx.clearRect(0, 0, W, H); },
+    dispose() { this.stop(); ro.disconnect(); },
   };
 }

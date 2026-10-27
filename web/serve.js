@@ -177,7 +177,9 @@ async function sentimiento(req, res) {
     const data = await sentimientoCore.getSentiment({ q });
     if (!data) return sendJson(res, 502, { error: 'sin datos' });
     // mismas cabeceras que la función de Netlify, con max-age corto para ver los cambios al desarrollar
-    sendJson(res, 200, data, { 'Cache-Control': data.stale ? 'public, max-age=30' : 'public, max-age=60, stale-while-revalidate=3600' });
+    // una copia vieja o sin todas sus imágenes se reintenta pronto (el núcleo la guarda 2 minutos)
+    const incomplete = data.stale === true || (data.sources && data.sources.images !== 'ok');
+    sendJson(res, 200, data, { 'Cache-Control': incomplete ? 'public, max-age=30' : 'public, max-age=60, stale-while-revalidate=3600' });
   } catch (e) {
     if (e && e.code === 'RATE_LIMIT') return sendJson(res, 429, { error: 'demasiadas consultas, intenta en un momento' }, { 'Retry-After': String(e.retryAfter || 60) });
     sendJson(res, 502, { error: 'sin datos' });

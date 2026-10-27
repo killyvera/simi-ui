@@ -1,6 +1,8 @@
 // sentiment-data.js: contrato de datos de Sentiment en el cliente. Aqui vive todo lo que NO es dibujo: las emociones (nombre, color,
-// expresion de Simi, frases), la carga de /api/sentimiento con su respaldo demo, y el armado de la pasarela y de los totales.
-// El JSON es el definido en docs/superpowers/specs/2026-10-26-sentiment-design.md; un dato ausente es null y se pinta "—".
+// expresion de Simi, frases), la carga de /api/sentimiento con su respaldo demo, la validacion de URLs e imagenes (todo lo que llega de
+// fuera es opcional y puede ser null) y el modelo del feed de la red social ficticia (publicaciones, top, pulso, emociones, arte de respaldo).
+// El JSON es el de docs/superpowers/specs/2026-10-26-sentiment-design.md, ampliado en 2026-10-26-sentiment-phone-design.md (seccion 7).
+// Un dato ausente es null y se pinta "—". Nada de este archivo toca el DOM: lo prueba scripts/check-sentiment-feed.mjs.
 
 const API = '/api/sentimiento';
 const DEMO = '/map/sentimiento-demo.json';
@@ -26,9 +28,6 @@ export const EMOTIONS = {
 };
 /** Orden de las columnas y de los satelites del orbe (la neutral no es una columna: se cuenta aparte). */
 export const EMO_ORDER = ['alegria', 'confianza', 'sorpresa', 'tristeza', 'miedo', 'enojo', 'asco'];
-/** Alterna caras para que la expresion de Simi cambie seguido en la pasarela. */
-const RUNWAY_ORDER = ['alegria', 'tristeza', 'sorpresa', 'enojo', 'confianza', 'miedo', 'asco', 'neutral'];
-
 export const emo = (id) => EMOTIONS[id] || EMOTIONS.neutral;
 
 const MOODS = { muy_negativo: 'Muy negativo', negativo: 'Negativo', mixto: 'Mixto', positivo: 'Positivo', muy_positivo: 'Muy positivo' };
@@ -71,14 +70,63 @@ function valid(d) {
   return isObj(d) && Array.isArray(d.topics) && d.topics.length > 0
     && d.topics.every((t) => isObj(t) && typeof t.id === 'string' && Array.isArray(t.headlines) && isObj(t.emotions) && Array.isArray(t.series));
 }
-// los enlaces vienen de fuera: solo https
-const safeUrl = (u) => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch (e) { return ''; } };
+// ---------------------------------------------------------------- URLs de fuera (enlaces e imagenes): solo https
+const IP_V4 = /^\d{1,3}(\.\d{1,3}){3}$|^\d+$|^0x/i;
+const PRIVATE_NAME = /\.(local|localhost|internal|lan|home|corp|intranet)$/i;
+const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
+const MAX_URL = 2000;
+
+/**
+ * Deja pasar solo URLs https de un medio publico: sin credenciales, sin puerto, sin IP literal ni nombres internos, de largo razonable.
+ * El servidor ya las filtra, pero el cliente no se fia: un enlace o una imagen mala nunca llega al DOM. Devuelve '' si no pasa.
+ */
+export function safeUrl(u, max = MAX_URL) {
+  if (typeof u !== 'string' || !u || u.length > max) return '';
+  let x;
+  try { x = new URL(u); } catch (e) { return ''; }
+  if (x.protocol !== 'https:' || x.username || x.password || x.port) return '';
+  const h = x.hostname;
+  if (!h || h.startsWith('[') || h.endsWith('.') || !h.includes('.') || IP_V4.test(h) || PRIVATE_NAME.test(h)) return '';
+  return x.href;
+}
+/** Dominio de un medio, en minusculas y sin "www.", o '' si no es un nombre de dominio valido. */
+export function cleanHost(h) {
+  if (typeof h !== 'string') return '';
+  const s = h.trim().toLowerCase().replace(/^www\./, '');
+  return s.length <= 253 && HOST_RE.test(s) && !IP_V4.test(s) && !PRIVATE_NAME.test(s) ? s : '';
+}
+export const hostOf = (u) => { const s = safeUrl(u); return s ? cleanHost(new URL(s).hostname) : ''; };
+/** Logo del medio (favicon de Google a 128 px) a partir de su dominio; '' si no hay dominio valido. */
+export const faviconUrl = (host) => { const h = cleanHost(host); return h ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(h)}&sz=128` : ''; };
+
+const posInt = (v) => (Number.isFinite(v) && v > 0 && v < 20000 ? Math.round(v) : null);
+/** Headline.image llega como { url, width, height, source, credit } (o, por tolerancia, como texto); null si no hay una URL valida. */
+export function cleanImage(im) {
+  const o = typeof im === 'string' ? { url: im } : im;
+  const url = o && typeof o === 'object' ? safeUrl(o.url) : '';
+  if (!url) return null;
+  return { url, width: posInt(o.width), height: posInt(o.height), source: typeof o.source === 'string' ? o.source.slice(0, 12) : null, credit: typeof o.credit === 'string' && o.credit ? o.credit.slice(0, 120) : null };
+}
+
 function clean(d) {
-  for (const t of d.topics) for (const h of t.headlines) h.url = safeUrl(h.url);
+  for (const t of d.topics) {
+    for (const h of t.headlines) {
+      h.url = safeUrl(h.url);
+      h.image = cleanImage(h.image);
+      h.host = cleanHost(h.host) || null;
+      h.canonical = safeUrl(h.canonical) || null;
+    }
+  }
   if (d.trends && Array.isArray(d.trends.items)) {
     for (const x of d.trends.items) {
       x.picture = safeUrl(x.picture) || null;
-      if (Array.isArray(x.news)) for (const n of x.news) n.url = safeUrl(n.url);
+      if (Array.isArray(x.news)) {
+        for (const n of x.news) {
+          n.url = safeUrl(n.url);
+          n.image = safeUrl(n.image) || null;
+          n.host = cleanHost(n.host) || hostOf(n.url) || null;
+        }
+      }
     }
   }
   return d;
@@ -127,39 +175,6 @@ export function focusTotals(data, focus) {
   return { n, counts, dominant: top > 0 ? EMO_ORDER[loaded.indexOf(top)] : 'neutral' };
 }
 
-/**
- * Cartas de la pasarela: los titulares mas intensos y recientes de los temas del foco, intercalando emociones (alegria, tristeza,
- * sorpresa, enojo…) para que la cara de Simi cambie en cada carta.
- */
-export function buildRunway(data, focus, { limit = 14, now = Date.now() } = {}) {
-  const pool = [], seen = new Set();   // una nota puede salir en dos temas con el mismo id: queda la del primero (marca mas especifica)
-  for (const t of focusTopics(data, focus)) {
-    for (const h of t.headlines) {
-      if (seen.has(h.id)) continue;
-      seen.add(h.id);
-      const ts = Date.parse(h.ts);
-      const age = Number.isFinite(ts) ? Math.max(0, (now - ts) / 864e5) : 30;
-      const key = (h.emotion === 'neutral' ? 0.15 : 0.35) + 0.45 * (Number(h.intensity) || 0) + 0.2 * Math.max(0, 1 - age / 30);
-      pool.push({ ...h, topic: t.id, brand: t.label, key });
-    }
-  }
-  const by = Object.fromEntries(RUNWAY_ORDER.map((k) => [k, []]));
-  for (const h of pool) (by[h.emotion] || by.neutral).push(h);
-  for (const k of RUNWAY_ORDER) by[k].sort((a, b) => b.key - a.key);
-  const cap = { neutral: 2 };
-  const taken = Object.fromEntries(RUNWAY_ORDER.map((k) => [k, 0]));
-  const out = [];
-  let progressed = true;
-  while (out.length < limit && progressed) {
-    progressed = false;
-    for (const k of RUNWAY_ORDER) {
-      const c = cap[k] ?? 3;
-      if (out.length < limit && taken[k] < by[k].length && taken[k] < c) { out.push(by[k][taken[k]++]); progressed = true; }
-    }
-  }
-  return out;
-}
-
 /** Linea con la que Simi abre la sala, segun el sentimiento neto de las dos marcas. */
 export function greeting(data) {
   const marcas = data.topics.filter((t) => (t.id === 'drsimi' || t.id === 'similares') && t.n > 0 && t.score != null);
@@ -180,4 +195,174 @@ export function sparkPath(series, w = 120, h = 36, pad = 4) {
   const line = pts.map((p, k) => `${k ? 'L' : 'M'}${x(p.i).toFixed(1)} ${y(p.v).toFixed(1)}`).join('');
   const last = pts[pts.length - 1];
   return { line, area: `${line}L${x(last.i).toFixed(1)} ${h - pad}L${x(pts[0].i).toFixed(1)} ${h - pad}Z`, last: { x: x(last.i), y: y(last.v) }, zero: y(0) };
+}
+
+// ---------------------------------------------------------------- modelo del feed (red social ficticia): todo puro, sin DOM
+/** Chips de filtro de "Lo que se dice". El id coincide con el de los temas del servidor. */
+export const FILTERS = [['all', 'Todo'], ['drsimi', 'Dr. Simi'], ['similares', 'Similares'], ['sector', 'Sector']];
+export const normFilter = (f) => (FILTERS.some(([id]) => id === f) ? f : 'all');
+/** Nombres cortos para historias y chips: caben en una fila. */
+const SHORT = { drsimi: 'Dr. Simi', similares: 'Similares', sector: 'Sector' };
+export const POST_LIMIT = 30;
+
+const clamp01 = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0; };
+const POS = 0.15;   // el mismo umbral del servidor: positivo si polarity >= 0.15, negativo si <= -0.15
+/** Pastilla de sentimiento de una publicacion. */
+export function sentimentPill(polarity) {
+  const p = Number(polarity) || 0;
+  return p >= POS ? { id: 'pos', label: 'Tono positivo' } : p <= -POS ? { id: 'neg', label: 'Tono negativo' } : { id: 'neu', label: 'Tono neutro' };
+}
+
+/** Emocion con mas titulares de un tema, sin contar la neutral; 'neutral' si ninguna tiene carga. */
+export function dominantEmotion(t) {
+  if (t && EMOTIONS[t.dominant] && t.dominant !== 'neutral') return t.dominant;
+  const counts = t && isObj(t.emotions) ? t.emotions : {};
+  let best = 'neutral', top = 0;
+  for (const k of EMO_ORDER) { const c = Number(counts[k]) || 0; if (c > top) { top = c; best = k; } }
+  return best;
+}
+/** Emocion mas repetida entre las busquedas del dia (sin la neutral, que casi siempre gana por lejos). */
+export function trendDominant(items) {
+  const c = {};
+  for (const x of Array.isArray(items) ? items : []) if (x && EMOTIONS[x.emotion] && x.emotion !== 'neutral') c[x.emotion] = (c[x.emotion] || 0) + 1;
+  let best = 'neutral', top = 0;
+  for (const k of EMO_ORDER) if ((c[k] || 0) > top) { top = c[k]; best = k; }
+  return best;
+}
+
+/** "1 titular" / "2 titulares": la base de cada cifra se escribe bien aunque sea 1. */
+export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const str = (v, max = 600) => (typeof v === 'string' ? v.slice(0, max) : '');
+const cap1 = (s) => (s ? s.charAt(0).toLocaleUpperCase('es-MX') + s.slice(1) : s);
+/** Inicial del medio para su avatar cuando no hay logo. */
+export function outletInitial(name) { const m = /[\p{L}\p{N}]/u.exec(String(name || '')); return m ? m[0].toLocaleUpperCase('es-MX') : '•'; }
+
+/**
+ * Publicaciones de "Lo que se dice": los titulares del filtro, sin repetir (una nota puede salir en dos temas con el mismo id: queda la del
+ * primero, la marca mas especifica), las mas nuevas primero. Cada una trae su imagen (null si no hay), su logo y el enlace preferido
+ * (la URL real de la nota si el servidor la entrego; si no, la de Google Noticias).
+ */
+export function buildPosts(data, filter = 'all', { limit = POST_LIMIT, now = Date.now() } = {}) {
+  if (!data || !Array.isArray(data.topics)) return [];
+  const seen = new Set(), out = [];
+  for (const t of focusTopics(data, normFilter(filter))) {
+    for (const h of Array.isArray(t.headlines) ? t.headlines : []) {
+      if (!isObj(h) || h.id == null || seen.has(h.id)) continue;
+      seen.add(h.id);
+      const ts = Date.parse(h.ts), E = emo(h.emotion), canonical = safeUrl(h.canonical);
+      const host = cleanHost(h.host) || hostOf(canonical);
+      const image = cleanImage(h.image);
+      out.push({
+        id: String(h.id), topic: t.id, brand: str(t.label, 60), brandShort: SHORT[t.id] || str(t.label, 60),
+        title: str(h.title), source: str(h.source, 80), host, logo: faviconUrl(host),
+        ts: h.ts, time: Number.isFinite(ts) ? ts : 0, ago: timeAgo(h.ts, now),
+        emotion: E.id, intensity: clamp01(h.intensity), polarity: Number(h.polarity) || 0, pill: sentimentPill(h.polarity),
+        image: image ? image.url : null, credit: image ? image.credit : null,
+        link: canonical || safeUrl(h.url), canonical: !!canonical,
+      });
+    }
+  }
+  out.sort((a, b) => b.time - a.time);   // el orden es estable: a igual hora queda el del tema mas especifico
+  return out.slice(0, limit);
+}
+
+/** Filas del Top de busquedas, con sus notas (hasta 3), la imagen principal (nota > miniatura de la tendencia) y la barra de volumen. */
+export function buildTrendRows(data, { now = Date.now() } = {}) {
+  const items = data && data.trends && Array.isArray(data.trends.items) ? data.trends.items.filter(isObj) : [];
+  const top = Math.log10(Math.max(10, ...items.map((x) => Number(x.traffic) || 10)));
+  return items.map((x, i) => {
+    const rank = Number.isFinite(x.rank) ? x.rank : i + 1;
+    const notes = (Array.isArray(x.news) ? x.news : []).filter(isObj).slice(0, 3).map((n) => {
+      const host = cleanHost(n.host) || hostOf(n.url);
+      return { title: str(n.title), source: str(n.source, 80), host, logo: faviconUrl(host), image: safeUrl(n.image) || null, link: safeUrl(n.url) };
+    });
+    const picture = safeUrl(x.picture) || null;
+    return {
+      id: 'trend:' + rank, rank, term: str(x.term, 120), label: cap1(str(x.term, 120)), trafficLabel: str(x.trafficLabel, 20),
+      w: Math.max(0.1, Math.log10(Math.max(10, Number(x.traffic) || 10)) / top),
+      emotion: emo(x.emotion).id, intensity: clamp01(x.intensity), related: !!x.related,
+      picture, pictureSource: str(x.pictureSource, 80), ago: timeAgo(x.ts, now), notes,
+      image: (notes[0] && notes[0].image) || picture || (notes.find((n) => n.image) || {}).image || null,
+    };
+  });
+}
+
+/** Un slide de Pulso por tema fijo: neto, animo, variacion, minigrafica de 14 dias, emocion dominante y la frase con que Simi lo comenta. */
+export function buildPulseSlides(data) {
+  const fixed = (data && Array.isArray(data.topics) ? data.topics : []).filter((t) => isObj(t) && t.id !== 'custom');
+  return fixed.map((t) => {
+    const n = Number(t.n) || 0, score = n && Number.isFinite(t.score) ? t.score : null, d = Number.isFinite(t.delta) ? t.delta : null;
+    const series = Array.isArray(t.series) ? t.series.filter(isObj) : [], win = Number(t.windowDays) || 30, label = str(t.label, 60) || t.id;
+    const mood = n ? moodName(t.mood) : 'Sin titulares';
+    return {
+      id: t.id, label, short: SHORT[t.id] || label, n, windowDays: win,
+      score, scoreText: fmtScore(score), color: scoreColor(score), mood,
+      delta: d, deltaDir: d == null ? 'none' : d > 0 ? 'up' : d < 0 ? 'down' : 'flat',
+      deltaText: d == null ? 'sin comparación' : (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '= ') + Math.abs(d) + ' pts',
+      base: isObj(t.recent) && isObj(t.prev)
+        ? `Últimos 7 días (${plural(t.recent.n, 'titular', 'titulares')}) contra los ${win - 7} anteriores (${t.prev.n})` : `Últimos 7 días contra los ${win - 7} anteriores`,
+      emotion: dominantEmotion(t), intensity: clamp01(0.25 + (Math.abs(score ?? 0) / 100) * 0.75),
+      spark: sparkPath(series, 160, 48, 5), days: series.filter((p) => p.score != null).length,
+      line: score == null ? 'De este tema no encontré titulares.' : `${label}: ánimo ${mood.toLowerCase()}, ${fmtScore(score)} de sentimiento neto.`,
+    };
+  });
+}
+
+const STORY_ICON = { drsimi: 'pill', similares: 'building-store', sector: 'chart-bar' };
+const STORY_LABEL = { drsimi: 'Dr. Simi', similares: 'Farmacias Similares', sector: 'Sector' };
+/** Historias de la cabecera: un anillo por tema (color de su emocion dominante) y uno para las tendencias. */
+export function buildStories(data) {
+  const out = buildPulseSlides(data).map((s) => ({
+    id: s.id, kind: 'topic', label: STORY_LABEL[s.id] || s.short, full: s.label, icon: STORY_ICON[s.id] || 'mood-heart', emotion: s.emotion, color: emo(s.emotion).color,
+  }));
+  const items = data && data.trends && Array.isArray(data.trends.items) ? data.trends.items : [];
+  if (items.length) { const e = trendDominant(items); out.push({ id: 'tendencias', kind: 'trends', label: 'Tendencias', full: 'Top de búsquedas', icon: 'flame', emotion: e, color: emo(e).color }); }
+  return out;
+}
+
+/** Siete emociones como reacciones, sobre los titulares del filtro. Porcentajes sobre `n`; null si no hay base. */
+export function buildEmotionPanel(data, filter = 'all') {
+  const f = normFilter(filter), T = focusTotals(data, f), n = T.n;
+  const max = Math.max(1, ...EMO_ORDER.map((k) => T.counts[k]));
+  const rows = EMO_ORDER.map((k) => {
+    const c = T.counts[k];
+    return { id: k, name: EMOTIONS[k].name, color: EMOTIONS[k].color, icon: EMOTIONS[k].icon, count: c, pct: n ? Math.round((c / n) * 100) : null, w: c / max, dominant: k === T.dominant && c > 0 };
+  });
+  const dom = rows.find((r) => r.dominant) || null;
+  const topic = f === 'all' ? null : data.topics.find((t) => t.id === f);
+  return {
+    scope: topic ? str(topic.label, 60) : 'Todo', n, rows, dominant: dom ? dom.id : 'neutral', dominantPct: dom ? dom.pct : null,
+    neutralPct: n ? Math.round((T.counts.neutral / n) * 100) : null,
+    phrase: dom ? `Lo que más se siente es ${dom.name.toLowerCase()}: ${dom.pct}% de los titulares.` : n ? 'Casi todo es informativo, sin una emoción que domine.' : 'Sin titulares para medir emociones.',
+  };
+}
+
+/** Estado de los datos para la cabecera: En vivo / copia reciente / Datos de ejemplo. */
+export function liveInfo(data, live, now = Date.now()) {
+  if (!data) return { live: false, label: 'Sin datos', detail: '', title: '' };
+  const t = data.generatedAt || data.capturedAt;
+  const when = t && Number.isFinite(Date.parse(t)) ? new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : '';
+  return {
+    live: !!live, label: live ? (data.stale ? 'En vivo (copia reciente)' : 'En vivo') : 'Datos de ejemplo',
+    detail: live ? timeAgo(data.generatedAt, now) : (data.capturedAt && when ? 'corte ' + when : ''),
+    title: live ? 'Datos reales de Google Noticias y Google Tendencias' : 'Sin conexión con el servidor: se muestra una foto guardada' + (when ? ' del ' + when : ''),
+  };
+}
+
+// ---------------------------------------------------------------- arte de respaldo (sin imagen, o si la imagen falla)
+const mixHex = (a, b, k) => { const x = hex(a), y = hex(b); return toHex(x.map((v, i) => v + (y[i] - v) * k)); };
+/**
+ * Portada generativa de una publicacion sin foto: degradado de su emocion (con un angulo y un brillo que dependen del `seed`, para que
+ * dos notas seguidas no sean identicas), el icono de la emocion y el logo del medio si hay dominio. Determinista.
+ */
+export function artFor(emotion, seed = '', host = '') {
+  const E = emo(emotion);
+  let h = 2166136261;
+  for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return {
+    emotion: E.id, color: E.color, icon: E.icon,
+    from: mixHex(E.color, '#ffffff', 0.16), to: mixHex(E.color, '#050a1c', 0.66),
+    angle: 115 + (h % 70), gx: 18 + ((h >>> 8) % 60), gy: 8 + ((h >>> 16) % 50),
+    host: cleanHost(host), logo: faviconUrl(host),
+  };
 }
