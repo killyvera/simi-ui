@@ -172,6 +172,7 @@ const GLOBE_COUNTRY_STYLE = {
       'source-layer': 'place_label',
       filter: ['==', ['get', 'class'], 'country'],
       layout: {
+        visibility: 'none',   // solo se ven las labels de región: las de país se encimaban con ellas
         'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
         'text-transform': 'uppercase',
         'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],

@@ -336,9 +336,15 @@ function applyPaint(map) {
     ['boolean', ['feature-state', 'hover'], false], reveal * 0.7 * zf,
     0,
   ]);
+  // la etiqueta de región llega a opacidad plena apenas el polígono se ve (zf > 0); la del país se apaga
+  // antes de que aparezcan las regiones, así nunca se enciman
   if (map.getLayer('ent-label')) {
     map.setPaintProperty('ent-label', 'text-opacity-transition', { duration: dur });
-    map.setPaintProperty('ent-label', 'text-opacity', Number((reveal * zf).toFixed(3)));
+    map.setPaintProperty('ent-label', 'text-opacity', Number(Math.min(1, reveal * zf * 3).toFixed(3)));
+  }
+  if (map.getLayer('pais-label')) {
+    map.setPaintProperty('pais-label', 'text-opacity-transition', { duration: dur });
+    map.setPaintProperty('pais-label', 'text-opacity', Number(((1 - Math.min(1, reveal * zf * 6)) * (map.__focusT || 0)).toFixed(3)));
   }
 }
 
@@ -359,7 +365,7 @@ function animateReveal(map, to) {
 
 function setFilter(map) {
   const filter = ['==', ['get', 'iso'], map.__entIso || 'MX'];
-  for (const id of ['ent-fill', 'ent-line', 'ent-hi', 'ent-label']) if (map.getLayer(id)) map.setFilter(id, filter);
+  for (const id of ['ent-fill', 'ent-line', 'ent-hi', 'ent-label', 'pais-label']) if (map.getLayer(id)) map.setFilter(id, filter);
 }
 
 function setStreet(map, t) {
@@ -606,6 +612,9 @@ function addLayers(map, data) {
       'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
       'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 7, 13],
       'text-max-width': 7,
+      // nunca se ocultan por colisión con otra etiqueta, calle o unidad: siguen visibles mientras el polígono esté
+      'text-allow-overlap': true,
+      'text-ignore-placement': true,
     },
     paint: {
       'text-color': '#ffffff',
@@ -618,12 +627,46 @@ function addLayers(map, data) {
   bind(map);
 }
 
+/** Un nombre por país, en el centro de su contorno (mismo criterio que las regiones). */
+async function addPaisLabels(map, paises) {
+  if (map.getSource('pais-labels')) return;
+  const feats = await Promise.all(paises.map(async (p) => {
+    const outline = await fetch(`/map/outline-${p.iso.toLowerCase()}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const pt = outline?.rings && labelPoint({ type: 'MultiPolygon', coordinates: outline.rings.map((ring) => [ring]) });
+    return pt ? { type: 'Feature', properties: { nombre: p.name, iso: p.iso }, geometry: { type: 'Point', coordinates: pt } } : null;
+  }));
+  if (!map.getStyle() || map.getSource('pais-labels')) return;
+  map.addSource('pais-labels', { type: 'geojson', data: { type: 'FeatureCollection', features: feats.filter(Boolean) } });
+  map.addLayer({
+    id: 'pais-label',
+    type: 'symbol',
+    source: 'pais-labels',
+    filter: ['==', ['get', 'iso'], map.__entIso || 'MX'],
+    layout: {
+      'text-field': ['get', 'nombre'],
+      'text-transform': 'uppercase',
+      'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 3, 12, 6, 17],
+      'text-allow-overlap': true,
+      'text-ignore-placement': true,
+    },
+    paint: {
+      'text-color': '#ffffff',
+      'text-halo-color': 'rgba(8,14,26,0.85)',
+      'text-halo-width': 1.4,
+      'text-opacity': 0,
+      'text-opacity-transition': { duration: 0 },
+    },
+  });
+}
+
 export async function loadEntidadesLayer(map) {
   const { geo, paises } = await loadData();
   map.__entPaises = paises;
   paintCountryFill(map);
   if (!map.getStyle()) return;
   addLayers(map, geo);
+  await addPaisLabels(map, paises);
   setFilter(map);
   if (map.__entOn) revealEntidades(map);
 }
