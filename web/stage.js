@@ -173,10 +173,11 @@ const GLOBE_COUNTRY_STYLE = {
       filter: ['==', ['get', 'class'], 'country'],
       layout: {
         'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-transform': 'uppercase',
         'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
         'text-size': ['interpolate', ['linear'], ['zoom'], 1, 9, 4, 13],
       },
-      paint: { 'text-color': '#8b9cb3', 'text-halo-color': '#12182a', 'text-halo-width': 1.2 },
+      paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(8,14,26,0.85)', 'text-halo-width': 1.4 },
     },
   ],
 };
