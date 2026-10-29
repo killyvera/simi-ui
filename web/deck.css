@@ -32,6 +32,8 @@
 .deck-hint i { font-style:normal; font-size:1.3em; animation:nudgeX 1.2s ease-in-out infinite; }
 .deck-hint i:first-child { animation-direction:reverse; }
 @keyframes nudgeX { 50% { transform:translateX(.35em); } }
+.deck-hint.up i { animation-name:nudgeY; animation-direction:normal; }
+@keyframes nudgeY { 50% { transform:translateY(-.35em); } }
 
 /* tarjetas: contenido que cabe sin scroll */
 .deck-body .kpi-grid { margin-top:0; grid-template-columns:repeat(auto-fit, minmax(calc(var(--u) * 20), 1fr)); height:100%; align-content:center; }

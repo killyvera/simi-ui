@@ -13,13 +13,17 @@
 // (un "flick" corto basta) y un muelle amortiguado la asienta en la tarjeta destino conservando el impulso. La tarjeta
 // enfocada va a escala 1 y las vecinas se achican y atenuan con una ligera rotacion (profundidad).
 //
-//   const deck = createDeck({ label: 'Resumen', cards: [{ title, render: (host) => {...} }], onChange: (i) => {} });
+// Modo 2D o 3D: lo decide quien crea el mazo con la opcion `mode` ('3d' relieve, 'flat' plano), que sale del ajuste de
+// Configuracion (ui-mode.js, pieza 'cards'). Los gestos, la rueda, las teclas y los puntos solo navegan: NO cambian de modo
+// (antes subir pasaba a 3D y deslizar a plano). deck.setMode() lo cambia en vivo si hace falta (p. ej. el riel 3D no cargo).
+//
+//   const deck = createDeck({ label: 'Resumen', cards: [{ title, render: (host) => {...} }], onChange: (i) => {}, mode: '3d' });
 //   container.appendChild(deck.el);  deck.add(card, { focus: true });  deck.goTo(i);  deck.next();  deck.prev();  deck.remove(i)
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 let hinted = false;   // el empujoncito de descubrimiento solo la primera vez por carga de pagina
 
-export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}, keys = true, peek: peekRatio = 0.06, nav = 'full', onClose = null, layout = 'row', onMode = () => {}, onPose = () => {}, renderAt = 0.95 } = {}) {
+export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}, keys = true, peek: peekRatio = 0.06, nav = 'full', onClose = null, layout = 'row', onMode = () => {}, onPose = () => {}, renderAt = 0.95, mode: initialMode = '3d' } = {}) {
   const el = document.createElement('div');
   el.className = 'deck' + (nav === 'dots' ? ' deck--dotsOnly' : '') + (onClose ? ' deck--closable' : '') + (layout === 'stack' ? ' deck--stack' : '');
   el.setAttribute('role', 'group');
@@ -39,7 +43,8 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
   const items = [];          // { card, el, body, rendered }
   let pos = 0, vel = 0, target = 0, raf = 0, last = 0;   // posicion fraccionaria (indice), velocidad y destino
   let step = 1, cur = 0, interacted = false, drag = null, suppressClick = false, lastWheel = 0;
-  let mode = 'flat', tease = 0;   // stack: flat = puntos y carta plana; 3d = iconos y carta con relieve
+  let mode = initialMode === '3d' ? '3d' : 'flat', tease = 0;   // flat = plano (en pila: puntos y carta plana); 3d = relieve (en pila: iconos y carta inclinada)
+  el.classList.toggle('is-3d', mode === '3d');
 
   // ---------- geometria ----------
   let lastW = 0;
@@ -69,6 +74,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     if (m === mode) return;
     mode = m;
     el.classList.toggle('is-3d', m === '3d');
+    hintText();
     onMode(m);
     apply();
   }
@@ -84,7 +90,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
   }
   function applyRow() {
     track.style.transform = `translate3d(${-pos * step}px,0,0)`;
-    const flat = REDUCED.matches;
+    const flat = REDUCED.matches || mode !== '3d';   // en 2D las vecinas no giran ni se alejan
     items.forEach((it, i) => {
       const d = i - pos, ad = Math.min(1, Math.abs(d));
       it.el.style.transform = flat ? '' : `translateZ(${-70 * ad}px) rotateY(${(-d * 5).toFixed(2)}deg) scale(${(1 - 0.05 * ad).toFixed(4)})`;
@@ -144,7 +150,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
       b.type = 'button'; b.className = 'deck-dot'; b.setAttribute('role', 'tab');
       b.setAttribute('aria-label', `Ir a ${it.card.title}`); b.title = it.card.title;
       b.innerHTML = '<span></span>';
-      b.addEventListener('click', () => { interacted = true; if (layout === 'stack') setMode('flat'); goTo(i); });
+      b.addEventListener('click', () => { interacted = true; goTo(i); });
       dotsEl.appendChild(b);
     });
   }
@@ -184,8 +190,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
       const ax = Math.abs(dx), ay = Math.abs(dy);
       if (layout === 'stack') {
         if (ax < 8 && ay < 8) return;
-        drag.axis = ay > ax ? 'y' : 'x';   // arriba: cartas 3D e iconos; a la izquierda: puntos y cartas planas
-        setMode(drag.axis === 'y' ? '3d' : 'flat');
+        drag.axis = ay > ax ? 'y' : 'x';   // en pila se desliza en los dos ejes (arriba o a la izquierda avanza); el modo no cambia
       } else if (ax > 5 && ax > ay) drag.axis = 'x';
       else if (ay > 12) { drag = null; return; }
       else return;
@@ -243,7 +248,6 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
       const now = performance.now();
       if (now - lastWheel < (layout === 'stack' ? 560 : 420)) return;
       lastWheel = now;
-      if (layout === 'stack') setMode(vertical ? '3d' : 'flat');
       const delta = vertical ? e.deltaY : e.deltaX;
       ((vertical ? delta < 0 : delta > 0) ? next : prev)();
     }
@@ -255,9 +259,9 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     const t = e.target;
     if (t && /^(input|textarea|select)$/i.test(t.tagName)) return;
     if (layout === 'stack' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-      setMode('3d'); (e.key === 'ArrowUp' ? next : prev)(); e.preventDefault();
+      (e.key === 'ArrowUp' ? next : prev)(); e.preventDefault();
     } else if (layout === 'stack' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-      setMode('flat'); (e.key === 'ArrowLeft' ? next : prev)(); e.preventDefault();
+      (e.key === 'ArrowLeft' ? next : prev)(); e.preventDefault();
     } else if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
     else if (e.key === 'ArrowLeft') { prev(); e.preventDefault(); }
     else if (e.key === 'Home') { interacted = true; goTo(0); }
@@ -332,7 +336,15 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
   buildDots(); metrics(); updateNav(); apply();
   requestAnimationFrame(() => { metrics(); apply(); discover(); });
 
-  if (layout === 'stack') hintEl.innerHTML = '<i class="ti ti-chevron-left" aria-hidden="true"></i> Desliza <span>o sube</span> <i class="ti ti-chevron-up" aria-hidden="true"></i>';
+  // pista de la pila: en relieve se sube (el riel va al lado), en plano se desliza (los puntos van debajo); los dos ejes sirven
+  function hintText() {
+    if (layout !== 'stack') return;
+    hintEl.classList.toggle('up', mode === '3d');
+    hintEl.innerHTML = mode === '3d'
+      ? '<i class="ti ti-chevron-up" aria-hidden="true"></i> Sube <span>para avanzar</span>'
+      : '<i class="ti ti-chevron-left" aria-hidden="true"></i> Desliza <i class="ti ti-chevron-right" aria-hidden="true"></i>';
+  }
+  hintText();
 
   return {
     el, add, remove, goTo, next, prev, destroy, setMode,

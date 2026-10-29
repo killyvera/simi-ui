@@ -1,0 +1,112 @@
+// ui-mode.js: 2D o 3D para la interfaz. Un ajuste global (Relieve 3D / Plano 2D) y, en el menu avanzado de Configuracion, un
+// ajuste por tipo de pieza (cartas, iconos, barra de consulta, celular) que puede seguir al global (auto) o fijarse.
+// Igual que temas y disenos del inicio: atributos en <html>, localStorage y un evento ('uichange') al cambiar.
+//
+// Cada pieza 3D pregunta una sola cosa antes de montarse:  if (use3D('icons')) montar3D().catch(montar2D); else montar2D();
+// use3D() ya tiene en cuenta si el dispositivo puede dibujar WebGL: sin WebGL, las piezas que lo necesitan salen planas aunque el
+// ajuste diga 3D. Lo que no carga en 3D cae a su version 2D (cada componente trae la suya).
+//
+// Atributos en <html> (para el CSS):  data-ui = ajuste global;  data-ui-<pieza> = '3d' | '2d' ya resuelto (ajuste + WebGL).
+
+export const UI_MODES = [
+  { id: '3d', name: 'Relieve 3D', desc: 'Cartas con relieve, iconos como piezas 3D, barra de consulta que se inclina y celular de metal', icon: 'ti ti-cube' },
+  { id: '2d', name: 'Plano 2D', desc: 'Todo plano: menos trabajo para el dispositivo y sin gestos de profundidad', icon: 'ti ti-square' },
+];
+export const DEFAULT_UI = '3d';
+
+// gl: la version 3D necesita WebGL (sin WebGL queda en 2D pase lo que pase)
+export const UI_PARTS = [
+  { id: 'cards', name: 'Cartas', desc: 'Resumen, Estrategias y datos del chat: riel de iconos y carta con relieve', icon: 'ti ti-cards', gl: false },
+  { id: 'icons', name: 'Iconos', desc: 'Accesos del inicio, riel de las cartas y carita de Sentiment como piezas 3D', icon: 'ti ti-chart-bubble', gl: true },
+  { id: 'input', name: 'Barra de consulta', desc: 'La pieza de cristal del inicio se inclina con el puntero', icon: 'ti ti-message-circle', gl: false },
+  { id: 'phone', name: 'Celular', desc: 'Cuerpo de titanio del celular de Sentiment', icon: 'ti ti-device-mobile', gl: true },
+];
+export const PART_CHOICES = [
+  { id: 'auto', name: 'Auto' },
+  { id: '3d', name: '3D' },
+  { id: '2d', name: '2D' },
+];
+
+const KEY = 'simi-ui', KEY_PARTS = 'simi-ui-parts';
+const html = document.documentElement;
+let parts = {};   // { cards: 'auto' | '3d' | '2d', ... } (lo que falte es auto)
+
+const isMode = (id) => UI_MODES.some((m) => m.id === id);
+const isPart = (id) => UI_PARTS.some((p) => p.id === id);
+
+export function getUiMode() {
+  return isMode(html.dataset.ui) ? html.dataset.ui : DEFAULT_UI;
+}
+
+/** Ajuste de una pieza: 'auto' (sigue al global), '3d' o '2d'. */
+export function getPart(id) {
+  const v = parts[id];
+  return v === '3d' || v === '2d' ? v : 'auto';
+}
+
+let glOk = null;
+/** Si el dispositivo puede dibujar WebGL (se prueba una sola vez). */
+export function canRender3D() {
+  if (glOk !== null) return glOk;
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    glOk = !!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();   // el contexto de prueba no se queda ocupando sitio
+  } catch (e) { glOk = false; }
+  return glOk;
+}
+
+/** Modo resuelto de una pieza: '3d' o '2d' (ajuste por pieza, si no el global; y sin WebGL, 2D para las que lo necesitan). */
+export function resolve(id) {
+  const part = UI_PARTS.find((p) => p.id === id);
+  const want = getPart(id) === 'auto' ? getUiMode() : getPart(id);
+  if (want === '3d' && part?.gl && !canRender3D()) return '2d';
+  return want;
+}
+
+/** La pregunta de cada componente: montar la version 3D de esta pieza. */
+export function use3D(id) { return resolve(id) === '3d'; }
+
+function applyAttrs() {
+  for (const p of UI_PARTS) html.dataset['ui' + p.id[0].toUpperCase() + p.id.slice(1)] = resolve(p.id);
+}
+function emit() {
+  applyAttrs();
+  dispatchEvent(new CustomEvent('uichange', { detail: { mode: getUiMode(), parts: Object.fromEntries(UI_PARTS.map((p) => [p.id, resolve(p.id)])) } }));
+}
+
+export function setUiMode(id) {
+  if (!isMode(id) || id === getUiMode()) return;
+  html.dataset.ui = id;
+  try { localStorage.setItem(KEY, id); } catch (e) { /* almacenamiento no disponible */ }
+  emit();
+}
+
+export function setPart(id, v) {
+  if (!isPart(id) || !PART_CHOICES.some((c) => c.id === v) || getPart(id) === v) return;
+  if (v === 'auto') delete parts[id]; else parts[id] = v;
+  try { localStorage.setItem(KEY_PARTS, JSON.stringify(parts)); } catch (e) { /* almacenamiento no disponible */ }
+  emit();
+}
+
+/** Avisa cuando cambia cualquier ajuste (global o por pieza); devuelve la funcion para dejar de escuchar. */
+export function onUiChange(fn) {
+  const h = (e) => fn(e.detail);
+  addEventListener('uichange', h);
+  return () => removeEventListener('uichange', h);
+}
+
+/** Lee lo guardado (el <head> ya puso data-ui; esto resuelve las piezas y cubre paginas sin ese script). */
+export function initUiMode() {
+  let id = DEFAULT_UI;
+  try { id = localStorage.getItem(KEY) || DEFAULT_UI; } catch (e) { /* sin almacenamiento */ }
+  if (!isMode(id)) id = DEFAULT_UI;
+  html.dataset.ui = id;
+  parts = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY_PARTS) || '{}');
+    for (const p of UI_PARTS) if (raw[p.id] === '3d' || raw[p.id] === '2d') parts[p.id] = raw[p.id];
+  } catch (e) { /* sin ajustes por pieza */ }
+  applyAttrs();
+}

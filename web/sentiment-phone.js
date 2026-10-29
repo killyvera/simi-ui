@@ -110,7 +110,7 @@ function freeGL(gl) {
   gl.renderer.dispose(); gl.renderer.forceContextLoss();
 }
 
-export function createPhone(host, { reduced = false } = {}) {
+export function createPhone(host, { reduced = false, gl: wantGl = true } = {}) {
   const el = div('sn-phone'), shadow = div('sn-phone-shadow'), body = div('sn-phone-body'), front = div('sn-phone-front'), glass = div('sn-phone-glass'), screen = div('sn-screen'), bezel = div('sn-phone-bezel');
   const canvas = document.createElement('canvas'); canvas.className = 'sn-phone-gl';
   const probe = div('sn-phone-probe');
@@ -122,7 +122,7 @@ export function createPhone(host, { reduced = false } = {}) {
   el.append(shadow, canvas, body, probe);
   el.style.perspective = D + 'px';
   host.append(el);
-  const gl = makeGL(canvas);
+  const gl = wantGl ? makeGL(canvas) : null;   // gl:false (ajuste 2D de Configuracion): caratula y sombra, sin cantos de metal
   if (!gl) canvas.style.display = 'none';
 
   let geo = null, flatMode = false, alive = true, last = '';

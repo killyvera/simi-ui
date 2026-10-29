@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="home-assistant.css">
 <link rel="stylesheet" href="sentiment.css">
-<script>try { document.documentElement.dataset.theme = localStorage.getItem("simi-theme") || "bubbles"; document.documentElement.dataset.home = localStorage.getItem("simi-home") || "assistant"; } catch (e) { document.documentElement.dataset.theme = "bubbles"; document.documentElement.dataset.home = "assistant"; }   /* tema e inicio guardados, antes de pintar */</script>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("simi-theme") || "bubbles"; document.documentElement.dataset.home = localStorage.getItem("simi-home") || "assistant"; document.documentElement.dataset.ui = localStorage.getItem("simi-ui") || "3d"; } catch (e) { document.documentElement.dataset.theme = "bubbles"; document.documentElement.dataset.home = "assistant"; document.documentElement.dataset.ui = "3d"; }   /* tema, inicio e interfaz 2D/3D guardados, antes de pintar */</script>
 <script type="importmap">
 { "imports": {
   "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -58,6 +58,7 @@ import { createVoice } from './voice.js';
 import { createSettings } from './settings.js';
 import { initTheme } from './themes.js';
 import { initHome, getHome } from './home-layouts.js';
+import { initUiMode } from './ui-mode.js';
 import { createAssistantHome } from './home-assistant.js';
 import { getAvatarScale, bindAvatarPinch, exposeAvatarScaleGlobal, effectiveAvatarScale, AVATAR_SCALE_MIN } from './simi-scale.js';
 import { createAvatarInput, installPageTouchGuards } from './simi-input.js';
@@ -65,6 +66,7 @@ import { createSimiInteractionLog } from './simi-interaction-log.js';
 import { createGaze } from './simi-gaze.js';
 initTheme();
 initHome();
+initUiMode();   // 2D o 3D por pieza (Configuracion): los componentes lo consultan con use3D() al montarse
 exposeAvatarScaleGlobal();
 const simiLog = createSimiInteractionLog();
 let avatarInput = createAvatarInput();

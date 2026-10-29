@@ -13,6 +13,7 @@
 // onLayout('side' | 'center') avisa a la pagina para que acomode a Simi.
 import { getPane } from './stage.js';
 import { createDeck } from './deck.js';
+import { use3D } from './ui-mode.js';
 
 export async function serverRespond(history, context = '') {
   const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-12), context: String(context).slice(0, 1500) }) });
@@ -69,7 +70,7 @@ export function createChat(simi, { onLayout = () => {}, title = 'Chat con Simi',
       dataWin = document.createElement('section');
       dataWin.className = 'win deckWin dataWin';
       dataWin.innerHTML = '<header><span>Datos</span><button type="button" class="x" aria-label="Cerrar datos"><i class="ti ti-x" aria-hidden="true"></i></button></header>';
-      dataDeck = createDeck({ label: 'Datos de ' + title });
+      dataDeck = createDeck({ label: 'Datos de ' + title, mode: use3D('cards') ? '3d' : 'flat' });   // relieve de las vecinas segun Configuracion
       dataWin.appendChild(dataDeck.el);
       dataWin.querySelector('.x').addEventListener('click', removeData);
       pane.insertBefore(dataWin, win);

@@ -8,6 +8,7 @@
 //   home.reveal({ onAvatar(k) })  cuando Simi ya cargo: espera los iconos y hace la entrada; onAvatar(1) = presenta a Simi
 //                                 con animacion, onAvatar(0) = mostrarla sin animacion
 import { createIcons3D } from './icon3d.js';
+import { use3D, onUiChange } from './ui-mode.js';
 
 export function createAssistantHome({ items = [], onSelect = () => {}, onAsk = () => {}, onListen = () => {} } = {}) {
   const el = document.createElement('section');
@@ -51,9 +52,10 @@ export function createAssistantHome({ items = [], onSelect = () => {}, onAsk = (
     onAsk(t);
   });
 
-  // cada pieza se inclina hacia el puntero y el brillo la sigue, igual que .cl-card
+  // cada pieza se inclina hacia el puntero y el brillo la sigue, igual que .cl-card (pieza 'input' de ui-mode.js: en 2D queda quieta)
   for (const node of el.querySelectorAll('.ah-3d')) {
     node.addEventListener('pointermove', (e) => {
+      if (!use3D('input')) return;
       const r = node.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width - 0.5;
       const y = (e.clientY - r.top) / r.height - 0.5;
@@ -73,21 +75,40 @@ export function createAssistantHome({ items = [], onSelect = () => {}, onAsk = (
   const slotEl = el.querySelector('.ah-avatar');
   let on = false;
 
-  // iconos de los accesos en 3D; si no hay WebGL o no carga el SVG se quedan los iconos de la fuente
-  const canvas = document.createElement('canvas');
-  canvas.className = 'ah-icons3d';
-  canvas.setAttribute('aria-hidden', 'true');
-  el.prepend(canvas);
-  let icons = null, iconsReady = Promise.resolve(false);
-  try {
-    icons = createIcons3D(canvas, tileEls.map((b, i) => ({
-      el: b.querySelector('.ah-ic'),
-      name: items[i].icon.replace(/^ti ti-/, ''),
-      names: items[i].faces, colors: items[i].faceColors,   // un acceso puede ser un icono que cambia de carita (Sentiment)
-      hover: () => b.matches(':hover') || b.matches(':focus-visible'),
-    })));
-    iconsReady = icons.ready.then(() => { el.classList.add('icons3d'); return true; }, () => { icons.stop(); icons = null; return false; });
-  } catch (e) { icons = null; }
+  // iconos de los accesos en 3D (pieza 'icons' de ui-mode.js); si el ajuste dice 2D, no hay WebGL o no carga el SVG, se quedan
+  // los iconos de la fuente (icons-flat). El ajuste puede cambiar con el inicio a la vista: se montan o se quitan en vivo.
+  let icons = null, canvas = null, iconsReady = Promise.resolve(false);
+  function mountIcons() {
+    if (icons || !use3D('icons')) return;
+    canvas = document.createElement('canvas');
+    canvas.className = 'ah-icons3d';
+    canvas.setAttribute('aria-hidden', 'true');
+    el.prepend(canvas);
+    try {
+      icons = createIcons3D(canvas, tileEls.map((b, i) => ({
+        el: b.querySelector('.ah-ic'),
+        name: items[i].icon.replace(/^ti ti-/, ''),
+        names: items[i].faces, colors: items[i].faceColors,   // un acceso puede ser un icono que cambia de carita (Sentiment)
+        hover: () => b.matches(':hover') || b.matches(':focus-visible'),
+      })));
+      const mine = icons;
+      iconsReady = mine.ready.then(() => { if (icons !== mine) return false; el.classList.add('icons3d'); el.classList.remove('icons-flat'); return true; },
+                                   () => { if (icons === mine) unmountIcons(); return false; });
+    } catch (e) { unmountIcons(); }
+  }
+  function unmountIcons() {
+    icons?.dispose(); icons = null;
+    canvas?.remove(); canvas = null;   // un lienzo nuevo por montaje: el contexto perdido no se reutiliza
+    iconsReady = Promise.resolve(false);
+    el.classList.remove('icons3d'); el.classList.add('icons-flat');
+  }
+  mountIcons();
+  if (!icons) el.classList.add('icons-flat');
+  onUiChange(() => {
+    if (!use3D('icons')) { unmountIcons(); return; }
+    if (!icons) { mountIcons(); iconsReady.then((ok) => { if (ok && on && ready) icons?.start(); }); }
+    else if (on && ready) icons.start();
+  });
 
   // Entrada con ritmo (segundos desde que todo esta cargado). Los mismos tiempos los usa el CSS de .intro (--t*).
   const T = { avatar: 0.1, title: 0.65, sub: 0.82, ask: 1.0, icons: 1.25, header: 1.75, end: 2.8 };
@@ -100,7 +121,7 @@ export function createAssistantHome({ items = [], onSelect = () => {}, onAsk = (
   async function reveal({ onAvatar = () => {} } = {}) {
     if (ready) return;
     const ok = await Promise.race([iconsReady, timeout(4000)]);
-    if (!ok) { el.classList.add('icons-flat'); icons?.stop(); icons = null; }
+    if (!ok) unmountIcons();
     ready = true;
     if (!on) { el.classList.add('ready'); onAvatar(0); return; }
     el.classList.add('ready', 'intro');

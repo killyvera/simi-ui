@@ -14,6 +14,7 @@
 // (Por ahora no hay barra para preguntarle a Simi desde aqui: se quito a proposito.)
 // docked: true en horizontal (>= 900 px y ancho >= alto). En ambos casos Simi va en el hueco que slot() mide (la hoja lo coloca en CSS).
 import { createIcons3D } from './icon3d.js';
+import { use3D } from './ui-mode.js';
 import { createMoodFx } from './sentiment-fx.js';
 import { createPhone } from './sentiment-phone.js';
 import { createFeed } from './sentiment-feed.js';
@@ -114,8 +115,8 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
     ui.src.addEventListener('click', openSource);
     ui.rel.addEventListener('click', relatedNotes);
 
-    // icono 3D propio: la carita cambia de emocion (la dirige actuate) y de color
-    try {
+    // icono 3D propio: la carita cambia de emocion (la dirige actuate) y de color. En 2D (Configuracion, pieza 'icons') queda el de la fuente
+    if (use3D('icons')) try {
       icons = createIcons3D(ui.icons, [{
         el: ui.mark, names: FACE_IDS.map((id) => EMOTIONS[id].icon), colors: FACE_IDS.map((id) => EMOTIONS[id].color), every: 0, name: 'mood-heart',
         hover: () => ui.mark.matches(':hover'),
@@ -131,7 +132,7 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
 
   /** El celular y la app: la app se arma dentro de la pantalla del celular. */
   function mount() {
-    phone = createPhone(ui.zone, { reduced: !motion() });
+    phone = createPhone(ui.zone, { reduced: !motion(), gl: use3D('phone') });   // cuerpo de metal solo con la pieza 'phone' en 3D
     phone.flat(!wide());
     root.classList.toggle('is-dock', wide());
     root.classList.toggle('is-stack', !wide());
