@@ -64,8 +64,6 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
         </div>
         <div class="sn-tools">
           <span class="sn-live" role="status"><i aria-hidden="true"></i><b>Cargando…</b><small></small></span>
-          <button type="button" class="sn-btn" data-act="play"><i class="ti ti-player-pause" aria-hidden="true"></i></button>
-          <button type="button" class="sn-btn" data-act="refresh" aria-label="Actualizar datos"><i class="ti ti-refresh" aria-hidden="true"></i></button>
           <button type="button" class="sn-btn" data-act="close" aria-label="Cerrar Sentiment"><i class="ti ti-x" aria-hidden="true"></i></button>
         </div>
       </header>
@@ -108,9 +106,11 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
       explore: $('.sn-explore'), src: $('[data-act="source"]'), rel: $('[data-act="related"]'),
     };
     $('[data-act="close"]').addEventListener('click', close);
-    ui.refresh.addEventListener('click', () => refresh(true));
-    ui.play.addEventListener('click', () => setAuto(!auto));
-    ui.play.hidden = !motion();   // con movimiento reducido no hay recorrido automatico
+    // en la cabecera solo queda la X: los datos se actualizan solos cada REFRESH y el recorrido se pausa con la barra espaciadora o tocando el celular
+    // (si volvieran los botones: data-act="play" y data-act="refresh"; el codigo de abajo ya los admite con ?.)
+    ui.refresh?.addEventListener('click', () => refresh(true));
+    ui.play?.addEventListener('click', () => setAuto(!auto));
+    if (ui.play) ui.play.hidden = !motion();   // con movimiento reducido no hay recorrido automatico
     ui.src.addEventListener('click', openSource);
     ui.rel.addEventListener('click', relatedNotes);
 
@@ -298,9 +298,11 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
     auto = !!v && motion();
     held = false;
     for (const t of [tAuto, tHold, tFallback]) clearTimeout(t);
-    ui.play.classList.toggle('paused', !auto);   // la etiqueta ya dice la accion contraria, asi que no lleva aria-pressed
-    ui.play.setAttribute('aria-label', auto ? 'Pausar el recorrido automático' : 'Reanudar el recorrido automático');
-    ui.play.firstElementChild.className = 'ti ti-player-' + (auto ? 'pause' : 'play');
+    if (ui.play) {
+      ui.play.classList.toggle('paused', !auto);   // la etiqueta ya dice la accion contraria, asi que no lleva aria-pressed
+      ui.play.setAttribute('aria-label', auto ? 'Pausar el recorrido automático' : 'Reanudar el recorrido automático');
+      ui.play.firstElementChild.className = 'ti ti-player-' + (auto ? 'pause' : 'play');
+    }
     root.classList.toggle('is-auto', auto);
     root.classList.remove('is-held');
     if (auto) { syncIdx(); schedule(600); }
@@ -351,7 +353,7 @@ export function createSentiment(simi, { onLayout = () => {}, gaze = NOGAZE } = {
   }
   async function refresh(manual = false) {
     const g = gen;
-    ui.refresh.classList.add('spin');
+    ui.refresh?.classList.add('spin');
     try {
       const r = await loadSentiment();
       if (g !== gen || !root) return;
