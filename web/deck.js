@@ -17,9 +17,10 @@
 // Configuracion (ui-mode.js, pieza 'cards'). Los gestos, la rueda, las teclas y los puntos solo navegan: NO cambian de modo
 // (antes subir pasaba a 3D y deslizar a plano). deck.setMode() lo cambia en vivo si hace falta (p. ej. el riel 3D no cargo).
 //
-// Lectura completa (pila): si el cuerpo de la carta activa tiene mas contenido del que cabe, la rueda, el arrastre vertical y las
-// flechas arriba/abajo lo desplazan primero; solo cuando ya se llego al final (o al principio, para volver) el siguiente gesto cambia
-// de carta, y tras llegar al borde hay una pausa corta (SETTLE) para que un mismo impulso no se pase de carta sin leer. Un velo con
+// Lectura completa (pila), por gestos: un gesto vertical (un arrastre, una racha de rueda, una tecla) que EMPIEZA con contenido
+// pendiente en esa direccion solo desplaza el cuerpo de la carta activa, aunque llegue al final. El gesto que empieza ya en el
+// borde (abajo del todo, o arriba viendo la cabecera) cambia de carta: abajo la siguiente, arriba la anterior. Una racha de rueda
+// es un gesto mientras sus eventos vengan seguidos (WHEEL_GAP); la inercia del trackpad sigue siendo el mismo gesto. Un velo con
 // flecha al pie de la carta (.deck-more) avisa de que queda contenido por leer.
 //
 //   const deck = createDeck({ label: 'Resumen', cards: [{ title, render: (host) => {...} }], onChange: (i) => {}, mode: '3d' });
@@ -51,28 +52,21 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
   let mode = initialMode === '3d' ? '3d' : 'flat', tease = 0;   // flat = plano (en pila: puntos y carta plana); 3d = relieve (en pila: iconos y carta inclinada)
   el.classList.toggle('is-3d', mode === '3d');
 
-  // ---------- lectura completa: el cuerpo de la carta activa se lee antes de cambiar de carta ----------
-  const EDGE = 1, SETTLE = 450;
-  let lastBodyScroll = 0, glideRaf = 0;   // ultimo desplazamiento del cuerpo (ms) e inercia del arrastre
+  // ---------- lectura completa: cada gesto vertical o desplaza el cuerpo de la carta activa o cambia de carta ----------
+  const EDGE = 2, WHEEL_GAP = 280;   // px de tolerancia en el borde; ms sin eventos de rueda que separan dos gestos
+  let glideRaf = 0, wheelAt = 0, wheelDir = 0, wheelScrolls = false;   // inercia del arrastre; estado de la racha de rueda en curso
   const activeBody = () => items[cur]?.body || null;
   /** Cuanto puede desplazarse aun el cuerpo en esa direccion (+1 hacia abajo, -1 hacia arriba), en px. */
   function scrollRoom(body, dir) {
     if (!body) return 0;
     return dir > 0 ? body.scrollHeight - body.clientHeight - body.scrollTop : body.scrollTop;
   }
-  /** Rueda o teclas: desplaza el cuerpo si aun hay contenido en esa direccion; devuelve true si lo hizo (o si hay que esperar). */
-  function readFirst(dir, px, now) {
-    const body = activeBody();
-    if (scrollRoom(body, dir) > EDGE) { body.scrollTop += px; lastBodyScroll = now; return true; }
-    if (now - lastBodyScroll < SETTLE) { lastBodyScroll = now; return true; }   // acaba de llegar al borde: sigue la pausa mientras el impulso dure
-    return false;
-  }
   function glide(body, v) {   // inercia del arrastre sobre el cuerpo (px/ms), decae y se frena en el borde
     cancelAnimationFrame(glideRaf);
     let last = performance.now();
     const stepG = (now) => {
       const dt = Math.min(40, now - last); last = now;
-      body.scrollTop += v * dt; v *= Math.exp(-dt / 320); lastBodyScroll = now;
+      body.scrollTop += v * dt; v *= Math.exp(-dt / 320);
       if (Math.abs(v) > 0.02 && scrollRoom(body, v > 0 ? 1 : -1) > EDGE) glideRaf = requestAnimationFrame(stepG); else glideRaf = 0;
     };
     glideRaf = requestAnimationFrame(stepG);
@@ -236,7 +230,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
         drag.axis = ay > ax ? 'y' : 'x';   // en pila se desliza en los dos ejes (arriba o a la izquierda avanza); el modo no cambia
         if (drag.axis === 'y') {           // dedo hacia arriba = leer hacia abajo: mientras quede contenido (o recien llegado al borde) el arrastre desplaza el cuerpo
           const body = activeBody(), dir = dy < 0 ? 1 : -1;
-          if (scrollRoom(body, dir) > EDGE || e.timeStamp - lastBodyScroll < SETTLE) { drag.scroll = body; drag.st0 = body.scrollTop; }
+          if (scrollRoom(body, dir) > EDGE) { drag.scroll = body; drag.st0 = body.scrollTop; }   // si empieza en el borde, el arrastre cambia de carta
         }
       } else if (ax > 5 && ax > ay) drag.axis = 'x';
       else if (ay > 12) { drag = null; return; }
@@ -247,7 +241,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
       drag.samples = [{ t: e.timeStamp, v: drag.axis === 'y' ? e.clientY : e.clientX }];
     }
     if (drag.scroll) {
-      drag.scroll.scrollTop = drag.st0 - dy; lastBodyScroll = e.timeStamp;
+      drag.scroll.scrollTop = drag.st0 - dy;
       drag.samples.push({ t: e.timeStamp, v: e.clientY });
       if (drag.samples.length > 12) drag.samples.shift();
       return;
@@ -281,7 +275,8 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
       if (Math.abs(vx) > 0.15 && Math.abs(moved) > 0.012) t = base + (vx < 0 ? 1 : -1);
       else if (Math.abs(moved) > 0.06 || dxPx > 20) t = base + Math.sign(moved);
     }
-    t = Math.max(base - 2, Math.min(base + 2, t));
+    const span = layout === 'stack' ? 1 : 2;                             // en pila, un gesto = una carta (se lee una a una)
+    t = Math.max(base - span, Math.min(base + span, t));
     animateTo(t, Math.max(-6, Math.min(6, v * 0.5)));
   }
   vp.addEventListener('pointerup', endDrag);
@@ -301,8 +296,14 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
       e.preventDefault();
       const now = performance.now();
       if (vertical) {
-        const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * (activeBody()?.clientHeight || 300) : e.deltaY;
-        if (readFirst(e.deltaY > 0 ? 1 : -1, px, now)) { lastWheel = 0; return; }
+        // racha de rueda = un gesto: lo que decide al empezar (desplazar o cambiar de carta) vale hasta que haya una pausa o cambie el sentido
+        const body = activeBody(), dir = e.deltaY > 0 ? 1 : -1;
+        if (now - wheelAt > WHEEL_GAP || dir !== wheelDir) { wheelDir = dir; wheelScrolls = scrollRoom(body, dir) > EDGE; }
+        wheelAt = now;
+        if (wheelScrolls) {
+          if (body) body.scrollTop += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * body.clientHeight : e.deltaY;
+          return;
+        }
       }
       if (now - lastWheel < (layout === 'stack' ? 560 : 420)) return;
       lastWheel = now;
@@ -318,8 +319,9 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     if (t && /^(input|textarea|select)$/i.test(t.tagName)) return;
     if (layout === 'stack' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       const dir = e.key === 'ArrowDown' ? 1 : -1, body = activeBody();
-      if (readFirst(dir, dir * (body?.clientHeight || 300) * 0.8, e.timeStamp)) { e.preventDefault(); return; }   // primero se lee la carta
-      (dir > 0 ? next : prev)(); e.preventDefault();
+      e.preventDefault();
+      if (scrollRoom(body, dir) > EDGE) { body.scrollBy({ top: dir * body.clientHeight * 0.8, behavior: REDUCED.matches ? 'auto' : 'smooth' }); return; }   // primero se lee la carta
+      (dir > 0 ? next : prev)();
     } else if (layout === 'stack' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       (e.key === 'ArrowLeft' ? next : prev)(); e.preventDefault();
     } else if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
