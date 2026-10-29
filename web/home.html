@@ -270,7 +270,7 @@ loadSimi().then((s) => {
   kpi = createChat(s, { onLayout: layout('kpi'), title: 'KPI · Dr. Simi (demo)', placeholder: 'Pregunta por un KPI…', chips: KPI_CHIPS, respond: kpiRespond });
   summary = createSummary(s, { onLayout: layout('summary') });
   strategies = createStrategies(s, { onLayout: layout('strategies') });
-  sentiment = createSentiment(s, { onLayout: layout('sentiment'), gaze, onAsk: (text) => { openPanel('chat'); chat?.ask(text); } });
+  sentiment = createSentiment(s, { onLayout: layout('sentiment'), gaze });
   voice = createVoice(s, { onLayout: layout('voice') });
   settings = createSettings(s, { onLayout: layout('settings') });
   // entrada del inicio Asistente: Simi espera oculta en su hueco hasta que todo cargo y entra primero, con un pequeno rebote

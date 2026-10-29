@@ -1,7 +1,7 @@
 /* Sentiment: Simi, a la derecha, mira un celular 3D que queda en el centro con la red social ficticia (sentiment.js). Pantalla completa por debajo
    del canvas de Simi (z 29 contra 30), como el inicio Asistente. El celular y su pantalla viven en sentiment-phone.css y sentiment-feed.css.
    Composicion de la propuesta (horizontal): cabecera arriba a la izquierda y pastilla en vivo arriba a la derecha; cifras a la izquierda;
-   celular al centro (arrastrable por el marco); Simi a la derecha con su burbuja; tarjeta de explorar abajo a la derecha y barra para preguntar abajo.
+   celular al centro (arrastrable por el marco); Simi a la derecha con su burbuja; tarjeta de explorar abajo a la derecha (por ahora sin barra para preguntarle a Simi).
    Todo se mide en --u (lado menor de la ventana / 100) para verse igual de grande en una pantalla de 55" que en una laptop.
    El color del ambiente es --emo (lo cambia sentiment.js al ritmo de la emocion de Simi) y se anima porque esta registrado como <color>. */
 @import url("sentiment-phone.css");
@@ -9,10 +9,16 @@
 
 @property --emo { syntax: '<color>'; inherits: true; initial-value: #9fb3d1; }
 
-/* Horizontal: Simi a la derecha (su hueco se mide en CSS: sentiment.js lo lee con slot()) y el celular en la franja entre la columna de cifras y
-   Simi. Vertical o angosto (.is-stack): la franja de Simi arriba y la app debajo, sin marco. Las medidas de Simi se derivan de --u. */
-.sentiment { --emo:#9fb3d1; --sn-d:min(calc(var(--u) * 47), 46vh); --sn-right:calc(var(--u) * 14 + var(--sn-d));
-  --sn-cx:calc(100% - var(--u) * 14 - var(--sn-d) / 2); --sn-zt:calc(var(--u) * 10); --sn-zb:calc(var(--u) * 13);
+/* Horizontal: el celular y Simi van juntos, como un grupo centrado en la pantalla (celular | hueco | Simi); Simi mira al celular desde la
+   derecha y su hueco se mide en CSS (sentiment.js lo lee con slot()). Si la pantalla es angosta, el grupo se corre a la derecha para no pisar
+   la columna de cifras y el celular se achica para que Simi siga cabiendo. Vertical o angosto (.is-stack): la franja de Simi arriba y la app
+   debajo, sin marco. Las medidas se derivan de --u; las de ancho usan vw porque la capa ocupa toda la ventana. */
+.sentiment { --emo:#9fb3d1; --sn-d:min(calc(var(--u) * 47), 46vh);
+  --sn-ph:min(calc(var(--u) * 84.5), calc((100vw - var(--u) * 88) * 2.0249));   /* alto del celular (ancho = alto * ASPECT de sentiment-phone.js) */
+  --sn-pw:calc(var(--sn-ph) * .4938); --sn-gap:calc(var(--u) * 3); --sn-pad:calc(var(--u) * 6);   /* --sn-pad: aire a cada lado de la zona para el canto en perspectiva y la sombra */
+  --sn-group:calc(var(--sn-pw) + var(--sn-gap) + var(--sn-d));
+  --sn-x0:max(calc(var(--u) * 36), calc(50vw - var(--sn-group) / 2));          /* borde izquierdo del grupo */
+  --sn-cx:calc(var(--sn-x0) + var(--sn-pw) + var(--sn-gap) + var(--sn-d) / 2);   /* centro de Simi */
   position:fixed; inset:0; z-index:29; pointer-events:none; overflow:hidden; color:#e8f1ff; font-family:Inter, system-ui, sans-serif; opacity:0;
   transition:opacity .5s ease, --emo 1.2s ease; }
 .sentiment.on { opacity:1; }
@@ -26,8 +32,9 @@
     radial-gradient(34% 34% at 2% 102%, color-mix(in srgb, var(--emo) 14%, transparent), transparent 70%); }
 .sn-fx, .sn-icons3d { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .sn-icons3d { z-index:3; }
-/* la franja del celular: entre la columna de cifras y Simi (el borde derecho de la zona deja el hueco de la burbuja) */
-.sn-zone { position:absolute; z-index:1; pointer-events:none; left:calc(var(--u) * 36); right:calc(var(--sn-right) + var(--u) * 2); top:var(--sn-zt); bottom:var(--sn-zb); }
+/* la zona del celular: tan alta como el celular y un poco mas ancha (sentiment-phone.js lo centra en ella y pinta el cuerpo 3D en un lienzo
+   del tamano de la zona: sin ese aire el canto derecho y la sombra saldrian recortados); a la izquierda de Simi, un poco por encima del centro */
+.sn-zone { position:absolute; z-index:1; pointer-events:none; left:calc(var(--sn-x0) - var(--sn-pad)); width:calc(var(--sn-pw) + var(--sn-pad) * 2); top:calc(var(--u) * 48 - var(--sn-ph) / 2); height:var(--sn-ph); }
 
 /* ---------- cabecera: marca y titulo a la izquierda; pastilla en vivo y botones a la derecha ---------- */
 .sn-head { position:absolute; z-index:2; left:calc(var(--u) * 2.4); right:calc(var(--u) * 2.4); top:max(calc(var(--u) * 2.2), env(safe-area-inset-top));
@@ -76,7 +83,7 @@
 .sn-stat-txt > small { margin-top:.2em; font-size:max(11px, calc(var(--u) * 1.25)); color:#8fa9cc; }
 
 /* ---------- Simi: el hueco se deja vacio (su canvas, por encima, la dibuja ahi) y debajo va la placa con lo que siente ---------- */
-.sn-avatar { position:absolute; z-index:1; right:calc(var(--u) * 14); top:42%; translate:0 -50%; width:var(--sn-d); height:var(--sn-d); }
+.sn-avatar { position:absolute; z-index:1; left:calc(var(--sn-x0) + var(--sn-pw) + var(--sn-gap)); top:42%; translate:0 -50%; width:var(--sn-d); height:var(--sn-d); }
 .sn-pedestal { position:absolute; left:50%; bottom:-7%; width:78%; height:10%; transform:translateX(-50%); border-radius:50%;
   background:radial-gradient(closest-side, color-mix(in srgb, var(--emo) 58%, transparent), transparent);
   box-shadow:0 0 calc(var(--u) * 4) color-mix(in srgb, var(--emo) 35%, transparent); animation:snGlow 4s ease-in-out infinite; }
@@ -115,24 +122,12 @@
 .sn-ex:disabled { cursor:default; opacity:.45; }
 .sn-ex i { flex:none; color:#8fc6ff; }
 
-/* ---------- barra para preguntarle a Simi (abajo, centrada): abre el chat con lo escrito o con la nota enfocada ---------- */
-.sn-ask { position:absolute; z-index:2; left:50%; translate:-50% 0; bottom:calc(var(--u) * 2.5); width:min(calc(var(--u) * 44), calc(100% - var(--u) * 6)); display:flex; align-items:center; gap:.6em;
-  padding:.45em .45em .45em calc(var(--u) * 2); border-radius:999px; border:1px solid rgba(126, 200, 255, .45); background:linear-gradient(160deg, rgba(18, 40, 86, .72), rgba(6, 16, 40, .68));
-  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 0 0 1px rgba(126, 200, 255, .1), 0 14px 30px rgba(0, 0, 0, .4); pointer-events:auto;
-  animation:snRise .9s cubic-bezier(.16, 1, .3, 1) .6s backwards; }
-.sn-ask:focus-within { border-color:rgba(143, 227, 255, .75); }
-.sn-ask-in { flex:1 1 auto; min-width:0; height:calc(var(--u) * 5.2); background:none; border:0; color:#fff; font:inherit; font-size:max(14px, calc(var(--u) * 1.9)); }
-.sn-ask-in::placeholder { color:#8fa9cc; }
-.sentiment .sn-ask-in:focus-visible { outline:none; }
-.sn-ask-go { flex:none; width:calc(var(--u) * 5.2); height:calc(var(--u) * 5.2); border-radius:50%; border:0; cursor:pointer; color:#fff; display:grid; place-items:center;
-  font-size:max(16px, calc(var(--u) * 2.2)); background:linear-gradient(145deg, #5aa8ff, #2f63e0); box-shadow:0 6px 14px rgba(40, 100, 255, .5); }
-
 /* reacciones flotantes: suben desde el canto del celular hacia Simi, como en un directo */
 .sn-reacts { position:absolute; inset:0; z-index:4; pointer-events:none; overflow:hidden; }
 .sn-react { position:absolute; left:0; top:0; font-size:max(22px, calc(var(--u) * 3.4)); opacity:0; will-change:transform, opacity; filter:drop-shadow(0 0 10px currentColor); }
 
 /* ---------- vertical y pantallas angostas: franja de Simi arriba y la app debajo, sin marco; sin cifras ni tarjeta de explorar ---------- */
-.sentiment.is-stack { --sn-head-h:calc(max(56px, calc(var(--u) * 7)) + env(safe-area-inset-top, 0px)); --sn-face:clamp(112px, 21vh, 190px); --sn-pad:12px; --sn-bar-h:64px; }
+.sentiment.is-stack { --sn-head-h:calc(max(56px, calc(var(--u) * 7)) + env(safe-area-inset-top, 0px)); --sn-face:clamp(112px, 21vh, 190px); --sn-pad:12px; }
 .is-stack .sn-head { left:var(--sn-pad); right:var(--sn-pad); top:env(safe-area-inset-top, 0px); height:max(56px, calc(var(--u) * 7)); gap:10px; }
 .is-stack .sn-mark { width:40px; height:40px; font-size:24px; }
 /* vertical: el titulo y el estado en vivo ya los dice la app (su cabecera); aqui quedan la marca y los botones */
@@ -150,8 +145,7 @@
 .is-stack .sn-pl-say { margin:8px 0 0; min-height:0; padding:.45em .8em; font-size:13px; justify-content:flex-start; border-radius:14px; }
 .is-stack .sn-pl-say::before { left:18px; }
 .is-stack .sn-pl-why { display:none; }
-.is-stack .sn-zone { left:0; right:0; top:calc(var(--sn-head-h) + var(--sn-face) + 8px); bottom:var(--sn-bar-h); }
-.is-stack .sn-ask { left:var(--sn-pad); right:var(--sn-pad); translate:none; width:auto; bottom:12px; }
+.is-stack .sn-zone { left:0; right:0; width:auto; height:auto; top:calc(var(--sn-head-h) + var(--sn-face) + 8px); bottom:max(12px, env(safe-area-inset-bottom, 0px)); }
 .is-stack .sn-aura { background:radial-gradient(70% 30% at 26% 24%, color-mix(in srgb, var(--emo) 34%, transparent), transparent 72%),
   radial-gradient(60% 36% at 80% -8%, color-mix(in srgb, var(--emo) 15%, transparent), transparent 70%); }
 
@@ -169,12 +163,12 @@
 @media (prefers-reduced-motion: reduce) {
   .sentiment .sn-head, .sentiment .sn-plaque { opacity:1; animation:none !important; }
   .sn-live i, .sn-pedestal, .sn-plaque.is-new .sn-pl-emo, .sn-plaque.is-new .sn-pl-say { animation:none; }
-  .sn-stat, .sn-explore, .sn-ask { animation:none !important; }
+  .sn-stat, .sn-explore { animation:none !important; }
   .sn-btn, .sn-ring-fg { transition:none; }
 }
 /* tactil: objetivos de 44 px */
 @media (pointer:coarse) { .sn-btn { width:44px; height:44px; } }
 @media (prefers-reduced-transparency: reduce) {
-  .sn-live, .sn-pl-say, .sn-stat, .sn-explore, .sn-ask { -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .sn-live, .sn-pl-say, .sn-stat, .sn-explore { -webkit-backdrop-filter:none; backdrop-filter:none; }
   .sn-live, .sn-pl-say { background:#0a1a3a; }
 }

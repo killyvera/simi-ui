@@ -26,7 +26,7 @@ const D = 1400;                 // perspectiva (px): la camara de three queda a 
 const BASE = { rx: 1.5, ry: -8 };
 const PAR_Y = 1.5, PAR_X = 1;   // paralaje maximo del puntero (grados)
 const KICK = 0.6;               // cabeceo maximo por scroll (grados)
-const ASPECT = 9 / 19.5;
+const ASPECT = (9 / 19.5) * 1.07;   // ancho / alto: un 19.5:9 un 7 % mas ancho (la app escala con el ancho, asi que todo crece parejo)
 const SCALE = 1;                // alto del celular / alto de la zona: la zona ya deja sitio a la barra de abajo y a la cabecera
 const THICK = 0.12;             // grosor / ancho (un celular real: ~0.11 a 0.13)
 const EDGE = 16;                // canto derecho visible en reposo (px); con el puntero en la esquina opuesta baja ~2 px y sigue por encima de 12
