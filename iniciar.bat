@@ -1,6 +1,7 @@
 @echo off
 rem Lanzador de simi: arranca el visor en http://localhost:8080 y abre el navegador.
 rem Uso: doble clic en este archivo (o desde terminal: iniciar.bat --lan para compartir en la red local).
+rem Mapa y chat con IA: copia .env.example a .env y pega ahi tu token publico de Mapbox (y, si quieres, la clave de IA).
 chcp 65001 >nul
 cd /d "%~dp0"
 

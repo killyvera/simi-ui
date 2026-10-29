@@ -390,7 +390,7 @@ export async function openGlobe(onClose) {
   }
   try {
     const { token } = await (await fetch('/api/map-token')).json();
-    if (!token) throw new Error('falta el token de Mapbox (MAPBOX_TOKEN o tools/geojson.io/.env)');
+    if (!token) throw new Error('falta el token de Mapbox: ponlo como MAPBOX_TOKEN en el .env de la raíz (ver .env.example)');
     const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: MAPBOX + 'mapbox-gl.css' });
     await Promise.all([loadOnce(css), loadOnce(Object.assign(document.createElement('script'), { src: MAPBOX + 'mapbox-gl.js' }))]);
     globe = document.createElement('div');

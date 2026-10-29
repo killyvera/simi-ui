@@ -1,11 +1,21 @@
 // Servidor estático mínimo para el visor. Uso: node serve.js  (luego abre http://localhost:8080)
 // Escucha solo en 127.0.0.1: ningún otro equipo de la red puede leer ni escribir.
+// Claves locales (token de Mapbox, clave de IA): en un archivo .env en la raíz del proyecto (copia .env.example); no se sube a git.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
 const root = __dirname;
+// .env de la raíz: KEY=valor por línea (# comenta). Solo rellena lo que no venga ya del entorno; sin archivo no pasa nada.
+try {
+  for (const line of fs.readFileSync(path.join(root, '..', '.env'), 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/i);
+    if (!m || line.trimStart().startsWith('#')) continue;
+    const v = m[2].replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1');
+    if (v && !process.env[m[1]]) process.env[m[1]] = v;
+  }
+} catch (e) { /* sin .env */ }
 const port = Number(process.env.PORT) || 8080;
 // Por defecto solo escucha en este equipo. Con --lan (o LAN=1) escucha en toda la red local para compartir la demo: la home, el
 // chat y el token del mapa quedan accesibles desde otros equipos, pero las escrituras (editor de caras y expresiones) siguen siendo
@@ -159,7 +169,7 @@ function saveProd(req, res) {
   });
 }
 
-// token PUBLICO de Mapbox (pk.): variable MAPBOX_TOKEN o el .env de tools/geojson.io
+// token PUBLICO de Mapbox (pk.): variable MAPBOX_TOKEN (o el .env de la raíz), o el .env de tools/geojson.io
 function mapToken() {
   if (process.env.MAPBOX_TOKEN) return process.env.MAPBOX_TOKEN;
   try {

@@ -18,3 +18,6 @@ tools/blender-mcp/addon.py
 
 # Local Netlify folder
 .netlify
+
+# claves locales del visor (web/serve.js las lee al arrancar); la plantilla es .env.example
+.env
