@@ -17,6 +17,11 @@
 // Configuracion (ui-mode.js, pieza 'cards'). Los gestos, la rueda, las teclas y los puntos solo navegan: NO cambian de modo
 // (antes subir pasaba a 3D y deslizar a plano). deck.setMode() lo cambia en vivo si hace falta (p. ej. el riel 3D no cargo).
 //
+// Lectura completa (pila): si el cuerpo de la carta activa tiene mas contenido del que cabe, la rueda, el arrastre vertical y las
+// flechas arriba/abajo lo desplazan primero; solo cuando ya se llego al final (o al principio, para volver) el siguiente gesto cambia
+// de carta, y tras llegar al borde hay una pausa corta (SETTLE) para que un mismo impulso no se pase de carta sin leer. Un velo con
+// flecha al pie de la carta (.deck-more) avisa de que queda contenido por leer.
+//
 //   const deck = createDeck({ label: 'Resumen', cards: [{ title, render: (host) => {...} }], onChange: (i) => {}, mode: '3d' });
 //   container.appendChild(deck.el);  deck.add(card, { focus: true });  deck.goTo(i);  deck.next();  deck.prev();  deck.remove(i)
 
@@ -45,6 +50,41 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
   let step = 1, cur = 0, interacted = false, drag = null, suppressClick = false, lastWheel = 0;
   let mode = initialMode === '3d' ? '3d' : 'flat', tease = 0;   // flat = plano (en pila: puntos y carta plana); 3d = relieve (en pila: iconos y carta inclinada)
   el.classList.toggle('is-3d', mode === '3d');
+
+  // ---------- lectura completa: el cuerpo de la carta activa se lee antes de cambiar de carta ----------
+  const EDGE = 1, SETTLE = 450;
+  let lastBodyScroll = 0, glideRaf = 0;   // ultimo desplazamiento del cuerpo (ms) e inercia del arrastre
+  const activeBody = () => items[cur]?.body || null;
+  /** Cuanto puede desplazarse aun el cuerpo en esa direccion (+1 hacia abajo, -1 hacia arriba), en px. */
+  function scrollRoom(body, dir) {
+    if (!body) return 0;
+    return dir > 0 ? body.scrollHeight - body.clientHeight - body.scrollTop : body.scrollTop;
+  }
+  /** Rueda o teclas: desplaza el cuerpo si aun hay contenido en esa direccion; devuelve true si lo hizo (o si hay que esperar). */
+  function readFirst(dir, px, now) {
+    const body = activeBody();
+    if (scrollRoom(body, dir) > EDGE) { body.scrollTop += px; lastBodyScroll = now; return true; }
+    if (now - lastBodyScroll < SETTLE) { lastBodyScroll = now; return true; }   // acaba de llegar al borde: sigue la pausa mientras el impulso dure
+    return false;
+  }
+  function glide(body, v) {   // inercia del arrastre sobre el cuerpo (px/ms), decae y se frena en el borde
+    cancelAnimationFrame(glideRaf);
+    let last = performance.now();
+    const stepG = (now) => {
+      const dt = Math.min(40, now - last); last = now;
+      body.scrollTop += v * dt; v *= Math.exp(-dt / 320); lastBodyScroll = now;
+      if (Math.abs(v) > 0.02 && scrollRoom(body, v > 0 ? 1 : -1) > EDGE) glideRaf = requestAnimationFrame(stepG); else glideRaf = 0;
+    };
+    glideRaf = requestAnimationFrame(stepG);
+  }
+  /** Velo al pie: queda contenido por leer en la carta activa (y nada en las demas). */
+  function updateMore() {
+    items.forEach((it, i) => {
+      const b = it.body, more = i === cur && scrollRoom(b, 1) > EDGE;
+      it.el.classList.toggle('has-more', more);
+      it.el.classList.toggle('has-less', i === cur && b.scrollTop > EDGE);
+    });
+  }
 
   // ---------- geometria ----------
   let lastW = 0;
@@ -132,6 +172,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     it.rendered = true;
     if (it.card.render) it.card.render(it.body);
     it.el.classList.add('rendered');   // las animaciones propias de la tarjeta (numeros, graficas) arrancan aqui, al llegar a ella
+    requestAnimationFrame(updateMore);
   }
 
   function updateNav() {
@@ -141,6 +182,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     el.classList.toggle('single', n <= 1);
     dotsEl.querySelectorAll('.deck-dot').forEach((b, i) => { b.classList.toggle('on', i === cur); b.setAttribute('aria-selected', String(i === cur)); });
     items.forEach((it, i) => { it.el.setAttribute('aria-label', `${i + 1} de ${n}: ${it.card.title}`); it.el.setAttribute('aria-hidden', String(i !== cur)); it.el.classList.toggle('active', i === cur); });
+    updateMore();
   }
 
   function buildDots() {
@@ -181,6 +223,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
   const NODRAG = 'button, a, input, textarea, select, [data-nodrag]';
   vp.addEventListener('pointerdown', (e) => {
     if (e.button > 0 || (e.target.closest && e.target.closest(NODRAG))) return;
+    cancelAnimationFrame(glideRaf); glideRaf = 0;
     drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, pos0: pos, active: false, samples: [{ t: e.timeStamp, x: e.clientX }] };
   });
   vp.addEventListener('pointermove', (e) => {
@@ -191,6 +234,10 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
       if (layout === 'stack') {
         if (ax < 8 && ay < 8) return;
         drag.axis = ay > ax ? 'y' : 'x';   // en pila se desliza en los dos ejes (arriba o a la izquierda avanza); el modo no cambia
+        if (drag.axis === 'y') {           // dedo hacia arriba = leer hacia abajo: mientras quede contenido (o recien llegado al borde) el arrastre desplaza el cuerpo
+          const body = activeBody(), dir = dy < 0 ? 1 : -1;
+          if (scrollRoom(body, dir) > EDGE || e.timeStamp - lastBodyScroll < SETTLE) { drag.scroll = body; drag.st0 = body.scrollTop; }
+        }
       } else if (ax > 5 && ax > ay) drag.axis = 'x';
       else if (ay > 12) { drag = null; return; }
       else return;
@@ -198,6 +245,12 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
       try { vp.setPointerCapture(e.pointerId); } catch (err) { /* ya capturado */ }
       vp.classList.add('dragging'); stopAnim(); vel = 0; hideHint();
       drag.samples = [{ t: e.timeStamp, v: drag.axis === 'y' ? e.clientY : e.clientX }];
+    }
+    if (drag.scroll) {
+      drag.scroll.scrollTop = drag.st0 - dy; lastBodyScroll = e.timeStamp;
+      drag.samples.push({ t: e.timeStamp, v: e.clientY });
+      if (drag.samples.length > 12) drag.samples.shift();
+      return;
     }
     const along = drag.axis === 'y' ? dy : dx;
     const n = items.length;
@@ -218,6 +271,7 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     const s = d.samples, b = s[s.length - 1];
     const recent = s.filter((p) => b.t - p.t <= 100), a = recent[0];
     const vx = b.t > a.t ? (b.v - a.v) / (b.t - a.t) : 0;
+    if (d.scroll) { if (Math.abs(vx) > 0.05) glide(d.scroll, -vx); return; }   // el cuerpo sigue con la inercia del dedo; no cambia de carta
     const v = (-vx / step) * 1000;                                   // tarjetas/s
     const base = Math.round(d.pos0), moved = pos - d.pos0;           // moved: + = hacia la siguiente
     const dxPx = Math.abs(moved) * step;
@@ -246,10 +300,14 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     if (vertical || Math.abs(e.deltaX) > Math.abs(e.deltaY) + 2) {
       e.preventDefault();
       const now = performance.now();
+      if (vertical) {
+        const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * (activeBody()?.clientHeight || 300) : e.deltaY;
+        if (readFirst(e.deltaY > 0 ? 1 : -1, px, now)) { lastWheel = 0; return; }
+      }
       if (now - lastWheel < (layout === 'stack' ? 560 : 420)) return;
       lastWheel = now;
       const delta = vertical ? e.deltaY : e.deltaX;
-      ((vertical ? delta < 0 : delta > 0) ? next : prev)();
+      (delta > 0 ? next : prev)();   // rueda hacia abajo (tras leer) o hacia la derecha: siguiente
     }
   }, { passive: false });
 
@@ -259,7 +317,9 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     const t = e.target;
     if (t && /^(input|textarea|select)$/i.test(t.tagName)) return;
     if (layout === 'stack' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-      (e.key === 'ArrowUp' ? next : prev)(); e.preventDefault();
+      const dir = e.key === 'ArrowDown' ? 1 : -1, body = activeBody();
+      if (readFirst(dir, dir * (body?.clientHeight || 300) * 0.8, e.timeStamp)) { e.preventDefault(); return; }   // primero se lee la carta
+      (dir > 0 ? next : prev)(); e.preventDefault();
     } else if (layout === 'stack' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       (e.key === 'ArrowLeft' ? next : prev)(); e.preventDefault();
     } else if (e.key === 'ArrowRight') { next(); e.preventDefault(); }
@@ -307,7 +367,8 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     const closeBtn = onClose
       ? '<button type="button" class="deck-close x" aria-label="Cerrar"><i class="ti ti-x" aria-hidden="true"></i></button>'
       : '';
-    a.innerHTML = `<header>${card.kicker ? '<p class="ex-kicker"></p>' : ''}<h3></h3>${card.sub ? '<p class="ex-sub"></p>' : ''}${closeBtn}</header><div class="deck-body"></div>`;
+    a.innerHTML = `<header>${card.kicker ? '<p class="ex-kicker"></p>' : ''}<h3></h3>${card.sub ? '<p class="ex-sub"></p>' : ''}${closeBtn}</header><div class="deck-body"></div><div class="deck-more" aria-hidden="true"><i class="ti ti-chevron-down"></i></div>`;
+    a.querySelector('.deck-body').addEventListener('scroll', updateMore, { passive: true });
     if (card.kicker) a.querySelector('.ex-kicker').textContent = card.kicker;
     a.querySelector('h3').textContent = card.title;
     if (card.sub) a.querySelector('header .ex-sub').textContent = card.sub;
@@ -328,9 +389,9 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
     if (pos > 0 && i <= Math.round(pos)) { pos = Math.max(0, pos - 1); target = Math.max(0, target - 1); }
     buildDots(); metrics(); updateNav(); apply();
   }
-  function destroy() { stopAnim(); removeEventListener('keydown', onKey); ro.disconnect(); el.remove(); }
+  function destroy() { stopAnim(); cancelAnimationFrame(glideRaf); removeEventListener('keydown', onKey); ro.disconnect(); el.remove(); }
 
-  const ro = new ResizeObserver(() => { metrics(); apply(); });
+  const ro = new ResizeObserver(() => { metrics(); apply(); updateMore(); });
   ro.observe(vp);
   cards.forEach((c) => items.push(makeItem(c)));
   buildDots(); metrics(); updateNav(); apply();
