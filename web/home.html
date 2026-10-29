@@ -331,6 +331,7 @@ loadSimi().then((s) => {
     const baseX = s.root.rotation.x - nodApplied;   // el asentimiento se suma DESPUES de suavizar; si no, el suavizado lo recortaria
     s.root.rotation.x = baseX + (pitch + vel.y * 0.5 - baseX) * kr + nodNow; nodApplied = nodNow;
     s.root.rotation.z += (-vel.x * 0.5 - s.root.rotation.z) * 0.15;
+    s.physics(dt);   // fisica: bigote, pelitos y orejas siguen el movimiento de la cabeza (simi-springs.js)
     vel.multiplyScalar(0.85);
     simiLog.state('simi', {
       inputMode: avatarInput.mode,
