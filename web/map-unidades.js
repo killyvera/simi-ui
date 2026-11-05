@@ -363,6 +363,7 @@ const CLUSTER_IDS = BANDS.flatMap((_, b) => [clusterId(b), ...RINGS.map((_, j) =
 const COUNT_IDS = Array.from({ length: BAND_COUNT }, (_, b) => countId(b));
 export const normEnt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/\s+/g, ' ');
 let focusEnt = '';
+let focusMun = null;   // predicado de municipio elegido: solo se ven las unidades que cumplen
 let unidadesMap = null;
 let unidadesView = true;   // vista "Unidades" del selector: apagada, no se encienden grupos ni pines
 
@@ -386,6 +387,7 @@ function applyUnidadesFocus() {
     const p = f.properties || {};
     if (p.pais !== countryIso) return false;
     if (focusEnt && p.ent !== focusEnt) return false;
+    if (focusMun && !focusMun(f)) return false;
     return true;
   });
   src.setData({ type: 'FeatureCollection', features });
@@ -527,6 +529,12 @@ let countryIso = 'MX';
 export function setUnidadesCountry(iso) {
   countryIso = iso;
   focusEnt = '';
+  applyUnidadesFocus();
+}
+
+/** Municipio elegido: solo se ven las unidades para las que pred(unidad) es true. null quita el filtro. */
+export function setUnidadesMunicipio(pred) {
+  focusMun = pred || null;
   applyUnidadesFocus();
 }
 

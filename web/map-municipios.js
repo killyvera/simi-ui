@@ -1,19 +1,28 @@
 // Capa municipal (geoBoundaries ADM2 de Digital Room, el que usan las consultas EXE) dentro del estado elegido.
 // Aparece al acercar desde el encuadre del estado y se desvanece al llegar al nivel unidad.
+// Clic en un municipio: el mapa lo encuadra y solo se ven las unidades que caen dentro de su contorno.
+import { setUnidadesMunicipio, unidadesPointerLayers } from './map-unidades.js';
+
 const FILE = '/map/municipios.geojson';
 const FONT = ['DIN Pro Medium', 'Arial Unicode MS Regular'];
-const LAYERS = ['mun-fill', 'mun-line', 'mun-label'];
 
 let data = null;
+let byCve = null;   // clave CVEGEO → feature completo (con su geometría)
+let selCve = '';    // municipio elegido ('' = todo el estado)
+
 function loadData() {
   if (!data) {
-    data = fetch(FILE).then((r) => { if (!r.ok) throw new Error('municipios ' + r.status); return r.json(); });
+    data = fetch(FILE)
+      .then((r) => { if (!r.ok) throw new Error('municipios ' + r.status); return r.json(); })
+      .then((geo) => { byCve = new Map(geo.features.map((f) => [f.properties.cve, f])); return geo; });
     data.catch(() => { data = null; });
   }
   return data;
 }
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const polysOf = (geom) => (geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates);
 
 /** Cuánto se ven los municipios con el zoom actual: 0 fuera del estado, 1 entre el estado y el nivel unidad. */
 function municipioShown(map) {
@@ -25,12 +34,84 @@ function municipioShown(map) {
   return acerca * llegaUnidad;
 }
 
-/** Filtra los municipios al estado elegido ('' oculta todos). */
+// caja [minX, minY, maxX, maxY] de cada geometría, calculada una vez
+const boxes = new WeakMap();
+function boxOf(geom) {
+  if (!boxes.has(geom)) {
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const poly of polysOf(geom)) {
+      for (const [x, y] of poly[0]) {
+        box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y);
+        box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+      }
+    }
+    boxes.set(geom, box);
+  }
+  return boxes.get(geom);
+}
+
+function inRing(pt, ring) {
+  let inside = false;
+  for (let j = 0, k = ring.length - 1; j < ring.length; k = j++) {
+    const [xj, yj] = ring[j];
+    const [xk, yk] = ring[k];
+    if ((yj > pt[1]) !== (yk > pt[1]) && pt[0] < ((xk - xj) * (pt[1] - yj)) / (yk - yj) + xj) inside = !inside;
+  }
+  return inside;
+}
+
+/** ¿El punto [lon, lat] cae dentro del municipio? Los huecos (islas, enclaves) no cuentan. */
+function pointInGeom(pt, geom) {
+  const [x0, y0, x1, y1] = boxOf(geom);
+  if (pt[0] < x0 || pt[0] > x1 || pt[1] < y0 || pt[1] > y1) return false;
+  return polysOf(geom).some((poly) => inRing(pt, poly[0]) && !poly.slice(1).some((hole) => inRing(pt, hole)));
+}
+
+/** Quita el municipio elegido y vuelven todas las unidades del estado. */
+export function clearMunicipio(map) {
+  selCve = '';
+  setUnidadesMunicipio(null);
+  if (map.getLayer('mun-hi')) map.setFilter('mun-hi', ['==', ['get', 'cve'], '']);
+}
+
+function selectMunicipio(map, cve) {
+  const f = byCve?.get(cve);
+  if (!f) return;
+  selCve = cve;
+  setUnidadesMunicipio((u) => pointInGeom(u.geometry.coordinates, f.geometry));
+  map.setFilter('mun-hi', ['==', ['get', 'cve'], cve]);
+  const [x0, y0, x1, y1] = boxOf(f.geometry);
+  map.fitBounds([[x0, y0], [x1, y1]], { padding: 80, maxZoom: 15, duration: reducedMotion() ? 0 : 1200, pitch: 0, bearing: 0, essential: true });
+}
+
+/** Filtra los municipios al estado elegido ('' oculta todos) y quita cualquier municipio elegido. */
 export function setMunicipiosEntity(map, ent) {
   map.__munEnt = ent || '';
   const filter = ['==', ['get', 'ent'], map.__munEnt];
-  for (const id of LAYERS) if (map.getLayer(id)) map.setFilter(id, filter);
+  for (const id of ['mun-fill', 'mun-line', 'mun-label']) if (map.getLayer(id)) map.setFilter(id, filter);
+  clearMunicipio(map);
   applyMunicipios(map);
+}
+
+function bindMunicipios(map) {
+  if (map.__munBound) return;
+  map.__munBound = true;
+  const unitLayers = () => unidadesPointerLayers().filter((id) => map.getLayer(id));
+  map.on('click', 'mun-fill', (e) => {
+    if (municipioShown(map) < 0.5) return;
+    if (map.queryRenderedFeatures(e.point, { layers: unitLayers() }).length) return;   // un pin gana al municipio
+    const cve = e.features?.[0]?.properties?.cve;
+    if (!cve) return;
+    if (cve === selCve) clearMunicipio(map); else selectMunicipio(map, cve);
+  });
+  // clic fuera de todos los municipios (sobre el estado o el mapa): se quita el municipio elegido
+  map.on('click', (e) => {
+    if (!selCve) return;
+    if (map.queryRenderedFeatures(e.point, { layers: ['mun-fill'] }).length) return;
+    clearMunicipio(map);
+  });
+  map.on('mouseenter', 'mun-fill', () => { if (municipioShown(map) >= 0.5) map.getCanvas().style.cursor = 'pointer'; });
+  map.on('mouseleave', 'mun-fill', () => { map.getCanvas().style.cursor = ''; });
 }
 
 /** Agrega la fuente y las capas la primera vez que hace falta; luego solo se filtran. */
@@ -57,6 +138,14 @@ export async function ensureMunicipios(map) {
     paint: { 'line-color': '#cfe8ff', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.7, 14, 1.6], 'line-opacity': 0 },
   }, before);
   map.addLayer({
+    id: 'mun-hi',
+    type: 'line',
+    source: 'municipios',
+    filter: ['==', ['get', 'cve'], selCve],
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#ffffff', 'line-width': 2.6, 'line-opacity': 0 },
+  }, before);
+  map.addLayer({
     id: 'mun-label',
     type: 'symbol',
     source: 'municipios',
@@ -74,6 +163,7 @@ export async function ensureMunicipios(map) {
       'text-opacity': 0,
     },
   }, before);
+  bindMunicipios(map);
   applyMunicipios(map);
 }
 
@@ -83,5 +173,6 @@ export function applyMunicipios(map) {
   const k = municipioShown(map);
   map.setPaintProperty('mun-fill', 'fill-opacity', Number((0.14 * k).toFixed(3)));
   map.setPaintProperty('mun-line', 'line-opacity', Number((0.85 * k).toFixed(3)));
+  map.setPaintProperty('mun-hi', 'line-opacity', Number((0.95 * k).toFixed(3)));
   map.setPaintProperty('mun-label', 'text-opacity', Number(Math.min(1, k * 1.5).toFixed(3)));
 }
