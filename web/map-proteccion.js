@@ -7,14 +7,17 @@
 
 /** Zoom al que el globo centra una unidad al hacer clic en su pin. */
 export const UNIT_ZOOM = 16;
-/** Desde este zoom se ven los radios (el zoom de unidad); por debajo se ocultan. */
+/** Desde este zoom se ven los radios de todas las unidades (el zoom de unidad); por debajo se ocultan. */
 export const RADIUS_ZOOM = 15;
+/** Desde este zoom se ve el radio de la unidad elegida: puede ser menor que RADIUS_ZOOM, porque el zoom de unidad se ajusta
+ *  para que su radio entero quepa en pantalla (unidades con 1000 m). */
+export const SEL_RING_ZOOM = 10;
 
 const SRC = 'proteccion';
 const BASE = 'proteccion-circulos';   // radios de las unidades no elegidas (al 70 %)
 const HI = 'proteccion-sel';          // radio de la unidad elegida: crece al llegar
 const PULSE = 'proteccion-pulso';     // anillo discreto que se abre cada cierto tiempo
-const M_PER_PX = 78271.51696;         // metros por píxel en el ecuador a zoom 0: 40075016.686 m / 512 px (tiles de 512 px en Mapbox GL 3)
+export const M_PER_PX = 78271.51696; // metros por píxel en el ecuador a zoom 0: 40075016.686 m / 512 px (tiles de 512 px en Mapbox GL 3)
 const DEG = Math.PI / 180;
 const FILL = '#5ecbff';
 const STROKE = '#9fdcff';
@@ -32,6 +35,7 @@ let live = false;                // unidades visibles (el país ya llegó y no e
 let selectedCve = '';            // unidad elegida: su radio es el que crece y pulsa
 let scale = 1;                   // escala del radio elegido: 0 al elegir, 1 al llegar
 let atUnitZoom = null;           // último estado de zoom aplicado: evita repintar en cada movimiento
+let atSelZoom = null;            // y el del radio elegido (su umbral es SEL_RING_ZOOM)
 let proteccionMap = null;
 let growToken = 0;               // cada elección o salida cancela el crecimiento en curso
 let pulseToken = 0;
@@ -83,10 +87,12 @@ function setScale(map, s) {
 function refresh(map, force = false) {
   if (!map?.getLayer?.(BASE) || !map.getLayer(HI)) return;
   const zoomOk = map.getZoom() >= RADIUS_ZOOM;
-  if (!force && zoomOk === atUnitZoom) return;
+  const selOk = map.getZoom() >= SEL_RING_ZOOM;
+  if (!force && zoomOk === atUnitZoom && selOk === atSelZoom) return;
   atUnitZoom = zoomOk;
+  atSelZoom = selOk;
   const showBase = live && zoomOk;
-  const showSel = live && zoomOk && !!selectedCve;
+  const showSel = live && selOk && !!selectedCve;
   map.setFilter(BASE, offFilter());
   map.setLayoutProperty(BASE, 'visibility', showBase ? 'visible' : 'none');
   map.setFilter(HI, selFilter());

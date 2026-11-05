@@ -61,6 +61,7 @@ export function toast(html, ms = 6000) {
 const MAPBOX = 'https://unpkg.com/mapbox-gl@3.9.0/dist/';
 const loadOnce = (el) => new Promise((ok, fail) => { el.onload = ok; el.onerror = () => fail(new Error('no se pudo cargar ' + (el.src || el.href))); document.head.appendChild(el); });
 let globe = null, mapInstance = null, onGlobeClose = null, globeActive = false;   // globeActive: el usuario lo abrio y aun no lo cierra (aunque siga cargando)
+let entCard = null;   // la ficha del globo: al abrir o cerrar el globo sus iconos de vista se encienden o se paran
 export const globeOpen = () => globeActive;
 
 const MEXICO_CENTER = [-102.5, 23.6];
@@ -395,6 +396,7 @@ export function closeGlobe() {
   cancelAnimationFrame(focusRaf);
   focusRaf = 0;
   if (globe) globe.classList.remove('on');
+  entCard?.sync();
   if (onGlobeClose) onGlobeClose();
 }
 
@@ -404,6 +406,7 @@ export async function openGlobe(onClose) {
   globeActive = true;
   if (globe) {
     globe.classList.add('on');
+    entCard?.sync();
     if (mapInstance) {
       if (!globeUseSatellite() && !mapInstance.getSource('countries')) {
         mapInstance.setStyle(GLOBE_COUNTRY_STYLE);
@@ -422,6 +425,7 @@ export async function openGlobe(onClose) {
     globe.innerHTML = '<div id="globeMap"></div><button type="button" aria-label="Cerrar mapa"><i class="ti ti-x" aria-hidden="true"></i></button>';
     globe.appendChild(createCumpLegend());
     const card = createEntidadCard();
+    entCard = card;
     globe.appendChild(card.el);
     bindUnidadHooks({ onSelect(p, c) { if (mapInstance) focusUnidad(mapInstance, p, c); } });
     bindEntidadHooks({
@@ -441,7 +445,7 @@ export async function openGlobe(onClose) {
       },
     });
     document.body.appendChild(globe);
-    if (globeActive) requestAnimationFrame(() => globe && globe.classList.add('on'));
+    if (globeActive) requestAnimationFrame(() => { if (globe) { globe.classList.add('on'); entCard?.sync(); } });
     globe.querySelector('button').addEventListener('click', closeGlobe);
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && globeActive && !leaveEntidad(mapInstance)) closeGlobe(); });
     mapboxgl.accessToken = token;

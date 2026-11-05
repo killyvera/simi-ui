@@ -2,7 +2,9 @@
 // Los polígonos y las métricas salen de Digital Room ya unidos en /map/entidades.geojson.
 import { cumpColor, normEnt, setUnidadesEntity, unidadesPointerLayers } from './map-unidades.js';
 import { mountCountryMap } from './report-map.js';
-import { growProteccion, setProteccionSelected } from './map-proteccion.js';
+import { createIcons3D } from './icon3d.js';
+import { use3D, onUiChange } from './ui-mode.js';
+import { growProteccion, setProteccionSelected, M_PER_PX } from './map-proteccion.js';
 
 // Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
 const minimaps = new Set();
@@ -167,7 +169,7 @@ export function createEntidadCard() {
       <p class="ent-note"></p>
     </div>
     <div class="ent-views" role="group" aria-label="Vistas del mapa">
-      ${VIEWS.map((v) => `<button type="button" data-view="${v.key}" class="on" style="--vc:${v.color}" aria-pressed="true" aria-label="${v.label}" title="${v.label}: activar o desactivar"><i class="ti ${v.icon}" aria-hidden="true"></i><b>3D</b></button>`).join('')}
+      ${VIEWS.map((v) => `<button type="button" data-view="${v.key}" class="on" style="--vc:${v.color}" aria-pressed="true" aria-label="${v.label}" title="${v.label}: activar o desactivar"><span class="ent-ic" aria-hidden="true"><i class="ti ${v.icon}" aria-hidden="true"></i></span></button>`).join('')}
     </div>`;
   const kicker = el.querySelector('.ent-kicker');
   const title = el.querySelector('h3');
@@ -176,15 +178,52 @@ export function createEntidadCard() {
   const note = el.querySelector('.ent-note');
   const back = el.querySelector('.ent-x');
   back.addEventListener('click', () => { if (!card.leaveUnit()) hooks.onLeave(); });
-  el.querySelector('.ent-views').addEventListener('click', (e) => {
+  const viewsEl = el.querySelector('.ent-views');
+  let viewIcons = null, viewCanvas = null;
+  viewsEl.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-view]');
     if (!btn) return;
     const on = !btn.classList.contains('on');
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-pressed', String(on));
-    btn.querySelector('b').textContent = on ? '3D' : '2D';
+    viewIcons?.pulse([...viewsEl.children].indexOf(btn));   // el icono 3D responde al clic como los demas
     hooks.onView(btn.dataset.view, on);
   });
+  // iconos de las vistas: piezas 3D como las del inicio (ajuste 'icons') o planos en 2D. Se dibujan solo con la ficha
+  // visible y el globo abierto; si el 3D no carga, quedan los iconos de la fuente.
+  const unmountViewIcons = () => {
+    viewIcons?.dispose(); viewIcons = null;
+    viewCanvas?.remove(); viewCanvas = null;
+    viewsEl.classList.remove('icons3d');
+  };
+  const mountViewIcons = () => {
+    if (viewIcons || !el.parentElement) return;
+    viewCanvas = document.createElement('canvas');
+    viewCanvas.className = 'ent-views3d';
+    viewCanvas.setAttribute('aria-hidden', 'true');
+    el.parentElement.appendChild(viewCanvas);   // el globo cubre la pantalla: el lienzo cuadra con los huecos
+    try {
+      const mine = createIcons3D(viewCanvas, VIEWS.map((v, i) => {
+        const b = viewsEl.children[i];
+        return {
+          el: b.querySelector('.ent-ic'), name: v.icon.replace(/^(ti )?ti-/, ''), colors: [v.color],
+          hover: () => b.matches(':hover') || b.matches(':focus-visible'),
+          off: () => !b.classList.contains('on'),
+        };
+      }));
+      viewIcons = mine;
+      mine.ready.then(() => { if (viewIcons !== mine) return; viewsEl.classList.add('icons3d'); sync(); },
+                      () => { if (viewIcons === mine) unmountViewIcons(); });
+    } catch (e) { unmountViewIcons(); }
+  };
+  // el lienzo solo corre con la ficha en pantalla y el globo abierto; con el tema 2D se quita
+  const sync = () => {
+    if (!use3D('icons')) { if (viewIcons) unmountViewIcons(); return; }
+    const shown = el.classList.contains('on') && !!el.closest('#globe.on');
+    if (!viewIcons) { if (shown) mountViewIcons(); return; }
+    if (shown) viewIcons.start(); else viewIcons.stop();
+  };
+  onUiChange(sync);
   const panel = el.querySelector('.ent-panel');
   panel.addEventListener('pointermove', (e) => {
     const r = panel.getBoundingClientRect();
@@ -224,6 +263,7 @@ export function createEntidadCard() {
       el.classList.toggle('is-country', !!next.country);
       el.classList.add('on');
       el.classList.remove('swap');
+      sync();
     };
     if (!el.classList.contains('on') || reducedMotion()) { apply(); return; }
     el.classList.add('swap');
@@ -233,7 +273,7 @@ export function createEntidadCard() {
   card = {
     el,
     showCountry(p) {
-      if (!p) { clearTimeout(swapTimer); el.classList.remove('on'); return; }
+      if (!p) { clearTimeout(swapTimer); el.classList.remove('on'); sync(); return; }
       before = null;
       paint({
         country: true,
@@ -286,13 +326,15 @@ export function createEntidadCard() {
       clearTimeout(swapTimer);
       hooks.onUnitLeave();   // la unidad deja de estar elegida: se quita su radio
       setMinimapFocus({ entity: minimapFocus?.entity || null, unit: null });
-      if (before) paint(before); else el.classList.remove('on');
+      if (before) paint(before); else { el.classList.remove('on'); sync(); }
       return true;
     },
     hide() {
       if (current?.unit) hooks.onUnitLeave({ fly: false });   // al ocultar la ficha solo se quita el radio, sin vuelo
       current = null; before = null; clearTimeout(swapTimer); el.classList.remove('on', 'swap');
+      sync();
     },
+    sync,
   };
   return card;
 }
@@ -503,10 +545,37 @@ function entidadDeUnidad(map, p) {
 
 const UNIT_ZOOM = 16;   // a este zoom ya se ven las calles y sus nombres
 
-/** Vuelo a la unidad, con la misma animación que una entidad. */
-function flyUnidad(map, c) {
+/** Zoom al que se ve la unidad con su radio entero: el diámetro cabe en la pantalla visible (sin las fichas), con tope en
+ *  UNIT_ZOOM, donde ya se ven las calles. Sin radio, UNIT_ZOOM. */
+function unitZoomFor(c, prot) {
+  const r = Number(prot) || 0;
+  if (!c || r <= 0) return UNIT_ZOOM;
+  const pad = padding();
+  const fitPx = Math.min(innerWidth - pad.left - pad.right, innerHeight - pad.top - pad.bottom) * 0.9;
+  const z = Math.log2(fitPx * M_PER_PX * Math.cos(c[1] * Math.PI / 180) / (2 * r));
+  return Math.max(10, Math.min(UNIT_ZOOM, z));
+}
+
+/** Centro de cámara para que la unidad quede en el centro del hueco libre (entre las fichas) y no en el del lienzo.
+ *  Se calcula con la proyección Mercator (512 px por tile, como M_PER_PX), así el mapa no guarda ningún padding. */
+function cameraCenterFor(map, c, zoom) {
+  const pad = padding();
+  const W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
+  const dx = (pad.left + (W - pad.left - pad.right) / 2) - W / 2;   // hueco libre respecto al centro del lienzo
+  const dy = (pad.top + (H - pad.top - pad.bottom) / 2) - H / 2;
+  const world = 512 * Math.pow(2, zoom);
+  const lat0 = c[1] * Math.PI / 180;
+  const ux = (c[0] + 180) / 360 * world;
+  const uy = (0.5 - Math.log((1 + Math.sin(lat0)) / (1 - Math.sin(lat0))) / (4 * Math.PI)) * world;
+  const cx = ux - dx, cy = uy - dy;
+  const n = Math.PI - 2 * Math.PI * cy / world;
+  return [cx / world * 360 - 180, 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)))];
+}
+
+/** Vuelo a la unidad (c es el centro de cámara), con la misma animación que una entidad. */
+function flyUnidad(map, c, zoom) {
   if (!c) return;
-  const to = { center: c, zoom: UNIT_ZOOM, pitch: 0, bearing: 0 };
+  const to = { center: c, zoom, pitch: 0, bearing: 0 };
   if (reducedMotion()) map.jumpTo(to);
   else map.flyTo({ ...to, duration: 1500, essential: true });
 }
@@ -514,11 +583,11 @@ function flyUnidad(map, c) {
 /** Espera pendiente de un pin: un pin nuevo la reemplaza, y el radio solo crece con la cámara ya sobre la unidad
  *  (un vuelo interrumpido también emite moveend, así que no basta con escuchar el primero). */
 let arriveWait = null;
-function growWhenArrived(map, c) {
+function growWhenArrived(map, c, zoom) {
   if (arriveWait) { arriveWait.map.off('moveend', arriveWait.fn); arriveWait = null; }
   const at = () => {
     const ctr = map.getCenter();
-    return Math.abs(ctr.lng - c[0]) < 1e-4 && Math.abs(ctr.lat - c[1]) < 1e-4 && Math.abs(map.getZoom() - UNIT_ZOOM) < 0.01;
+    return Math.abs(ctr.lng - c[0]) < 1e-4 && Math.abs(ctr.lat - c[1]) < 1e-4 && Math.abs(map.getZoom() - zoom) < 0.01;
   };
   if (at()) { growProteccion(map); return; }
   const fn = () => {
@@ -537,8 +606,10 @@ export function focusUnidad(map, p, c) {
   if (feature) selectEntidad(map, feature, { fly: false });
   card.showUnit(p, c);
   setProteccionSelected(map, p.cve);
-  if (c) growWhenArrived(map, c);
-  flyUnidad(map, c);
+  const zoom = c ? unitZoomFor(c, p.prot) : UNIT_ZOOM;   // el zoom de llegada depende del radio: el anillo entero debe caber
+  const aim = c ? cameraCenterFor(map, c, zoom) : null;   // la unidad queda en el hueco libre, no bajo las fichas
+  if (aim) growWhenArrived(map, aim, zoom);
+  flyUnidad(map, aim, zoom);
 }
 
 /** Encuadra el estado seleccionado. Devuelve false si no hay ninguno. */

@@ -120,7 +120,7 @@ export function createIcons3D(canvas, slots) {
       const born = reduced || !dur ? 1 : THREE.MathUtils.clamp((t - delay - ic.i * stagger) / dur, 0, 1);
       const ease = 1 - Math.pow(1 - born, 3);
       const pop = 0.82 + 0.18 * ease;
-      ic.mat.opacity = Math.min(1, born * 1.6);
+      ic.mat.opacity = Math.min(1, born * 1.6) * (ic.off?.() ? 0.42 : 1);   // off: el hueco se atenúa (p. ej. una vista apagada)
       ic.mat.transparent = ic.mat.opacity < 1;
       ic.pulse = Math.max(0, ic.pulse - dt * 1.6);
       const idle = reduced ? 0 : Math.sin(t * 0.4 + ic.i * 1.1);
