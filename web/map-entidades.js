@@ -35,7 +35,13 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 let cache = null;
 let card = null;
-const hooks = { onLeave() {} };
+const hooks = { onLeave() {}, onView() {}, onUnitLeave() {} };
+// selector de vistas a la izquierda de la ficha: encendida = 3D (elevada), apagada = 2D (plana)
+const VIEWS = [
+  { key: 'unidades', label: 'Unidades', icon: 'ti-map-pin', color: '#5ecbff' },
+  { key: 'paises', label: 'Países', icon: 'ti-world', color: '#06d6a0' },
+  { key: 'estados', label: 'Estados', icon: 'ti-map-2', color: '#ffd166' },
+];
 
 function loadData() {
   if (cache) return cache;
@@ -81,11 +87,13 @@ const m = (v, d) => (v == null || v === '' ? null : money(v, d));
 const t = (v) => (v == null || v === '' ? null : tickets(v));
 const pr = (v) => (v == null || v === '' ? null : pctRatio(v));
 const pa = (v) => (v == null || v === '' ? null : pctAlready(v));
+// radio de protección de la unidad (metros): la misma cifra que dibuja el círculo del mapa
+const protText = (v) => (Number(v) > 0 ? Math.round(Number(v)).toLocaleString('es-MX') + ' m' : 'Sin protección');
 
 /** Normaliza el dato de cada nivel a la misma forma. Los campos que no existen en ese nivel quedan en null. */
 function fichaData(kind, p) {
   if (kind === 'unidad') {
-    return { importe: p.imp, meta: p.meta, cumpl: p.cump, crec: p.crec, tick: p.tckAcum, farm: 1, pxf: null, pxn: p.pxn, exc: null, desab7: null, desabSF: null, inv: null };
+    return { importe: p.imp, meta: p.meta, cumpl: p.cump, crec: p.crec, tick: p.tckAcum, farm: 1, pxf: null, pxn: p.pxn, exc: null, desab7: null, desabSF: null, inv: null, prot: p.prot };
   }
   const imp = Number(p.Imp);
   const exc = Number(p.Exc);
@@ -124,7 +132,8 @@ function fichaHtml(d) {
     + ctyRow('Excedente', pr(d.exc), 'up')
     + ctyRow('Desabasto a 7 días', pa(d.desab7), 'down')
     + ctyRow('Desabasto sin faltante', pa(d.desabSF), 'down')
-    + ctyRow('Inventario', m(d.inv));
+    + ctyRow('Inventario', m(d.inv))
+    + (d.prot !== undefined ? ctyRow('Radio de protección', protText(d.prot)) : '');
   return `
     <div class="cty-hero">
       <span class="cty-label">Importe proyectado</span>
@@ -155,6 +164,9 @@ export function createEntidadCard() {
       </header>
       <div class="ent-rows"></div>
       <p class="ent-note"></p>
+    </div>
+    <div class="ent-views" role="group" aria-label="Vistas del mapa">
+      ${VIEWS.map((v) => `<button type="button" data-view="${v.key}" class="on" style="--vc:${v.color}" aria-pressed="true" aria-label="${v.label}" title="${v.label}: activar o desactivar"><i class="ti ${v.icon}" aria-hidden="true"></i><b>3D</b></button>`).join('')}
     </div>`;
   const kicker = el.querySelector('.ent-kicker');
   const title = el.querySelector('h3');
@@ -163,6 +175,15 @@ export function createEntidadCard() {
   const note = el.querySelector('.ent-note');
   const back = el.querySelector('.ent-x');
   back.addEventListener('click', () => { if (!card.leaveUnit()) hooks.onLeave(); });
+  el.querySelector('.ent-views').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-view]');
+    if (!btn) return;
+    const on = !btn.classList.contains('on');
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.querySelector('b').textContent = on ? '3D' : '2D';
+    hooks.onView(btn.dataset.view, on);
+  });
   const panel = el.querySelector('.ent-panel');
   panel.addEventListener('pointermove', (e) => {
     const r = panel.getBoundingClientRect();
@@ -258,11 +279,15 @@ export function createEntidadCard() {
     /** Cierra la ficha de unidad y vuelve a la de entidad o pais. */
     leaveUnit() {
       if (!current?.unit) return false;
+      hooks.onUnitLeave();   // la unidad deja de estar elegida: se quita su radio
       setMinimapFocus({ entity: minimapFocus?.entity || null, unit: null });
       if (before) paint(before); else el.classList.remove('on');
       return true;
     },
-    hide() { current = null; before = null; el.classList.remove('on', 'swap'); },
+    hide() {
+      if (current?.unit) hooks.onUnitLeave();
+      current = null; before = null; el.classList.remove('on', 'swap');
+    },
   };
   return card;
 }
@@ -285,7 +310,8 @@ function zoomFactor(map) {
   return k <= 0 ? 0 : k >= 1 ? 1 : easeOut(k);
 }
 
-const zoomShown = (map) => (map.__entZoom || 0) > 0.12;
+let entidadesView = true;   // vista "Estados" del selector: apagada, los polígonos no se ven ni reciben clics
+const zoomShown = (map) => entidadesView && (map.__entZoom || 0) > 0.12;
 
 /** Pais con el color de su cumplimiento de meta; se desvanece cuando aparecen las entidades. */
 export function paintCountryFill(map) {
@@ -295,7 +321,8 @@ export function paintCountryFill(map) {
   const color = cumpColor(pais?.CumpMeta);
   if (map.__focusColor !== color) { map.__focusColor = color; map.setPaintProperty('focus-fill', 'fill-color', color); map.fire('paiscolor', { color }); }
   const t = map.__focusT || 0;
-  map.setPaintProperty('focus-fill', 'fill-opacity', +(0.5 * t * (1 - 0.9 * (map.__entZoom || 0))).toFixed(3));
+  // con la vista Estados apagada el país no se desvanece al acercar: no hay entidades que lo reemplacen
+  map.setPaintProperty('focus-fill', 'fill-opacity', +(0.5 * t * (1 - 0.9 * (entidadesView ? (map.__entZoom || 0) : 0))).toFixed(3));
 }
 
 function fillPaint(reveal, street, dim, zf) {
@@ -321,7 +348,7 @@ function linePaint(reveal, street, zf) {
 
 function applyPaint(map) {
   if (!map.getLayer('ent-fill')) return;
-  const reveal = map.__entReveal || 0;
+  const reveal = entidadesView ? (map.__entReveal || 0) : 0;
   const street = map.__entStreet || 0;
   const dim = !!map.__entSelected;
   const zf = +(map.__entZoom = zoomFactor(map)).toFixed(2);
@@ -561,6 +588,17 @@ export function setEntidadesCountry(map, iso, baseZoom) {
   paintCountryFill(map);
   clearEntidadSelection(map);
   setFilter(map);
+}
+
+/** Vista "Estados" del selector: al apagarla se quita la entidad elegida (la ficha vuelve al país) y los polígonos se desvanecen. */
+export function setEntidadesView(map, on) {
+  entidadesView = !!on;
+  if (!map) return;
+  if (!entidadesView && map.__entSelected) {
+    clearEntidadSelection(map);
+    if (map.__entOn) card?.showCountry((map.__entPaises || []).find((p) => p.iso === (map.__entIso || 'MX')));
+  }
+  applyPaint(map);
 }
 
 export function hideEntidades(map) {

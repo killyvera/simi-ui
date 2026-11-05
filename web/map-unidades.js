@@ -1,4 +1,5 @@
 /** Capa de unidades (JSON_BD → unidades.geojson): pin SVG + triángulo de cumplimiento y ficha. */
+import { addProteccionLayers, growProteccion, setProteccionFocus, setProteccionLive, setProteccionSelected, UNIT_ZOOM } from './map-proteccion.js';
 
 const ICON = {
   SNN: 'z_Ico_blue.svg', S1N: 'z_Ico_blue6.svg', S0N: 'z_Ico_blue6n.svg',
@@ -363,10 +364,17 @@ const COUNT_IDS = Array.from({ length: BAND_COUNT }, (_, b) => countId(b));
 const normEnt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/\s+/g, ' ');
 let focusEnt = '';
 let unidadesMap = null;
+let unidadesView = true;   // vista "Unidades" del selector: apagada, no se encienden grupos ni pines
 
 /** Capas que reciben el click antes que un polígono de entidad. */
 export function unidadesPointerLayers() {
   return [...CLUSTER_IDS, ...COUNT_IDS, ...POINT_IDS];
+}
+
+/** ¿Hay un pin de unidad bajo el punto? */
+function pinAt(map, point) {
+  const layers = POINT_IDS.filter((id) => map.getLayer(id));
+  return layers.length > 0 && map.queryRenderedFeatures(point, { layers }).length > 0;
 }
 
 function applyUnidadesFocus() {
@@ -381,6 +389,7 @@ function applyUnidadesFocus() {
     return true;
   });
   src.setData({ type: 'FeatureCollection', features });
+  setProteccionFocus(map, features);
 }
 
 function clearReveal() {
@@ -478,6 +487,7 @@ function onZoomLevel(map) {
 /** Oculta grupos y pines al iniciar el vuelo del globo (si las capas aún no existen, nacen ocultas). */
 export function hideUnidades(map) {
   map.__simiUnidadesOn = false;
+  setProteccionLive(map, false);
   map.__simiRevealed = false;
   clearReveal();
   for (let b = 0; b < BAND_COUNT; b++) setBand(map, b, false, false);
@@ -487,8 +497,28 @@ export function hideUnidades(map) {
 /** Al llegar al país: las bandas se encienden una a una en el mapa y en la card. Si los datos aún cargan, espera. */
 export function revealUnidades(map) {
   map.__simiUnidadesOn = true;
+  setProteccionLive(map, unidadesView);
+  if (!unidadesView) return;
   if (map.__simiUnidades) runReveal(map, countryCounts(map.__simiUnidades));
   else setStatus('Cargando unidades…');
+}
+
+/** Vista "Unidades" del selector: al apagarla se ocultan grupos, pines y círculos; al encenderla vuelven con la onda. */
+export function setUnidadesView(map, on) {
+  unidadesView = !!on;
+  if (!map) return;
+  if (!unidadesView) {
+    clearReveal();
+    map.__simiRevealed = false;
+    for (let b = 0; b < BAND_COUNT; b++) setBand(map, b, false, false);
+    setProteccionLive(map, false);
+    resetLegend();
+    return;
+  }
+  if (map.__simiUnidadesOn) {
+    setProteccionLive(map, true);
+    if (map.__simiUnidades) runReveal(map, countryCounts(map.__simiUnidades));
+  }
 }
 
 let countryIso = 'MX';
@@ -534,6 +564,7 @@ export async function loadUnidadesLayer(map) {
       meta: ['+', ['to-number', ['get', 'meta']]],
     },
   });
+  addProteccionLayers(map);
   for (let j = RINGS.length - 1; j >= 0; j--) {
     BANDS.forEach((band, b) => {
       map.addLayer({
@@ -600,10 +631,14 @@ export async function loadUnidadesLayer(map) {
   map.__simiUnidades = pre;
   unidadesMap = map;
   applyUnidadesFocus();
-  if (map.__simiUnidadesOn) runReveal(map, countryCounts(pre));
+  // las capas nacen visibles con opacidad 0: si la vista está apagada, se ocultan de verdad (no reciben clics)
+  if (!unidadesView) for (let b = 0; b < BAND_COUNT; b++) setBand(map, b, false, false);
+  if (map.__simiUnidadesOn && unidadesView) runReveal(map, countryCounts(pre));
   const pointer = (on) => () => { map.getCanvas().style.cursor = on ? 'pointer' : ''; };
   const coreIds = BANDS.map((_, b) => clusterId(b));
   map.on('click', (e) => {
+    // clic en mapa vacío quita el círculo elegido; en un pin o en un grupo no cambia
+    if (!pinAt(map, e.point) && !map.queryRenderedFeatures(e.point, { layers: CLUSTER_IDS }).length) setProteccionSelected(map, '');
     const hit = map.queryRenderedFeatures(e.point, { layers: coreIds })[0]
       || map.queryRenderedFeatures(e.point, { layers: CLUSTER_IDS })[0];
     if (!hit) return;
@@ -623,6 +658,16 @@ export async function loadUnidadesLayer(map) {
       if (!f) return;
       e.originalEvent?.stopPropagation?.();
       hooks.onSelect(f.properties, f.geometry?.coordinates);
+      setProteccionSelected(map, f.properties?.cve);
+      // autozoom: el globo centra la unidad en pantalla al zoom de unidad (sin alejarse si ya está más cerca)
+      const [lon, lat] = f.geometry.coordinates;
+      const target = { center: [lon, lat], zoom: Math.max(map.getZoom(), UNIT_ZOOM) };
+      const c = map.getCenter();
+      // al llegar, el radio elegido crece de 0 a 100 %; si ya estaba centrada no hay vuelo, así que crece en el acto
+      if (Math.abs(c.lng - lon) < 1e-7 && Math.abs(c.lat - lat) < 1e-7 && map.getZoom() >= target.zoom) growProteccion(map);
+      else map.once('moveend', () => growProteccion(map));
+      // sin essential: el vuelo respeta prefers-reduced-motion igual que el clic en grupo
+      map.easeTo({ ...target, duration: 1200 });
     });
     map.on('mouseenter', id, pointer(true));
     map.on('mouseleave', id, pointer(false));

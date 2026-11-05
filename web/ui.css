@@ -146,8 +146,8 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 
 /* ficha de país / entidad (map-entidades.js), a la derecha del globo */
 .ent-card { position:absolute; top:50%; right:max(18px, env(safe-area-inset-right)); z-index:4; width:min(318px, calc(100% - 36px));
-  transform:translateY(-46%) translateX(22px); opacity:0; pointer-events:none; transition:opacity .45s ease, transform .55s cubic-bezier(.2,.8,.2,1); }
-.ent-card.on { opacity:1; transform:translateY(-46%); pointer-events:auto; }
+  transform:translateY(-46%) translateX(22px); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .45s ease, transform .55s cubic-bezier(.2,.8,.2,1), visibility .45s; }
+.ent-card.on { opacity:1; visibility:visible; transform:translateY(-46%); pointer-events:auto; }
 .ent-panel { position:relative; padding:16px 16px 14px; border-radius:18px; color:#e8f1ff; font-family:Inter, system-ui, sans-serif; overflow:hidden;
   background:linear-gradient(155deg, color-mix(in srgb, var(--acc, #7ec8ff) 18%, rgba(24, 44, 86, .84)), rgba(6, 12, 30, .92));
   border:1px solid color-mix(in srgb, var(--acc, #7ec8ff) 60%, transparent);
@@ -173,6 +173,31 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 .ent-rows b:last-child { font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }
 .ent-note { margin:10px 0 0; color:#8fa6c4; font-size:.72rem; min-height:1em; transition:opacity .22s ease; }
 .ent-card.swap .ent-rows, .ent-card.swap .ent-note { opacity:0; }
+/* selector de vistas (unidades, países, estados) a la izquierda de la ficha: apagada = 2D plana, encendida = 3D elevada */
+.ent-views { position:absolute; right:calc(100% + 12px); top:6px; display:flex; flex-direction:column; gap:12px; z-index:2; }
+.ent-views button { position:relative; width:46px; height:46px; padding:0; display:grid; place-items:center; cursor:pointer; color:#8fb6e0;
+  border:1px solid rgba(126, 200, 255, .28); border-radius:14px; background:rgba(12, 20, 40, .86);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  transition:transform .4s cubic-bezier(.2, .8, .2, 1), box-shadow .4s, background .3s, color .3s, border-color .3s; }
+.ent-views button i { font-size:1.3rem; line-height:1; transition:opacity .3s; }
+.ent-views button b { position:absolute; right:-7px; bottom:-7px; padding:3px 4px; border-radius:6px; font:700 .54rem/1 Inter, system-ui, sans-serif; letter-spacing:.06em;
+  color:#8fb6e0; background:#15223a; border:1px solid rgba(126, 200, 255, .3); transition:background .3s, color .3s, border-color .3s; }
+.ent-views button:hover { border-color:color-mix(in srgb, var(--vc) 60%, transparent); }
+.ent-views button:focus-visible { outline:2px solid var(--vc); outline-offset:3px; }
+.ent-views button.on { color:#f2fbff; border-color:color-mix(in srgb, var(--vc) 75%, transparent);
+  background:linear-gradient(160deg, color-mix(in srgb, var(--vc) 58%, #1b2a44), #101a31);
+  transform:perspective(240px) rotateX(-24deg) translateY(-3px);
+  box-shadow:0 3px 0 color-mix(in srgb, var(--vc) 55%, #0a1224), 0 6px 0 color-mix(in srgb, var(--vc) 30%, #0a1224), 0 14px 22px -6px rgba(0, 0, 0, .6), 0 0 20px color-mix(in srgb, var(--vc) 45%, transparent); }
+.ent-views button.on i { filter:drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }
+.ent-views button.on b { color:#06121f; background:var(--vc); border-color:transparent; }
+.ent-views button:not(.on) i { opacity:.75; }
+/* en teléfono la ficha ocupa casi toda la altura: el selector va fijo a la izquierda, centrado en vertical */
+@media (max-width:760px) {
+  .ent-views { position:fixed; left:6px; top:50%; right:auto; bottom:auto; transform:translateY(-50%); gap:10px; }
+  .ent-views button { width:40px; height:40px; }
+}
+@media (prefers-reduced-motion: reduce) { .ent-views button, .ent-views button i, .ent-views button b { transition:none; } }
+#globe.paises-off .country-glow { display:none; }
 @media (max-width:760px) {
   .ent-card, .ent-card.on { top:auto; bottom:max(92px, calc(env(safe-area-inset-bottom) + 78px)); transform:none; width:min(318px, calc(100% - 24px)); right:12px; }
   .ent-card { transform:translateY(16px); }

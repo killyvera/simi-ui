@@ -1,8 +1,9 @@
 // stage.js: escena three.js a pantalla completa (renderer, cámara, luces) y utilidades comunes a home y demo.
 import * as THREE from 'three';
-import { bindUnidadHooks, loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry } from './map-unidades.js';
-import { bindEntidadHooks, clearEntidadSelection, createEntidadCard, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry } from './map-entidades.js';
+import { bindUnidadHooks, loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry, setUnidadesView } from './map-unidades.js';
+import { bindEntidadHooks, clearEntidadSelection, createEntidadCard, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry, setEntidadesView } from './map-entidades.js';
 import { createOutlineGlow } from './map-glow.js';
+import { setProteccionSelected } from './map-proteccion.js';
 import { createCountryPicker } from './map-countries.js';
 
 export function createStage(canvas) {
@@ -181,8 +182,31 @@ const GLOBE_COUNTRY_STYLE = {
   ],
 };
 
+// selector de vistas de la ficha (unidades, países, estados): estado vivo; sobrevive a cerrar y reabrir el globo
+const views = { unidades: true, paises: true, estados: true };
+
+/** Países: contorno, relleno, etiquetas y brillo del país enfocado (capas del estilo y el brillo SVG). */
+function setPaisesView(map, on) {
+  for (const id of ['countries-fill', 'countries-outline', 'country-labels', 'focus-fill', 'focus-line']) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  }
+  globe?.classList.toggle('paises-off', !on);
+}
+
+function setView(map, kind, on) {
+  if (kind === 'unidades') setUnidadesView(map, on);
+  else if (kind === 'estados') setEntidadesView(map, on);
+  else setPaisesView(map, on);
+}
+
+/** Vuelve a aplicar las tres vistas: el estilo nuevo trae sus capas de país sin ocultar. */
+function applyViews(map) {
+  for (const kind of Object.keys(views)) setView(map, kind, views[kind]);
+}
+
 function onGlobeStyleReady(map) {
   map.setFog({ color: 'rgb(186,210,235)', 'high-color': 'rgb(36,92,223)', 'horizon-blend': 0.03, 'space-color': 'rgb(8,10,20)', 'star-intensity': 0.7 });
+  applyViews(map);
   applyFocusCountry(map);
   introToCountry(map);
   loadGlobeGeoJson(map);
@@ -398,7 +422,17 @@ export async function openGlobe(onClose) {
     const card = createEntidadCard();
     globe.appendChild(card.el);
     bindUnidadHooks({ onSelect(p, c) { card.showUnit(p, c); } });
-    bindEntidadHooks({ onLeave() { if (mapInstance) leaveEntidad(mapInstance); } });
+    bindEntidadHooks({
+      onLeave() { if (mapInstance) leaveEntidad(mapInstance); },
+      onView(kind, on) {
+        views[kind] = on;
+        if (!mapInstance) return;
+        // con Unidades apagadas no puede quedar abierta una ficha de unidad sin su pin
+        if (kind === 'unidades' && !on && card.isUnit()) card.leaveUnit();
+        setView(mapInstance, kind, on);
+      },
+      onUnitLeave() { if (mapInstance) setProteccionSelected(mapInstance, ''); },
+    });
     document.body.appendChild(globe);
     if (globeActive) requestAnimationFrame(() => globe && globe.classList.add('on'));
     globe.querySelector('button').addEventListener('click', closeGlobe);
