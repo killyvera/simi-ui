@@ -2,7 +2,10 @@
 import * as THREE from 'three';
 import { bindUnidadHooks, loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry, setUnidadesView, setUnidadesMunicipio, unidadesDeGlobo } from './map-unidades.js';
 import { bindMunicipioHooks, clearMunicipio, frameMunicipio, selectMunicipioCve } from './map-municipios.js';
-import { openBuscador, municipioDe } from './map-buscador.js';
+import { openBuscador, closeBuscador, buscadorAbierto, municipioDe } from './map-buscador.js';
+
+// la lupa de la ficha es un interruptor: se enciende con el buscador abierto y se apaga al cerrarlo
+const setLupa = (on) => document.querySelector('.ent-search')?.classList.toggle('on', on);
 import { bindEntidadHooks, selectEntidadByNombre, clearEntidadSelection, createEntidadCard, focusUnidad, frameEntidadSel, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry, setEntidadesView } from './map-entidades.js';
 import { createOutlineGlow } from './map-glow.js';
 import { setProteccionSelected } from './map-proteccion.js';
@@ -466,7 +469,12 @@ export async function openGlobe(onClose) {
     bindEntidadHooks({
       onLeave() { if (mapInstance) leaveEntidad(mapInstance); },
       onMunicipioLeave() { if (mapInstance) clearMunicipio(mapInstance); },
-      onSearch() { if (globe) openBuscador(globe, pickResult); },
+      onSearch() {
+        if (!globe) return;
+        if (buscadorAbierto(globe)) { closeBuscador(globe); setLupa(false); return; }
+        openBuscador(globe, pickResult, () => setLupa(false));
+        setLupa(true);
+      },
       onView(kind, on) {
         views[kind] = on;
         if (!mapInstance) return;

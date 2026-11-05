@@ -163,8 +163,17 @@ export function municipioDe(name, ent) {
 }
 
 /** Panel del buscador dentro de `container`. onPick(fila) cuando se elige un valor. */
-export function openBuscador(container, onPick) {
-  container.querySelector('.buscador')?.remove();
+/** ¿Está abierto el buscador dentro de container? */
+export function buscadorAbierto(container) { return !!container.querySelector('.buscador'); }
+
+/** Cierra el buscador (quita sus escuchas). */
+export function closeBuscador(container) {
+  const p = container.querySelector('.buscador');
+  if (p) p._close ? p._close() : p.remove();
+}
+
+export function openBuscador(container, onPick, onClose) {
+  closeBuscador(container);
   const panel = document.createElement('section');
   panel.className = 'buscador';
   panel.setAttribute('role', 'dialog');
@@ -181,7 +190,8 @@ export function openBuscador(container, onPick) {
   let rows = [];                         // filas visibles, para resolver el clic
   let timer = 0, seq = 0, sections = [];
 
-  const close = () => { panel.remove(); document.removeEventListener('keydown', onKey, true); };
+  const close = () => { panel.remove(); document.removeEventListener('keydown', onKey, true); onClose?.(); };
+  panel._close = close;
   const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
   document.addEventListener('keydown', onKey, true);
 
