@@ -296,6 +296,8 @@ function focusCamera(map) {
 /** Contorno, brillo y conteos del país enfocado. */
 function applyFocusCountry(map) {
   for (const id of ['focus-fill', 'focus-line']) if (map.getLayer(id)) map.setFilter(id, focusFilter());
+  // el nombre del país enfocado ya lo pinta 'pais-label' sobre su polígono: la etiqueta base de Mapbox no se repite
+  if (map.getLayer('country-labels')) map.setFilter('country-labels', ['all', ['==', ['get', 'class'], 'country'], ['!=', ['coalesce', ['get', 'iso_3166_1'], ''], FOCUS_COUNTRY.iso]]);
   countryGlow?.load(outlineUrl());
   setUnidadesCountry(FOCUS_COUNTRY.iso);
   setEntidadesCountry(map, FOCUS_COUNTRY.iso, focusCamera(map).zoom);
