@@ -71,6 +71,7 @@ html[data-theme="space"] .rmenu-item[data-id="chat"] { animation-delay: -1.6s; }
 html[data-theme="space"] .rmenu-item[data-id="kpi"] { animation-delay: -3.2s; }
 html[data-theme="space"] .rmenu-item[data-id="summary"] { animation-delay: -4.8s; }
 html[data-theme="space"] .rmenu-item[data-id="mic"] { animation-delay: -6.4s; }
+html[data-theme="space"] .rmenu-item[data-id="sentiment"] { animation-delay: -7.1s; }
 html[data-theme="space"] .rmenu-item[data-id="settings"] { animation-delay: -7.8s; }
 /* estela: cola fina que se desvanece (punta lejana) y abulta junto a la roca, como meteorito real */
 html[data-theme="space"] .rmenu-item::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--s) * 3.6); height: calc(var(--s) * .14); pointer-events: none; z-index: -1; opacity: .92;
@@ -117,6 +118,23 @@ html[data-theme="space"] .rmenu-item .ic i { text-shadow: 0 0 calc(var(--s) * .1
 .opt.on { border-color: var(--accent); box-shadow: 0 0 24px var(--glow), inset 0 0 18px rgba(255, 255, 255, .04); }
 .opt .tx { flex: 1; display: grid; gap: .15em; } .opt .tx small { color: var(--muted); font-size: .82em; line-height: 1.35; }
 .opt .ck { font-size: 1.5em; color: var(--accent); opacity: 0; transform: scale(.5); transition: opacity .25s, transform .3s cubic-bezier(.2, .9, .3, 1.4); }
+.opt > .ico { flex: none; width: calc(var(--u) * 6.4); min-width: 40px; font-size: 1.7em; text-align: center; color: var(--accent); }
+/* Interfaz 3D: aviso y menu avanzado por pieza (ui-mode.js) */
+.cfg-note { display: flex; gap: .5em; align-items: flex-start; margin: calc(var(--u) * 1.2) 0 0; color: var(--muted); font-size: .84em; line-height: 1.4; }
+.cfg-note i { color: #e5a000; font-size: 1.2em; }
+.cfg-adv { margin-top: calc(var(--u) * 1.4); border: 1px solid var(--line); border-radius: calc(var(--u) * 1.8); background: rgba(255, 255, 255, .03); }
+.cfg-adv summary { display: flex; align-items: center; gap: .5em; min-height: 44px; padding: calc(var(--u) * 1) calc(var(--u) * 1.6); cursor: pointer; list-style: none; font-size: .9em; font-weight: 600; color: var(--ink); }
+.cfg-adv summary::-webkit-details-marker { display: none; }
+.cfg-adv summary .cv { margin-left: auto; transition: transform .25s; }
+.cfg-adv[open] summary .cv { transform: rotate(180deg); }
+/* fila: icono, nombre y descripcion; el selector va a la derecha y, si no cabe, baja a su propia linea */
+.cfg-row { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * .8) calc(var(--u) * 1.2); padding: calc(var(--u) * 1) calc(var(--u) * 1.6); border-top: 1px solid var(--line); }
+.cfg-row > i { flex: none; width: 1.6em; font-size: 1.3em; text-align: center; color: var(--accent); }
+.cfg-row .tx { flex: 1 1 11em; min-width: 0; display: grid; gap: .1em; } .cfg-row .tx b { font-size: .92em; } .cfg-row .tx small { color: var(--muted); font-size: .78em; line-height: 1.3; }
+.seg { flex: none; margin-left: auto; display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, .04); }
+.seg button { min-height: 36px; padding: 0 .9em; border: 0; background: transparent; font: inherit; font-size: .8em; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #06122a; }
 .opt.on .ck { opacity: 1; transform: none; }
 .opt .sw { flex: none; width: calc(var(--u) * 9); height: calc(var(--u) * 6.4); min-width: 56px; min-height: 40px; border-radius: calc(var(--u) * 1.4); border: 1px solid var(--line); position: relative; overflow: hidden; }
 .opt[data-t="bubbles"] .sw { background: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #072a6b, #0e56c4 55%, #4cc9ff); }

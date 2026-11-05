@@ -1,0 +1,993 @@
+{
+ "ref": "origin/main",
+ "commit": "e8f1e2d",
+ "generado": "2026-10-27",
+ "clips": {
+  "asco": [
+   {
+    "seccion": "Sentiment",
+    "file": "sentiment-data.js",
+    "line": 24,
+    "text": "asco:      { id: 'asco',      name: 'Asco',      color: '#b4d63c', expr: 'asco',      icon: 'mood-sick',      ",
+    "how": "emoción que se muestra como expresión: expr: \"asco\""
+   },
+   {
+    "seccion": "Servidor (etiquetas que puede devolver el chat)",
+    "file": "serve.js",
+    "line": 132,
+    "text": "+ 'Empieza con una etiqueta de emoción entre corchetes: [feliz], [triste], [enojado], [sorpresa], [miedo], [as",
+    "how": "etiqueta [asco] en un texto de Simi"
+   }
+  ],
+  "boca_cerrada": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 173,
+    "text": "const MOUTH_KEYS = ['boca_o', 'boca_cerrada', 'sonrisa_cerrada', 'boca_larga', 'boca_corta'];",
+    "how": "clip de labios: boca_cerrada"
+   }
+  ],
+  "boca_corta": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 173,
+    "text": "const MOUTH_KEYS = ['boca_o', 'boca_cerrada', 'sonrisa_cerrada', 'boca_larga', 'boca_corta'];",
+    "how": "clip de labios: boca_corta"
+   }
+  ],
+  "boca_larga": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 173,
+    "text": "const MOUTH_KEYS = ['boca_o', 'boca_cerrada', 'sonrisa_cerrada', 'boca_larga', 'boca_corta'];",
+    "how": "clip de labios: boca_larga"
+   }
+  ],
+  "boca_o": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 173,
+    "text": "const MOUTH_KEYS = ['boca_o', 'boca_cerrada', 'sonrisa_cerrada', 'boca_larga', 'boca_corta'];",
+    "how": "clip de labios: boca_o"
+   }
+  ],
+  "enojado": [
+   {
+    "seccion": "Sentiment",
+    "file": "sentiment-data.js",
+    "line": 22,
+    "text": "enojo:     { id: 'enojo',     name: 'Enojo',     color: '#ff5d6c', expr: 'enojado',   icon: 'mood-angry',     ",
+    "how": "emoción que se muestra como expresión: expr: \"enojado\""
+   },
+   {
+    "seccion": "Servidor (etiquetas que puede devolver el chat)",
+    "file": "serve.js",
+    "line": 132,
+    "text": "+ 'Empieza con una etiqueta de emoción entre corchetes: [feliz], [triste], [enojado], [sorpresa], [miedo], [as",
+    "how": "etiqueta [enojado] en un texto de Simi"
+   }
+  ],
+  "feliz": [
+   {
+    "seccion": "Chat y voz",
+    "file": "chat-data.js",
+    "line": 146,
+    "text": "return done({ reply: `[feliz] Hay ${fmt.int(list.length)} unidades entre 97 y 99.9 por ciento${entName ? ' en ",
+    "how": "etiqueta [feliz] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "chat-data.js",
+    "line": 160,
+    "text": "return done({ reply: top ? `[pensativo] En ${S.name} la mayor brecha está en ${tc(top.nombre)}: ${fmt.money(to",
+    "how": "etiqueta [feliz] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "chat-data.js",
+    "line": 171,
+    "text": "return done({ reply: `[feliz] ${S.name} cumple ${fmt.pct(o.cumpl)} de su meta: ${fmt.money(o.importe)} proyect",
+    "how": "etiqueta [feliz] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "chat.js",
+    "line": 88,
+    "text": "if (state === 'closed') { setState('bar'); simi.expr('feliz', 1.6); }",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Demo avatar",
+    "file": "demo-avatar.html",
+    "line": 92,
+    "text": "onPinchEnd: () => simi.expr('feliz', 0.8),",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Demo avatar",
+    "file": "demo-avatar.html",
+    "line": 150,
+    "text": "if (d.moved) { avatarInput.end('drag'); simi.expr('feliz', 1.2); return; }",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Demo avatar",
+    "file": "demo-avatar.html",
+    "line": 159,
+    "text": "if (id === 'say') simi.say('[feliz] ¡Hola! Soy Simi, tu agente. Arrástrame por la escena.', () => simi.expr('n",
+    "how": "etiqueta [feliz] en un texto de Simi"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 243,
+    "text": "simi.say('[feliz] ¡Aquí está México!', () => simi.expr('neutro'));",
+    "how": "etiqueta [feliz] en un texto de Simi"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 282,
+    "text": "s.expr('feliz', 1.4);",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 374,
+    "text": "onPinchEnd: () => { simi.expr('feliz', 0.8); simiLog.event('gesture.pinchEnd', { scale: getAvatarScale() }); }",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 458,
+    "text": "if (mom.length() > 0.35) simi.expr('feliz', 0.7);",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 459,
+    "text": "else simi.expr('feliz', 1.15);",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 480,
+    "text": "simi.expr(pk.nose ? 'sorpresa' : 'feliz', pk.nose ? 1.1 : 0.9);",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 484,
+    "text": "if (getHome() === 'assistant') { simi.expr(pk.nose ? 'sorpresa' : 'feliz', 1.2); return; }",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 487,
+    "text": "if (!menu.isOpen) simi.expr('feliz', 1.5);",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Reportes y ajustes",
+    "file": "kpi.js",
+    "line": 61,
+    "text": "return { reply: `[feliz] Las ventas por región: ${top.name} lidera con ${top.v} millones, y Yucatán crece más ",
+    "how": "etiqueta [feliz] en un texto de Simi"
+   },
+   {
+    "seccion": "Reportes y ajustes",
+    "file": "kpi.js",
+    "line": 67,
+    "text": "return { reply: `[feliz] Este es el panorama de ${PERIOD}: todo va en positivo. Los indicadores están en su ve",
+    "how": "etiqueta [feliz] en un texto de Simi"
+   },
+   {
+    "seccion": "Reportes y ajustes",
+    "file": "report-panel.js",
+    "line": 158,
+    "text": "simi.expr('feliz', 1.5);",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Sentiment",
+    "file": "sentiment-data.js",
+    "line": 12,
+    "text": "alegria:   { id: 'alegria',   name: 'Alegría',   color: '#ffd24a', expr: 'feliz',     icon: 'mood-happy',     ",
+    "how": "emoción que se muestra como expresión: expr: \"feliz\""
+   },
+   {
+    "seccion": "Sentiment",
+    "file": "sentiment.js",
+    "line": 417,
+    "text": "simi.expr('feliz', 1.5);",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Servidor (etiquetas que puede devolver el chat)",
+    "file": "serve.js",
+    "line": 132,
+    "text": "+ 'Empieza con una etiqueta de emoción entre corchetes: [feliz], [triste], [enojado], [sorpresa], [miedo], [as",
+    "how": "etiqueta [feliz] en un texto de Simi"
+   },
+   {
+    "seccion": "Servidor (etiquetas que puede devolver el chat)",
+    "file": "serve.js",
+    "line": 133,
+    "text": "const SIMULATED = ['[feliz] ¡Hola! Estoy en modo simulado, pero me alegra charlar contigo.', '[pensativo] Hmm,",
+    "how": "etiqueta [feliz] en un texto de Simi"
+   },
+   {
+    "seccion": "Reportes y ajustes",
+    "file": "settings.js",
+    "line": 102,
+    "text": "simi.expr('feliz', 1.2);",
+    "how": "expr('feliz')"
+   },
+   {
+    "seccion": "Reportes y ajustes",
+    "file": "strategies.js",
+    "line": 9,
+    "text": "intro: '[feliz] Estas son las estrategias que salen de los datos: unidades cerca de la meta, dónde se concentr",
+    "how": "etiqueta [feliz] en un texto de Simi"
+   },
+   {
+    "seccion": "Reportes y ajustes",
+    "file": "summary.js",
+    "line": 11,
+    "text": "intro: '[feliz] Este es el resumen con los datos reales de las unidades. Desliza para avanzar, o sube para ver",
+    "how": "etiqueta [feliz] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "voice.js",
+    "line": 135,
+    "text": "simi.expr('feliz', 1.2);",
+    "how": "expr('feliz')"
+   }
+  ],
+  "guino": [
+   {
+    "seccion": "Sentiment",
+    "file": "sentiment-data.js",
+    "line": 14,
+    "text": "confianza: { id: 'confianza', name: 'Confianza', color: '#4ee6a1', expr: 'guino',     icon: 'mood-smile-beam',",
+    "how": "emoción que se muestra como expresión: expr: \"guino\""
+   },
+   {
+    "seccion": "Servidor (etiquetas que puede devolver el chat)",
+    "file": "serve.js",
+    "line": 132,
+    "text": "+ 'Empieza con una etiqueta de emoción entre corchetes: [feliz], [triste], [enojado], [sorpresa], [miedo], [as",
+    "how": "etiqueta [guino] en un texto de Simi"
+   },
+   {
+    "seccion": "Servidor (etiquetas que puede devolver el chat)",
+    "file": "serve.js",
+    "line": 133,
+    "text": "const SIMULATED = ['[feliz] ¡Hola! Estoy en modo simulado, pero me alegra charlar contigo.', '[pensativo] Hmm,",
+    "how": "etiqueta [guino] en un texto de Simi"
+   }
+  ],
+  "hablar": [
+   {
+    "seccion": "Chat y voz",
+    "file": "chat.js",
+    "line": 121,
+    "text": "simi.say(res.reply, () => simi.expr('neutro'));",
+    "how": "say(): mueve la boca mientras habla"
+   },
+   {
+    "seccion": "Demo avatar",
+    "file": "demo-avatar.html",
+    "line": 159,
+    "text": "if (id === 'say') simi.say('[feliz] ¡Hola! Soy Simi, tu agente. Arrástrame por la escena.', () => simi.expr('n",
+    "how": "say(): mueve la boca mientras habla"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 243,
+    "text": "simi.say('[feliz] ¡Aquí está México!', () => simi.expr('neutro'));",
+    "how": "say(): mueve la boca mientras habla"
+   },
+   {
+    "seccion": "Reportes y ajustes",
+    "file": "report-panel.js",
+    "line": 161,
+    "text": "if (intro) timers.push(setTimeout(() => simi.say(intro, () => simi.expr('neutro')), 700));",
+    "how": "say(): mueve la boca mientras habla"
+   },
+   {
+    "seccion": "Sentiment",
+    "file": "sentiment.js",
+    "line": 183,
+    "text": "simi.say(say);",
+    "how": "say(): mueve la boca mientras habla"
+   },
+   {
+    "seccion": "Núcleo de Simi (simi-lite)",
+    "file": "simi-lite.js",
+    "line": 106,
+    "text": "const talk = actions.hablar;",
+    "how": "clip hablar"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "voice.js",
+    "line": 86,
+    "text": "simi.say(res.reply, () => { simi.expr('neutro'); if (state === 'speaking') listen(); });",
+    "how": "say(): mueve la boca mientras habla"
+   }
+  ],
+  "idle": [
+   {
+    "seccion": "Chat y voz",
+    "file": "chat.js",
+    "line": 94,
+    "text": "stopListening(); simi.stop(); simi.expr('neutro');",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "chat.js",
+    "line": 121,
+    "text": "simi.say(res.reply, () => simi.expr('neutro'));",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Demo avatar",
+    "file": "demo-avatar.html",
+    "line": 159,
+    "text": "if (id === 'say') simi.say('[feliz] ¡Hola! Soy Simi, tu agente. Arrástrame por la escena.', () => simi.expr('n",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 243,
+    "text": "simi.say('[feliz] ¡Aquí está México!', () => simi.expr('neutro'));",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 1067,
+    "text": "if (n.startsWith('v_')) { window.simiDebug.expr('neutro'); window.simiDebug.hold(n); window.simiDebug.step(3);",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 1073,
+    "text": "window.simiDebug.hold(null); window.simiDebug.expr('neutro');",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Reportes y ajustes",
+    "file": "report-panel.js",
+    "line": 161,
+    "text": "if (intro) timers.push(setTimeout(() => simi.say(intro, () => simi.expr('neutro')), 700));",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Reportes y ajustes",
+    "file": "report-panel.js",
+    "line": 167,
+    "text": "simi.stop(); simi.expr('neutro');",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Sentiment",
+    "file": "sentiment.js",
+    "line": 436,
+    "text": "simi.stop(); simi.expr('neutro');",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Reportes y ajustes",
+    "file": "settings.js",
+    "line": 108,
+    "text": "simi.expr('neutro');",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Núcleo de Simi (simi-lite)",
+    "file": "simi-lite.js",
+    "line": 75,
+    "text": "const idle = actions.idle;",
+    "how": "reposo permanente con parpadeo"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "voice.js",
+    "line": 55,
+    "text": "simi.expr('neutro');",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "voice.js",
+    "line": 86,
+    "text": "simi.say(res.reply, () => { simi.expr('neutro'); if (state === 'speaking') listen(); });",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "voice.js",
+    "line": 94,
+    "text": "stopRec(); simi.stop(); simi.expr('neutro');",
+    "how": "expr('neutro'): vuelve al reposo"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "voice.js",
+    "line": 141,
+    "text": "stopRec(); simi.stop(); simi.expr('neutro');",
+    "how": "expr('neutro'): vuelve al reposo"
+   }
+  ],
+  "miedo": [
+   {
+    "seccion": "Sentiment",
+    "file": "sentiment-data.js",
+    "line": 20,
+    "text": "miedo:     { id: 'miedo',     name: 'Miedo',     color: '#b57cff', expr: 'miedo',     icon: 'mood-nervous',   ",
+    "how": "emoción que se muestra como expresión: expr: \"miedo\""
+   },
+   {
+    "seccion": "Servidor (etiquetas que puede devolver el chat)",
+    "file": "serve.js",
+    "line": 132,
+    "text": "+ 'Empieza con una etiqueta de emoción entre corchetes: [feliz], [triste], [enojado], [sorpresa], [miedo], [as",
+    "how": "etiqueta [miedo] en un texto de Simi"
+   }
+  ],
+  "pensativo": [
+   {
+    "seccion": "Chat y voz",
+    "file": "chat-data.js",
+    "line": 141,
+    "text": "if (!e.has) return done({ reply: `[pensativo] ${tc(e.nombre)} no tiene cifras en este corte.`, panel: { i: SLO",
+    "how": "etiqueta [pensativo] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "chat-data.js",
+    "line": 149,
+    "text": "return done({ reply: `[pensativo] ${fmt.int(S.units.nSinMeta)} unidades de ${S.name} no tienen meta; su import",
+    "how": "etiqueta [pensativo] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "chat-data.js",
+    "line": 152,
+    "text": "return done({ reply: `[pensativo] Te muestro qué tan completos están los datos de ${S.name}: oficial contra un",
+    "how": "etiqueta [pensativo] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "chat-data.js",
+    "line": 155,
+    "text": "return done({ reply: `[pensativo] Esta es la curva de la brecha de las unidades bajo 97 por ciento en ${S.name",
+    "how": "etiqueta [pensativo] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "chat-data.js",
+    "line": 160,
+    "text": "return done({ reply: top ? `[pensativo] En ${S.name} la mayor brecha está en ${tc(top.nombre)}: ${fmt.money(to",
+    "how": "etiqueta [pensativo] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "chat-data.js",
+    "line": 163,
+    "text": "return done({ reply: `[pensativo] Hay ${fmt.int(S.units.below.length)} unidades bajo 97 por ciento en ${S.name",
+    "how": "etiqueta [pensativo] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "chat-data.js",
+    "line": 167,
+    "text": "return done({ reply: `[pensativo] En ${S.name}, ${w ? tc(w.nombre) + ' es la más baja con ' + fmt.pct(w.cumpl)",
+    "how": "etiqueta [pensativo] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "chat.js",
+    "line": 108,
+    "text": "simi.expr('pensativo', 0);",
+    "how": "expr('pensativo')"
+   },
+   {
+    "seccion": "Reportes y ajustes",
+    "file": "kpi.js",
+    "line": 77,
+    "text": "return { reply: '[pensativo] Ese KPI no está en la demo. Prueba con ventas, clientes, NPS, conversión, tiempo ",
+    "how": "etiqueta [pensativo] en un texto de Simi"
+   },
+   {
+    "seccion": "Sentiment",
+    "file": "sentiment-data.js",
+    "line": 26,
+    "text": "neutral:   { id: 'neutral',   name: 'Neutral',   color: '#9fb3d1', expr: 'pensativo', icon: 'mood-neutral',   ",
+    "how": "emoción que se muestra como expresión: expr: \"pensativo\""
+   },
+   {
+    "seccion": "Servidor (etiquetas que puede devolver el chat)",
+    "file": "serve.js",
+    "line": 132,
+    "text": "+ 'Empieza con una etiqueta de emoción entre corchetes: [feliz], [triste], [enojado], [sorpresa], [miedo], [as",
+    "how": "etiqueta [pensativo] en un texto de Simi"
+   },
+   {
+    "seccion": "Servidor (etiquetas que puede devolver el chat)",
+    "file": "serve.js",
+    "line": 133,
+    "text": "const SIMULATED = ['[feliz] ¡Hola! Estoy en modo simulado, pero me alegra charlar contigo.', '[pensativo] Hmm,",
+    "how": "etiqueta [pensativo] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "voice.js",
+    "line": 79,
+    "text": "simi.expr('pensativo', 0);",
+    "how": "expr('pensativo')"
+   }
+  ],
+  "sonrisa_cerrada": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 173,
+    "text": "const MOUTH_KEYS = ['boca_o', 'boca_cerrada', 'sonrisa_cerrada', 'boca_larga', 'boca_corta'];",
+    "how": "clip de labios: sonrisa_cerrada"
+   }
+  ],
+  "sorpresa": [
+   {
+    "seccion": "Chat y voz",
+    "file": "chat.js",
+    "line": 133,
+    "text": "simi.expr('sorpresa', 1);",
+    "how": "expr('sorpresa')"
+   },
+   {
+    "seccion": "Demo avatar",
+    "file": "demo-avatar.html",
+    "line": 135,
+    "text": "drag.moved = true; menu.close(); hint.style.opacity = 0; canvas.style.cursor = 'grabbing'; simi.expr('sorpresa",
+    "how": "expr('sorpresa')"
+   },
+   {
+    "seccion": "Demo avatar",
+    "file": "demo-avatar.html",
+    "line": 152,
+    "text": "if (d.nose && !menu.isOpen) simi.expr('sorpresa', 1);",
+    "how": "expr('sorpresa')"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 151,
+    "text": "if (simi) simi.expr('sorpresa', 0.9);",
+    "how": "expr('sorpresa')"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 425,
+    "text": "drag.moved = true; menu.close(); hint.style.opacity = 0; document.body.style.cursor = 'grabbing'; simi.expr('s",
+    "how": "expr('sorpresa')"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 480,
+    "text": "simi.expr(pk.nose ? 'sorpresa' : 'feliz', pk.nose ? 1.1 : 0.9);",
+    "how": "expr('sorpresa')"
+   },
+   {
+    "seccion": "Home",
+    "file": "home.html",
+    "line": 484,
+    "text": "if (getHome() === 'assistant') { simi.expr(pk.nose ? 'sorpresa' : 'feliz', 1.2); return; }",
+    "how": "expr('sorpresa')"
+   },
+   {
+    "seccion": "Sentiment",
+    "file": "sentiment-data.js",
+    "line": 16,
+    "text": "sorpresa:  { id: 'sorpresa',  name: 'Sorpresa',  color: '#5ad7ff', expr: 'sorpresa',  icon: 'mood-surprised', ",
+    "how": "emoción que se muestra como expresión: expr: \"sorpresa\""
+   },
+   {
+    "seccion": "Servidor (etiquetas que puede devolver el chat)",
+    "file": "serve.js",
+    "line": 132,
+    "text": "+ 'Empieza con una etiqueta de emoción entre corchetes: [feliz], [triste], [enojado], [sorpresa], [miedo], [as",
+    "how": "etiqueta [sorpresa] en un texto de Simi"
+   }
+  ],
+  "triste": [
+   {
+    "seccion": "Chat y voz",
+    "file": "chat.js",
+    "line": 110,
+    "text": "try { res = await respond(history, text); } catch (err) { res = { reply: '[triste] No pude responder (' + err.",
+    "how": "etiqueta [triste] en un texto de Simi"
+   },
+   {
+    "seccion": "Sentiment",
+    "file": "sentiment-data.js",
+    "line": 18,
+    "text": "tristeza:  { id: 'tristeza',  name: 'Tristeza',  color: '#6c8cff', expr: 'triste',    icon: 'mood-sad',       ",
+    "how": "emoción que se muestra como expresión: expr: \"triste\""
+   },
+   {
+    "seccion": "Servidor (etiquetas que puede devolver el chat)",
+    "file": "serve.js",
+    "line": 132,
+    "text": "+ 'Empieza con una etiqueta de emoción entre corchetes: [feliz], [triste], [enojado], [sorpresa], [miedo], [as",
+    "how": "etiqueta [triste] en un texto de Simi"
+   },
+   {
+    "seccion": "Chat y voz",
+    "file": "voice.js",
+    "line": 82,
+    "text": "try { res = await respond(history, text); } catch (err) { res = { reply: '[triste] No pude responder (' + err.",
+    "how": "etiqueta [triste] en un texto de Simi"
+   }
+  ],
+  "v_aa": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 377,
+    "text": "a: ['v_aa', 150, 1], á: ['v_aa', 175, 1.15], e: ['v_ee', 150, 1], é: ['v_ee', 175, 1.15],",
+    "how": "clip de labios: v_aa"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 377,
+    "text": "a: ['v_aa', 150, 1], á: ['v_aa', 175, 1.15], e: ['v_ee', 150, 1], é: ['v_ee', 175, 1.15],",
+    "how": "clip de labios: v_aa"
+   }
+  ],
+  "v_ee": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 377,
+    "text": "a: ['v_aa', 150, 1], á: ['v_aa', 175, 1.15], e: ['v_ee', 150, 1], é: ['v_ee', 175, 1.15],",
+    "how": "clip de labios: v_ee"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 377,
+    "text": "a: ['v_aa', 150, 1], á: ['v_aa', 175, 1.15], e: ['v_ee', 150, 1], é: ['v_ee', 175, 1.15],",
+    "how": "clip de labios: v_ee"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 378,
+    "text": "i: ['v_ee', 130, 0.85], í: ['v_ee', 155, 1.1], o: ['v_oo', 150, 1], ó: ['v_oo', 175, 1.15],",
+    "how": "clip de labios: v_ee"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 378,
+    "text": "i: ['v_ee', 130, 0.85], í: ['v_ee', 155, 1.1], o: ['v_oo', 150, 1], ó: ['v_oo', 175, 1.15],",
+    "how": "clip de labios: v_ee"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 387,
+    "text": "y: ['v_ee', 70], w: ['v_uu', 70], h: ['v_rest', 40],",
+    "how": "clip de labios: v_ee"
+   }
+  ],
+  "v_fv": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 383,
+    "text": "b: ['v_mbp', 60], p: ['v_mbp', 60], m: ['v_mbp', 85], f: ['v_fv', 105], v: ['v_fv', 105],",
+    "how": "clip de labios: v_fv"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 383,
+    "text": "b: ['v_mbp', 60], p: ['v_mbp', 60], m: ['v_mbp', 85], f: ['v_fv', 105], v: ['v_fv', 105],",
+    "how": "clip de labios: v_fv"
+   }
+  ],
+  "v_ltd": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 385,
+    "text": "t: ['v_ltd', 60], d: ['v_ltd', 60], n: ['v_ltd', 85], l: ['v_ltd', 80], r: ['v_ltd', 80],",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 385,
+    "text": "t: ['v_ltd', 60], d: ['v_ltd', 60], n: ['v_ltd', 85], l: ['v_ltd', 80], r: ['v_ltd', 80],",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 385,
+    "text": "t: ['v_ltd', 60], d: ['v_ltd', 60], n: ['v_ltd', 85], l: ['v_ltd', 80], r: ['v_ltd', 80],",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 385,
+    "text": "t: ['v_ltd', 60], d: ['v_ltd', 60], n: ['v_ltd', 85], l: ['v_ltd', 80], r: ['v_ltd', 80],",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 385,
+    "text": "t: ['v_ltd', 60], d: ['v_ltd', 60], n: ['v_ltd', 85], l: ['v_ltd', 80], r: ['v_ltd', 80],",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 386,
+    "text": "k: ['v_ltd', 60], q: ['v_ltd', 60], g: ['v_ltd', 60], c: ['v_ltd', 60], ñ: ['v_ltd', 85],",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 386,
+    "text": "k: ['v_ltd', 60], q: ['v_ltd', 60], g: ['v_ltd', 60], c: ['v_ltd', 60], ñ: ['v_ltd', 85],",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 386,
+    "text": "k: ['v_ltd', 60], q: ['v_ltd', 60], g: ['v_ltd', 60], c: ['v_ltd', 60], ñ: ['v_ltd', 85],",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 386,
+    "text": "k: ['v_ltd', 60], q: ['v_ltd', 60], g: ['v_ltd', 60], c: ['v_ltd', 60], ñ: ['v_ltd', 85],",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 386,
+    "text": "k: ['v_ltd', 60], q: ['v_ltd', 60], g: ['v_ltd', 60], c: ['v_ltd', 60], ñ: ['v_ltd', 85],",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 412,
+    "text": "if (pair === 'll') { push('v_ltd', 80); i += 2; continue; }",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 413,
+    "text": "if (pair === 'rr') { push('v_ltd', 110); i += 2; continue; }",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 414,
+    "text": "if (pair === 'qu') { push('v_ltd', 60); i += 2; continue; }                  // the u is silent: \"que\"",
+    "how": "clip de labios: v_ltd"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 415,
+    "text": "if (pair === 'gu' && 'eéií'.includes(s[i + 2] || '')) { push('v_ltd', 60); i += 2; continue; }",
+    "how": "clip de labios: v_ltd"
+   }
+  ],
+  "v_mbp": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 383,
+    "text": "b: ['v_mbp', 60], p: ['v_mbp', 60], m: ['v_mbp', 85], f: ['v_fv', 105], v: ['v_fv', 105],",
+    "how": "clip de labios: v_mbp"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 383,
+    "text": "b: ['v_mbp', 60], p: ['v_mbp', 60], m: ['v_mbp', 85], f: ['v_fv', 105], v: ['v_fv', 105],",
+    "how": "clip de labios: v_mbp"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 383,
+    "text": "b: ['v_mbp', 60], p: ['v_mbp', 60], m: ['v_mbp', 85], f: ['v_fv', 105], v: ['v_fv', 105],",
+    "how": "clip de labios: v_mbp"
+   }
+  ],
+  "v_oo": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 378,
+    "text": "i: ['v_ee', 130, 0.85], í: ['v_ee', 155, 1.1], o: ['v_oo', 150, 1], ó: ['v_oo', 175, 1.15],",
+    "how": "clip de labios: v_oo"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 378,
+    "text": "i: ['v_ee', 130, 0.85], í: ['v_ee', 155, 1.1], o: ['v_oo', 150, 1], ó: ['v_oo', 175, 1.15],",
+    "how": "clip de labios: v_oo"
+   }
+  ],
+  "v_rest": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 387,
+    "text": "y: ['v_ee', 70], w: ['v_uu', 70], h: ['v_rest', 40],",
+    "how": "clip de labios: v_rest"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 400,
+    "text": "if (ch === '\\n') { push('v_rest', PAUSE.newline); i++; continue; }",
+    "how": "clip de labios: v_rest"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 402,
+    "text": "if (out.length && out[out.length - 1].v !== 'v_rest') push('v_rest', PAUSE.space);",
+    "how": "clip de labios: v_rest"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 402,
+    "text": "if (out.length && out[out.length - 1].v !== 'v_rest') push('v_rest', PAUSE.space);",
+    "how": "clip de labios: v_rest"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 406,
+    "text": "push('v_rest', PAUSE.end, { emph: ch === '!' ? 'x' : ch === '?' ? 'q' : null });",
+    "how": "clip de labios: v_rest"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 409,
+    "text": "if (',;:'.includes(ch)) { push('v_rest', PAUSE.comma); i++; continue; }",
+    "how": "clip de labios: v_rest"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 477,
+    "text": "lipT = p.v === 'v_rest' ? 0 : 1;           // pauses and spaces give the mouth back to the expression (see app",
+    "how": "clip de labios: v_rest"
+   }
+  ],
+  "v_ss": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 384,
+    "text": "s: ['v_ss', 105], z: ['v_ss', 105], x: ['v_ss', 110], j: ['v_ss', 105],",
+    "how": "clip de labios: v_ss"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 384,
+    "text": "s: ['v_ss', 105], z: ['v_ss', 105], x: ['v_ss', 110], j: ['v_ss', 105],",
+    "how": "clip de labios: v_ss"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 384,
+    "text": "s: ['v_ss', 105], z: ['v_ss', 105], x: ['v_ss', 110], j: ['v_ss', 105],",
+    "how": "clip de labios: v_ss"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 384,
+    "text": "s: ['v_ss', 105], z: ['v_ss', 105], x: ['v_ss', 110], j: ['v_ss', 105],",
+    "how": "clip de labios: v_ss"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 411,
+    "text": "if (pair === 'ch') { push('v_ss', 110); i += 2; continue; }",
+    "how": "clip de labios: v_ss"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 417,
+    "text": "push(ch === 'c' ? 'v_ss' : 'v_ss', 105); i++; continue;",
+    "how": "clip de labios: v_ss"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 417,
+    "text": "push(ch === 'c' ? 'v_ss' : 'v_ss', 105); i++; continue;",
+    "how": "clip de labios: v_ss"
+   }
+  ],
+  "v_uu": [
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 379,
+    "text": "u: ['v_uu', 140, 1], ú: ['v_uu', 165, 1.1], ü: ['v_uu', 140, 1],",
+    "how": "clip de labios: v_uu"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 379,
+    "text": "u: ['v_uu', 140, 1], ú: ['v_uu', 165, 1.1], ü: ['v_uu', 140, 1],",
+    "how": "clip de labios: v_uu"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 379,
+    "text": "u: ['v_uu', 140, 1], ú: ['v_uu', 165, 1.1], ü: ['v_uu', 140, 1],",
+    "how": "clip de labios: v_uu"
+   },
+   {
+    "seccion": "Visor completo",
+    "file": "index.html",
+    "line": 387,
+    "text": "y: ['v_ee', 70], w: ['v_uu', 70], h: ['v_rest', 40],",
+    "how": "clip de labios: v_uu"
+   }
+  ]
+ }
+}

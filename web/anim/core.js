@@ -8,6 +8,7 @@ const EPS = 1e-4;
 
 // capas (grupos de huesos) del animador
 export const GROUPS = [
+  { id: 'piezas', name: 'Piezas (nariz, ojos, cejas...)', color: '#ff9ecd', test: /^pieza_/ },
   { id: 'cabeza', name: 'Cabeza', color: '#7fb8ff', test: /^(root|head)$/ },
   { id: 'cejas', name: 'Cejas', color: '#ffd166', test: /^brow_/ },
   { id: 'ojos', name: 'Ojos', color: '#7ee0a0', test: /^eye_/ },

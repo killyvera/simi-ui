@@ -1,6 +1,8 @@
-// report-panel.js: panel de cartas apiladas con riel de iconos 3D (el "metodo" de Resumen) como fabrica reutilizable.
-//   izquierda  puntos y carta plana        arriba  iconos 3D a la izquierda y carta con relieve
-// Resumen, Estrategias y el panel de datos del Chat lo usan con sus propias secciones. Los datos salen de report-data.js.
+// report-panel.js: panel de cartas apiladas (el "metodo" de Resumen) como fabrica reutilizable.
+//   2D (plano)    puntos debajo y carta plana
+//   3D (relieve)  riel de iconos a la izquierda (piezas 3D de icon3d.js si la pieza 'icons' esta en 3D; si no, los de la fuente) y carta inclinada
+// El modo sale de Configuracion (ui-mode.js, pieza 'cards'), no de los gestos: deslizar en cualquier eje solo avanza. Si el riel
+// 3D no carga, el panel cae a 2D. Resumen, Estrategias y el panel de datos del Chat lo usan con sus propias secciones.
 //
 //   const panel = createReportPanel(simi, {
 //     label, intro, onLayout, mount,                    mount: nodo donde se agrega (por defecto #pane)
@@ -11,12 +13,13 @@
 import { createDeck } from './deck.js';
 import { createIcons3D } from './icon3d.js';
 import { getPane } from './stage.js';
+import { use3D, onUiChange } from './ui-mode.js';
 import { COUNTRIES, getScopeIso, setScopeIso, onScope, loadReport, check } from './report-data.js';
 
 const FLAG = (iso) => `https://flagcdn.com/w80/${iso.toLowerCase()}.png`;
 
 export function createReportPanel(simi, { label, intro = '', sections, onLayout = () => {}, mount = null, onOpen = () => {}, onClose = () => {}, onDismiss = null, escape = true }) {
-  let win = null, deck = null, icons = null, canvas = null, rail = null, isOpen = false, timers = [], offScope = null;
+  let win = null, deck = null, icons = null, canvas = null, rail = null, isOpen = false, timers = [], offScope = null, offUi = null;
   let report = null;                 // { MX, CL, CO } cuando carga
   const hosts = new Map();           // index -> { host, params }
   const params = new Map();          // index -> parametros pedidos (chat)
@@ -115,13 +118,14 @@ export function createReportPanel(simi, { label, intro = '', sections, onLayout 
       b.setAttribute('aria-label', s.kicker + ': ' + s.title);
       b.innerHTML = '<span class="sum-ic"><i class="ti ti-' + s.icon + '" aria-hidden="true"></i></span><span class="sum-lb"></span>';
       b.querySelector('.sum-lb').textContent = s.kicker;
-      b.addEventListener('click', () => { deck.setMode('3d'); deck.goTo(i); if (s.onPick) s.onPick(i); });
+      b.addEventListener('click', () => { deck.goTo(i); if (s.onPick) s.onPick(i); });
       rail.appendChild(b);
       return b.querySelector('.sum-ic');
     });
-    let want3d = false;
+    let want3d = use3D('cards');
+    win.classList.toggle('is-3d', want3d);
     deck = createDeck({
-      label, cards: cards(), peek: 0, nav: 'dots', layout: 'stack', renderAt: 0.42, onClose: onDismiss || close,
+      label, cards: cards(), peek: 0, nav: 'dots', layout: 'stack', renderAt: 0.42, onClose: onDismiss || close, mode: want3d ? '3d' : 'flat',
       onMode: (m) => {
         want3d = m === '3d';
         win.classList.toggle('is-3d', want3d);
@@ -137,10 +141,16 @@ export function createReportPanel(simi, { label, intro = '', sections, onLayout 
     win.append(rail, deck.el);
     (mount || getPane()).appendChild(win);
     requestAnimationFrame(() => win && win.classList.add('open'));
-    try {
-      icons = createIcons3D(canvas, slots.map((el, i) => ({ el, name: sections[i].icon, hover: () => el.parentElement.classList.contains('on') || el.parentElement.matches(':hover') })));
-      icons.ready.then(() => { rail.classList.add('icons3d'); if (want3d) icons.start({ delay: 0.05, stagger: 0.07, dur: 0.6 }); }, () => { icons = null; });
-    } catch (e) { icons = null; }
+    // iconos del riel en 3D (pieza 'icons') solo si el panel va en relieve (en plano no hay riel); si no cargan, el panel entero cae a 2D
+    if (want3d && use3D('icons')) {
+      try {
+        icons = createIcons3D(canvas, slots.map((el, i) => ({ el, name: sections[i].icon, hover: () => el.parentElement.classList.contains('on') || el.parentElement.matches(':hover') })));
+        const mine = icons;
+        mine.ready.then(() => { if (icons === mine) { rail.classList.add('icons3d'); if (want3d) mine.start({ delay: 0.05, stagger: 0.07, dur: 0.6 }); } },
+                        () => { if (icons === mine) { mine.dispose(); icons = null; deck?.setMode('flat'); } });
+      } catch (e) { icons = null; }
+    }
+    offUi = onUiChange(() => deck?.setMode(use3D('cards') ? '3d' : 'flat'));
     offScope = onScope(() => {
       win?.querySelectorAll('.rp-flag').forEach((b) => { const on = b.dataset.iso === getScopeIso(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
       remountAll();
@@ -165,9 +175,10 @@ export function createReportPanel(simi, { label, intro = '', sections, onLayout 
     isOpen = false;
     timers.forEach(clearTimeout); timers = [];
     simi.stop(); simi.expr('neutro');
-    icons?.stop();
+    icons?.dispose();
     canvas?.remove();
     offScope?.(); offScope = null;
+    offUi?.(); offUi = null;
     if (deck) deck.destroy();
     if (win) win.remove();
     win = deck = icons = canvas = rail = null;
@@ -179,7 +190,6 @@ export function createReportPanel(simi, { label, intro = '', sections, onLayout 
   function goTo(i, p) {
     if (!isOpen) return;
     if (p !== undefined) { params.set(i, p); if (hosts.has(i)) { mountBody(i); replay(i); } }
-    deck.setMode('3d');
     deck.goTo(i);
   }
   if (escape) addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen) close(); });

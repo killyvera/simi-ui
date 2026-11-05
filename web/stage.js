@@ -1,7 +1,7 @@
 // stage.js: escena three.js a pantalla completa (renderer, cámara, luces) y utilidades comunes a home y demo.
 import * as THREE from 'three';
 import { bindUnidadHooks, loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry, setUnidadesView } from './map-unidades.js';
-import { bindEntidadHooks, clearEntidadSelection, createEntidadCard, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry, setEntidadesView } from './map-entidades.js';
+import { bindEntidadHooks, clearEntidadSelection, createEntidadCard, focusUnidad, frameEntidadSel, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry, setEntidadesView } from './map-entidades.js';
 import { createOutlineGlow } from './map-glow.js';
 import { setProteccionSelected } from './map-proteccion.js';
 import { createCountryPicker } from './map-countries.js';
@@ -173,11 +173,13 @@ const GLOBE_COUNTRY_STYLE = {
       'source-layer': 'place_label',
       filter: ['==', ['get', 'class'], 'country'],
       layout: {
+        visibility: 'none',   // solo se ven las labels de región: las de país se encimaban con ellas
         'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-transform': 'uppercase',
         'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
         'text-size': ['interpolate', ['linear'], ['zoom'], 1, 9, 4, 13],
       },
-      paint: { 'text-color': '#8b9cb3', 'text-halo-color': '#12182a', 'text-halo-width': 1.2 },
+      paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(8,14,26,0.85)', 'text-halo-width': 1.4 },
     },
   ],
 };
@@ -412,7 +414,7 @@ export async function openGlobe(onClose) {
   }
   try {
     const { token } = await (await fetch('/api/map-token')).json();
-    if (!token) throw new Error('falta el token de Mapbox (MAPBOX_TOKEN o tools/geojson.io/.env)');
+    if (!token) throw new Error('falta el token de Mapbox: ponlo como MAPBOX_TOKEN en el .env de la raíz (ver .env.example)');
     const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: MAPBOX + 'mapbox-gl.css' });
     await Promise.all([loadOnce(css), loadOnce(Object.assign(document.createElement('script'), { src: MAPBOX + 'mapbox-gl.js' }))]);
     globe = document.createElement('div');
@@ -421,7 +423,7 @@ export async function openGlobe(onClose) {
     globe.appendChild(createCumpLegend());
     const card = createEntidadCard();
     globe.appendChild(card.el);
-    bindUnidadHooks({ onSelect(p, c) { card.showUnit(p, c); } });
+    bindUnidadHooks({ onSelect(p, c) { if (mapInstance) focusUnidad(mapInstance, p, c); } });
     bindEntidadHooks({
       onLeave() { if (mapInstance) leaveEntidad(mapInstance); },
       onView(kind, on) {
@@ -431,7 +433,12 @@ export async function openGlobe(onClose) {
         if (kind === 'unidades' && !on && card.isUnit()) card.leaveUnit();
         setView(mapInstance, kind, on);
       },
-      onUnitLeave() { if (mapInstance) setProteccionSelected(mapInstance, ''); },
+      // al volver de un pin: se quita su radio y se vuelve al estado (o al país); al ocultar la ficha solo se quita el radio
+      onUnitLeave(opts = {}) {
+        if (!mapInstance) return;
+        setProteccionSelected(mapInstance, '');
+        if (opts.fly !== false && !frameEntidadSel(mapInstance)) flyToCountry(mapInstance, FOCUS_COUNTRY);
+      },
     });
     document.body.appendChild(globe);
     if (globeActive) requestAnimationFrame(() => globe && globe.classList.add('on'));

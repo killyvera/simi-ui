@@ -10,6 +10,12 @@
 .deck-card > header { padding:calc(var(--u) * 1.6) calc(var(--u) * 2.4) 0; }
 .deck-card h3 { margin:0; font-size:.78em; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
 .deck-body { flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; padding:calc(var(--u) * 1.2) calc(var(--u) * 2.4) calc(var(--u) * 2.2); scrollbar-width:thin; touch-action:pan-y; user-select:text; -webkit-user-select:text; }
+/* queda contenido por leer: velo al pie con una flecha que late; se va al llegar al final (lo lleva deck.js: has-more) */
+.deck-more { position:absolute; left:0; right:0; bottom:0; height:calc(var(--u) * 9); pointer-events:none; opacity:0; transition:opacity .3s; z-index:3;
+  background:linear-gradient(to bottom, rgba(5, 12, 28, 0), rgba(5, 12, 28, .88) 80%); display:grid; place-items:end center; padding-bottom:calc(var(--u) * .8); color:var(--accent); font-size:1.35em; }
+.deck-card.has-more .deck-more { opacity:1; }
+.deck-card.has-more .deck-more i { animation:moreDown 1.3s ease-in-out infinite; }
+@keyframes moreDown { 50% { transform:translateY(.3em); } }
 
 /* navegacion fija bajo las tarjetas */
 .deck-nav { flex:none; display:flex; align-items:center; justify-content:space-between; gap:calc(var(--u) * 1); padding:calc(var(--u) * 1) calc(var(--u) * 1.6) calc(var(--u) * .6); }
@@ -32,6 +38,8 @@
 .deck-hint i { font-style:normal; font-size:1.3em; animation:nudgeX 1.2s ease-in-out infinite; }
 .deck-hint i:first-child { animation-direction:reverse; }
 @keyframes nudgeX { 50% { transform:translateX(.35em); } }
+.deck-hint.up i { animation-name:nudgeY; animation-direction:normal; }
+@keyframes nudgeY { 50% { transform:translateY(-.35em); } }
 
 /* tarjetas: contenido que cabe sin scroll */
 .deck-body .kpi-grid { margin-top:0; grid-template-columns:repeat(auto-fit, minmax(calc(var(--u) * 20), 1fr)); height:100%; align-content:center; }
@@ -65,6 +73,7 @@
 /* pila (resumen): el visor no recorta, para que la sombra de la activa salga del mazo */
 .deck--stack, .deck--stack .deck-vp { overflow:visible; }
 .deck--stack .deck-vp { perspective:1000px; touch-action:none; }
+.deck--stack .deck-body { touch-action:none; }   /* en pila el propio mazo desplaza el cuerpo con el dedo (lectura completa) y luego cambia de carta */
 .deck--stack .deck-track { position:relative; height:100%; transform:none !important; transform-style:preserve-3d; }
 .deck--stack .deck-card { position:absolute; left:0; right:0; top:28px; height:calc(100% - 96px); transform-origin:50% 50%; box-shadow:none; }
 .deck--stack .deck-sheen { position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .4s;
@@ -75,5 +84,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .deck-card .stag { opacity:1; animation:none !important; }
-  .deck-hint, .deck-dot span, .deck-btn { transition:none; }
+  .deck-hint, .deck-dot span, .deck-btn, .deck-more { transition:none; }
+  .deck-card.has-more .deck-more i { animation:none; }
 }

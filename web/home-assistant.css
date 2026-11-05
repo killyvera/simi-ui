@@ -126,3 +126,5 @@
   .ahome.intro *, .ah-dot, .ah-pedestal { animation:none !important; }
   .ah-3d { transform:none; }
 }
+/* barra de consulta en 2D (Configuracion, pieza 'input'): sin inclinacion */
+html[data-ui-input="2d"] .ah-3d { transform:none; }

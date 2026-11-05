@@ -1090,6 +1090,39 @@ def brows(L, R=None):
     return {**brow_pose('L', *L), **brow_pose('R', *R)}
 
 
+def brow_rigid(side, down, tilt=0.0, fwd=0.0, pitch=0.0, back_out=0.0, pitch_out=0.0):
+    """La ceja entera gira como un bloque: los tres huesos reciben la misma transformacion, asi la malla no cambia de forma
+    (no se remodela ni se ajusta a la frente) y L y R son espejo exacto. tilt > 0: el extremo interior sube, como en brow_pose.
+    down y fwd: metros hacia abajo y hacia el frente (-Y), para colocarla sobre la frente justo arriba de los ojos.
+    pitch: rad de giro sobre X (de perfil), para que la ceja siga la curvatura de la frente y no flote.
+    back_out, pitch_out: el hueso exterior (out) se mueve hacia atras (+Y) y se cabecea sobre el centro de su tercio exterior, para que pegue en la frente."""
+    obj = objs['cejas_' + side][1]
+    verts = [v.co.copy() for v in obj.data.vertices]
+    cen = sum(verts, Vector()) / len(verts)
+    sgn = 1.0 if side == 'R' else -1.0
+    piv = Matrix.Translation(cen)
+    M = Matrix.Translation((0, -fwd, -down)) @ (piv @ Matrix.Rotation(pitch, 4, 'X') @ piv.inverted()) @ (piv @ Matrix.Rotation(sgn * tilt, 4, 'Y') @ piv.inverted())
+    # doblez del tercio exterior: el hueso out recibe ademas E (atras y cabeceo), con el centro de los vertices que pesan sobre out (brow_weights)
+    outer = [v.co for v, w in zip(obj.data.vertices, brow_weights(obj)) if w[2] > 0.5]
+    pivo = Matrix.Translation(sum(outer, Vector()) / len(outer))
+    E = Matrix.Translation((0, back_out, 0)) @ (pivo @ Matrix.Rotation(pitch_out, 4, 'X') @ pivo.inverted())
+    res = {}
+    for bone in ('brow_%s_in' % side, 'brow_%s' % side, 'brow_%s_out' % side):
+        pb_ = arm.pose.bones[bone]
+        pb_.rotation_mode = 'XYZ'
+        pb_.matrix = (E @ M if bone.endswith('_out') else M) @ arm.data.bones[bone].matrix_local
+        bpy.context.view_layer.update()
+        res[bone] = {'loc': tuple(pb_.location), 'rot': tuple(pb_.rotation_euler)}
+    reset_pose()
+    return res
+
+
+def brows_rigid(L, R=None):
+    """L, R = (down, tilt) de cada ceja, cada una girada como bloque rigido."""
+    R = R or L
+    return {**brow_rigid('L', *L), **brow_rigid('R', *R)}
+
+
 EXPRESSIONS = {
     # reference: closed happy eyes, big open smile, brows a little raised
     'feliz': {
@@ -1178,7 +1211,10 @@ BROW_SPEC = {   # (down m, tilt rad) por ceja; tilt > 0: el extremo interior sub
     # todos se quedan arriba (feliz, sorpresa, miedo, asco, pensativo, guino) y solo triste y enojado los bajan sobre los ojos
     'feliz': ((0.02, 0.0), None),
     'triste': ((0.11, 0.15), None),
-    'enojado': ((0.12, -1.0), None),
+    # enojado: ceja girada como bloque rigido (RIGID_BROWS), simetrica L/R. Baja 0.08, se adelanta 0.14 y se cabecea -10 grados (pitch) para seguir la frente
+    # encima de los ojos. Su hueso exterior se dobla 0.12 hacia atras y se cabecea 30 grados (back_out, pitch_out) para pegar el tercio exterior en la frente:
+    # la punta interior queda a ~0.007 del ojo y la distancia mediana a la piel en cada tercio queda cerca de la del reposo. Pendiente -0.071 (referencia ~-0.066). tilt < 0 baja el extremo interior
+    'enojado': ((0.08, -1.3, 0.14, -0.1745, 0.12, 0.5236), None),
     'sorpresa': ((-0.01, 0.0), None),
     'miedo': ((0.02, 0.05), None),
     'asco': ((0.05, -0.85), None),
@@ -1186,8 +1222,11 @@ BROW_SPEC = {   # (down m, tilt rad) por ceja; tilt > 0: el extremo interior sub
     'guino': ((0.04, 0.0), (0.0, 0.05)),
 }
 EYE_POP = {'sorpresa': 1.3, 'miedo': 1.22}
+# enojado: ceja girada como bloque rigido (sin remodelar ni ajustar a la frente, simetrica); el resto usa la pose ajustada
+RIGID_BROWS = {'enojado'}
 for _nm, (_L, _R) in BROW_SPEC.items():
-    EXPRESSIONS[_nm] = {**{k: v for k, v in EXPRESSIONS[_nm].items() if not k.startswith('brow_')}, **brows(_L, _R)}
+    _pose = brows_rigid(_L, _R) if _nm in RIGID_BROWS else brows(_L, _R)
+    EXPRESSIONS[_nm] = {**{k: v for k, v in EXPRESSIONS[_nm].items() if not k.startswith('brow_')}, **_pose}
 for _nm, _pop in EYE_POP.items():
     for _e in ('eye_L', 'eye_R'):
         EXPRESSIONS[_nm][_e] = {'pop': _pop}

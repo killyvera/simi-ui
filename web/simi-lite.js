@@ -1,8 +1,10 @@
 // simi-lite.js: cargador ligero de Dr. Simi para la home y la demo (el visor completo sigue en index.html).
-// Carga el GLB, aplica materiales simples, reproduce idle y expresiones, y "habla" con el clip `hablar`.
+// Carga el GLB, aplica materiales simples, reproduce idle y expresiones, "habla" con el clip `hablar` y mueve bigote, pelitos y
+// orejas con los muelles de simi-springs.js (la fisica: la pagina llama a physics(dt) despues de mover la cabeza).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createHelmet } from './helmet.js';
+import { createSprings } from './simi-springs.js';
 
 const EXPRS = ['feliz', 'triste', 'enojado', 'sorpresa', 'miedo', 'asco', 'pensativo', 'guino'];
 const FADE = 0.25;
@@ -23,10 +25,23 @@ function materials() {
   };
 }
 
-/** Carga a Simi. Devuelve { root, pick, nosePosition, expr, say, stop, setHelmet, helmetAnchor, followHelmet, update }. */
+// expresiones de produccion: web/model/produccion.json (lo escribe el animador al guardar). Cada entrada reemplaza el clip del GLB
+// con ese nombre; sin archivo o sin red quedan los clips del GLB.
+async function aplicarProduccion(mixer, actions) {
+  try {
+    const r = await fetch('model/produccion.json', { cache: 'no-store' });
+    if (!r.ok) return;
+    const doc = await r.json();
+    for (const [nombre, json] of Object.entries(doc.expresiones || {})) {
+      if (json && Array.isArray(json.tracks)) actions[nombre] = mixer.clipAction(THREE.AnimationClip.parse(json));
+    }
+  } catch (e) { /* sin archivo: se quedan los clips del GLB */ }
+}
+
+/** Carga a Simi. Devuelve { root, pick, nosePosition, expr, say, stop, setHelmet, helmetAnchor, followHelmet, update, physics }. */
 export function loadSimi(url = 'model/head_rigged.glb') {
   return new Promise((resolve, reject) => {
-    new GLTFLoader().load(url, (gltf) => {
+    new GLTFLoader().load(url, async (gltf) => {
       const root = new THREE.Group();
       const model = gltf.scene;
       root.add(model);
@@ -72,8 +87,10 @@ export function loadSimi(url = 'model/head_rigged.glb') {
       const mixer = new THREE.AnimationMixer(model);
       const actions = {};
       for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+      await aplicarProduccion(mixer, actions);
       const idle = actions.idle;
       if (idle) idle.play();
+      const springs = createSprings(model);   // fisica del bigote, los pelitos y las orejas (simi-springs.js)
 
       // los ojos nunca quedan entreabiertos al mezclar expresiones: cerrados (0.1), abiertos (1) o muy abiertos (> 1)
       const eyes = ['eye_L', 'eye_R'].map((n) => model.getObjectByName(n)).filter(Boolean);
@@ -138,7 +155,11 @@ export function loadSimi(url = 'model/head_rigged.glb') {
       resolve({ root, model, pick, nosePosition, expr, say, stop, actions, helmetAnchor, followHelmet,
         setHelmet: (on) => helmet.setAmount(on),
         setHelmetLower: (y) => helmet.setLower(y),
-        update: (dt) => { mixer.update(dt); snapEyes(); helmet.update(dt); } });
+        // cada cuadro: los huesos con muelle vuelven a lo que escribio el mixer (sin el muelle encima), el mixer escribe el clip y se guarda
+        update: (dt) => { springs.restore(); mixer.update(dt); snapEyes(); springs.save(); helmet.update(dt); },
+        // despues de colocar y girar la cabeza: los muelles leen ese movimiento y suman su giro. La ganancia se divide por la escala del
+        // avatar porque las aceleraciones se miden en el mundo (una Simi pequena se mueve menos y respondia menos)
+        physics: (dt, gain = 1) => springs.update(dt, gain / Math.max(0.05, root.scale.x)) });
     }, undefined, reject);
   });
 }

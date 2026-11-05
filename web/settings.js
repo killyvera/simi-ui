@@ -4,6 +4,7 @@ import { THEMES, getTheme, setTheme } from './themes.js';
 import { HOMES, getHome, setHome } from './home-layouts.js';
 import { getPane } from './stage.js';
 import { canInstall, isInstalled, onInstallChange, promptInstall } from './pwa.js';
+import { UI_MODES, UI_PARTS, PART_CHOICES, getUiMode, setUiMode, getPart, setPart, resolve, canRender3D } from './ui-mode.js';
 
 const SECTIONS = [
   { id: 'theme', title: 'Tema', icon: 'ti ti-palette', render(host) {
@@ -43,6 +44,66 @@ const SECTIONS = [
     sync();
     addEventListener('homechange', sync);
     host.appendChild(list);
+  } },
+  // 2D o 3D: ajuste global y, en Avanzado, por tipo de pieza (ui-mode.js)
+  { id: 'ui', title: 'Interfaz 3D', icon: 'ti ti-cube', render(host) {
+    const list = document.createElement('div');
+    list.className = 'opts';
+    list.setAttribute('role', 'radiogroup');
+    list.setAttribute('aria-label', 'Interfaz 3D');
+    for (const m of UI_MODES) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'opt'; b.dataset.m = m.id; b.setAttribute('role', 'radio');
+      b.innerHTML = `<i class="${m.icon} ico" aria-hidden="true"></i><span class="tx"><b></b><small></small></span><i class="ti ti-circle-check ck" aria-hidden="true"></i>`;
+      b.querySelector('b').textContent = m.name;
+      b.querySelector('small').textContent = m.desc;
+      b.addEventListener('click', () => setUiMode(m.id));
+      list.appendChild(b);
+    }
+    host.appendChild(list);
+    if (!canRender3D()) {
+      const p = document.createElement('p');
+      p.className = 'cfg-note';
+      p.innerHTML = '<i class="ti ti-alert-triangle" aria-hidden="true"></i> Este dispositivo no dibuja WebGL: los iconos y el celular salen planos aunque elijas 3D.';
+      host.appendChild(p);
+    }
+    const adv = document.createElement('details');
+    adv.className = 'cfg-adv';
+    adv.innerHTML = '<summary><i class="ti ti-adjustments" aria-hidden="true"></i> Avanzado: por tipo de pieza <i class="ti ti-chevron-down cv" aria-hidden="true"></i></summary>';
+    const rows = [];
+    for (const p of UI_PARTS) {
+      const row = document.createElement('div');
+      row.className = 'cfg-row';
+      row.innerHTML = `<i class="${p.icon}" aria-hidden="true"></i><span class="tx"><b></b><small></small></span><div class="seg" role="radiogroup"></div>`;
+      row.querySelector('b').textContent = p.name;
+      row.querySelector('small').textContent = p.desc;
+      const seg = row.querySelector('.seg');
+      seg.setAttribute('aria-label', p.name);
+      for (const c of PART_CHOICES) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.dataset.c = c.id; b.setAttribute('role', 'radio'); b.textContent = c.name;
+        b.addEventListener('click', () => setPart(p.id, c.id));
+        seg.appendChild(b);
+      }
+      adv.appendChild(row);
+      rows.push({ p, row, seg });
+    }
+    host.appendChild(adv);
+    const sync = () => {
+      list.querySelectorAll('.opt').forEach((b) => { const on = b.dataset.m === getUiMode(); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+      for (const { p, row, seg } of rows) {
+        const now = resolve(p.id), want = getPart(p.id);
+        row.dataset.now = now;
+        seg.querySelectorAll('button').forEach((b) => {
+          const on = b.dataset.c === want;
+          b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
+          // Auto muestra lo que resulta (sigue al global y al WebGL del dispositivo)
+          if (b.dataset.c === 'auto') b.textContent = 'Auto · ' + now.toUpperCase();
+        });
+      }
+    };
+    sync();
+    addEventListener('uichange', sync);
   } },
   { id: 'app', title: 'Aplicación', icon: 'ti ti-download', render(host) {
     const btn = document.createElement('button');

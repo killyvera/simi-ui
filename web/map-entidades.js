@@ -1,7 +1,8 @@
 // Capa ADM1 (estados / regiones / departamentos) y ficha lateral.
 // Los polígonos y las métricas salen de Digital Room ya unidos en /map/entidades.geojson.
-import { cumpColor, setUnidadesEntity, unidadesPointerLayers } from './map-unidades.js';
+import { cumpColor, normEnt, setUnidadesEntity, unidadesPointerLayers } from './map-unidades.js';
 import { mountCountryMap } from './report-map.js';
+import { growProteccion, setProteccionSelected } from './map-proteccion.js';
 
 // Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
 const minimaps = new Set();
@@ -207,6 +208,7 @@ export function createEntidadCard() {
   let before = null;
   const paint = (next) => {
     current = next;
+    clearTimeout(swapTimer);   // un intercambio pendiente no puede pintar contenido viejo encima de este
     const apply = () => {
       el.style.setProperty('--acc', next.accent || '#7ec8ff');
       kicker.textContent = next.kicker;
@@ -231,7 +233,7 @@ export function createEntidadCard() {
   card = {
     el,
     showCountry(p) {
-      if (!p) { el.classList.remove('on'); return; }
+      if (!p) { clearTimeout(swapTimer); el.classList.remove('on'); return; }
       before = null;
       paint({
         country: true,
@@ -279,14 +281,17 @@ export function createEntidadCard() {
     /** Cierra la ficha de unidad y vuelve a la de entidad o pais. */
     leaveUnit() {
       if (!current?.unit) return false;
+      // la ficha deja de ser de unidad antes de avisar: si el aviso oculta la ficha (hide), no vuelve a avisar
+      current = null;
+      clearTimeout(swapTimer);
       hooks.onUnitLeave();   // la unidad deja de estar elegida: se quita su radio
       setMinimapFocus({ entity: minimapFocus?.entity || null, unit: null });
       if (before) paint(before); else el.classList.remove('on');
       return true;
     },
     hide() {
-      if (current?.unit) hooks.onUnitLeave();
-      current = null; before = null; el.classList.remove('on', 'swap');
+      if (current?.unit) hooks.onUnitLeave({ fly: false });   // al ocultar la ficha solo se quita el radio, sin vuelo
+      current = null; before = null; clearTimeout(swapTimer); el.classList.remove('on', 'swap');
     },
   };
   return card;
@@ -363,6 +368,16 @@ function applyPaint(map) {
     ['boolean', ['feature-state', 'hover'], false], reveal * 0.7 * zf,
     0,
   ]);
+  // la etiqueta de región llega a opacidad plena apenas el polígono se ve (zf > 0); la del país se apaga
+  // antes de que aparezcan las regiones, así nunca se enciman
+  if (map.getLayer('ent-label')) {
+    map.setPaintProperty('ent-label', 'text-opacity-transition', { duration: dur });
+    map.setPaintProperty('ent-label', 'text-opacity', Number(Math.min(1, reveal * zf * 3).toFixed(3)));
+  }
+  if (map.getLayer('pais-label')) {
+    map.setPaintProperty('pais-label', 'text-opacity-transition', { duration: dur });
+    map.setPaintProperty('pais-label', 'text-opacity', Number(((1 - Math.min(1, reveal * zf * 6)) * (map.__focusT || 0)).toFixed(3)));
+  }
 }
 
 function animateReveal(map, to) {
@@ -382,7 +397,7 @@ function animateReveal(map, to) {
 
 function setFilter(map) {
   const filter = ['==', ['get', 'iso'], map.__entIso || 'MX'];
-  for (const id of ['ent-fill', 'ent-line', 'ent-hi']) if (map.getLayer(id)) map.setFilter(id, filter);
+  for (const id of ['ent-fill', 'ent-line', 'ent-hi', 'ent-label', 'pais-label']) if (map.getLayer(id)) map.setFilter(id, filter);
 }
 
 function setStreet(map, t) {
@@ -458,7 +473,7 @@ export function clearEntidadSelection(map) {
   return true;
 }
 
-function selectEntidad(map, feature) {
+function selectEntidad(map, feature, { fly = true } = {}) {
   const p = propsOf(map, feature);
   const prev = map.__entSelected;
   if (prev?.id === feature.id) return;
@@ -471,9 +486,68 @@ function selectEntidad(map, feature) {
   setUnidadesEntity(String(p.eid || '').split('|')[1] || '');
   card?.showEntity(p);
   applyPaint(map);
+  if (!fly) return;
   const motion = reducedMotion();
   if (motion) map.jumpTo({ ...(cam || {}), pitch: 0, bearing: 0 });
   else map.fitBounds(bounds, { padding: padding(), duration: 1500, pitch: 0, bearing: 0, essential: true });
+}
+
+/** Estado de la unidad: el mismo criterio que el filtro de unidades por entidad. */
+function entidadDeUnidad(map, p) {
+  const ent = p.ent ?? normEnt(p.estado);
+  for (const [id, props] of map.__entById || []) {
+    if (props.iso === p.pais && normEnt(props.nombre) === ent) return { id, properties: props };
+  }
+  return null;
+}
+
+const UNIT_ZOOM = 16;   // a este zoom ya se ven las calles y sus nombres
+
+/** Vuelo a la unidad, con la misma animación que una entidad. */
+function flyUnidad(map, c) {
+  if (!c) return;
+  const to = { center: c, zoom: UNIT_ZOOM, pitch: 0, bearing: 0 };
+  if (reducedMotion()) map.jumpTo(to);
+  else map.flyTo({ ...to, duration: 1500, essential: true });
+}
+
+/** Espera pendiente de un pin: un pin nuevo la reemplaza, y el radio solo crece con la cámara ya sobre la unidad
+ *  (un vuelo interrumpido también emite moveend, así que no basta con escuchar el primero). */
+let arriveWait = null;
+function growWhenArrived(map, c) {
+  if (arriveWait) { arriveWait.map.off('moveend', arriveWait.fn); arriveWait = null; }
+  const at = () => {
+    const ctr = map.getCenter();
+    return Math.abs(ctr.lng - c[0]) < 1e-4 && Math.abs(ctr.lat - c[1]) < 1e-4 && Math.abs(map.getZoom() - UNIT_ZOOM) < 0.01;
+  };
+  if (at()) { growProteccion(map); return; }
+  const fn = () => {
+    if (!at()) return;
+    map.off('moveend', fn);
+    if (arriveWait?.fn === fn) arriveWait = null;
+    growProteccion(map);
+  };
+  arriveWait = { map, fn };
+  map.on('moveend', fn);
+}
+
+/** Pin de unidad: deja seleccionado su estado (al que se vuelve con el botón de vuelta), acerca la unidad y su radio crece al llegar. */
+export function focusUnidad(map, p, c) {
+  const feature = entidadDeUnidad(map, p);
+  if (feature) selectEntidad(map, feature, { fly: false });
+  card.showUnit(p, c);
+  setProteccionSelected(map, p.cve);
+  if (c) growWhenArrived(map, c);
+  flyUnidad(map, c);
+}
+
+/** Encuadra el estado seleccionado. Devuelve false si no hay ninguno. */
+export function frameEntidadSel(map) {
+  const sel = map?.__entSelected;
+  if (!sel) return false;
+  const bounds = [[sel.bw, sel.bs], [sel.be, sel.bn]];
+  map.fitBounds(bounds, { padding: padding(), duration: reducedMotion() ? 0 : 1500, pitch: 0, bearing: 0, essential: true });
+  return true;
 }
 
 function hitUnits(map, point) {
@@ -514,7 +588,7 @@ function bind(map) {
     if (swallowed) { swallowed = false; return; }
     if (card?.isUnit()) {
       const hit = map.queryRenderedFeatures(e.point, { layers: unidadesPointerLayers().filter((id) => map.getLayer(id)) });
-      if (!hit.length) card.leaveUnit();
+      if (!hit.length) card.leaveUnit();   // leaveUnit ya avisa con onUnitLeave
       return;
     }
     if (!map.__entSelected) return;
@@ -536,14 +610,64 @@ function propsOf(map, feature) {
   return bag.get(feature.id) || bag.get(Number(feature.id)) || feature.properties || {};
 }
 
+/** Corte horizontal más largo dentro del polígono: ahí cabe mejor el nombre, aunque la entidad sea cóncava. */
+function widestChord(rings) {
+  let s = Infinity;
+  let n = -Infinity;
+  for (const [, y] of rings[0]) { s = Math.min(s, y); n = Math.max(n, y); }
+  let best = null;
+  for (let i = 1; i < 24; i++) {
+    const y = s + ((n - s) * i) / 24;
+    const xs = [];
+    for (const ring of rings) {
+      for (let j = 0, k = ring.length - 1; j < ring.length; k = j++) {
+        const [x1, y1] = ring[j];
+        const [x2, y2] = ring[k];
+        if ((y1 > y) !== (y2 > y)) xs.push(x1 + ((y - y1) * (x2 - x1)) / (y2 - y1));
+      }
+    }
+    xs.sort((a, b) => a - b);
+    for (let q = 0; q + 1 < xs.length; q += 2) {
+      const len = xs[q + 1] - xs[q];
+      if (!best || len > best.len) best = { len, pt: [(xs[q] + xs[q + 1]) / 2, y] };
+    }
+  }
+  return best;
+}
+
+/** Punto del nombre: la cuerda más larga entre todas las partes de la entidad (MultiPolygon incluido). */
+function labelPoint(geometry) {
+  if (!geometry) return null;
+  const parts = geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates];
+  let best = null;
+  for (const rings of parts) {
+    const c = widestChord(rings);
+    if (c && (!best || c.len > best.len)) best = c;
+  }
+  return best?.pt || null;
+}
+
+/** Una etiqueta por entidad con su nombre, en un punto dentro del polígono. */
+function labelsOf(geo) {
+  const features = [];
+  for (const f of geo.features || []) {
+    const pt = labelPoint(f.geometry);
+    if (!pt || !f.properties?.nombre) continue;
+    features.push({ type: 'Feature', properties: { nombre: f.properties.nombre, iso: f.properties.iso }, geometry: { type: 'Point', coordinates: pt } });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
 function addLayers(map, data) {
   for (const f of data.features || []) if (f.properties) f.properties.id = f.id;
   remember(map, data);
   if (map.getSource('entidades')) {
     map.getSource('entidades').setData(data);
+    map.getSource('entidades-labels').setData(labelsOf(data));
     return;
   }
   map.addSource('entidades', { type: 'geojson', data, promoteId: 'id' });
+  map.addSource('entidades-labels', { type: 'geojson', data: labelsOf(data) });
   const before = map.getLayer('unidades-cl-0-r2') ? 'unidades-cl-0-r2' : undefined;
   const filter = ['==', ['get', 'iso'], map.__entIso || 'MX'];
   map.addLayer({
@@ -569,7 +693,62 @@ function addLayers(map, data) {
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': ['get', 'color'], 'line-width': 3.2, 'line-opacity': 0, 'line-blur': 0.6 },
   }, before);
+  map.addLayer({
+    id: 'ent-label',
+    type: 'symbol',
+    source: 'entidades-labels',
+    filter,
+    layout: {
+      'text-field': ['get', 'nombre'],
+      'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 7, 13],
+      'text-max-width': 7,
+      // nunca se ocultan por colisión con otra etiqueta, calle o unidad: siguen visibles mientras el polígono esté
+      'text-allow-overlap': true,
+      'text-ignore-placement': true,
+    },
+    paint: {
+      'text-color': '#ffffff',
+      'text-halo-color': 'rgba(8,14,26,0.85)',
+      'text-halo-width': 1.4,
+      'text-opacity': 0,
+      'text-opacity-transition': { duration: 0 },
+    },
+  }, before);
   bind(map);
+}
+
+/** Un nombre por país, en el centro de su contorno (mismo criterio que las regiones). */
+async function addPaisLabels(map, paises) {
+  if (map.getSource('pais-labels')) return;
+  const feats = await Promise.all(paises.map(async (p) => {
+    const outline = await fetch(`/map/outline-${p.iso.toLowerCase()}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const pt = outline?.rings && labelPoint({ type: 'MultiPolygon', coordinates: outline.rings.map((ring) => [ring]) });
+    return pt ? { type: 'Feature', properties: { nombre: p.name, iso: p.iso }, geometry: { type: 'Point', coordinates: pt } } : null;
+  }));
+  if (!map.getStyle() || map.getSource('pais-labels')) return;
+  map.addSource('pais-labels', { type: 'geojson', data: { type: 'FeatureCollection', features: feats.filter(Boolean) } });
+  map.addLayer({
+    id: 'pais-label',
+    type: 'symbol',
+    source: 'pais-labels',
+    filter: ['==', ['get', 'iso'], map.__entIso || 'MX'],
+    layout: {
+      'text-field': ['get', 'nombre'],
+      'text-transform': 'uppercase',
+      'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 3, 12, 6, 17],
+      'text-allow-overlap': true,
+      'text-ignore-placement': true,
+    },
+    paint: {
+      'text-color': '#ffffff',
+      'text-halo-color': 'rgba(8,14,26,0.85)',
+      'text-halo-width': 1.4,
+      'text-opacity': 0,
+      'text-opacity-transition': { duration: 0 },
+    },
+  });
 }
 
 export async function loadEntidadesLayer(map) {
@@ -578,6 +757,7 @@ export async function loadEntidadesLayer(map) {
   paintCountryFill(map);
   if (!map.getStyle()) return;
   addLayers(map, geo);
+  await addPaisLabels(map, paises);
   setFilter(map);
   if (map.__entOn) revealEntidades(map);
 }

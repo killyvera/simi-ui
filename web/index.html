@@ -107,6 +107,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createSprings } from './simi-springs.js';
 
 const view = document.getElementById('view');
 // ?modelo=head_rigged_nuevo carga web/model/head_rigged_nuevo.glb (para probar un modelo sin reemplazar el oficial)
@@ -165,7 +166,7 @@ const bones = [];                 // every bone, with its rest transform
 let heldViseme = null;                   // debug: a frozen viseme name (see window.simiDebug)
 let jawRest = null, tongueRest = null;   // rest rotations of the jaw and tongue bones (see applyControls)
 const clock = new THREE.Clock();
-const _dq = new THREE.Quaternion(), _pos = new THREE.Vector3(), _acc = new THREE.Vector3(), _q = new THREE.Quaternion();
+const _dq = new THREE.Quaternion();
 const _rel = new THREE.Quaternion();
 const AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
 const FADE = 0.25;                // crossfade time of expressions and of the idle motion (s)
@@ -499,69 +500,9 @@ document.getElementById('speed').addEventListener('input', (e) => {
 });
 
 // ---------- secondary motion: spring-damper on the mustache lobes, the hair strands and the ear tips ----------
-// Each spring reads the motion of a driver point (the mouth for the lobes, the strand's own pivot for the hairs,
-// the ear for the ear tips), turns its acceleration into the bone's own frame and swings the bone around its
-// root. The bones are rigid pieces, so the shape never stretches.
-const SPRING_DEFS = [
-  // frame null: the lobes react to the mouth's world motion, so head sway also pulls on the tips
-  // max 0.06 rad keeps the outer tip of a lobe (about 0.34 m long) within about 2 cm of travel
-  { bone: 'mus_L', drive: 'mouth', frame: null, k: 22, c: 3.5, gain: 0.22, max: 0.06 },
-  { bone: 'mus_R', drive: 'mouth', frame: null, k: 22, c: 3.5, gain: 0.22, max: 0.06 },
-  // lp: first-order low-pass (Hz) on the driver acceleration. Speech bobs at about 2.4 Hz and would pin the
-  // strands at the clamp; the low-pass and the softer k keep them moving without saturating.
-  { bone: 'hair_L_1', drive: 'hair_L_1', frame: null, k: 15, c: 5, gain: 1.8, max: 0.22, lp: 0.5 },
-  { bone: 'hair_L_2', drive: 'hair_L_2', frame: null, k: 15, c: 5, gain: 1.8, max: 0.22, lp: 0.5 },
-  { bone: 'hair_L_3', drive: 'hair_L_3', frame: null, k: 15, c: 5, gain: 1.8, max: 0.22, lp: 0.5 },
-  { bone: 'hair_R_1', drive: 'hair_R_1', frame: null, k: 15, c: 5, gain: 1.8, max: 0.22, lp: 0.5 },
-  { bone: 'hair_R_2', drive: 'hair_R_2', frame: null, k: 15, c: 5, gain: 1.8, max: 0.22, lp: 0.5 },
-  { bone: 'hair_R_3', drive: 'hair_R_3', frame: null, k: 15, c: 5, gain: 1.8, max: 0.22, lp: 0.5 },
-  { bone: 'etip_L', drive: 'ear_L', frame: null, k: 30, c: 4, gain: 1.2, max: 0.15 },
-  { bone: 'etip_R', drive: 'ear_R', frame: null, k: 30, c: 4, gain: 1.2, max: 0.15 },
-];
-let springs = [];
-const clampTo = (v, m) => Math.max(-m, Math.min(m, v));
-
-function buildSprings() {
-  springs = SPRING_DEFS.map((d) => {
-    const b = boneNamed(d.bone), drv = boneNamed(d.drive);
-    if (!b || !drv) return null;
-    return { ...d, b, drv, prevPos: new THREE.Vector3(), prevVel: new THREE.Vector3(), primed: false,
-             ax: 0, az: 0, vx: 0, vz: 0, fx: 0, fz: 0 };
-  }).filter(Boolean);
-}
-
-function samplePosition(s, out) {
-  s.drv.getWorldPosition(out);
-  if (s.frame === 'head') boneNamed('head').worldToLocal(out);
-  return out;
-}
-
-function updateSprings(dt, gainScale) {
-  const h = Math.min(Math.max(dt, 1 / 120), 1 / 30);
-  for (const s of springs) {
-    samplePosition(s, _pos);
-    if (!s.primed) { s.prevPos.copy(_pos); s.primed = true; }
-    const vel = _pos.clone().sub(s.prevPos).divideScalar(h);
-    const acc = vel.clone().sub(s.prevVel).divideScalar(h);
-    s.prevPos.copy(_pos); s.prevVel.copy(vel);
-    s.b.getWorldQuaternion(_q).invert();
-    _acc.copy(acc).applyQuaternion(_q);   // acceleration seen from the bone
-    let inX = _acc.x, inZ = _acc.z;
-    if (s.lp) {                           // optional low-pass on the driver (see SPRING_DEFS)
-      const a = 1 - Math.exp(-h * 2 * Math.PI * s.lp);
-      s.fx += (_acc.x - s.fx) * a; s.fz += (_acc.z - s.fz) * a;
-      inX = s.fx; inZ = s.fz;
-    }
-    const g = s.gain * gainScale;
-    const tx = -inZ * g, tz = inX * g;
-    s.vx += (-s.k * (s.ax - tx) - s.c * s.vx) * h; s.ax += s.vx * h;
-    s.vz += (-s.k * (s.az - tz) - s.c * s.vz) * h; s.az += s.vz * h;
-    s.ax = clampTo(s.ax, s.max); s.az = clampTo(s.az, s.max);
-    _dq.setFromEuler(new THREE.Euler(s.ax, 0, s.az));
-    s.b.quaternion.multiply(_dq);
-  }
-}
-
+// The springs live in simi-springs.js (shared with the home, simi-lite.js): tune SPRING_DEFS there and both pages follow.
+let springs = null;
+function buildSprings() { springs = createSprings(model); }
 const physOn = document.getElementById('physOn');
 let gainScale = 1;
 document.getElementById('cGain').addEventListener('input', (e) => {
@@ -1033,8 +974,7 @@ function frame(dt) {
     updateLipsync(dt);
     if (heldViseme) { Object.assign(cur, VIS[heldViseme]); lipW = 1; }
     applyControls();
-    if (physOn.checked) updateSprings(dt, gainScale);
-    else for (const s of springs) { s.ax = s.az = s.vx = s.vz = s.fx = s.fz = 0; s.primed = false; }
+    if (springs) { if (physOn.checked) springs.update(dt, gainScale); else springs.reset(); }
   }
   controls.update();
   if (vtxList.length) vtxSync();

@@ -1,5 +1,5 @@
 /** Capa de unidades (JSON_BD → unidades.geojson): pin SVG + triángulo de cumplimiento y ficha. */
-import { addProteccionLayers, growProteccion, setProteccionFocus, setProteccionLive, setProteccionSelected, UNIT_ZOOM } from './map-proteccion.js';
+import { addProteccionLayers, setProteccionFocus, setProteccionLive, setProteccionSelected } from './map-proteccion.js';
 
 const ICON = {
   SNN: 'z_Ico_blue.svg', S1N: 'z_Ico_blue6.svg', S0N: 'z_Ico_blue6n.svg',
@@ -361,7 +361,7 @@ const RING_RADIUS = RINGS.map((r) => radiusFor(r.f));
 const LIGHT_BANDS = new Set([1, 2, 3]);
 const CLUSTER_IDS = BANDS.flatMap((_, b) => [clusterId(b), ...RINGS.map((_, j) => ringId(b, j))]);
 const COUNT_IDS = Array.from({ length: BAND_COUNT }, (_, b) => countId(b));
-const normEnt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/\s+/g, ' ');
+export const normEnt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/\s+/g, ' ');
 let focusEnt = '';
 let unidadesMap = null;
 let unidadesView = true;   // vista "Unidades" del selector: apagada, no se encienden grupos ni pines
@@ -641,7 +641,8 @@ export async function loadUnidadesLayer(map) {
     if (!pinAt(map, e.point) && !map.queryRenderedFeatures(e.point, { layers: CLUSTER_IDS }).length) setProteccionSelected(map, '');
     const hit = map.queryRenderedFeatures(e.point, { layers: coreIds })[0]
       || map.queryRenderedFeatures(e.point, { layers: CLUSTER_IDS })[0];
-    if (!hit) return;
+    // un pin bajo el clic es la unidad: no se expande el grupo que tenga encima (los dos vuelos se pisarían)
+    if (!hit || pinAt(map, e.point)) return;
     map.getSource('unidades').getClusterExpansionZoom(hit.properties.cluster_id, (err, zoom) => {
       if (err) return;
       map.easeTo({ center: hit.geometry.coordinates, zoom });
@@ -657,17 +658,8 @@ export async function loadUnidadesLayer(map) {
       const f = e.features?.[0];
       if (!f) return;
       e.originalEvent?.stopPropagation?.();
+      // el vuelo a la unidad, su radio y la ficha los lleva focusUnidad (map-entidades.js) vía este hook
       hooks.onSelect(f.properties, f.geometry?.coordinates);
-      setProteccionSelected(map, f.properties?.cve);
-      // autozoom: el globo centra la unidad en pantalla al zoom de unidad (sin alejarse si ya está más cerca)
-      const [lon, lat] = f.geometry.coordinates;
-      const target = { center: [lon, lat], zoom: Math.max(map.getZoom(), UNIT_ZOOM) };
-      const c = map.getCenter();
-      // al llegar, el radio elegido crece de 0 a 100 %; si ya estaba centrada no hay vuelo, así que crece en el acto
-      if (Math.abs(c.lng - lon) < 1e-7 && Math.abs(c.lat - lat) < 1e-7 && map.getZoom() >= target.zoom) growProteccion(map);
-      else map.once('moveend', () => growProteccion(map));
-      // sin essential: el vuelo respeta prefers-reduced-motion igual que el clic en grupo
-      map.easeTo({ ...target, duration: 1200 });
     });
     map.on('mouseenter', id, pointer(true));
     map.on('mouseleave', id, pointer(false));

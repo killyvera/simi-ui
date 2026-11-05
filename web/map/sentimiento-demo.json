@@ -1,0 +1,2356 @@
+{
+ "version": 1,
+ "source": "demo",
+ "generatedAt": "2026-10-26T23:20:08.128Z",
+ "capturedAt": "2026-10-26T23:20:12.551Z",
+ "geo": "MX",
+ "topics": [
+  {
+   "id": "drsimi",
+   "label": "Dr. Simi",
+   "query": "\"Dr. Simi\"",
+   "windowDays": 30,
+   "n": 52,
+   "score": 71,
+   "mood": "muy_positivo",
+   "recent": {
+    "n": 12,
+    "score": 42
+   },
+   "prev": {
+    "n": 40,
+    "score": 80
+   },
+   "delta": -38,
+   "dominant": "alegria",
+   "emotions": {
+    "alegria": 32,
+    "confianza": 9,
+    "sorpresa": 3,
+    "tristeza": 1,
+    "miedo": 1,
+    "enojo": 2,
+    "asco": 0,
+    "neutral": 4
+   },
+   "series": [
+    {
+     "d": "2026-10-13",
+     "n": 2,
+     "score": 0
+    },
+    {
+     "d": "2026-10-14",
+     "n": 1,
+     "score": 100
+    },
+    {
+     "d": "2026-10-15",
+     "n": 2,
+     "score": 0
+    },
+    {
+     "d": "2026-10-16",
+     "n": 4,
+     "score": 100
+    },
+    {
+     "d": "2026-10-17",
+     "n": 3,
+     "score": 100
+    },
+    {
+     "d": "2026-10-18",
+     "n": 0,
+     "score": null
+    },
+    {
+     "d": "2026-10-19",
+     "n": 5,
+     "score": 100
+    },
+    {
+     "d": "2026-10-20",
+     "n": 3,
+     "score": -67
+    },
+    {
+     "d": "2026-10-21",
+     "n": 5,
+     "score": 100
+    },
+    {
+     "d": "2026-10-22",
+     "n": 1,
+     "score": -100
+    },
+    {
+     "d": "2026-10-23",
+     "n": 1,
+     "score": 100
+    },
+    {
+     "d": "2026-10-24",
+     "n": 2,
+     "score": 100
+    },
+    {
+     "d": "2026-10-25",
+     "n": 0,
+     "score": null
+    },
+    {
+     "d": "2026-10-26",
+     "n": 0,
+     "score": null
+    }
+   ],
+   "headlines": [
+    {
+     "id": "1ihotxi",
+     "title": "Dr. Simi y la NBA lanzan peluches con uniformes de los Lakers, Bulls y otros equipos",
+     "source": "Mercado Negro",
+     "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE11OHd0MWI3RFRiSEotbE5MMDlPaUdFOWplOEZONVMyWmZQemFEWF9DMnlXa01BcmRQVE1XZi1zallKVWVmMXVqQ3I0Z2RLc09Xc25oODBXNkJUMWhsYXNhSWVqdXg3SlozVjBhZnBDX25Ic2lOQWgyeA?oc=5",
+     "ts": "2026-10-25T03:46:33.000Z",
+     "polarity": 0.83,
+     "emotion": "alegria",
+     "intensity": 0.59,
+     "image": null,
+     "host": "mercadonegro.pe",
+     "canonical": "https://www.mercadonegro.pe/actualidad/lanzamientos/simi-nba-peluche/"
+    },
+    {
+     "id": "1uzbwa3",
+     "title": "¡El Dr. Simi se vuelve calabaza! Dónde y cuánto cuesta el nuevo pastillero",
+     "source": "Excélsior",
+     "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPZmZXX2NMaHBQN2NtcklBVkxzV2dxXzc1aG5nSWtESG5uREN6WVVyWFNtZVdldHVXQ3hxOGhSbkYyZWoxU1daRWVNNFpRNGVSMjZ2c3llRWthREJ2Yk1UUlJZZlhiYkxYWnBEaWp5QjJhX2I5Y1JmTnBtcm9oaThobG1tb3N5eS1EU1ZJU0RQR0VKckVxMHd2MjFMNm11ejdlam5KSHBKX3Zkc1hsNFRxSVJrM2NQTEJtZVBwVdIBwgFBVV95cUxQUURQb0h2WVE2WEN6dEJHSnY5REowLWJCYjlabHgzVDNscmZzUmNNVUJvYnVQd2xBMDhsTXVESnVQSEJDdTdYQW9sUER6bThsRVZDcDdZT3lJdzdjRkNnOG03MTFkMjE3NkRzWDdDR1JMN181V1JYeVFhUGtpZ3pVeVVMRXNIaVhJSWtLS1I1QU5udHNhQUhTYm1RMWdXVmZtdVJ2bHhseXB6ZFY2TE44VS1hNGJkT3hYZDFXcXhRN1JpZw?oc=5",
+     "ts": "2026-10-24T13:50:21.000Z",
+     "polarity": 0.38,
+     "emotion": "alegria",
+     "intensity": 0.35,
+     "image": {
+      "url": "https://imagenes.excelsior.com.mx/files/og_thumbnail/uploads/2026/10/24/6adcb4ba5b14e.jpeg",
+      "width": 1200,
+      "height": 675,
+      "source": "og",
+      "credit": null
+     },
+     "host": "excelsior.com.mx",
+     "canonical": "https://www.excelsior.com.mx/redes-sociales/nuevo-pastillero-dr-simi-calabaza-precio-caracteristicas-y-donde-conseguirlo"
+    },
+    {
+     "id": "1d2ye98",
+     "title": "Dr. Simi se vuelve viral al ayudar a un abuelito a cruzar la calle",
+     "source": "El Sol de Nayarit",
+     "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxONXBqeDdLblhNc1g0Wi16dUI1YjJYOFRObUd6RWNBZ3haeDZ4cThjbW9STGNDbm50UW1uc2dfMTB1eXpQaUJSTEtGSFVqNkx0YTdtcFdlVHkzWXRTMkpST1hueGVuT0VCSmxTRktRdGdaV0hlQ1VoeUVrVTVSNWwyLVhXcnk3UzJiQnlWMlhhUkktRVc4QU5ralJidkR0N2U4NlE?oc=5",
+     "ts": "2026-10-23T23:19:39.000Z",
+     "polarity": 0.61,
+     "emotion": "confianza",
+     "intensity": 0.57,
+     "image": {
+      "url": "https://elsoldenayarit.mx/api/images/images/notas/11c04d6c-5070-412e-9f60-190ac1dd0ca2.webp",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "elsoldenayarit.mx",
+     "canonical": "https://elsoldenayarit.mx/sociedad/dr-simi-se-vuelve-viral-al-ayudar-a-un-abuelito-a-cruzar-la-calle"
+    },
+    {
+     "id": "1gpu3g0",
+     "title": "¿Dr. Simi vs Mamá Lucha? Las botargas que podrían pelear en el próximo Ring Royale 2027",
+     "source": "Eje Central",
+     "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPU25LWkc3UWg0VTVNTklMXzA1ckZyTFRFMVN1RmcyaDhzcmo2N0tzcE1kWHM1bGVROWJQNk55NFJVZktxd3NLNGtieVhRYmRMRnZzMWVKUHZONTM5djMtUWs0ZXUta1NaTWRCRk9Wckdxa0ZrV0JMRS1wVHFZVW05VVowVVVPSWY1MzJrSERVUF8xdkNpRG9pM245MWFOV0tTM2w0NkVjS0dINmtXTzd5c1RfZ2JDVFZYdFMyaGptcXZCYXll?oc=5",
+     "ts": "2026-10-22T22:40:49.000Z",
+     "polarity": -0.2,
+     "emotion": "enojo",
+     "intensity": 0.53,
+     "image": {
+      "url": "https://assets.ejecentral.com.mx/dims4/default/eb189a7/2147483647/strip/true/crop/1200x630+0+35/resize/1200x630!/quality/90/?url=https%3A%2F%2Fk3-prod-ejecentral.s3.us-west-2.amazonaws.com%2Fbrightspot%2F08%2F02%2Fb597ac614ff594f9e526a0098743%2Fring-royale-pelea-de-botargas.jpg",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "ejecentral.com.mx",
+     "canonical": "https://www.ejecentral.com.mx/nuestro-eje/dr-simi-vs-mama-lucha-las-botargas-que-podrian-pelear-en-el-proximo-ring-royale-2027"
+    },
+    {
+     "id": "1sfoo5d",
+     "title": "Así son los nuevos Simipeluches de la NBA, hay de Chicago Bulls, Knicks, Lakers y más; ¿cuál es su precio?",
+     "source": "Eje Central",
+     "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxQQm9jZHoxZnlJRERjbnEzM1hBRmZkSTFMakJOOFlQUVM0X3UxMjBRblg4Mm44bHpoWlJXYjl5RDlzRk9BOEE1VmxVaFgyNUl5dUs5TklJQW0yeXg5YnNkdUw4LTNtTk5TZ3FvM1JwdXVILUNSeVY1aFMwR0pIelp0M2RwLXdqXzI3ZEFmNzMzdk9zMUplYkZVRXdlTktfQ2VvUDdvRmxBd0hDeGJSVU13TmtfQlFMZnFzd2hiV2R4QUtZUERPbGV3VTA4aGh0Tm9pUGpPMEdjeUttZw?oc=5",
+     "ts": "2026-10-22T02:56:55.000Z",
+     "polarity": 0.54,
+     "emotion": "alegria",
+     "intensity": 0.37,
+     "image": {
+      "url": "https://assets.ejecentral.com.mx/dims4/default/e674594/2147483647/strip/true/crop/1200x630+0+35/resize/1200x630!/quality/90/?url=https%3A%2F%2Fk3-prod-ejecentral.s3.us-west-2.amazonaws.com%2Fbrightspot%2F1b%2Fd2%2F26709327428e8b5c5dcf4b667292%2Fpeluches-simi-nba.jpg",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "ejecentral.com.mx",
+     "canonical": "https://www.ejecentral.com.mx/nuestro-eje/asi-son-los-nuevos-simipeluches-de-la-nba-hay-de-chicago-bulls-knicks-lakers-y-mas-cual-es-su-precio"
+    },
+    {
+     "id": "0pba9si",
+     "title": "¡Chihuahua mágico! Captan a botarga del doctor Simi disfrazado de fantasma en pleno centro histórico",
+     "source": "El Sol de México",
+     "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPT0ItVGFJS2cyRXZWdFpyQXhDLV9wRzI4LWwtTkg0WVgzTnkzOWxOejBnYzR2bmZYbGtrUDZrY0w5N0doeXo4RlNqc3lfZmVwWW1weDl0YUlSeWhSZE80VmphVHNwX3hzRzNXWnFuU3U1aTJubWlKWmxYM0lHbGh0Rm83dzRwMVhWVG14R2pEUGdQNkw3YkNCMkNndVZTcW1lekRJUzQzX2ExYWpuLUtLVXBpbk1LWk5ha2c0cUpkMzNiZkRmQWZwZTRNcldCQjFOaUtHVEVUemE?oc=5",
+     "ts": "2026-10-21T21:03:18.000Z",
+     "polarity": 0.92,
+     "emotion": "alegria",
+     "intensity": 0.86,
+     "image": null,
+     "host": "oem.com.mx",
+     "canonical": "https://oem.com.mx/elheraldodechihuahua/tendencias/captan-a-botarga-del-doctor-simi-disfrazado-de-fantasma-en-pleno-centro-historico-32719368"
+    },
+    {
+     "id": "0nlo3ur",
+     "title": "Dr. Simi lanza nuevos llaveros de Halloween; precio y dónde comprar las figuras coleccionables",
+     "source": "Linea Directa",
+     "url": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxOZE9sbzVmQ2hjN21FV0xFWENiMk1nclhJamgwN2tHWDlHUnc0MGhvTlUxekZCRmIzMjBMWnI0V2EycjkxWkhTMUJYWnZBUWxxS0FBMWZ3eGZNYXMxT0tGTVp2RGJiaEdTUDF3QkRNYUF5U3dpc1lQcm40MGNSMmF1S3FEWEhIWVFBczlGSUJQbzdRM1ljeENqZXVGb3daVUdwbEVGMWdVVFphZjlDZ1ZWRHYtTGxlUVpzMU9WendDc1BqTTktbFEzMjhRS2tJNEZfLTNGQldWaDRkWmlQcGx1UmFuNXUzRzdrVE5WQnNWUko?oc=5",
+     "ts": "2026-10-21T18:18:17.000Z",
+     "polarity": 0.97,
+     "emotion": "alegria",
+     "intensity": 0.77,
+     "image": {
+      "url": "https://lineadirectaportal.com/wp-content/uploads/2026/10/simipop-1200x630.png",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "lineadirectaportal.com",
+     "canonical": "https://lineadirectaportal.com/entretenimiento/dr-simi-lanza-nuevos-llaveros-de-halloween-precio-y-donde-comprar-las-figuras-coleccionables-2026-10-21__1724432"
+    },
+    {
+     "id": "137wa97",
+     "title": "¡El Dr. Simi encesta en grande! Lanzan colección oficial de peluches de la NBA con Los Angeles Lakers, Boston Celtics y más",
+     "source": "Roastbrief",
+     "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxQdExwSWlBVVpfbFVoN2N0cEFTQ0YxckdUZDYydlB0dkdzRm1HQUFVQjVhd05UMkJRYkRfMmlXY3N6Wjk4SEw4TGxBR2Y2V0V0MlpCU2o3NGpSc2lIOEJiYW9GN3RmQmllUFNIUWpMMUZmcUtVWHZ1dzREdjFhalN6YWQ1aGlzOFlGRnhtcmZyZnVJUlp4VXNBN1MwWkIwV2lSTVViMXdTNlhiTG1RN1ZoT3U2ZTJnOW9YbEVEd04wOUV4STZzenU1cFg0aUlDSUo1N1VhSHN4VWc0eUVqNVBBQzh1OE1BVlVhN2c?oc=5",
+     "ts": "2026-10-21T17:57:50.000Z",
+     "polarity": 0.96,
+     "emotion": "alegria",
+     "intensity": 0.82,
+     "image": {
+      "url": "https://roastbrief.com.mx/wp-content/uploads/2026/10/Imagen2-1.png",
+      "width": 572,
+      "height": 563,
+      "source": "og",
+      "credit": null
+     },
+     "host": "roastbrief.com.mx",
+     "canonical": "https://roastbrief.com.mx/2026/10/el-dr-simi-encesta-en-grande-lanzan-coleccion-oficial-de-peluches-de-la-nba-con-los-angeles-lakers-boston-celtics-y-mas/"
+    },
+    {
+     "id": "1j1hnoo",
+     "title": "‘Simipeluches NBA’ 2026: así son los 5 Dr. Simi de 30 centímetros con uniformes de Knicks y Lakers; precio y",
+     "source": "La Lista",
+     "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxPTklGYWVRaUl6c01xc1BheVJ4QU53YXpsbW5UWFlhLWFLb1g2TWRyX1lUazVrVUY0SEdHVzU3XzN3UTV1RzhNSlhnTkJvYzZwcUk1ZlVzZE9aM2I3ZGJjY1NIZ3k2REMxbWJUSzNUMmFnbkpobmFQZXBMUEhfemdtTVZmZmthSWhyZE54MTRPai14ZmFXQWVjZ3gxZHhlV2h0ZjFuY2U4R2RTYWs5Uk0xRGNRcEQzaXRRVjI0dWw2OHROTlZGUEhseERJZVEyQ2UzdlBicXMzSE84QWI1dmpIdtIB7gFBVV95cUxPWTVEcEhEZFd5X0RocktoZXBfbXd0ZC1QUkpab1dTTFhsbnVfbXNlSGJzTk50azNDNjR4VHo2WkVDanZqLTJqSEFZQ3RVQXJrX0M3V25IX21ZbktqcjVkY0VhNzRtY1A4MFZQQ1BMX2JwS2dTUTJKWmktN1JvcVVCQ0pPRTc2SlRmQWQ3cDdZOXZiNFZXOV9wdHB3bktGQXRLdFFUeWxXQ01FV001UVZqZklLZV9ZYW9lc1FzNUxmOEM5dmxJRVItRmYwaGl4VmxjOE9EZDZKa0ZtbGpvS2R2TWR2RkNET2RfZF9qNXRR?oc=5",
+     "ts": "2026-10-21T12:30:00.000Z",
+     "polarity": 0.54,
+     "emotion": "alegria",
+     "intensity": 0.37,
+     "image": {
+      "url": "https://assets.ejecentral.com.mx/dims4/default/2a3049c/2147483647/strip/true/crop/1200x630+0+35/resize/1200x630!/quality/90/?url=https%3A%2F%2Fk3-prod-ejecentral.s3.us-west-2.amazonaws.com%2Fbrightspot%2F58%2Fa7%2Fdca94bf741789232e6f238975d39%2Fsimipeluche-nba.jpg",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "la-lista.com",
+     "canonical": "https://la-lista.com/deportes/simipeluches-nba-2026-asi-son-los-5-dr-simi-de-30-centimetros-con-uniformes-de-knicks-y-lakers-precio-y-donde-comprar"
+    },
+    {
+     "id": "1xokiuf",
+     "title": "Veterinarias del Dr. Simi: anuncian NUEVO laboratorio para mascotas; dónde está y qué estudios realiza",
+     "source": "Radio Fórmula",
+     "url": "https://news.google.com/rss/articles/CBMi-gFBVV95cUxQM2o3WHV4MWpOUkoyT0FJa3BZQl9rdk9QOTY3blYxMWFHcjBNbmY3Q3N6bnlVU3ZYMmtJMnVaQjFnV1VOQlpmN1BoUVlTQ3VWNzBKVXQ5U0JUaEpSY0N2MXZ2ekFzQXZxejZVU0pCT0RqTG5oajdBNTBEcjIzVmdwM0JhaGgxLWt5LUt4a2RwTGVTYkV1cDJRTUxVQXM3OHlZOWxPYVc3TFQyNExvMjZtQnpNR0FzVlBBeVl5VmNDY09Wd3MzSjdIRUdDZFkzNmdIeVdobFhOV1U3YkI1MG5ydGhHaUtmRjRnN0VWSHBxU0Z1YzlZV1k3ZjJR0gH_AUFVX3lxTFBleVd5WmJOZ0FxS00zcXNZMHBzZXNQeEFDNVBYUGhhMmxzdXp4QWlNcXUtUThNeEdoV0FjZER0cGdCRkVHUUltaGplRW5fRmpjQ21RTUtpLUw5QWpGNGF1Z25VVlpycGFUbklSQWE1eWxKM0QzdEh2eTc4dTZRcEZ2RG1vdlBuZnhtRXNua3laeUZsdzh0UVRBSVJIbFBHWG43NmtTRUdnbnJlTkdPT2VYNENFODRoTEd4RWgwRHpWZXloWmJYZ0NBTEVXNkpZZHVERTdpVXBweGt3NXZSRDB0enFaOEs5TUdoWWx6elBhSEt6S25RN05jcWxGckFxZw?oc=5",
+     "ts": "2026-10-20T23:32:11.000Z",
+     "polarity": 0,
+     "emotion": "neutral",
+     "intensity": 0,
+     "image": {
+      "url": "https://assets.radioformula.com.mx/images-formats/originalxauto/t_2-p_9-q_100-ar_191-100-fpx_1000-fpy_562/jpg/2026/10/20/equipo-nuevo-laboratorio-veterinarias-del-dr-simi-cdmx.jpg",
+      "width": 2000,
+      "height": 1047,
+      "source": "og",
+      "credit": null
+     },
+     "host": "radioformula.com.mx",
+     "canonical": "https://www.radioformula.com.mx/estilo-de-vida/veterinarias-del-dr.-simi-anuncian-nuevo-laboratorio-para-mascotas-donde-esta-y-que-estudios-realiza-20261020-0117.html"
+    },
+    {
+     "id": "0us1zdw",
+     "title": "El silencioso cierre de farmacias Maicao y la nueva apuesta del dueño de Cruz Verde para competir con Dr. Simi",
+     "source": "The Clinic",
+     "url": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxOenRiUFVvbDRsaHVwVklGRnJ5aVlFa2tQSDRlN0tnam9oeDJsS2VsUTNKTHZVVm83Z1dLbzZKTEIySzl3Sm5aVS05cm5KSEVzNVdyOGpXLXhCdW1yd2pvWmZ0NVpjQmd1Y1JHMnVEbUhibnlCdGtvdmV3NDA4WmhUNUtsT1kxT2pNcnJ6S2M0dWhrSU0tVmlPUFdMMVI4MXZhLTZ1Q295YTdrVnphOFhBa0tBUVdJcTg3bG1jaVVESVMyeGRzS1U5M3hzTWtuSG1DSWc3WVdRZ05GeEEyM1dJ0gHkAUFVX3lxTE5rUEpJMGw2VHBfaW9WQWVsMzdwS1VuVWZ6WERzaF9ZM1FyVExjZHJSemh4MU82WkFnd1ByWkFJYnhPOWZySlZJSXRhWkp1elJWLV94YkE3THV3aG1QVXlGb3Y4bnVWWEFuVUxmNlRXVTUxX2ZzVGhTc2V1Yl91M19FaV9TbURKQUhQTUo0NzJ4UDJWbi1hM2JtRmRjeGdtTWNKWXpMMERTNFRWU1Z1cnpuNmRVbldQTzdHeWY0QkZCOFFMbWZoNFc1dlA4YlZ6ckFHSVBHalE3Q0FkWGlVTVVDNWM1bg?oc=5",
+     "ts": "2026-10-20T17:38:43.000Z",
+     "polarity": -0.5,
+     "emotion": "tristeza",
+     "intensity": 0.34,
+     "image": {
+      "url": "https://static.theclinic.cl/media/og-watermarked/20261020-1811166-unknown-184.jpg",
+      "width": 1200,
+      "height": 648,
+      "source": "og",
+      "credit": null
+     },
+     "host": "theclinic.cl",
+     "canonical": "https://www.theclinic.cl/2026/10/20/el-silencioso-cierre-de-farmacias-maicao-y-la-nueva-apuesta-del-dueno-de-cruz-verde-para-competir-con-dr-simi/"
+    },
+    {
+     "id": "1dfvqv2",
+     "title": "Intentaron ocultarse tras fallido robo a Dr. Simi: dron térmico echó al agua a delincuentes que se abrazaron entre maleza",
+     "source": "La Cuarta",
+     "url": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxQcTF5Mk5UZjVYS2xSd3RFNGNrOXprMENsNGFyamZMTHNoRlp4ck1PRV9BcFNJa1hfSjBIdUxVeDRTUjlVRFl6ei16WExsYjhWTUVnRWRJcUpzdlFxdmNDbVBFRnA5X3VPcXdBS0owX3lXemlBZmFxUDAtLUVDQzdZajBCMXByQkRLcWNqeHQ0NFg1NGhDMFZFREtwQ1FmVFJuMnRtRnluMTNRNFpFTUNGOElDTWxPelFuRldLOUNVeEhDSlVZbFFrMHk3TVVaMnFOVE1acUJXT3o0Mm1lWlZCMnN5LTRNTlhIY2NGVWc4SXjSAZICQVVfeXFMTW5sWDkwQnJMWjJSTy1nVld5MkNhWXZIbjU2eGNrdHhUcDNDb3ZLd3EyblpXY0VPLTRIZjk0NVlGNzFzYzJaRERGeDd3R2d1TUNfZ2RiRHBKTVVhN2p4SFphZnRudEtmenhadjFSOTlEVkRkaWJmTWtnZXhRRkt3aE9icTFCU1NvOWIyZ1JXNkVfdGlBY3ZhMHBIUy1LX3NTeXZ4dDNPSTVPUktRVHlyQnlkVXAwWFdBNnh6dW94VjZualNUNGJmaUtnZ2tiU1VkR2RXa2RqUjVTQlhhbnMzOWJhNTFiX2lsRlJMc2x0Rm1LNEZqR2Jub1hmdTg3Mi1RSF9xUnRTOUlxc3RadWRCZGJ4dw?oc=5",
+     "ts": "2026-10-20T11:26:16.000Z",
+     "polarity": -0.85,
+     "emotion": "miedo",
+     "intensity": 0.82,
+     "image": {
+      "url": "https://www.lacuarta.com/resizer/v2/DT7F2X323VBB3M5NS6DNIVVW6U.jpg?auth=1cdc08f8c82bfe2fd23b7f4e2fd6f604ac6baa9fdec96495c21868f0c3bdc295&height=630&width=1200&focal=684%2C420",
+      "width": 1200,
+      "height": 630,
+      "source": "og",
+      "credit": null
+     },
+     "host": "lacuarta.com",
+     "canonical": "https://www.lacuarta.com/chile/noticia/intentaron-ocultarse-tras-fallido-robo-a-dr-simi-dron-termico-echo-al-agua-a-delincuentes-que-se-abrazaron-entre-maleza/"
+    },
+    {
+     "id": "08zj3u0",
+     "title": "Bebé se disfraza del Dr. Simi conquista las redes",
+     "source": "e-consulta.com",
+     "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxPc05pdG1MWWRuMnZScjdvZ1VVeHdpUGtSV2k0NHJJM1VMRVJIRmN6RWhxV3hrOFBuSDgzWndDbWlVV2o0QWtNOHVtVmJTSElIbnVNN3B6TmdBSGZJeDQwLXEyWHd3R1RfR3g1YzdGNFlCalFkU19QbHUzalZLOUVqQVFaa3h6aEhPOG1uTUlsOER3TG9BMWc?oc=5",
+     "ts": "2026-10-19T22:49:47.000Z",
+     "polarity": 0.83,
+     "emotion": "alegria",
+     "intensity": 0.59,
+     "image": {
+      "url": "https://media.e-consulta.com/wp-content/uploads/2026/10/Bebe-se-disfraza-del-Dr.-Simi-conquista-las-redes.jpg",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "e-consulta.com",
+     "canonical": "https://www.e-consulta.com/entretenimiento/bebe-se-disfraza-del-dr-simi-conquista-las-redes"
+    },
+    {
+     "id": "07to1oj",
+     "title": "Inauguran Colonia Simi en Cuauhtémoc; rehabilitan 350 viviendas",
+     "source": "El Sol de México",
+     "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOWkNINnBfNlVrcjVSb1kySXFCem5Gdi03NHpiWllFN3ljMVl0THlCUVF0czdydVJEN3JVck8yTkFlTG5GeWFnOVNGblJ6R2JZdnNxa252N3k2S2JVQ05UbUhSNC1xb3Z3ZGQ0bGN3VHNmQWZPemZqWGoyVHJxV3JyQUx3bDJQVjNJNC10U1pwb1IzOVIzRkttRldkRVowYldCR3FQR1ZMX2o2UzlTdGNZ?oc=5",
+     "ts": "2026-10-19T22:09:23.000Z",
+     "polarity": 0.8,
+     "emotion": "alegria",
+     "intensity": 0.56,
+     "image": null,
+     "host": "oem.com.mx",
+     "canonical": "https://oem.com.mx/la-prensa/metropoli/inauguran-colonia-simi-en-cuauhtemoc-rehabilitan-350-viviendas-32686539"
+    },
+    {
+     "id": "1htgf5v",
+     "title": "Bebé se disfraza del Dr. Simi en su primer cumpleaños y desata ternura en redes",
+     "source": "Diario Cambio",
+     "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNNDNiYkxtbC1BcE5vQUZHcG9jZGo1bDNvUmhYV3JxUmIzaTJBckp5dkI4T2xWMWw4dm8yMGsyekFXVmU4NkdDWWpYTTlORU1YekNLLVJDS3FQYjB4Zk9jc0NGRlV1N2VoUEpCQm5tcXV5TC1EeWJodFFtTV9fMmtOWHRzMllEbDNwSmcxUWt6ZGM4dDh2V05GUnV2QzR3VkduelRCM2FSU0R3aTV5NS1kMXBsdlVncnhkeEo3VzVhNHZKUFBxRGN0Sw?oc=5",
+     "ts": "2026-10-19T18:38:51.000Z",
+     "polarity": 0.97,
+     "emotion": "alegria",
+     "intensity": 0.76,
+     "image": {
+      "url": "https://www.diariocambio.com.mx/wp-content/uploads/2026/10/Bebe-celebra-su-primer-cumpleanos-con-botarga-del-Dr.-Simi.webp",
+      "width": 1200,
+      "height": 675,
+      "source": "og",
+      "credit": null
+     },
+     "host": "diariocambio.com.mx",
+     "canonical": "https://www.diariocambio.com.mx/2026/lo-mas-viral/bebe-se-disfraza-del-dr-simi-en-su-primer-cumpleanos-y-desata-ternura-en-redes/"
+    },
+    {
+     "id": "1n68mev",
+     "title": "Dr. Simi protagoniza una imagen que despierta sonrisas en redes sociales",
+     "source": "ContraRéplica",
+     "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxNTWxPaGNjVTViVmpPaElpaVkzOHcwV3BwNjA4YXVLcDRpNHRGWnZFVXQ1cU5US2lDajQ0NW5ibW1DeTVDSXdvSHZUc19sLUJmZGNvTFFYZWNtSmhzenp3eE1GYU1IZW5wcmU5STdZelJFVnZsSGk2VWhSSmdaMVlKMERrWXMyY1p5R09IamtzNUFVQy1qMFlDVUNaNHNiTjdXMWFMczFUWnQ5a2VBekFGTWRCWFRoQ1hP?oc=5",
+     "ts": "2026-10-19T15:06:03.000Z",
+     "polarity": 0.69,
+     "emotion": "alegria",
+     "intensity": 0.47,
+     "image": {
+      "url": "https://www.contrareplica.mx/uploads/2026/10/19/normal/Dr-Simi-protagoniza-una-imagen-que-despierta-sonrisas-en-redes-sociales--2026191059.jpg?id=6774",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "contrareplica.mx",
+     "canonical": "https://www.contrareplica.mx/nota-Dr-Simi-protagoniza-una-imagen-que-despierta-sonrisas-en-redes-sociales--2026191059"
+    },
+    {
+     "id": "1v7t0el",
+     "title": "Conquista las redes bebé que celebra su primer cumpleaños vestido de Dr. Simi",
+     "source": "Entre Líneas - Noticias de Chihuahua",
+     "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPeEpCc3lGVzdJbUhudl9zTU1oSGVYX2hCREJOZVVnTHZDT3NEMlUyT1ZhOWpuOUF5U0JBckZJcURnS1Z5UjBkdnRUQVZPbzRuTUphVVZYRnZCclV6WV9ZZXY5OVpaT3U0bjRsTGw4MjhadlFsSHp5TExxMi1PUTVxSXp0UWhCdDdTMXRhT3BMeVY5R19hOFBtc0lRYU9xc194UzlZNkNNaw?oc=5",
+     "ts": "2026-10-19T12:04:39.000Z",
+     "polarity": 0.98,
+     "emotion": "alegria",
+     "intensity": 0.78,
+     "image": {
+      "url": "https://entrelineas.com.mx/wp-content/uploads/2026/10/IMG_1583.jpeg",
+      "width": 480,
+      "height": 320,
+      "source": "og",
+      "credit": null
+     },
+     "host": "entrelineas.com.mx",
+     "canonical": "https://entrelineas.com.mx/conquista-las-redes-bebe-que-celebra-su-primer-cumpleanos-vestido-de-dr-simi/"
+    },
+    {
+     "id": "11lq42z",
+     "title": "Bebé celebra su primer cumpleaños disfrazado del Dr. Simi y se vuelve viral por su tierna reacción",
+     "source": "Cambio Digital Noticias",
+     "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNZ2V5RFlSaS1uT29kLVdzYWp3bUZUb3JkcHVZcmM1YTFTSGhBZEF4UDhSclFaZnluNERMSXIwOGRFbXhJRmZVSjlSY2U5aGtrUjVrMEs4cTlXQ2R5MzA4VTZDLW5BLWQ1QmpnbUg2ZHN5MHB5bzg1NlJpYW5IZ1MtejdpTjV3ZE1fbVpCRHl6RE9Dc201Z1VCX3pmQlc5eC1LVktXX2poeXZRWFE4ZExGUkNlNXB0R1JUWFRMOFlRYzI4eDNIbkN2V3VveVA?oc=5",
+     "ts": "2026-10-18T02:13:14.000Z",
+     "polarity": 0.97,
+     "emotion": "alegria",
+     "intensity": 0.82,
+     "image": {
+      "url": "https://cambiodigitalnoticias.com/wp-content/uploads/2026/10/IMG_1678.jpeg",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "cambiodigitalnoticias.com",
+     "canonical": "https://cambiodigitalnoticias.com/bebe-celebra-su-primer-cumpleanos-disfrazado-del-dr-simi-y-se-vuelve-viral-por-su-tierna-reaccion/"
+    },
+    {
+     "id": "1bddrzn",
+     "title": "Bebé mexicano celebra su primer cumpleaños disfrazado del Dr. Simi y su reacción al quitarse la cabeza se vuelve viral",
+     "source": "Infobae",
+     "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxOYWFISlB2d2hUSTh5dWhkOE5NT1UwVjJCS3ItM3ZieHBqbjRMX1ZGNmpKcGc3UWpBcTN6TFVEZmlaR0FlaXZ2N2gzTmhDR0syR0p4R3F2OG5QLWlwZjJGVUZXcGpPRjFfcmllSzd2NEFtSm9vb2dzcXR2d0JfbVdrSExRazl5TkVhZXhNSE91Z1gwYjF5RFBQSURxQW9SOWs4RFJldjM2SW5DRHRFZzAzQUhUWUQyZGl1SWxzaGxReV91RDBKamNhTFNoYW8yNDRBQnUxeWJ3UnZ4SUpMQjNDZ3RvYlp1UmpjRDFxbWIySTFkZ9IBjAJBVV95cUxNZHFfaXEwRk9jMVFPcHk5ZXVPNG55T0NZWEk3NndCTVY2ZHRsa0RZX3h6LWpTQmdOQWg0ZXFfSnA2MGctODNXbTNSMURvbHhZT0xwTW5qY2lNRE5ZLW04QUM0MWRLM2o0RDlMMnIwUEZtREtDSVBNYThzWU9tTjQ1eldHZTR1eklyckU3TGZQVG51c00tUzNpYVNkTHZFdUVoWG9vUjBZSGJTSmRyZHoxX0ZMNHcwX1ByczUyMTlOVlZGbFlaTlZQOFVyaUIxcnNxeFVyTmt2aG1feVdRQ0txeGdEWnkyYmsyNld4Q2hhYnd0QXkwdGFoUEs1X2xMbXNLQmZOdEpmQWdDZW5Y?oc=5",
+     "ts": "2026-10-17T07:00:00.000Z",
+     "polarity": 0.97,
+     "emotion": "alegria",
+     "intensity": 0.82,
+     "image": {
+      "url": "https://www.infobae.com/resizer/v2/NRD3LK3KLZFP3E6FBBHHLQ7UFQ.jpg?auth=8e3973de0adbe2e34cdb9e2c1aa7eb329c58f04b95c2292ab0497ae3574ad946&smart=true&width=1200&height=630&quality=85",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "infobae.com",
+     "canonical": "https://www.infobae.com/mexico/2026/10/17/bebe-mexicano-celebra-su-primer-cumpleanos-disfrazado-del-dr-simi-y-su-reaccion-al-quitarse-la-cabeza-se-vuelve-viral/"
+    },
+    {
+     "id": "1qj7ent",
+     "title": "Bebé mexicano celebra su primer cumpleaños disfrazado del Dr. Simi y conquista las redes sociales",
+     "source": "Infobae",
+     "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxOdm9VSnltTUhweFJrUXIxN1o1blZCeWxuTm9EUzFmejc1SklYQ0tYUjVPQW4yUnVLQ0ZDR3Zub29WYVk3OFFWcUtXemNvN1pLRzVza3ZQTEQxdDVnLUJ3QXNCcXI3ekpFNC1GX0ViQ1pPZ21ia29YVWRYOUZvS1lFNHFyUUsxYVRXOEw5am13Q3RWc196ZjV3d01GLWZWNmRiNUlOaEs3R0lCSWlwaTJucGw5VEg1eUlqaUVWUF9idzRxMU9md2FXZ2V6cnVZU1ZTRVZFREoxNGh0Rzg?oc=5",
+     "ts": "2026-10-17T07:00:00.000Z",
+     "polarity": 0.99,
+     "emotion": "alegria",
+     "intensity": 0.83,
+     "image": {
+      "url": "https://cdn.jwplayer.com/v2/media/NZwsXMtg/poster.jpg?width=1280",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "infobae.com",
+     "canonical": "https://www.infobae.com/video/mexico/bebe-mexicano-celebra-su-primer-cumpleanos-disfrazado-del-dr-simi-y-conquista-las-redes-sociales/NZwsXMtg/"
+    },
+    {
+     "id": "07cm4el",
+     "title": "#VIDEO // Bebé se vuelve viral tras disfrzarse de mini botarga del Dr. Simi en su cumpleaños",
+     "source": "Grupo Marmor",
+     "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxQeEppTnFSNWR2bTZFdF80U29TcHFzNlpvalAxNHlWeUJLdHo4RHZvemMyUnlYTmlhbmtWU19VemRXTndqdFdHcHFkUnJxdUFwZEZZNWRET01DTUtuSnhvaVpJZlJvWmFQT1hlZDc0RXVkbWRZMTNpcklrY1h5aXN1OEJhSFdfS2ZVQUtMM0diaG85Q0VoOXg5bUFmR3I4WVFmaFo1a3VJdFVNOGlDcXhEWW5aRkNNb3BpSjBaWDllOUlZUUVX?oc=5",
+     "ts": "2026-10-17T01:55:28.000Z",
+     "polarity": 0.84,
+     "emotion": "alegria",
+     "intensity": 0.69,
+     "image": {
+      "url": "https://grupomarmor.com.mx/storage/2026/10/Aque-armado-68.jpg",
+      "width": 1280,
+      "height": 720,
+      "source": "og",
+      "credit": null
+     },
+     "host": "grupomarmor.com.mx",
+     "canonical": "https://grupomarmor.com.mx/2026/10/16/video-bebe-se-vuelve-viral-tras-disfrzarse-de-mini-botarga-del-dr-simi-en-su-cumpleanos/"
+    },
+    {
+     "id": "029bbck",
+     "title": "Bebé festeja su primer año como Mini Dr. Simi y causa sensación en redes",
+     "source": "Entre Líneas - Noticias de Chihuahua",
+     "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPUEo3Y2xicFJUUk9JaWlfeE1lLU8tQzVuS2xHOEUwTHlYcTNURWtXVFJNeDJuMlJvTlBtMzB5cEd6aS12bXpGcjRmU21UaC1wQzBLdmlUQkFVdXdQMWtnQUxoVGx0T0pNc3lkTGp6NnpUTkppdHRvQlM2Qk54STJHQ1NHaVNDaWI1Qzc0b0owMGE4R3dfY0llVWFlckRiWTBU?oc=5",
+     "ts": "2026-10-16T23:15:34.000Z",
+     "polarity": 0.79,
+     "emotion": "alegria",
+     "intensity": 0.67,
+     "image": {
+      "url": "https://entrelineas.com.mx/wp-content/uploads/2026/10/Captura-de-pantalla-2026-10-16-a-las-5.07.36-pm-1024x568.png",
+      "width": 1024,
+      "height": 568,
+      "source": "og",
+      "credit": null
+     },
+     "host": "entrelineas.com.mx",
+     "canonical": "https://entrelineas.com.mx/bebe-festeja-su-primer-ano-como-mini-dr-simi-y-causa-sensacion-en-redes/"
+    },
+    {
+     "id": "1prylzy",
+     "title": "El Dr. Simi más pequeño: Bebé festeja su primer año con un adorable disfraz | VIDEO",
+     "source": "Luz Noticias",
+     "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxQRG9yYjI0TnBaekd4SThBQlgtOVpOcnJoYW5DaVFFYjZ6eDQxR1NPc3RvUHF0UWMxZExudTEwb2pFVHR0S3ktOTNWR0c2ZEowZi1fcEUwaG83YWZvX3FDS2l4eDdTVm9SeUVaV1d5Rmxvb2s0S1dzcjhqd2I1a2Y4XzR6bERsOXRfRnlqaEVZNDFYdFBpN0VrUHlLRjk3aF9oV2NQMVUyZGh4U19RSDdXX0ZuM2hpUVlJTm5vSzJSeEhzZmlQQWFjSExyTVLSAdIBQVVfeXFMT0s3ZzFzYmZsTlFIUHI4QVUzNFdWcFU3VDdmOHMtQWd2SjlQamFXMTJ2Z1k4Mmh4SDBHdWUzaTFoVDU5TE1LMEdENEN1X3B2QUR0YnVPdnV5MTF1VWM2bTFIRHNaRTNHZ29iMk9yeDUyZmgyeDB5dkZtNGZ5c3pNWUN6OHU4VkFqQ1pxcXI0TUZzVzNOa0ZfX29vTElYYThKTlp6eUw5V29LMFRKY0VrVVlzdTFrV0d0MDFXdVNubThWd0l3RldXMHlaUjV2bFZhSG9n?oc=5",
+     "ts": "2026-10-16T21:58:00.000Z",
+     "polarity": 0.98,
+     "emotion": "alegria",
+     "intensity": 0.78,
+     "image": {
+      "url": "https://blob.luznoticias.mx/images/2026/10/16/diseno-sin-titulo-1-8cf94839-focus-0-0-1200-675.webp",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "luznoticias.mx",
+     "canonical": "https://www.luznoticias.mx/2026-10-16/mexico/el-dr-simi-mas-pequeno-bebe-festeja-su-primer-ano-con-un-adorable-disfraz--video/310288"
+    },
+    {
+     "id": "0uf65fy",
+     "title": "El Dr. Simi amplía sus veterinarias en CDMX: consulta por 75 pesos, ubicaciones y servicios",
+     "source": "Bunko.pet",
+     "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxPWGFweGp4bXhMTllTN1lvM1NtZUdzdVUxVlhjT1BybUYyN2V4X1hpR1NJT2NnSFlEQTJfZDhnUFM5Rlhqc3dPckNrcTR0V21RNVV6bnlCVDVtNVhRT2I4OUZ3Q3JXMWZjSUNPV1QwZXBuMlp4WWpQSFJJNlVST1BUTkM2aVF1SGxlREZpSkZ0cEpLSmFVQlZZb0ZmR1JRZGdCUjdkSG93cHJjck5reGo1d2V5MFZqN2dhOHhGajJMNHBTTXpsSVhhbElFQk1HWnNzcjJPcXI2NA?oc=5",
+     "ts": "2026-10-16T19:15:00.000Z",
+     "polarity": 0.38,
+     "emotion": "confianza",
+     "intensity": 0.27,
+     "image": {
+      "url": "https://assets.bunko.pet/__export/1792173497626/sites/debate/img/2026/10/16/rtdjyhgf.jpg_517179235.jpg",
+      "width": 1200,
+      "height": 630,
+      "source": "og",
+      "credit": null
+     },
+     "host": "bunko.pet",
+     "canonical": "https://www.bunko.pet/lifestyle/el-dr.-simi-amplia-sus-veterinarias-en-cdmx-consulta-por-75-pesos-ubicaciones-y-servicios-20261016-0002.html"
+    },
+    {
+     "id": "03zeg20",
+     "title": "¡Farmacias Similares y Star Wars! Salen a la venta peluches edición especial de Dr. Simi con trajes de ChewBacca y Yoda",
+     "source": "Telediario",
+     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPcW4yendEd0ttUmRrV29oTVJ2NVlDQWh3NWJ2VUJEdHI3bWdDMW13TUphOHkzRWRRbFBPN3lXWkpKZGN5V2ZfS1pYbkRiZ3UwWWlCUDJhX2ljWElWanNSLUR0eGJVSVZ0V1NIb0FpM0tEU1l5M2tRQkFGOFRsbkFnZTFuZ3MyUXk3LWJFQy1YdVhld1FjVlhBWklXejRjdnfSAZ8BQVVfeXFMTm0tTk9QMHlHMmRqMmo1MHAzejRGdTRvS1ZXQkZreUJnYzN6clNwYkFQNldPWDVLcnUyRF9SVGRUUmNCQ1FGVlFhVkp4MmZGSl9wc3VVbjl0NnZzNlZvM0NaMFdrYWpNY3ZEdHB2YnNoZzZCOEhvQ1dmQjZwcWJQaERhRGNIUmhiU3F3eThGNGcwTENfODdiSldmdGhaYUpv?oc=5",
+     "ts": "2026-10-15T22:53:00.000Z",
+     "polarity": 0.96,
+     "emotion": "alegria",
+     "intensity": 0.83,
+     "image": {
+      "url": "https://cdn2.telediario.mx/uploads/media/2026/10/15/colaboracion-farmacias-similares-dr-simi.jpg",
+      "width": 1200,
+      "height": 678,
+      "source": "og",
+      "credit": null
+     },
+     "host": "telediario.mx",
+     "canonical": "https://www.telediario.mx/tendencias/farmacias-similares-x-star-wars-munecos-de-chew-baccca-y-yoda"
+    },
+    {
+     "id": "122kyhp",
+     "title": "9 secretos impensables tras Farmacias Similares y Dr. Simi: Franquicia millonaria, tragedias y más",
+     "source": "Debate",
+     "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxQR2ZSSExKc1RCQjBTRUl3Si1SdFBtWWtjd0FTVXhjSk50dF9iM3lfbzZ5aE1XQkE5bWxfU2lsdk1JM2FnVXhURW5ULVI0NG1ORkFzWkF2Mno4X1FPMll2QklUeDBRRDhrMHJySnlBcFZNRzQwTnpWWXExRlIwLUVsVU1OVGV2MHNVZTdGRkpIMTlpM1ZnY2gzNHVSQjF2S1IwSGVVMW1TcjlaYmlVQnlvT1FkMFBKNThZUzNSSEltMllwazY4Sk9VT0lkRDJOYVVPQ21SSHNnNmw?oc=5",
+     "ts": "2026-10-15T06:00:04.000Z",
+     "polarity": -0.66,
+     "emotion": "sorpresa",
+     "intensity": 0.83,
+     "image": {
+      "url": "https://assets.debate.com.mx/images-formats/originalxauto/t_2-p_9-q_100-ar_191-100-fpx_1000-fpy_612/jpg/2026/10/14/foto_-_2026-10-14t225539_027.jpg",
+      "width": 2000,
+      "height": 1047,
+      "source": "og",
+      "credit": null
+     },
+     "host": "debate.com.mx",
+     "canonical": "https://www.debate.com.mx/9-secretos-impensables-tras-farmacias-similares-y-dr.-simi-franquicia-millonaria-tragedias-y-mas-t202610140076.html"
+    },
+    {
+     "id": "12lvep9",
+     "title": "Dr. Simi abrirá su primer laboratorio clínico para mascotas en México",
+     "source": "La Region Tamaulipas",
+     "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxPU1h0cS1QYWFsVEM5MWFKU010YmhzUkZwelVVWHdUd2FNQ2UwRnpQc1pDX215a3ZLYWR5SmViZ1lhRzhmM2RPeDRnd01GT1diZkRrVFVaeEJWRFdjdm5EdDFjdmJPYmZMVHZDV19uSV9WOHA1WkFoeXNlNGVXeTlpNEFEdlFwUkU0RHR6LXN4RXlWVE1IRUgwZkFWX1Axc2E2MXZnSF85UGpPeVk?oc=5",
+     "ts": "2026-10-14T07:00:00.000Z",
+     "polarity": 0.29,
+     "emotion": "confianza",
+     "intensity": 0.21,
+     "image": {
+      "url": "https://laregiontam.com.mx/wp-content/uploads/2026/10/IMG_1670.webp",
+      "width": 1280,
+      "height": 720,
+      "source": "og",
+      "credit": null
+     },
+     "host": "laregiontam.com.mx",
+     "canonical": "https://laregiontam.com.mx/2026/10/14/dr-simi-abrira-su-primer-laboratorio-clinico-para-mascotas-en-mexico/"
+    },
+    {
+     "id": "039twin",
+     "title": "Flor Rubio desata críticas por comparar a la Virgen con el Dr. Simi",
+     "source": "Revista Fama",
+     "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxPUXV1cHEtSHhuTEgwa0F1N21CQWZSWWhlcGR3NllrZkpmZnFoeW14M2tWUElkMzZDTDB4VDBsYUVwTktUelBGdVFpMVRvZWhJeDI4QmszT085bFlseXhwaVd0ZmJ1NktVMHhqVWVzNjZvUk1oRlFoaVA4RWZFQ1I4RHNzUW53dy13TGJUaG5LTTJHSS1VVmFkck05QmNtYW9sY1hJOQ?oc=5",
+     "ts": "2026-10-13T20:59:00.000Z",
+     "polarity": -0.54,
+     "emotion": "enojo",
+     "intensity": 0.37,
+     "image": {
+      "url": "https://cdn.revistafama.com/uploads/media/2026/10/13/flor-rubio-desata-criticas-comparar.jpg",
+      "width": 1200,
+      "height": 747,
+      "source": "og",
+      "credit": null
+     },
+     "host": "revistafama.com",
+     "canonical": "https://www.revistafama.com/celebridades/flor-rubio-criticada-comparar-virgen-de-guadalupe-con-dr-simi"
+    },
+    {
+     "id": "08s9bny",
+     "title": "No es broma: Flor Rubio asegura que el Dr. Simi es tan popular como la Virgen de Guadalupe",
+     "source": "ABC Noticias",
+     "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxPOUpJdnNKeXMwbFhWbGVsQXVzbGxuZnRVT1VnZlFfRlhrTGNodHRhYTYwSm9QWW5faG9zWnlLTG05QXBibGhralJTUjM4U0lhTzVjZ3hQUkdvZ2swYjJRYWs3enNXSlFvcUNvRjlNYjBnQ0l3d0dIa3RQOGV1dlFOUzBfVXN6RXh3RU1BbGx6NmMxNy1HMXpfS25TSEdfcXVMQ3lDZWRjT3RxMG5rcEVsQ3FlbUx0eVJYV2podTVyRHVUZlBHMWYwSko4aEhjTmdxVVhEbng4S08ybzBB?oc=5",
+     "ts": "2026-10-13T06:00:15.000Z",
+     "polarity": 0.46,
+     "emotion": "alegria",
+     "intensity": 0.32,
+     "image": {
+      "url": "https://img.abcnoticias.mx/9GNoyfM9aO8ruUSioQZbhIUHsql_puWnsDQL37kLiQk/rs:fill:1200:630:1/g:fp:0.5:0.5/f:jpg/aHR0cHM6Ly9hc3NldHMuYWJjbm90aWNpYXMubXgvaW1nLzE3OTE4NzExNzcyNDUtZ29icGZkLmpwZw",
+      "width": 1200,
+      "height": 630,
+      "source": "og",
+      "credit": null
+     },
+     "host": "abcnoticias.mx",
+     "canonical": "https://abcnoticias.mx/tendencia/2026/10/13/no-es-broma-flor-rubio-asegura-que-el-dr-simi-es-tan-popular-como-la-virgen-de-guadalupe-292242.html"
+    },
+    {
+     "id": "0dt3nmb",
+     "title": "Dr. Simi le entra al negocio de análisis clínicos para mascotas; abrirá su primer laboratorio",
+     "source": "El Economista",
+     "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNajlrdWVIMkU1azBadmZVckFjbFpCcjRuRUdIbmU3dTJQNTQ2c1VBN183bTg5dGxvXzlPcW1wdjFYeng5azJSZ3B5YVZVSVpNYXZpSFUtVEdvMk5pNEV6OEo2SF9CaHN6djNuY0oyOGxXZzhCMkllLTNpcGZVLUlYM0UybnRkX2FSemlDZWNaTy12TlNXMVRQRFBFNnpqaVdjdmRSMkQ0TTZ6Yzg4Y2l0SzNwX0Q2Y0Z6dERBSU9jZEtram9uQkc4R0h5RmVPVHVFdnpPWVVB0gHbAUFVX3lxTE5DdFAybzZGUTd4VVNqcTNxRkItN21xS0xiSURwbXpzcHpha3FvbXhYZzVfRHlkWi1udkhlX1NkT1BCTVNIaHFobEtIVjZ6bWxJVTZxdXFwNWVwUUtxbU9SMWp3dWhaYV80RFdkekJmQm5pTVd4WHpicU1yWE1HMWl0VVpBVlV4a2ltV3ZOTGpNVGlNODZfS2R5NEM0akV3UUpTQ3NDQWQ2TmhqeFNYWkVhVXg0Mm5ZeU4tZE4teTZsVElaZ3AwYlZiLWRTOW1ZYnFqRTZQblF0clhVNA?oc=5",
+     "ts": "2026-10-12T07:00:00.000Z",
+     "polarity": 0.29,
+     "emotion": "confianza",
+     "intensity": 0.21,
+     "image": {
+      "url": "https://imagenes.eleconomista.com.mx/files/image_1200_600/uploads/2025/06/12/684b748bf3ecf.png",
+      "width": 1200,
+      "height": 600,
+      "source": "og",
+      "credit": null
+     },
+     "host": "eleconomista.com.mx",
+     "canonical": "https://www.eleconomista.com.mx/empresas/dr-simi-le-entra-negocio-analisis-clinicos-mascotas-abrira-primer-laboratorio-20261012-838246.html"
+    }
+   ]
+  },
+  {
+   "id": "similares",
+   "label": "Farmacias Similares",
+   "query": "\"Farmacias Similares\"",
+   "windowDays": 30,
+   "n": 58,
+   "score": 60,
+   "mood": "muy_positivo",
+   "recent": {
+    "n": 15,
+    "score": 60
+   },
+   "prev": {
+    "n": 43,
+    "score": 60
+   },
+   "delta": 0,
+   "dominant": "alegria",
+   "emotions": {
+    "alegria": 27,
+    "confianza": 11,
+    "sorpresa": 3,
+    "tristeza": 1,
+    "miedo": 0,
+    "enojo": 3,
+    "asco": 0,
+    "neutral": 13
+   },
+   "series": [
+    {
+     "d": "2026-10-13",
+     "n": 0,
+     "score": null
+    },
+    {
+     "d": "2026-10-14",
+     "n": 3,
+     "score": 33
+    },
+    {
+     "d": "2026-10-15",
+     "n": 3,
+     "score": 0
+    },
+    {
+     "d": "2026-10-16",
+     "n": 3,
+     "score": 100
+    },
+    {
+     "d": "2026-10-17",
+     "n": 2,
+     "score": 100
+    },
+    {
+     "d": "2026-10-18",
+     "n": 0,
+     "score": null
+    },
+    {
+     "d": "2026-10-19",
+     "n": 4,
+     "score": 75
+    },
+    {
+     "d": "2026-10-20",
+     "n": 0,
+     "score": null
+    },
+    {
+     "d": "2026-10-21",
+     "n": 5,
+     "score": 40
+    },
+    {
+     "d": "2026-10-22",
+     "n": 2,
+     "score": 100
+    },
+    {
+     "d": "2026-10-23",
+     "n": 0,
+     "score": null
+    },
+    {
+     "d": "2026-10-24",
+     "n": 2,
+     "score": 100
+    },
+    {
+     "d": "2026-10-25",
+     "n": 0,
+     "score": null
+    },
+    {
+     "d": "2026-10-26",
+     "n": 6,
+     "score": 50
+    }
+   ],
+   "headlines": [
+    {
+     "id": "0xhpv6z",
+     "title": "Por qué cada vez más mexicanos eligen Farmacias Similares para su atención médica",
+     "source": "Revista GENTE",
+     "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNUVB0a3pGclZrUXJlcF9sV0xSOUQ2Y2JGbUE1Zi1PTVg2TnE2Zkg5eXJoRjJMRTlYU2l2a2dmVGl3X2ttTi00U0k3TzRoZ19JXzNQZDhVZ19ZQlpoSWpxLXBEVERoekdBcDdsSVdLdDZ4dThYMFN2Y19SRU1oXzZCY0xXNHdqSjk0LVBjRDV1RzVrODczSzl5NEVmT01RcXQ1alVnWXd3aldTbUtMM1lzQ0M4VXRpallvT1VvZENMNG5uSW91bURlajRqQ1ZfVW8?oc=5",
+     "ts": "2026-10-26T16:28:28.000Z",
+     "polarity": 0.46,
+     "emotion": "confianza",
+     "intensity": 0.32,
+     "image": {
+      "url": "https://www.revistagente.com/wp-content/uploads/2026/10/article-idea-4588-1200x800.jpg",
+      "width": 1200,
+      "height": 800,
+      "source": "og",
+      "credit": null
+     },
+     "host": "revistagente.com",
+     "canonical": "https://www.revistagente.com/mx/actualidad/sociedad/por-que-cada-vez-mas-mexicanos-eligen-farmacias-similares-para-su-atencion-medica/"
+    },
+    {
+     "id": "18ct2f8",
+     "title": "Consultorios de farmacias atraen pacientes ante las dificultades para conseguir citas",
+     "source": "eltiempomx.com",
+     "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQOXdLTHVDQnJrRE9iUUp6MFZBaXo5emJTNnpPOGZKWHhOQVViNmpKeUNpUEs1bnZBb21wX1lUWkNoNlQtNUhpbHBYbU9xVTA1UW9ReWtiZVVIS3ZXZC1qSzFrWS1SWGZ3MWR6UXM1a3FaYmV0V1JBbzA4dFJ1eURYNHRJVTlkbWtWLXhPbGQ4TXBwc0dRb0FSOTVwakdXUDAwVXhnMm43RkJraHJpb0FmWVRVU05oa1o50gG4AUFVX3lxTFA5d0tMdUNCcmtET2JRSnowVkFpejl6YlM2ek84ZkpYeE5BVWI2akp5Q2lQSzVudkFvbXBfWVRaQ2g2VC01SGlscFhtT3FVMDVRb1F5a2JlVUhLdldkLWpLMWtZLVJYZncxZHpRczVrcVpiZXRXUkFvMDh0UnV5RFg0dElVOWRta1YteE9sZDhNcHBzR1FvQVI5NXBqR1dQMDBVeGcybjdGQmtocmlvQWZZVFVTTmhrWjk?oc=5",
+     "ts": "2026-10-26T15:50:12.000Z",
+     "polarity": -0.46,
+     "emotion": "tristeza",
+     "intensity": 0.32,
+     "image": {
+      "url": "https://eltiempomx.com/monclova/2026/10/6adf775a29c52.jpg",
+      "width": 640,
+      "height": 480,
+      "source": "ld",
+      "credit": null
+     },
+     "host": "eltiempomx.com",
+     "canonical": "https://eltiempomx.com/a/587584-consultorios-de-farmacias-atraen-pacientes-ante-las-dificultades-para-conseguir-citas"
+    },
+    {
+     "id": "1ir5ld8",
+     "title": "Comercio y atención médica en Comitán, Chiapas",
+     "source": "Pulso Diario San Luis",
+     "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOZUNYNVdnYmpnNjZFNkFzRlpZWEY1anNOX3lEdTR6ejVTVkZPWE0wLWIwa3ZpZVZ5Zk92bjczaU02TTNCTlhVYmhvUmZyeFJpOWEyMzZ4OE9PYy1mZkxrcXNBalFIZi1LMEg0NVFVbDBZZEN1SGxCODh3MmhXclhkQ0lqRVZkWFU1a21mbG5yOHY5QTBZYkow0gGXAUFVX3lxTE5lQ1g1V2diamc2NkU2QXNGWllYRjVqc05feUR1NHp6NVNWRk9YTTAtYjBrdmllVnlmT3ZuNzNpTTZNM0JOWFViaG9SZnJ4Umk5YTIzNng4T09jLWZmTGtxc0FqUUhmLUswSDQ1UVVsMFlkQ3VIbEI4OHcyaFdyWGRDSWpFVmRYVTVrbWZsbnI4djlBMFliSjA?oc=5",
+     "ts": "2026-10-26T12:12:00.000Z",
+     "polarity": 0,
+     "emotion": "neutral",
+     "intensity": 0,
+     "image": {
+      "url": "https://blobcore.pulsoslp.com.mx/images/2026/10/26/atencion-medica-en-farmacias-de-comitan-chiapas-1f509b91.jpg",
+      "width": 800,
+      "height": 800,
+      "source": "ld",
+      "credit": null
+     },
+     "host": "pulsoslp.com.mx",
+     "canonical": "https://pulsoslp.com.mx/amp/nacional/atencion-medica-en-farmacias-de-comitan-chiapas/2100136"
+    },
+    {
+     "id": "0bc2otj",
+     "title": "En Comitán, pacientes eligen Farmacias Similares por servicio rápido ante desconfianza en clínicas.",
+     "source": "El Congresista",
+     "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxQMXNHTmwxYmNJcmhkLS03ZVhmYVVXcHRhMVB0djdwR28za2tESkFEWHAtTDQyWUxrNVJFeTZOeWYxcUNFMjZIdmlQektCMWZ4eGhzdzJ0aUI5T0lxbW54UVhvYWZTWTR5dkdMaGJVNjNlYVMxanhscmxRZ0VRMHZoWmtqeHg?oc=5",
+     "ts": "2026-10-26T08:00:52.000Z",
+     "polarity": 0.34,
+     "emotion": "confianza",
+     "intensity": 0.65,
+     "image": {
+      "url": "https://r2.elcongresista.mx/ciudadanos-de-comitn-eligen-atencin-rpida-en-farma.webp",
+      "width": 1200,
+      "height": 739,
+      "source": "og",
+      "credit": null
+     },
+     "host": "elcongresista.mx",
+     "canonical": "https://elcongresista.mx/politica/chiapas/comitan-atencion-farmacias-similares"
+    },
+    {
+     "id": "1h0dkey",
+     "title": "“Me gustan las Similares porque el servicio es rápido”",
+     "source": "El Universal",
+     "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOMzFNVTR1Y3JQSU1lS2Q5eVFaOTk3X0dic2NnNHJ6UW9ab0lvdkVWdG41X1NqX2dUOHBIbk5JSy03c1NJVkU4YnR1Rm83emxVMkhjSDNSREVEZmZmSnBTVEx1NW1xbno2SnQzdGJSWmk3ZGZ1ZDItbV9fR2tDNTdvQnJxdHEzUFp6ZlNNM3FGTTNOOWdvU2fSAaoBQVVfeXFMTmtGVE5CVU9yOW1lMzI1TlpHY29ES28yY3VGNmwtUmttZFJ6emlrcjVEZ0tfc1Yzc1VfRGxUTjZMWkt0Z2Z1aFFEaEpnZGVRNU5RQTZGSElQdmZJSjZDNjNKOHdteEdnaUlETE51TGtlQVhHaV9PZnZBeDU2X0hENWRudk1QYlFxRkFuQk5jYWRPMmJpZlVRa0VIRTRGMzdCUmJzbmdSdkpPYlE?oc=5",
+     "ts": "2026-10-26T07:36:50.000Z",
+     "polarity": 0.76,
+     "emotion": "alegria",
+     "intensity": 0.53,
+     "image": {
+      "url": "https://www.eluniversal.com.mx/resizer/v2/PTJ2MAMUURGNZGMWQJRSIKGLYM.jpg?auth=eb4e7424d6f596f8930fadeb30849b181a9ef95cb1e2775b75e41bc7e5d8dea7",
+      "width": 1200,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "eluniversal.com.mx",
+     "canonical": "https://www.eluniversal.com.mx/nacion/me-gustan-las-similares-porque-el-servicio-es-rapido/"
+    },
+    {
+     "id": "1q4kiww",
+     "title": "Población opta por doctores de farmacias",
+     "source": "El Universal",
+     "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPV29GMWtUZGZZa3kxdVRlc2N0ODIwWUc0M2JGLWtNZy01Z2ZIYXR6M09JQzdMMmJJVTRiX2xvU3ZDZlk3bkhadHVlNWQ4V29uTjJOaTBPcEM5RlV6VEpaRzYzY1dibXZZMmd3SXEzY3U3Q0JPbnFwSF80Ykk3WTFqdmRiWl9Bd9IBmgFBVV95cUxQTThrNTRHQ1hwb1lxUENLSUJOc05VbEFvcGluTmx6THBCTXp2QWxwekJZRUtyZXNYaVJkODVxcjFxM0M2d1FhTThRUEhqb1FydmFlUDNpeXhuanktSV9kZlZQR1B6ZzJ6R3pPTmN1UElhNS1wT3RQQnVHenk4dVhqVzhxQmViYUtqUm5haFA5U1ZNem5PNTV4RUJ3?oc=5",
+     "ts": "2026-10-26T07:35:33.000Z",
+     "polarity": 0.46,
+     "emotion": "confianza",
+     "intensity": 0.32,
+     "image": {
+      "url": "https://www.eluniversal.com.mx/resizer/v2/3VQUDX2XKJEOTIHYBOWT2HCXVI.jpg?auth=712dd8089a05437f52be8ab5374ee4305c7cba55306b4c9e2ac88bb861d15681",
+      "width": 1200,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "eluniversal.com.mx",
+     "canonical": "https://www.eluniversal.com.mx/nacion/poblacion-opta-por-doctores-de-farmacias/"
+    },
+    {
+     "id": "1ihotxi",
+     "title": "Dr. Simi y la NBA lanzan peluches con uniformes de los Lakers, Bulls y otros equipos",
+     "source": "Mercado Negro",
+     "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE11OHd0MWI3RFRiSEotbE5MMDlPaUdFOWplOEZONVMyWmZQemFEWF9DMnlXa01BcmRQVE1XZi1zallKVWVmMXVqQ3I0Z2RLc09Xc25oODBXNkJUMWhsYXNhSWVqdXg3SlozVjBhZnBDX25Ic2lOQWgyeA?oc=5",
+     "ts": "2026-10-25T03:46:33.000Z",
+     "polarity": 0.83,
+     "emotion": "alegria",
+     "intensity": 0.59,
+     "image": null,
+     "host": "mercadonegro.pe",
+     "canonical": "https://www.mercadonegro.pe/actualidad/lanzamientos/simi-nba-peluche/"
+    },
+    {
+     "id": "1uzbwa3",
+     "title": "¡El Dr. Simi se vuelve calabaza! Dónde y cuánto cuesta el nuevo pastillero",
+     "source": "Excélsior",
+     "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPZmZXX2NMaHBQN2NtcklBVkxzV2dxXzc1aG5nSWtESG5uREN6WVVyWFNtZVdldHVXQ3hxOGhSbkYyZWoxU1daRWVNNFpRNGVSMjZ2c3llRWthREJ2Yk1UUlJZZlhiYkxYWnBEaWp5QjJhX2I5Y1JmTnBtcm9oaThobG1tb3N5eS1EU1ZJU0RQR0VKckVxMHd2MjFMNm11ejdlam5KSHBKX3Zkc1hsNFRxSVJrM2NQTEJtZVBwVdIBwgFBVV95cUxQUURQb0h2WVE2WEN6dEJHSnY5REowLWJCYjlabHgzVDNscmZzUmNNVUJvYnVQd2xBMDhsTXVESnVQSEJDdTdYQW9sUER6bThsRVZDcDdZT3lJdzdjRkNnOG03MTFkMjE3NkRzWDdDR1JMN181V1JYeVFhUGtpZ3pVeVVMRXNIaVhJSWtLS1I1QU5udHNhQUhTYm1RMWdXVmZtdVJ2bHhseXB6ZFY2TE44VS1hNGJkT3hYZDFXcXhRN1JpZw?oc=5",
+     "ts": "2026-10-24T13:50:21.000Z",
+     "polarity": 0.38,
+     "emotion": "alegria",
+     "intensity": 0.35,
+     "image": {
+      "url": "https://imagenes.excelsior.com.mx/files/og_thumbnail/uploads/2026/10/24/6adcb4ba5b14e.jpeg",
+      "width": 1200,
+      "height": 675,
+      "source": "og",
+      "credit": null
+     },
+     "host": "excelsior.com.mx",
+     "canonical": "https://www.excelsior.com.mx/redes-sociales/nuevo-pastillero-dr-simi-calabaza-precio-caracteristicas-y-donde-conseguirlo"
+    },
+    {
+     "id": "0hf0wjz",
+     "title": "Víctor González Herrera premia con más de 100 mil pesos a organizaciones",
+     "source": "El Pulso de Colima",
+     "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOdEwtNWQyQ2EwdDE0d2duQ0lDU2VnRkJoeWJMemZxeERRdUtid0FWV0s5cVRZVVV0U0FieHc4UWdQektCOEs5dkszVmN2dmJwYzZOMXNXM2hKbm1lQVpLaW9TNDVULUlpLTFzLVB6UElWQ1R1RlVuMXRpUnQxeEF6ZVdXTW1nVENRa0V4a0hqZXU5QnFiQWNnczR3YlNHQjFYR0pzRVVBd1A2dWtMR1NFRTh30gG3AUFVX3lxTE1HMHBxX1hYdEFrbC1pcllsbTV6LWZNTDl2Q3MxRGY3VDFhSmMxRlhZRkpPYXNidjFXcDV5bDNwNW5MTm1xcGQwZFprQTI1TVFLMlNMQzdpNnBMWUZmZHpnU3ZCaFlSVk1QNmNFOF9EeFFOd3NIeWFwZXBIYmhkNzNuTzAyaDhYalJGdllWR0MzSjZya2EyUFJpY1ZBazhTX1diR0NESGR1eVNhc0pHTFhwRkNVMDJTMA?oc=5",
+     "ts": "2026-10-22T23:30:38.000Z",
+     "polarity": 0.6,
+     "emotion": "alegria",
+     "intensity": 0.41,
+     "image": {
+      "url": "https://elpulsodecolima.com/wp-content/uploads/2025/11/Victor-Gonzalez-Herrera-Grupo-Pais-Mejor.jpg",
+      "width": 2400,
+      "height": 1600,
+      "source": "og",
+      "credit": null
+     },
+     "host": "elpulsodecolima.com",
+     "canonical": "https://elpulsodecolima.com/2026/10/22/victor-gonzalez-herrera-premia-con-mas-de-100-mil-pesos-a-organizaciones/"
+    },
+    {
+     "id": "18ekctz",
+     "title": "INAPAM y Farmacias Similares lanzan descuentos y alegran a millones de adultos mayores con credencial en noviembre 2026",
+     "source": "Ambito",
+     "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxOdWRBWF9WNlRRVFl0RWFiR0kwQk43UGc5OHAzN1A5SU1EM3RyU2hlZVFwMFZvQV9YYlI5MlRMSERQSTZEYm13NHJwT19RM2s1VFp4MXBNU0p4TzJrcU9mWFRrWWI1ZnoxanhHMWpzOHREUVQ2T3EwRVpPd2hXMnpNVjJ3MTYzdms3OFVlN2RIN1ZrUFphV0VEc3huZWRyMFlqRjlKTHcySWp4d2d2cWltbjhWRDRQYUlzNnQyeDM0RnBXcXRCWEN6ZHFQZlA2UUlfc2ZiSVBaN3dTNTBFSmcyOGZRb1R1cnV0Qml30gHwAUFVX3lxTFB4MXVZYS1VYnl3U2ZOVUdRakNZUVpqamY0UHctdnFudEdUYW91Y2IyQ2FJdUt6VE5kVHEya2dJdVZWUnM1S3FoV0tFLXNISlVKaDlpZEU5V2pLamZlaGg1NXVrd2tzaFJOc3Z3TXBDUENlSEw4UmdfTzFDMWtfcVVwX3FrVFlVT3BWS3ZxbFRlMmtuVzQzSE1vcloyT001NThkWFpfSEhLRTJuUUxTVzBqODg4TVBqOU5hR19MWTRfMkR1UFktaU1OOTBKX0w1bjg5X2lhMjA0eHVUZHdjUHk5OUhpdERmQTF4U1BmZHlSbg?oc=5",
+     "ts": "2026-10-22T13:30:00.000Z",
+     "polarity": 0.97,
+     "emotion": "alegria",
+     "intensity": 0.77,
+     "image": {
+      "url": "https://media.ambito.com/p/383e3b8ef35f58ccf6f1e51d99d78faa/adjuntos/360/imagenes/042/676/0042676795/1200x675/smart/adultos-mayores.jpg",
+      "width": 1200,
+      "height": 675,
+      "source": "og",
+      "credit": null
+     },
+     "host": "ambito.com",
+     "canonical": "https://www.ambito.com/mexico/economia/inapam-y-farmacias-similares-lanzan-descuentos-y-alegran-millones-adultos-mayores-credencial-noviembre-2026-n6336394"
+    },
+    {
+     "id": "1sfoo5d",
+     "title": "Así son los nuevos Simipeluches de la NBA, hay de Chicago Bulls, Knicks, Lakers y más; ¿cuál es su precio?",
+     "source": "Eje Central",
+     "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxQQm9jZHoxZnlJRERjbnEzM1hBRmZkSTFMakJOOFlQUVM0X3UxMjBRblg4Mm44bHpoWlJXYjl5RDlzRk9BOEE1VmxVaFgyNUl5dUs5TklJQW0yeXg5YnNkdUw4LTNtTk5TZ3FvM1JwdXVILUNSeVY1aFMwR0pIelp0M2RwLXdqXzI3ZEFmNzMzdk9zMUplYkZVRXdlTktfQ2VvUDdvRmxBd0hDeGJSVU13TmtfQlFMZnFzd2hiV2R4QUtZUERPbGV3VTA4aGh0Tm9pUGpPMEdjeUttZw?oc=5",
+     "ts": "2026-10-22T02:56:55.000Z",
+     "polarity": 0.54,
+     "emotion": "alegria",
+     "intensity": 0.37,
+     "image": {
+      "url": "https://assets.ejecentral.com.mx/dims4/default/e674594/2147483647/strip/true/crop/1200x630+0+35/resize/1200x630!/quality/90/?url=https%3A%2F%2Fk3-prod-ejecentral.s3.us-west-2.amazonaws.com%2Fbrightspot%2F1b%2Fd2%2F26709327428e8b5c5dcf4b667292%2Fpeluches-simi-nba.jpg",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "ejecentral.com.mx",
+     "canonical": "https://www.ejecentral.com.mx/nuestro-eje/asi-son-los-nuevos-simipeluches-de-la-nba-hay-de-chicago-bulls-knicks-lakers-y-mas-cual-es-su-precio"
+    },
+    {
+     "id": "0pba9si",
+     "title": "¡Chihuahua mágico! Captan a botarga del doctor Simi disfrazado de fantasma en pleno centro histórico",
+     "source": "El Sol de México",
+     "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPT0ItVGFJS2cyRXZWdFpyQXhDLV9wRzI4LWwtTkg0WVgzTnkzOWxOejBnYzR2bmZYbGtrUDZrY0w5N0doeXo4RlNqc3lfZmVwWW1weDl0YUlSeWhSZE80VmphVHNwX3hzRzNXWnFuU3U1aTJubWlKWmxYM0lHbGh0Rm83dzRwMVhWVG14R2pEUGdQNkw3YkNCMkNndVZTcW1lekRJUzQzX2ExYWpuLUtLVXBpbk1LWk5ha2c0cUpkMzNiZkRmQWZwZTRNcldCQjFOaUtHVEVUemE?oc=5",
+     "ts": "2026-10-21T21:03:18.000Z",
+     "polarity": 0.92,
+     "emotion": "alegria",
+     "intensity": 0.86,
+     "image": null,
+     "host": "oem.com.mx",
+     "canonical": "https://oem.com.mx/elheraldodechihuahua/tendencias/captan-a-botarga-del-doctor-simi-disfrazado-de-fantasma-en-pleno-centro-historico-32719368"
+    },
+    {
+     "id": "0nlo3ur",
+     "title": "Dr. Simi lanza nuevos llaveros de Halloween; precio y dónde comprar las figuras coleccionables",
+     "source": "Linea Directa",
+     "url": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxOZE9sbzVmQ2hjN21FV0xFWENiMk1nclhJamgwN2tHWDlHUnc0MGhvTlUxekZCRmIzMjBMWnI0V2EycjkxWkhTMUJYWnZBUWxxS0FBMWZ3eGZNYXMxT0tGTVp2RGJiaEdTUDF3QkRNYUF5U3dpc1lQcm40MGNSMmF1S3FEWEhIWVFBczlGSUJQbzdRM1ljeENqZXVGb3daVUdwbEVGMWdVVFphZjlDZ1ZWRHYtTGxlUVpzMU9WendDc1BqTTktbFEzMjhRS2tJNEZfLTNGQldWaDRkWmlQcGx1UmFuNXUzRzdrVE5WQnNWUko?oc=5",
+     "ts": "2026-10-21T18:18:17.000Z",
+     "polarity": 0.97,
+     "emotion": "alegria",
+     "intensity": 0.77,
+     "image": {
+      "url": "https://lineadirectaportal.com/wp-content/uploads/2026/10/simipop-1200x630.png",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "lineadirectaportal.com",
+     "canonical": "https://lineadirectaportal.com/entretenimiento/dr-simi-lanza-nuevos-llaveros-de-halloween-precio-y-donde-comprar-las-figuras-coleccionables-2026-10-21__1724432"
+    },
+    {
+     "id": "1rz5tpw",
+     "title": "¿De cuánto es el sueldo de un doctor del IMSS en 2026 y los médicos de Farmacias Similares ganan más?",
+     "source": "Fox Sports",
+     "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQX0RGeWJFTjA5a3FJVURONnZ2YmpPU29RazUzUXZ3c1FaSU1oRC1oeXFyZTRDN1MweEZVUC1jaGdCZl9kVGNWVlc3YUlDWkFLSFZvSm1NU2U1MlM1ZmkzbTlVMlRkOEZzT0RQN2N1QTNQRVpUUHdtN2tkdlFic1RieTFsQnRCOWFFT0dyVlFyT1gwYkhUQ2pDRGpQZDczQUw2NGk0WmZpU2Y3Q0d6UW9oRTlXZ3ZoWkdfMmVBQ0JTNmFVZWczMVhPbUh6VkhwcjZjbDA2SFJfdHYzWWZJ?oc=5",
+     "ts": "2026-10-21T14:07:01.000Z",
+     "polarity": 0,
+     "emotion": "neutral",
+     "intensity": 0,
+     "image": {
+      "url": "https://www.foxsports.com.mx/resizer/v2/VW53Y5GIRZGSHJRRKP3OWST3CQ.jpg?smart=true&auth=7a33ceef6484436ea9e56cb18fa500f7200fb1b6c8f11b46e97709084a48a95a&width=1200&height=630",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "foxsports.com.mx",
+     "canonical": "https://www.foxsports.com.mx/2026/10/21/de-cuanto-es-el-sueldo-de-un-doctor-del-imss-en-2026-y-los-medicos-de-farmacias-similares-ganan-mas-uti/"
+    },
+    {
+     "id": "0nx0b3f",
+     "title": "Tienen IMSS, pero prefieren pagar consulta: Guanajuatenses denuncian largas esperas y mala atención",
+     "source": "Periódico AM",
+     "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxPc3NZaGVwbTluYVhveHM3Zml0Y0h0Smx5Nm1pS3NCTVRTQTg2dUNsc0I0czFRU2FwQ2QtNW9DQm9xUU5yZ182RGptaXByR3hrUGdRdm43UWxtdkN3Vk1lS1NRcF9aal9kanJXc2VuWHJaTUpQdWpzTk93bzlRNmdTc3UtQXY1SWZJSlNNNmhsZnhBcEsydTh0emxrZDlqOFRjV2o0R2pnZG5wc0JydkVpaFhPUG96YlJLOVVMYjU3VGJsWEJQQUcyRTVFU1NCcW51VU9YMFp3T05lTjAyeTBfaXlwN1NselZoVlE?oc=5",
+     "ts": "2026-10-21T10:05:00.000Z",
+     "polarity": -0.69,
+     "emotion": "enojo",
+     "intensity": 0.73,
+     "image": {
+      "url": "https://s3-am-btat-server.s3.amazonaws.com/wp-content/uploads/2026/10/IMSS-1.jpg",
+      "width": 1200,
+      "height": 675,
+      "source": "og",
+      "credit": null
+     },
+     "host": "am.com.mx",
+     "canonical": "https://www.am.com.mx/guanajuato/2026/10/21/tienen-imss-pero-prefieren-pagar-consulta-guanajuatenses-denuncian-largas-esperas-y-mala-atencion-1857191.html"
+    },
+    {
+     "id": "0x7m2e2",
+     "title": "Médicos de Farmacias Similares perciben salarios superiores a los del IMSS en 2026",
+     "source": "Mi bolsillo",
+     "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNdVVqSU5fQmJVVTJiWHR2VEx3NE9IZGJhb1dCSTRuQ2RHV2IwdXBoOXQxZ2pYYV96Unl5VlpfeDB4cHpRYVVaMG8zZUNOcWVfeEF5NXNGaGtuenREYktabU1ibWVOZ0xzVnhSS1ViZWxVYzE4YjVSTlM1Y3JyTWlCdDJNa19rOTgxQXdsMmNLNlpnUnZZYWNiV21JTmI3UjVmc2tCZ1p2VjBjYm9nX1p2dzNRekpfN2EyMHpqMlkzUkVKMUJYNHJwQzMyQkJ6Z2lX?oc=5",
+     "ts": "2026-10-19T19:39:00.000Z",
+     "polarity": 0,
+     "emotion": "neutral",
+     "intensity": 0,
+     "image": {
+      "url": "https://assets.mibolsillo.com/__export/1792439239669/sites/debate/img/2026/10/19/20261019_123219566_cover.jpg_661701459.jpg",
+      "width": 1600,
+      "height": 838,
+      "source": "og",
+      "credit": null
+     },
+     "host": "mibolsillo.com",
+     "canonical": "https://www.mibolsillo.com/empleo/medicos-de-farmacias-similares-perciben-salarios-superiores-a-los-del-imss-en-2026-20261019-0033.html"
+    },
+    {
+     "id": "1htgf5v",
+     "title": "Bebé se disfraza del Dr. Simi en su primer cumpleaños y desata ternura en redes",
+     "source": "Diario Cambio",
+     "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNNDNiYkxtbC1BcE5vQUZHcG9jZGo1bDNvUmhYV3JxUmIzaTJBckp5dkI4T2xWMWw4dm8yMGsyekFXVmU4NkdDWWpYTTlORU1YekNLLVJDS3FQYjB4Zk9jc0NGRlV1N2VoUEpCQm5tcXV5TC1EeWJodFFtTV9fMmtOWHRzMllEbDNwSmcxUWt6ZGM4dDh2V05GUnV2QzR3VkduelRCM2FSU0R3aTV5NS1kMXBsdlVncnhkeEo3VzVhNHZKUFBxRGN0Sw?oc=5",
+     "ts": "2026-10-19T18:38:51.000Z",
+     "polarity": 0.97,
+     "emotion": "alegria",
+     "intensity": 0.76,
+     "image": {
+      "url": "https://www.diariocambio.com.mx/wp-content/uploads/2026/10/Bebe-celebra-su-primer-cumpleanos-con-botarga-del-Dr.-Simi.webp",
+      "width": 1200,
+      "height": 675,
+      "source": "og",
+      "credit": null
+     },
+     "host": "diariocambio.com.mx",
+     "canonical": "https://www.diariocambio.com.mx/2026/lo-mas-viral/bebe-se-disfraza-del-dr-simi-en-su-primer-cumpleanos-y-desata-ternura-en-redes/"
+    },
+    {
+     "id": "1v7t0el",
+     "title": "Conquista las redes bebé que celebra su primer cumpleaños vestido de Dr. Simi",
+     "source": "Entre Líneas - Noticias de Chihuahua",
+     "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPeEpCc3lGVzdJbUhudl9zTU1oSGVYX2hCREJOZVVnTHZDT3NEMlUyT1ZhOWpuOUF5U0JBckZJcURnS1Z5UjBkdnRUQVZPbzRuTUphVVZYRnZCclV6WV9ZZXY5OVpaT3U0bjRsTGw4MjhadlFsSHp5TExxMi1PUTVxSXp0UWhCdDdTMXRhT3BMeVY5R19hOFBtc0lRYU9xc194UzlZNkNNaw?oc=5",
+     "ts": "2026-10-19T12:04:39.000Z",
+     "polarity": 0.98,
+     "emotion": "alegria",
+     "intensity": 0.78,
+     "image": {
+      "url": "https://entrelineas.com.mx/wp-content/uploads/2026/10/IMG_1583.jpeg",
+      "width": 480,
+      "height": 320,
+      "source": "og",
+      "credit": null
+     },
+     "host": "entrelineas.com.mx",
+     "canonical": "https://entrelineas.com.mx/conquista-las-redes-bebe-que-celebra-su-primer-cumpleanos-vestido-de-dr-simi/"
+    },
+    {
+     "id": "1dejgx1",
+     "title": "Intervención de las farmacias privadas para combatir el desabasto",
+     "source": "Milenio",
+     "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxObndjb05EYjBBZHlkRnhZMnA2M1BKek9UNWRtMUlqTFlnX1RGS2JGdTFkWC1YU1BfUHZCZFNsaFJITkFKcFltTDUxU0lMVjd1TUhES2dYdGNERldCNEQwZm5WYjFXbGtpcFo1WXBTcVFCNDFJUjlMWDRmZG4xTW1Wc2Zpay03Y2daOWd5cXBBSDRuT3Vod1VCS1pQa2hUSmdfM2ljN3FxYzRyTGhMQkNqcFJtblF5bGMzM3FqLWhCVktqbWxRbjJ0RS1vTE5oa2hWZzM0SjQ5OExzR2FiT3lRN3I2UlBUODVtOUQ5QlgtNXh6U1ROaVHSAfYBQVVfeXFMT3JOSWFPVTBJbGM3amt2eU5Icm10RGdtVTdZQzdUSFFpdEJHLW9BWWRHd29abW1GaFZXdElFLWJybWZ1MmhOdi1tYlFXeDQxTTlzdk95Rk45WVhZcmFSaXB1a1Rzck9fazhCem1sdlRyVFpUejNuYWpsYm5zQlloRzdIYWhVeUFUQkRsUEd0VVBwb012Qy10aWs2b0hwQ3VDOXdnemhpSUo4eHVSMUlzUW9RTVV6cGRTV21uNHc5WThpeDRuaWtnVk9BYU0yVVpPZTFWQkdzZUhZTjJIRzhGeXdORlRXWUxFOEdJZmdWVE5aazRGamRR?oc=5",
+     "ts": "2026-10-19T06:31:31.000Z",
+     "polarity": 0.42,
+     "emotion": "confianza",
+     "intensity": 0.29,
+     "image": {
+      "url": "https://cdn.milenio.com/uploads/media/2026/09/19/imagen-firmas-pluma.png",
+      "width": 600,
+      "height": 339,
+      "source": "og",
+      "credit": null
+     },
+     "host": "milenio.com",
+     "canonical": "https://www.milenio.com/opinion/victor-manuel-sanchez-valdes/columna-victor-manuel-sanchez-valdes/intervencion-de-las-farmacias-privadas-para-combatir-el-desabasto"
+    },
+    {
+     "id": "1mxs349",
+     "title": "Farmacias Similares Amplía Su Apuesta por Nuevos Negocios al Amparo del Partido Verde",
+     "source": "Diario CAMBIO 22",
+     "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPLXBRWTVCU2V5R0dkUVY4MTVWSzBjQTJpVGFBUXd1LTZsTmhlcXNtc19kX19paWdnTkVram0tUDRpbDk1SzJqV01jY21SQlM0cWVDWmxMaUY3UVBibmVXREtNX2o5RnhRT2R2aHpodDV0QlhkMTZyN3ZLX040VlY2Zk10bHdjdVpIYVFFY1ZnN29CLUFYU3hqQXRxMWFkcFRqV1NvNlJHeU94STFEemdHcW1R?oc=5",
+     "ts": "2026-10-17T22:24:43.000Z",
+     "polarity": 0.38,
+     "emotion": "confianza",
+     "intensity": 0.27,
+     "image": null,
+     "host": "diariocambio22.mx",
+     "canonical": "https://diariocambio22.mx/farmacias-similares-amplia-su-apuesta-por-nuevos-negocios-al-amparo-del-partido-verde/"
+    },
+    {
+     "id": "1bddrzn",
+     "title": "Bebé mexicano celebra su primer cumpleaños disfrazado del Dr. Simi y su reacción al quitarse la cabeza se vuelve viral",
+     "source": "Infobae",
+     "url": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxOYWFISlB2d2hUSTh5dWhkOE5NT1UwVjJCS3ItM3ZieHBqbjRMX1ZGNmpKcGc3UWpBcTN6TFVEZmlaR0FlaXZ2N2gzTmhDR0syR0p4R3F2OG5QLWlwZjJGVUZXcGpPRjFfcmllSzd2NEFtSm9vb2dzcXR2d0JfbVdrSExRazl5TkVhZXhNSE91Z1gwYjF5RFBQSURxQW9SOWs4RFJldjM2SW5DRHRFZzAzQUhUWUQyZGl1SWxzaGxReV91RDBKamNhTFNoYW8yNDRBQnUxeWJ3UnZ4SUpMQjNDZ3RvYlp1UmpjRDFxbWIySTFkZ9IBjAJBVV95cUxNZHFfaXEwRk9jMVFPcHk5ZXVPNG55T0NZWEk3NndCTVY2ZHRsa0RZX3h6LWpTQmdOQWg0ZXFfSnA2MGctODNXbTNSMURvbHhZT0xwTW5qY2lNRE5ZLW04QUM0MWRLM2o0RDlMMnIwUEZtREtDSVBNYThzWU9tTjQ1eldHZTR1eklyckU3TGZQVG51c00tUzNpYVNkTHZFdUVoWG9vUjBZSGJTSmRyZHoxX0ZMNHcwX1ByczUyMTlOVlZGbFlaTlZQOFVyaUIxcnNxeFVyTmt2aG1feVdRQ0txeGdEWnkyYmsyNld4Q2hhYnd0QXkwdGFoUEs1X2xMbXNLQmZOdEpmQWdDZW5Y?oc=5",
+     "ts": "2026-10-17T07:00:00.000Z",
+     "polarity": 0.97,
+     "emotion": "alegria",
+     "intensity": 0.82,
+     "image": {
+      "url": "https://www.infobae.com/resizer/v2/NRD3LK3KLZFP3E6FBBHHLQ7UFQ.jpg?auth=8e3973de0adbe2e34cdb9e2c1aa7eb329c58f04b95c2292ab0497ae3574ad946&smart=true&width=1200&height=630&quality=85",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "infobae.com",
+     "canonical": "https://www.infobae.com/mexico/2026/10/17/bebe-mexicano-celebra-su-primer-cumpleanos-disfrazado-del-dr-simi-y-su-reaccion-al-quitarse-la-cabeza-se-vuelve-viral/"
+    },
+    {
+     "id": "0rensvv",
+     "title": "El impulso del Verde abre a Farmacias Similares la puerta de nuevos negocios estatales",
+     "source": "SonoraPresente",
+     "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxQM0s2NkhjaU5CZG91VU9ULUZGM0pFamdpYi1udGNVLVBaZDBucXQ1YWl3cmdGdFFfREllS281WTB0WS00dFJYamhnZFlsemNZVzBBNVZPcEsxTlJoNGpDY2l6NXZvOGxUbEFHQ1lUTS1pMXYyTUk2aGtRVmhhdC05eFBjOHFFY29wVzViRmhVZ0dFUXduUnVabmpoTFVUaE9yX0tqTjlqVkFteWRKTGhnS3g0dk91eHFLMFcxdldkVQ?oc=5",
+     "ts": "2026-10-17T01:27:40.000Z",
+     "polarity": 0.66,
+     "emotion": "confianza",
+     "intensity": 0.45,
+     "image": {
+      "url": "https://sonorapresente.com/wp-content/uploads/2026/10/6ad2b85f0507f_1200_630.jpg",
+      "width": 1200,
+      "height": 630,
+      "source": "og",
+      "credit": null
+     },
+     "host": "sonorapresente.com",
+     "canonical": "https://sonorapresente.com/2026/10/el-impulso-del-verde-abre-a-farmacias-similares-la-puerta-de-nuevos-negocios-estatales/"
+    },
+    {
+     "id": "1prylzy",
+     "title": "El Dr. Simi más pequeño: Bebé festeja su primer año con un adorable disfraz | VIDEO",
+     "source": "Luz Noticias",
+     "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxQRG9yYjI0TnBaekd4SThBQlgtOVpOcnJoYW5DaVFFYjZ6eDQxR1NPc3RvUHF0UWMxZExudTEwb2pFVHR0S3ktOTNWR0c2ZEowZi1fcEUwaG83YWZvX3FDS2l4eDdTVm9SeUVaV1d5Rmxvb2s0S1dzcjhqd2I1a2Y4XzR6bERsOXRfRnlqaEVZNDFYdFBpN0VrUHlLRjk3aF9oV2NQMVUyZGh4U19RSDdXX0ZuM2hpUVlJTm5vSzJSeEhzZmlQQWFjSExyTVLSAdIBQVVfeXFMT0s3ZzFzYmZsTlFIUHI4QVUzNFdWcFU3VDdmOHMtQWd2SjlQamFXMTJ2Z1k4Mmh4SDBHdWUzaTFoVDU5TE1LMEdENEN1X3B2QUR0YnVPdnV5MTF1VWM2bTFIRHNaRTNHZ29iMk9yeDUyZmgyeDB5dkZtNGZ5c3pNWUN6OHU4VkFqQ1pxcXI0TUZzVzNOa0ZfX29vTElYYThKTlp6eUw5V29LMFRKY0VrVVlzdTFrV0d0MDFXdVNubThWd0l3RldXMHlaUjV2bFZhSG9n?oc=5",
+     "ts": "2026-10-16T21:58:00.000Z",
+     "polarity": 0.98,
+     "emotion": "alegria",
+     "intensity": 0.78,
+     "image": {
+      "url": "https://blob.luznoticias.mx/images/2026/10/16/diseno-sin-titulo-1-8cf94839-focus-0-0-1200-675.webp",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "luznoticias.mx",
+     "canonical": "https://www.luznoticias.mx/2026-10-16/mexico/el-dr-simi-mas-pequeno-bebe-festeja-su-primer-ano-con-un-adorable-disfraz--video/310288"
+    },
+    {
+     "id": "029bbck",
+     "title": "Bebé festeja su primer año como Mini Dr. Simi y causa sensación en redes",
+     "source": "El Imparcial",
+     "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOTHRuZVk4TVhZbThOdDYxejJtVHVSdVRXd09ZbU1IcmRlMVE3QlViSHpmaWFvcXJUM2FzVk5aMXNVYUFsVE05RVhNRjdvZC1OZ0E4aWlRRHVfeVB5cmhoS2tfUE1RMVdYVFFZbUJoNTBCcjl6d3ZMUGdtN3lEdXhkM2kyaU02UFZCNlRZUTIwLWJHMGZQc2VMeFQ5Q2pyTHN6RFBaR0ZldFZ0anVJMGdQSkFqMmk1aktMX01PcEtR0gHYAUFVX3lxTE91WXRhS1NaS3FHSkt1SGZaa291RU9mbDN3bHJNUHNRUXZDODRVamQ5Z213c0tPN3lIcjZDY1NzZE92SHluOHczWDk5REwzNWI3MFBidkNGWjJlV0l2c3ljUGxCYThOMUZEd2o2djRMd1lVanJKTEJ5c2g0c2tqOGpDSWpsWXZDbEJvaTN5cjdJbzVQOGdkVWZRNEdsd3BFUl9LZEo4Uk5BWXowM21pb0tvdmhWMUdzWHB2SFE5M1ZneldhZ2dJdG9jUnZPQkQtY3V5UnZ1a2pFdw?oc=5",
+     "ts": "2026-10-16T07:00:00.000Z",
+     "polarity": 0.79,
+     "emotion": "alegria",
+     "intensity": 0.67,
+     "image": {
+      "url": "https://www.elimparcial.com/resizer/v2/F4J6ZL4AN5GLNDOPMTHA7D745Q.jpg?auth=ea1cbf3f53f3f94d64913c65f0b24d3f70502e628150cf2933ea8647d39c8f3e&smart=true&width=1200&height=630&quality=70",
+      "width": 1200,
+      "height": 630,
+      "source": "og",
+      "credit": null
+     },
+     "host": "elimparcial.com",
+     "canonical": "https://www.elimparcial.com/locurioso/2026/10/16/bebe-festeja-su-primer-ano-como-mini-dr-simi-y-causa-sensacion-en-redes/"
+    },
+    {
+     "id": "03zeg20",
+     "title": "¡Farmacias Similares y Star Wars! Salen a la venta peluches edición especial de Dr. Simi con trajes de ChewBacca y Yoda",
+     "source": "Telediario",
+     "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPcW4yendEd0ttUmRrV29oTVJ2NVlDQWh3NWJ2VUJEdHI3bWdDMW13TUphOHkzRWRRbFBPN3lXWkpKZGN5V2ZfS1pYbkRiZ3UwWWlCUDJhX2ljWElWanNSLUR0eGJVSVZ0V1NIb0FpM0tEU1l5M2tRQkFGOFRsbkFnZTFuZ3MyUXk3LWJFQy1YdVhld1FjVlhBWklXejRjdnfSAZ8BQVVfeXFMTm0tTk9QMHlHMmRqMmo1MHAzejRGdTRvS1ZXQkZreUJnYzN6clNwYkFQNldPWDVLcnUyRF9SVGRUUmNCQ1FGVlFhVkp4MmZGSl9wc3VVbjl0NnZzNlZvM0NaMFdrYWpNY3ZEdHB2YnNoZzZCOEhvQ1dmQjZwcWJQaERhRGNIUmhiU3F3eThGNGcwTENfODdiSldmdGhaYUpv?oc=5",
+     "ts": "2026-10-15T22:53:00.000Z",
+     "polarity": 0.96,
+     "emotion": "alegria",
+     "intensity": 0.83,
+     "image": {
+      "url": "https://cdn2.telediario.mx/uploads/media/2026/10/15/colaboracion-farmacias-similares-dr-simi.jpg",
+      "width": 1200,
+      "height": 678,
+      "source": "og",
+      "credit": null
+     },
+     "host": "telediario.mx",
+     "canonical": "https://www.telediario.mx/tendencias/farmacias-similares-x-star-wars-munecos-de-chew-baccca-y-yoda"
+    },
+    {
+     "id": "0fiouls",
+     "title": "¿Quién gana más un médico general del IMSS o de Farmacias Similares?",
+     "source": "Tus Buenas Noticias",
+     "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNTHdJLWtid2hMLVdmTHk5UUdfcGl4R3FPbzNza1BvRnpHcmdoOGdSYkNza1F2LW13OGNjUk9kY3BaZzgyRHlOdDdndUtpSVBHbmZPQWtmWC1KdnFuQVNFUkJVUnpkRnpFTldROXc5aWZTRDlFM1NpT0RPc1FCd1FDSFFGVENOZk9aeWJlelA1a1p1bTlUUGF0dG5uR3pGd05wMloyTW0tY2dCOVp6SDR1S2VET2JzNkJMV3BrOUUyaUZNY1HSAcgBQVVfeXFMTzRYRUlrYWNvYTdHSkM3YzNDYWg3ZXlSOTREM1NBQnEwVzhiX2ZhbmZLdGZlNFBZZkMzQ2dFZTRxaUJZR2RqQWM4VXY1ckpFZTc0azRnZ0xqanJyQXA2aUxZMGdsaDZkSTQtYmQxbHpuRmFSczRiMmVxM3lCNVQ2RFZjeG1DN1o3Z0N1YUVvRXQ2bTRQQmotUktPR2Z6ZzZuN0xMU1RtWEZuSlg0dE9Oa2w3dXRYcHJZRjMyUzl6TUNyMzB5S2NzRGU?oc=5",
+     "ts": "2026-10-15T21:46:00.000Z",
+     "polarity": 0,
+     "emotion": "neutral",
+     "intensity": 0,
+     "image": {
+      "url": "https://blob.tusbuenasnoticias.com/images/2026/10/15/quien-gana-mas-un-medico-general-del-imss-o-de-farmacias-similares-7e1e0144-focus-0-0-1200-675.webp",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "tusbuenasnoticias.com",
+     "canonical": "https://www.tusbuenasnoticias.com/noticias/mexico/2026/10/15/65745-quien-gana-mas-un-medico-del-imss-o-de-farmacias-similares"
+    },
+    {
+     "id": "122kyhp",
+     "title": "9 secretos impensables tras Farmacias Similares y Dr. Simi: Franquicia millonaria, tragedias y más",
+     "source": "Debate",
+     "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxQR2ZSSExKc1RCQjBTRUl3Si1SdFBtWWtjd0FTVXhjSk50dF9iM3lfbzZ5aE1XQkE5bWxfU2lsdk1JM2FnVXhURW5ULVI0NG1ORkFzWkF2Mno4X1FPMll2QklUeDBRRDhrMHJySnlBcFZNRzQwTnpWWXExRlIwLUVsVU1OVGV2MHNVZTdGRkpIMTlpM1ZnY2gzNHVSQjF2S1IwSGVVMW1TcjlaYmlVQnlvT1FkMFBKNThZUzNSSEltMllwazY4Sk9VT0lkRDJOYVVPQ21SSHNnNmw?oc=5",
+     "ts": "2026-10-15T06:00:04.000Z",
+     "polarity": -0.66,
+     "emotion": "sorpresa",
+     "intensity": 0.83,
+     "image": {
+      "url": "https://assets.debate.com.mx/images-formats/originalxauto/t_2-p_9-q_100-ar_191-100-fpx_1000-fpy_612/jpg/2026/10/14/foto_-_2026-10-14t225539_027.jpg",
+      "width": 2000,
+      "height": 1047,
+      "source": "og",
+      "credit": null
+     },
+     "host": "debate.com.mx",
+     "canonical": "https://www.debate.com.mx/9-secretos-impensables-tras-farmacias-similares-y-dr.-simi-franquicia-millonaria-tragedias-y-mas-t202610140076.html"
+    },
+    {
+     "id": "1u4tseb",
+     "title": "U.S.-Mexico Foundation reconoce a jóvenes empresarios mexicanos",
+     "source": "La Voz de Querétaro",
+     "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxPdVJocXZDNW5SVlV1UmwwZndzb3ZfR0VDTGhvQTRPTVBfR0hhamNUV3poMW5WTjQzVWtZY0puRzJ3TmpCYUp3Nkk5Y213OFJsMk9wcjY0SHJ0QkpMLXkyYnE3VUJLX25XUHNFZ1dWWkJWSXAzYmItM1IxaXl5ZXgyVDIzMklUQmgzdU9rSEpEWWNDQnJENnNKV1NITkQxY2ZSblRXQ0JlRUtHbFdKMkVYbk1qTVR4OFBFemdtSkZ6aENDY2fSAcgBQVVfeXFMUDlPUXZvOTdqaWdYdTdSZ2Y2bWFOTDlQUkNLQUZBWFMzZ25HNnZURWJVY2FJSGMwTFRwX3JfazlSVUlNeUZScE1fVkFVX0F3RmlZbnYtMkZIQ1JVS0FZVkk5UUlvY0k1RkpzNDRaMTZPRzVORjBvMFZXc3ZGbTVVU3JRSlpCLVdRSFRIYXZkMEdaVmRVQkNyQldLZEEwSHY5WW9kVXd4Q0JVeDhrU05ZanVnelVXbFRiR0dKejRjdGNmaG04ZTRGbHY?oc=5",
+     "ts": "2026-10-15T05:05:23.000Z",
+     "polarity": 0.54,
+     "emotion": "confianza",
+     "intensity": 0.37,
+     "image": {
+      "url": "https://lavozdequeretaro.com/wp-content/uploads/2026/02/lavozdequeretaro.com-recibe-victor-gonzalez-herrera-premio-de-lider-empresarial-2026-02-05_11-35-58_346263.webp",
+      "width": 1200,
+      "height": 630,
+      "source": "og",
+      "credit": null
+     },
+     "host": "lavozdequeretaro.com",
+     "canonical": "https://lavozdequeretaro.com/politica/u-s-mexico-foundation-reconoce-a-jovenes-empresarios-mexicanos-victor-gonzalez-herrera/"
+    },
+    {
+     "id": "1wd6sdq",
+     "title": "Farmacias Similares: ¿cuánto pagan y qué prestaciones ofrecen?",
+     "source": "El Mañana de Nuevo Laredo",
+     "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQTG94WVFOanhOSWNsVDZua2JqdG05dlpXWGhWWkM1SHg5aFA5TGVPZEV2NlhXX1lDOEZEdDZ6aEtXVTQ5ZU5SNnZud2pma3VRcVBRUTB6NERmektvNDNIaXE4OXp5WF9zMmF2cHZ2Ui1reUxmcDktT1FwZTdJNVhIQ1JMY0FVNlppTGx4dE13QVNZSnI1OWQ1dVVsbmdtRnYzTWRMZ3RRRUM1UmhCaU45VHRWR25Gdw?oc=5",
+     "ts": "2026-10-14T19:02:38.000Z",
+     "polarity": 0,
+     "emotion": "neutral",
+     "intensity": 0,
+     "image": {
+      "url": "https://img.elmanana.com.mx/wPeit5Fx5Y8ybLtrjAvGK5YKgEhNDGKnBvmayFyEOog/rs:fill:1200:630:1/g:fp:0.5:0.5/f:jpg/aHR0cHM6Ly9hc3NldHMuZWxtYW5hbmEuY29tLm14L2ltZy8xNzkyMDAyMjcyNTY2LWt3dm9oeS5qcGc",
+      "width": 1200,
+      "height": 630,
+      "source": "og",
+      "credit": null
+     },
+     "host": "elmanana.com.mx",
+     "canonical": "https://elmanana.com.mx/nacional/2026/10/14/farmacias-similares-cuanto-pagan-y-que-prestaciones-ofrecen-182527.html"
+    },
+    {
+     "id": "029ah5d",
+     "title": "¿Y si este mes pudieras gastar un poco menos en tu tratamiento?",
+     "source": "El Heraldo de México",
+     "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxOc2JSZVREYTItSWJia2pHOG1aeWVLRXJnYUNIQnd2ZFRqeHBvR3BpTEJNSGZVQzU1djJVRmxYYy1KVngtQjRoaGR1X3RBSlB2N3dDclZDS2ZVeHo2cHl4TDJCQVFnQ25oVmk1RlJFLWpWc2dMd3p6MTVnYXVNc1k0aTVMRmV5UFVtV2IxUDlnSlF6akRHeEZSS1F0Mk81WUVsQVItMVdyWjgwci1oUmEtTG4yZG52TkMzNnpXTEctOHhfR2ZE?oc=5",
+     "ts": "2026-10-14T07:00:00.000Z",
+     "polarity": 0,
+     "emotion": "neutral",
+     "intensity": 0,
+     "image": {
+      "url": "https://heraldodemexico.com.mx/u/fotografias/m/2026/10/5/f1280x720-1337477_1469152_5050.jpg",
+      "width": 1280,
+      "height": 720,
+      "source": "og",
+      "credit": null
+     },
+     "host": "heraldodemexico.com.mx",
+     "canonical": "https://heraldodemexico.com.mx/tendencias/2026/10/14/y-si-este-mes-pudieras-gastar-un-poco-menos-en-tu-tratamiento-901893.html"
+    }
+   ]
+  },
+  {
+   "id": "sector",
+   "label": "Farmacias en México",
+   "query": "farmacias México",
+   "windowDays": 30,
+   "n": 66,
+   "score": 15,
+   "mood": "positivo",
+   "recent": {
+    "n": 21,
+    "score": -10
+   },
+   "prev": {
+    "n": 45,
+    "score": 27
+   },
+   "delta": -37,
+   "dominant": "alegria",
+   "emotions": {
+    "alegria": 17,
+    "confianza": 13,
+    "sorpresa": 2,
+    "tristeza": 2,
+    "miedo": 5,
+    "enojo": 13,
+    "asco": 1,
+    "neutral": 13
+   },
+   "series": [
+    {
+     "d": "2026-10-13",
+     "n": 4,
+     "score": 0
+    },
+    {
+     "d": "2026-10-14",
+     "n": 4,
+     "score": 25
+    },
+    {
+     "d": "2026-10-15",
+     "n": 2,
+     "score": 0
+    },
+    {
+     "d": "2026-10-16",
+     "n": 4,
+     "score": 75
+    },
+    {
+     "d": "2026-10-17",
+     "n": 0,
+     "score": null
+    },
+    {
+     "d": "2026-10-18",
+     "n": 0,
+     "score": null
+    },
+    {
+     "d": "2026-10-19",
+     "n": 2,
+     "score": 0
+    },
+    {
+     "d": "2026-10-20",
+     "n": 8,
+     "score": -87
+    },
+    {
+     "d": "2026-10-21",
+     "n": 2,
+     "score": 0
+    },
+    {
+     "d": "2026-10-22",
+     "n": 0,
+     "score": null
+    },
+    {
+     "d": "2026-10-23",
+     "n": 2,
+     "score": 50
+    },
+    {
+     "d": "2026-10-24",
+     "n": 0,
+     "score": null
+    },
+    {
+     "d": "2026-10-25",
+     "n": 3,
+     "score": 100
+    },
+    {
+     "d": "2026-10-26",
+     "n": 6,
+     "score": 17
+    }
+   ],
+   "headlines": [
+    {
+     "id": "0740mca",
+     "title": "México crea consejo científico para digitalizar el abasto de medicamentos en el sector público",
+     "source": "CódigoF",
+     "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQV2d6WkFPckdfdkFaYnJfNl93QUtzRi1yRk1mUFRXX2YtMjdtUS1mUGNabDJPY01vYTJHcmxpOXpaZzZISEkxaHJBVHRLaHRGaTQ3M21WQ1pYeExyZy1HTE5aYVdWRHQ1U3o2STdYVTJFZWJ0UjZyN2t1VGlOZGszc2w4dGdNMExoQUhNNWNZeFkzcEw1MWQwOUhITDh0VkszYm1PaTY5ZXUyWFdRN0lKdHV3eTY?oc=5",
+     "ts": "2026-10-26T23:09:26.000Z",
+     "polarity": 0.29,
+     "emotion": "confianza",
+     "intensity": 0.21,
+     "image": {
+      "url": "https://codigof.mx/wp-content/uploads/2026/10/Consejo-Asesor-para-la-Transformacion-Digital-del-Sector-Salud.jpg",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "codigof.mx",
+     "canonical": "https://codigof.mx/mexico-crea-consejo-cientifico-para-digitalizar-el-abasto-de-medicamentos-en-el-sector-publico/"
+    },
+    {
+     "id": "1x0m7x1",
+     "title": "Mientras hoy la Coca-Cola en México es una bebida, en la antigüedad se usaba como una medicina",
+     "source": "TV Azteca",
+     "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxQYVpVc2lKX1lHMVpvSkdJNWZtcUJjdjN3OFR0MlB0ZmNjUG9iZWRLemZKR2tIbkRYaGJfRmJ1a2FZT21aanNUZndiMVltZENEUl81ZVVHV2ZyenRPOWZ6QXVnWHRxWDFjTmpXelZaa01PWHBJU0RURC15d0RKVnNhczBOX1dxMHJRM09PMW90Q2lyLUNROEVVSE9hd2Q1bFhSSjZ0YlRvZnROcGxaZHBFcnZ1R0NhOExvMGN1RzhBQ2lOcDhjN2RwbnVJYkJfdDdFUUJDa2JNWXPSAdgBQVVfeXFMUGFaVXNpSl9ZRzFab0pHSTVmbXFCY3YzdzhUdDJQdGZjY1BvYmVkS3pmSkdrSG5EWGhiX0ZidWthWU9tWmpzVGZ3YjFZbWRDRFJfNWVVR1dmcnp0TzlmekF1Z1h0cVgxY05qV3pWWmtNT1hwSVNEVEQteXdESlZzYXMwTl9XcTByUTNPTzFvdENpci1DUThFVUhPYXdkNWxYUko2dGJUb2Z0TnBsWmRwRXJ2dUdDYThMbzBjdUc4QUNpTnA4YzdkcG51SWJCX3Q3RVFCQ2tiTVlz?oc=5",
+     "ts": "2026-10-26T20:51:07.000Z",
+     "polarity": 0,
+     "emotion": "neutral",
+     "intensity": 0,
+     "image": {
+      "url": "https://tvazteca.brightspotcdn.com/dims4/default/5f47715/2147483647/strip/true/crop/1920x1080+0+0/resize/1280x720!/format/webp/quality/90/?url=https%3A%2F%2Ftv-azteca-production-tv-azteca.s3.us-west-2.amazonaws.com%2Fbrightspot%2F03%2F3e%2F6325e36d4e3e8afe76ba4306be07%2Fhistoria-coca-cola.jpg",
+      "width": 1280,
+      "height": 720,
+      "source": "og",
+      "credit": null
+     },
+     "host": "tvazteca.com",
+     "canonical": "https://www.tvazteca.com/aztecauno/estilo-de-vida/hoy-la-coca-cola-en-mexico-es-una-bebida-en-la-antiguedad-se-usaba-como-medicina/?_amp=true"
+    },
+    {
+     "id": "0xhpv6z",
+     "title": "Por qué cada vez más mexicanos eligen Farmacias Similares para su atención médica",
+     "source": "Revista GENTE",
+     "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNUVB0a3pGclZrUXJlcF9sV0xSOUQ2Y2JGbUE1Zi1PTVg2TnE2Zkg5eXJoRjJMRTlYU2l2a2dmVGl3X2ttTi00U0k3TzRoZ19JXzNQZDhVZ19ZQlpoSWpxLXBEVERoekdBcDdsSVdLdDZ4dThYMFN2Y19SRU1oXzZCY0xXNHdqSjk0LVBjRDV1RzVrODczSzl5NEVmT01RcXQ1alVnWXd3aldTbUtMM1lzQ0M4VXRpallvT1VvZENMNG5uSW91bURlajRqQ1ZfVW8?oc=5",
+     "ts": "2026-10-26T16:28:28.000Z",
+     "polarity": 0.46,
+     "emotion": "confianza",
+     "intensity": 0.32,
+     "image": {
+      "url": "https://www.revistagente.com/wp-content/uploads/2026/10/article-idea-4588-1200x800.jpg",
+      "width": 1200,
+      "height": 800,
+      "source": "og",
+      "credit": null
+     },
+     "host": "revistagente.com",
+     "canonical": "https://www.revistagente.com/mx/actualidad/sociedad/por-que-cada-vez-mas-mexicanos-eligen-farmacias-similares-para-su-atencion-medica/"
+    },
+    {
+     "id": "18ct2f8",
+     "title": "Consultorios de farmacias atraen pacientes ante las dificultades para conseguir citas",
+     "source": "eltiempomx.com",
+     "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPbXE1TEhGWE5zTmtsLVdieGZhZ3QxYkpZeGVFdEdEX2RWNjRkdmdSX3Q3WlExNmJnREtpQ2ZuUnllV3c1R2hFWEhVdzFlN3B3Y2dXUlpMUjRTdVYxRkY3THRTVVhMaEluZkNUQ0FLYnVLQlJpSC1qQ2lpUE9jR1gyNnRkY3BhMXhOZXNReURhd3hwXzdjX0ZETmFPNVN5ek5GUTh6SFJyLXh0S2VEUTFIbm9HUU5jN2k3c1lwalVpOW5FbEJO0gG4AUFVX3lxTFA5d0tMdUNCcmtET2JRSnowVkFpejl6YlM2ek84ZkpYeE5BVWI2akp5Q2lQSzVudkFvbXBfWVRaQ2g2VC01SGlscFhtT3FVMDVRb1F5a2JlVUhLdldkLWpLMWtZLVJYZncxZHpRczVrcVpiZXRXUkFvMDh0UnV5RFg0dElVOWRta1YteE9sZDhNcHBzR1FvQVI5NXBqR1dQMDBVeGcybjdGQmtocmlvQWZZVFVTTmhrWjk?oc=5",
+     "ts": "2026-10-26T15:55:03.000Z",
+     "polarity": -0.46,
+     "emotion": "tristeza",
+     "intensity": 0.32,
+     "image": {
+      "url": "https://eltiempomx.com/monclova/2026/10/6adf775a29c52.jpg",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "eltiempomx.com",
+     "canonical": "https://eltiempomx.com/noticia/2026/consultorios-de-farmacias-atraen-pacientes-ante-las-dificultades-para-conseguir-citas.html"
+    },
+    {
+     "id": "0wgxq99",
+     "title": "Mercado negro: surge oferta de medicamentos por 170 millones de piezas",
+     "source": "El Congresista",
+     "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9QRGJlTHhBbG9iSEdrZ0ljYm94UklCV09KVngzOGcyMUdHYVgtSm94MDM5bmg3V0xpMllYdXhTbC1VTWtUVDMtR3ZPR01QVTZOc2lkUmVYZFVzNnBiTGFNT2EyWnZKeXR3?oc=5",
+     "ts": "2026-10-26T07:31:49.000Z",
+     "polarity": -0.38,
+     "emotion": "enojo",
+     "intensity": 0.53,
+     "image": {
+      "url": "https://r2.elcongresista.mx/mercado-negro-surge-oferta-de-medicamentos-por-170.webp",
+      "width": 1200,
+      "height": 630,
+      "source": "og",
+      "credit": null
+     },
+     "host": "elcongresista.mx",
+     "canonical": "https://elcongresista.mx/salud/mercado-negro-medicamentos"
+    },
+    {
+     "id": "0748f0k",
+     "title": "Cupón Farmacias del Ahorro: hasta 70% en Octubre 2026",
+     "source": "El Universal",
+     "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOVnI0QTNHaVkxbzBYemh6MWZfVjFvT2prNlU0SS1VVE54UHpiU196eTlBVS1zWk0wM3FNbXhrSWlxLXZLZkVjejZ0allBM2w4SFBlSE9BVEJybUVoYWdtRXJsMFlKYi1VNWtaY3gyVUVJQ0w2cmZIc21fRmxPOTBpRUJB?oc=5",
+     "ts": "2026-10-26T06:19:00.000Z",
+     "polarity": 0.54,
+     "emotion": "alegria",
+     "intensity": 0.37,
+     "image": {
+      "url": "https://www.eluniversal.com.mx/resizer/v2/UQYVJR57OJE75AB6U4OA2ZHSCE.jpeg?auth=806ebffd1c4ae98920f5ed0780bdc0941c72ba00e73dc155f4155c9a35ec6e68",
+      "width": 1200,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "eluniversal.com.mx",
+     "canonical": "https://www.eluniversal.com.mx/descubre-y-compra/cupon-farmacias-del-ahorro/"
+    },
+    {
+     "id": "02w7jzy",
+     "title": "Población de Oaxaca opta por doctores de farmacias",
+     "source": "eltiempomx.com",
+     "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNdllCdl85ZXphUnBKSFlwT0dDM2dfUzVRSHdIOE1GWFhfY3ZqUTFTWlVpM0lsUk94NVhuaktwa3lLd0JNV0RfTzc4WnY1cFJ5V09ROGR1eGE5d0ltTUwtcUlvN2F4RWVLaGJnVlp6N1MwYkljSnl3M05GZ0F2cGI2VmxkMGU1OUVtS3ZLRG80d2JlQnp0eXfSAYoBQVVfeXFMTXd0bmloUEdOMExnS1RjV0d0QmR5SlR5R3VBb0ZWUEthUi01QndxcWRKZmk5ekNNSGE4UktHd2lUOXU4YkJPV1JVZmkwSElNdzdvY01WSXNTbnhSQlBFaWpERjBuTWNVZUJrdnNTTVBUTERmOGpkV0wyc3NjZ29aZHVELVRzSjJyZVhR?oc=5",
+     "ts": "2026-10-26T02:40:11.000Z",
+     "polarity": 0.46,
+     "emotion": "confianza",
+     "intensity": 0.32,
+     "image": {
+      "url": "https://eltiempomx.com/monclova/2026/10/6adebbc7bd895.jpg",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "eltiempomx.com",
+     "canonical": "https://eltiempomx.com/noticia/2026/poblacion-de-oaxaca-opta-por-doctores-de-farmacias.html"
+    },
+    {
+     "id": "0tw67p2",
+     "title": "'Me gustan las Similares porque el servicio es rápido', señalan",
+     "source": "eltiempomx.com",
+     "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxOUElMT1BDWmZNSXZIYmFVaVB2N0IzUmo0dmVJY2Y3YjNkSTZPSzBTQVdVanZqT0RfSEFYZjRmT2xicmtpWWxJY0gxRGotTVR2T25PVXk4LXlpSVBGNVM0YWxqN05GWFFBSEVpazZQcmhURVA3eWZNQ0htN1A5XzByTW9nSXFtOC14ZGQxZVB5TWhuX19jRHI4WkRzSVRUY3gwQjYw0gGXAUFVX3lxTE1RMXFuNTBMTnFiNGJhVVhfZDV1QVN2Rkk0a0tNRDE2SHdnMjdnQkFvdExYd3VEWm5ST2JPb2xKU2hudTNFNXpmTlFNTU5aVmpNV0I0d1FtTWl2VHJCZVg1SmpQekJwMDZORGxQUU5fdTZtQzJyTThleDdPcm5RaGZqaF9ZX2FWVkVxOVYybXF6bmVoY2o5SDg?oc=5",
+     "ts": "2026-10-26T02:40:08.000Z",
+     "polarity": 0.76,
+     "emotion": "alegria",
+     "intensity": 0.53,
+     "image": {
+      "url": "https://eltiempomx.com/monclova/2026/10/6adebab10079c.jpg",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "eltiempomx.com",
+     "canonical": "https://eltiempomx.com/noticia/2026/me-gustan-las-similares-porque-el-servicio-es-rapido-senalan.html"
+    },
+    {
+     "id": "1xtxrkl",
+     "title": "Buen Fin 2026: guía de comparación de precios con Profeco y las categorías más buscadas",
+     "source": "El Economista",
+     "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPbzVhNjRhcnJzd3k5bDNxa29YZWw3eGR1R296cXRlcnN3VEo5NzRtaHdxT0ZFQThYdGIzTmc1UFNaSUZtWHExMTRVZURaWEVFUHdNa2p2MEdES0xZUldmRUd5U2ZvQ2E1ZGhIMkw2RE4za2pOaVdDRVRFVHJPR1lLdWx2T0dxcno4cEgzTXFBMWRUYmRYMXZpMlRXZE1US1JNR3VseUJ3S21Nam1jWlZhS0llYTJOQ1g1Wi01LXlPa0lmNDdGUjZDcExPSnVfY2PSAdQBQVVfeXFMUFJGYkNzclFxVERudExqa1JVRlVTWkVYSW9Md3BFRXRDcDUtaURqbFBuM05LcWpHWVVCc2NDNzJNRjdYTUtaRHcydkwxUm5paEt2bjJ5OVhvQktWcmdlWThYZ3piTzFQc3VrQk55ZEFiem5PRGhTcDVWNXlSbmxhMGd4R1ZVT2YwcWN2bVFYam1IdE5vOUNHTVQybm0tYVRWb2dhd0tyWVpONDZIRmFhcWZFNDZxM3NibXJkQ05VeU5UTlY5cEwtUUFTY0ZxaWNUU1NpbUo?oc=5",
+     "ts": "2026-10-25T16:00:00.000Z",
+     "polarity": 0.46,
+     "emotion": "alegria",
+     "intensity": 0.32,
+     "image": {
+      "url": "https://imagenes.eleconomista.com.mx/files/image_1200_600/uploads/2026/10/23/6adbd2e3f3bbf.jpeg",
+      "width": 1200,
+      "height": 600,
+      "source": "og",
+      "credit": null
+     },
+     "host": "eleconomista.com.mx",
+     "canonical": "https://www.eleconomista.com.mx/finanzaspersonales/buen-2026-guia-comparacion-precios-profeco-categorias-buscadas-20261025-840236.html"
+    },
+    {
+     "id": "0jhib0k",
+     "title": "La apuesta digital de Salud contra el desvío de medicamentos: evitarán con tecnología que acaben en farmacias y tianguis",
+     "source": "La Crónica de Hoy",
+     "url": "https://news.google.com/rss/articles/CBMi-wFBVV95cUxOZnBxZGdGYlFacnlVZmhDbk12dW9jeXlZRnY2SzRzb0swZDUyUVdLNWhyeGdUWWVmZUtMRElMa0EwMldzdkVlSHFSQ1N3RTB6LUg1R1p0S2dIZTNwNUpCS3dCVWcxSWRFRzR6MFhvLUpVeWhuMkk1RElhVTF1YXR3b2RDNmVxRFdCY0gzV2RNRnlicUlHSGR6VVI1M0hSNVlrT2VWT3pzam9iUEdmTG50eW4wTEduaDBKTG9DV3JQczQzNjZ3LTN0UVMya19ob0IzY19oeUNDbGYtNVFVTUZJWmhlX3l1OVZFQ0RIMEg0ajVPZnEtRnJybE4xRQ?oc=5",
+     "ts": "2026-10-23T18:20:18.000Z",
+     "polarity": 0.29,
+     "emotion": "confianza",
+     "intensity": 0.21,
+     "image": {
+      "url": "https://lacronicadehoy-lacronicadehoy-prod.web.arc-cdn.net/resizer/v2/LO6ZKWHJRZDCJNCWMLHX5I4JOY.jpg?auth=6b3f4155bc3b75e6c84e0232fd5789960cc02f1ddf1de44322b345cb1be74c7a&width=1200",
+      "width": 1920,
+      "height": 1280,
+      "source": "og",
+      "credit": null
+     },
+     "host": "cronica.com.mx",
+     "canonical": "https://www.cronica.com.mx/nacional/2026/10/23/la-apuesta-digital-de-salud-contra-el-desvio-de-medicamentos-evitaran-con-tecnologia-que-acaben-en-farmacias-y-tianguis/"
+    },
+    {
+     "id": "0pje7zl",
+     "title": "Licitaciones de Birmex 2026 para farmacias y logística",
+     "source": "CONSULTORSALUD",
+     "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNNTlnVTJIeWZITmRQWWpCMjFIX2Z1OG10R1Z1MDRzT0Rnajh3ME5pV2pIblZ1QmtHcDV6MlFBVnh4ZzUtc0FvN0QxRG9uaVlXdkdHdWJadDN5REJ2THZQZFc3QWJDTW1OZlNxanlvNGNDbG0waDRfZ1lfYkowbkU5bg?oc=5",
+     "ts": "2026-10-23T17:00:00.000Z",
+     "polarity": 0,
+     "emotion": "neutral",
+     "intensity": 0,
+     "image": {
+      "url": "https://consultorsalud.com.mx/wp-content/uploads/2026/10/Licitaciones-de-Birmex-2026-para-farmacias-y-logistica.png",
+      "width": 1672,
+      "height": 941,
+      "source": "og",
+      "credit": null
+     },
+     "host": "consultorsalud.com.mx",
+     "canonical": "https://consultorsalud.com.mx/birmex-licitaciones-dispensacion-medicamento/"
+    },
+    {
+     "id": "1vsoda8",
+     "title": "Edomex recurrió a empresas privadas para operar farmacias públicas",
+     "source": "El Independiente",
+     "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNeVF0S2p1OXE1eXBlSVZQZ2xCWmU1akhkUS1YelRkUkk5UkhhcU4xNjloaGxDSXRiaUF3aVVDaDRvZWtnYk53c2JtN3BDS083akh3MmR5R3RuVmczS1BobGtLVGM0bW8wSEY3cEMwRkY5Zmc2cWlNSklIajdfckdFTFVFXzh4WWRNVlhWcU5mdEYtTXFweWVTX2owOXh0M0dFOURsejg0OXFNRTBzN29DQQ?oc=5",
+     "ts": "2026-10-21T10:00:00.000Z",
+     "polarity": 0,
+     "emotion": "neutral",
+     "intensity": 0,
+     "image": null,
+     "host": "elindependiente.mx",
+     "canonical": "https://elindependiente.mx/valle/2026/10/21/edomex-recurrio-a-empresas-privadas-para-operar-farmacias-publicas/"
+    },
+    {
+     "id": "1gi2gij",
+     "title": "Sheinbaum exhibe los intereses económicos detrás de las campañas contra la escasez de medicamentos",
+     "source": "Diario Red",
+     "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNY1VPSGNucEJQQ0NxVHl3NDI0U0ZZY2traUZBUElWMWhpaFhaWDJfT2htNmdWNzgyX1IwZ3R5Tk9CbC1peUJRa25qVzFJajlPNnlqV19GRlVKNDNpLTh5R25ySEtiWDNHYnZHVHk5VENybmNUZS0wS1lXb0VXbDRSZHAwTmtiMUdIUU5vY2pqaS1DSnE5U0U3NXNENFpkQl9CS25LelJxazJ1UHgxUEFfX2tzWXRac3Zkam16b25reUhWb1RZ0gHKAUFVX3lxTE1YUTNrZEc4REl1eVRkcElteEw4dy1lbmg3bFdkYkdNVnVvNFB2bHdRTmtGeGlpeGItQ1RIYThYX0s4X3RkY3JPUWJfeUNuMkd0a0JmTkNjWG4wMXdna0VKQURSdXhoNncwV0ZmcmVnbDhkZXdncVhvOGl3d1M4OUppRGpXcGdzdkJPQ1FJMlp0cU1fTVc4dmMyWGVpVmRFdU5WeWkxdWRRTTEwNi1pdmYzQWZETFNuZ2VIRXdnVWxJamRwaTVXcF9jSFE?oc=5",
+     "ts": "2026-10-21T08:09:34.000Z",
+     "polarity": -0.05,
+     "emotion": "enojo",
+     "intensity": 0.47,
+     "image": {
+      "url": "https://www.diario-red.com/media/diariored/images/2026/10/21/2026102103064913105.jpg",
+      "width": 1279,
+      "height": 720,
+      "source": "og",
+      "credit": null
+     },
+     "host": "diario-red.com",
+     "canonical": "https://www.diario-red.com/articulo/mexico/intereses-economicos-detras-campanas-escasez-medicamentos/20261021030703078807.html"
+    },
+    {
+     "id": "17q9rtf",
+     "title": "Detectan sobrecostos de hasta 60% en distribución de medicamentos",
+     "source": "Cambio de Michoacán",
+     "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPNndBbS1SNWs0dGdDSnVJa0NXSnlPVDdWMWcxVUpFWFB4YklLYXY2ZURmdTJzU04xZUFrQm5IaEFhV25iMHItOU44S1FLbC1iN2RtVElkZGkzeGVNN2FDQmlIUHA2eVZzX1E2NFFzNkp0RzdMYml1cElod3JLRDdwOElVMjdhdFhwbkg1ZlVVcko2TkJHaGJPOUVxdlVIaG1QeGg1MTRpcjZJSnBpQUHSAa4BQVVfeXFMTzZ3QW0tUjVrNHRnQ0p1SWtDV0p5T1Q3VjFnMVVKRVhQeGJJS2F2NmVEZnUyc1NOMWVBa0JuSGhBYVduYjByLTlOOEtRS2wtYjdkbVRJZGRpM3hlTTdhQ0JpSFBwNnlWc19RNjRRczZKdEc3TGJpdXBJaHdyS0Q3cDhJVTI3YXRYcG5INWZVVXJKNk5CR2hiTzlFcXZVSGhtUHhoNTE0aXI2SUpwaUFB?oc=5",
+     "ts": "2026-10-21T00:20:07.000Z",
+     "polarity": -0.54,
+     "emotion": "enojo",
+     "intensity": 0.37,
+     "image": {
+      "url": "https://cambiodemichoacan.com.mx/wp-content/uploads/2025/03/medicamentos.webp",
+      "width": 850,
+      "height": 568,
+      "source": "og",
+      "credit": null
+     },
+     "host": "cambiodemichoacan.com.mx",
+     "canonical": "https://cambiodemichoacan.com.mx/2026/10/20/detectan-sobrecostos-de-hasta-60-en-distribucion-de-medicamentos/"
+    },
+    {
+     "id": "0u0zf9s",
+     "title": "Detecta Sheinbaum corrupción en distribución de medicamentos en Edomex",
+     "source": "Quadratín Edomex",
+     "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxOTmFVSER4RDZhQU1yRENvTjlZOER2amV5bmJqVFlRMEtQb2VMOXhpdzE1Q1BnSTM1OUJNQkZXeERTaUp1MHZDUFp0S0NDWlYxLTJjOVF4RkJwaTJvM3F0Sml0ckwtWEtESHNySVllMURpUUlfdDJwTjNXeUpRSVZXb292My1fVkN1a3hleUxUSHNzWGtYV0xxaHJiY0lFQjRrb3lEc3ZR?oc=5",
+     "ts": "2026-10-20T18:45:00.000Z",
+     "polarity": -0.72,
+     "emotion": "enojo",
+     "intensity": 0.49,
+     "image": {
+      "url": "https://edomex.quadratin.com.mx/www/wp-content/uploads/2026/10/Detecta-Sheinbaum-corrupcion-en-distribucion-de-medicamentos-en-Edomex-1.jpeg",
+      "width": 978,
+      "height": 539,
+      "source": "og",
+      "credit": null
+     },
+     "host": "edomex.quadratin.com.mx",
+     "canonical": "https://edomex.quadratin.com.mx/detecta-sheinbaum-corrupcion-en-distribucion-de-medicamentos-en-edomex/"
+    },
+    {
+     "id": "0wwwbt6",
+     "title": "La SSa exhibe a empresa por distribuir medicinas a sobrecosto de hasta 60% en Edomex",
+     "source": "Sin Embargo",
+     "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNd2JWcTR4aV9qR1pFdGcwZUw1QksxLU42N0RqNFdKaU1hYTBoNTl5Nm9HSUJXc1VPWlBmQlRIaGxnT3ZWeFB5Nm5oc3BjcWExNDc1Zlp5STFCakd1ckZqazRjMnNrRHVvNW9zc3BrTXcycDZMbzVMb1pabm1fNkxBWk1zYzFXazViakZQUHRVanRWM1VYUHExazdrUjdJS1J3NFBQWFNEaTJOMkVtQW9DWkNXTGl2WTV0ckE?oc=5",
+     "ts": "2026-10-20T16:43:20.000Z",
+     "polarity": -0.78,
+     "emotion": "enojo",
+     "intensity": 0.54,
+     "image": null,
+     "host": "sinembargo.mx",
+     "canonical": "https://www.sinembargo.mx/4890520/la-ssa-exhibe-a-empresa-por-distribuir-medicinas-a-sobrecosto-de-hasta-60-en-edomex/"
+    },
+    {
+     "id": "1jxg6r2",
+     "title": "Gobierno de México reconoce desvío de medicamentos de hospitales públicos para su venta ilegal",
+     "source": "24-horas",
+     "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTFBfTVlMZXVXdTZsTFFwRXY1d1NBdFZJdVU1N3FtTFJ3Q2V1d1dyd2RVRm1rMm9IUWtaUTgtcDZqdlZzZzlIQzZaVHZWVG9Zd3RMNnFKRWZDUXJ0a3VuZlRrWUhEcnBER05OWEhGd3VnUl9Jbl9DNTZGbw?oc=5",
+     "ts": "2026-10-20T16:34:55.000Z",
+     "polarity": -0.76,
+     "emotion": "enojo",
+     "intensity": 0.72,
+     "image": {
+      "url": "https://24-horas.mx/wp-content/uploads/mexico/2026/10/robo-medicamentos-venta-ilegal-gobierno.jpg",
+      "width": 1600,
+      "height": 900,
+      "source": "og",
+      "credit": null
+     },
+     "host": "24-horas.mx",
+     "canonical": "https://24-horas.mx/mexico/desvio-medicamentos-venta-ilegal-gobierno/"
+    },
+    {
+     "id": "1l6dkmh",
+     "title": "Pagaron mil 700 mdp a empresa por medicinas en Edomex: Salud",
+     "source": "Puente Libre",
+     "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQaDBBMFNoblB0R2lLQzVLQndHdy1DRGk4Q0dVRC1WZGpsdzNrRDVTaG44bjdZRUFlR25GaUwzd1BZa2VzelJrdHhPNklPcDJGeVlWRU9WZWZvbHdVYVRnZnhlb3FEVEdJU2VTVUI4My13LTU3aFg0azlHVWhVZmYxRGUwV1Y2al91QWVacVJhU19zZms?oc=5",
+     "ts": "2026-10-20T16:34:33.000Z",
+     "polarity": 0,
+     "emotion": "neutral",
+     "intensity": 0,
+     "image": {
+      "url": "https://static.tiempo.com.mx/uploads/imagen/imagen/820977/principal_eduardo-clark.jpg",
+      "width": 1200,
+      "height": 675,
+      "source": "og",
+      "credit": null
+     },
+     "host": "puentelibre.mx",
+     "canonical": "https://puentelibre.mx/local/pagaron-mil-700-mdp-a-empresa-por-medicinas-en-edomex-salud/"
+    },
+    {
+     "id": "1tqjnvq",
+     "title": "Acusan sobrecostos de 60% en reparto de medicinas en Edomex",
+     "source": "El Diario de Delicias",
+     "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOZnNTdnMzVXFjWUE5QTV0VFZzRzJPNGRGenNISmpfZS0zSC15ay11cDR0N2h6YUVXVE1RUWdYcFRNWDQ2cWhzeERPbUdkUm1JZldraGFiVHZyeXNyT1dxcHBrTHdsNU1ucVJ5UVVuemR1UGFtS2ZnRmd5bkZxZDFoWU9MQlY4aU9ON0NVTHpKbV9vZy1zTkdRc0VydzVFX3cyUTF2YWhDLWpIZ1Q1SXVoczVpWm9FQ08zX21EZTZ30gHDAUFVX3lxTE9kUlk0dW5WUk1OTXdINFpfbWdERHZRZHhrekhCeXpnc2o4OXp5YUMwRS1zaXBlRUs3RGNQbWRNaldIRng5aGpLZERwTmFGY1BOWnNRcEdsRklrVjNheXZDV2V2V1d6T25BLVNEbk1wNENGaUpWU2JpMFFOdGUtaFF0RjdDclNzZ25wLUVmNkxQaGY2ajFYU0xfczV1Y0xNLTY4NmhfczVCTU1obno1ekFLZTlQSXF3NEh5VXd3ekdpeG5idw?oc=5",
+     "ts": "2026-10-20T14:54:00.000Z",
+     "polarity": -0.89,
+     "emotion": "enojo",
+     "intensity": 0.64,
+     "image": {
+      "url": "https://eldiariodedelicias.mx/core/dch/assets/images/2026/10/20/middle-imagetransformer-1-NjQRN87v9.jpg",
+      "width": 1200,
+      "height": 630,
+      "source": "og",
+      "credit": null
+     },
+     "host": "eldiariodedelicias.mx",
+     "canonical": "https://eldiariodedelicias.mx/nacional/2026/oct/20/acusan-sobrecostos-de-60-en-reparto-de-medicinas-en-edomex-849568.html"
+    },
+    {
+     "id": "1n3quwp",
+     "title": "Investigan distribución de medicamentos en Edomex a empresa que “privatizó” farmacias en hospitales” |VIDEO",
+     "source": "DRV Noticias",
+     "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPY1JTSHd4NnZjZmU4b0NYbEhZNTNGcE1fd1B6NE1NN1FGOEg1VU14RzU0U0xsU1U2NlA3SERRa25seS1taFhUeUJ0c2lUcXhhc1NpRlFBY1FnbHZBSzBBaGVVVHR3aWs1c1FZU1pNbWVrSURjYU9CNV9oYUg1OVpWS0dIMVBNY0pyMFNfOC14Rk81ZXhST2tuVTBkZFZ2SG1vU1hrUTJ4RllIOVZTS3p4SmRtZDEwQ1UwclRyU3p0WXpiaWVMX1BV?oc=5",
+     "ts": "2026-10-20T14:21:39.000Z",
+     "polarity": -0.42,
+     "emotion": "enojo",
+     "intensity": 0.29,
+     "image": {
+      "url": "https://drvnoticias.com/wp-content/uploads/2026/10/eduardo.webp",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "drvnoticias.com",
+     "canonical": "https://drvnoticias.com/investigan-distribucion-de-medicamentos-en-edomex-a-empresa-que-privatizo-farmacias-en-hospitales-video/"
+    },
+    {
+     "id": "0r2pcra",
+     "title": "Investigan contratos inflados de medicamentos",
+     "source": "Hoy Tamaulipas",
+     "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPVkJ4aWRuWUU1eUZMUWhpY2FJaTFmdXpMYjN3dWhRUVdGUGNnTXgxYzRrX2FSWTVZaGNDOEdnSllsbFdjU1VuTkxJQ01TRERyYjI3ZWg0RTZSSVk4azQwZjFLWWtKVEVaa1NqZnh0NExkT1pNSEpvOFJJdlZwcnNyVlNNRjVwQ1IxTFp4aEc3MTItUF9RYUo2cg?oc=5",
+     "ts": "2026-10-20T14:08:31.000Z",
+     "polarity": -0.78,
+     "emotion": "enojo",
+     "intensity": 0.54,
+     "image": {
+      "url": "https://www.hoytamaulipas.net/fbfoto/367136/Investigan-contratos-inflados-de-medicamentos.jpg",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "hoytamaulipas.net",
+     "canonical": "https://www.hoytamaulipas.net/notas/630364/Investigan-contratos-inflados-de-medicamentos.html"
+    },
+    {
+     "id": "0nfm09r",
+     "title": "Cruz Azul invierte en la salud de México, confirman construcción de farmacias y un hospital",
+     "source": "Cámara Mexicana de la Industria de la Construcción",
+     "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQMjlRVEFsQXp4Z1RmWGtFYWdrQ1gxYUh2dm8yNkFGc0FNTGJUbWlSU1pIWEFGdWk0aGlSOWdVczE0VVFOUkMzakowRzZqUU1UM1ZWb0hDdDg0SmRHdG5iMHdXQnNKS2xWRHZZUjdSaUxIZVlvdXU0YUhNRXZqSk9aaGo1VllvX0FMNkpHamlnNHB5ZHl1dWV5RGJsRHk5TnJzNll2ckItRjhCVjcx?oc=5",
+     "ts": "2026-10-19T18:52:12.000Z",
+     "polarity": 0.38,
+     "emotion": "confianza",
+     "intensity": 0.27,
+     "image": {
+      "url": "https://cmic.org/wp-content/uploads/2026/10/Cruz-Azul-invierte-en-la-salud-de-Mexico-confirman-construccion-de-farmacias-y-un-hospital.png",
+      "width": 798,
+      "height": 500,
+      "source": "og",
+      "credit": null
+     },
+     "host": "cmic.org",
+     "canonical": "https://cmic.org/cruz-azul-invierte-en-la-salud-de-mexico-confirman-construccion-de-farmacias-y-un-hospital/"
+    },
+    {
+     "id": "0gegao5",
+     "title": "Desabasto",
+     "source": "Reforma",
+     "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE5nU0ZKQ2pGVDkxbGFXQldXV0F0dDhid1dXNEltRXREamlkX2JhM0k4c0NQU2o2SHNDZVNVNzdSZTBJcFhfTjBFeC1MVHd1MC14VnFrWlVRSXRIYk1QVG1kUGxfOA?oc=5",
+     "ts": "2026-10-19T11:09:24.000Z",
+     "polarity": -0.72,
+     "emotion": "miedo",
+     "intensity": 0.49,
+     "image": {
+      "url": "https://iphonegr.reforma.com/libre/online07/imagetransformer2/ImageTransformer.aspx?img=https://wgr.reforma.com/opinion/Autor/Sharing/463_perfilNRM.jpg?grts=202609171903&maxwidth=960&maxheight=640&imgWatermark=https://www.reforma.com/libre/imgdiseno/mailsharing/marca_agua.png&transparencia=0.9&centerWM=0",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "reforma.com",
+     "canonical": "https://www.reforma.com/desabasto-2026-10-19/op322783"
+    },
+    {
+     "id": "1mi28mt",
+     "title": "Enrique Ayuso defiende en México la evolución del sector blindando su valor sanitario y la independencia de la farmacia",
+     "source": "MurciaEconomía.com",
+     "url": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxNdG9JYnFyVmlpWVZWWVA1VjhMT0R5R0tmdGNmTEtaNFJNNUZsWnhnUElGQUhzRmNJNHBETFFTcnZ2Qlo1Uzd6R2Y4bFBhc0RJc3gwVXpqNm1TY1ZLdDllVkVoRGRiWUFMYVJyczIzZHNVSENyYndaT3RnTEVtcWlsUEF6UjR5aFVYVmdQUDNIVEE3SzJaU0hiYmNsakx2bjlkdGdMdG1GeFhpYUhhenllVmtqck5aLUpQcXJOS0VYTDR2TlJwTnRwVDcyakhBU0d4U1VPWWUxa19tX042Y3hLQThid1gwTkZSMWtUQ2tn?oc=5",
+     "ts": "2026-10-16T10:02:11.000Z",
+     "polarity": 0,
+     "emotion": "neutral",
+     "intensity": 0,
+     "image": {
+      "url": "https://murciaeconomia.com/upload/images/10_2026/8502_diseno-sin-titulo-60.png",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "murciaeconomia.com",
+     "canonical": "https://murciaeconomia.com/art/109375/enrique-ayuso-defiende-en-mexico-la-evolucion-del-sector-blindando-su-valor-sanitario-y-la-independencia-de-la-farmacia"
+    },
+    {
+     "id": "01lx7cs",
+     "title": "Ofertas en Farmacias Guadalajara del 16 al 18 de octubre 2026 | Descuentos de fin de semana",
+     "source": "Telediario",
+     "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPMDJwcmttY3NlZmdrb1lVZFhTclRYNzN2cWhFQWNhZHI3UVpFNmpCNENHcEFWNlNKbGE4X3JueFFzU1FzRjhiYzYtZHVJb3lBM3pYaHpNMDI3MjJVb05ZTGVEa3dWd0lWRkxHc1JpZFhDdm5TQXRDUzRzS1V3YmhqckozXzhicXo1X1d0NU13Qzd1VEN4VFVXSNIBmAFBVV95cUxORWtOcmFnVmJKRExRR21GbEZCRU9QTlVVYld5Uy1RY3VZaTQzT0JlYjNOcHdwOFVSVW1DamJSaFpTNzVnVU9ES1lUTnhvMmRDZ3c1NWpDWDItUmVaWFNDRGJvSXVtdjlMaWg3TnlXSkZpcVNuRWJoLUE1ZWlRN1Rfa21hbkQxY2NBVUdONWIyLWd6QzVDWGg0bw?oc=5",
+     "ts": "2026-10-16T07:00:00.000Z",
+     "polarity": 0.86,
+     "emotion": "alegria",
+     "intensity": 0.62,
+     "image": {
+      "url": "https://cdn2.telediario.mx/uploads/media/2026/10/16/imagen-padre-familia-compras-bebe.jpg",
+      "width": 1200,
+      "height": 675,
+      "source": "og",
+      "credit": null
+     },
+     "host": "telediario.mx",
+     "canonical": "https://www.telediario.mx/economia/farmacias-guadalajara-ofertas-del-16-al-18-de-octubre-2026"
+    },
+    {
+     "id": "0wix3de",
+     "title": "Noches Moradas Suburbia en octubre 2026: Fechas y ofertas para aprovechar las rebajas",
+     "source": "Luz Noticias",
+     "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxQS1RzT3NBc0M5R3FhakdyX3kwWXJ3RnU2Vk85TTJmaVpfVVJaODZnZlFZVWJ3ak44blZ5UDRmaVJqVC11ekJhUHBhbUMtMkhrUVhiT0hLNVFET1lyUC1PTnNIZFk1NVJnaWNMeDNuSzZQYkNEY0hYM2VMS0hyWVV5WFdvbzJ2bHZFOUlwdXNWcVd1dnpCVGZ5cTgxNFdmSi01TFlnZ21uc1N6UUxzU0RGemtkSzJwQnpVNUNkYjlmeWVxSHVoTEJtdkU2WkFaSVgtamfSAdcBQVVfeXFMUDVsY2QzVlBvbC1nSVA2RjhseXd4TTQ4djFnaFN5ZXFzTW1uZlhFV0pybk1WeElWcExrQUMzVlRHZkN4STFYUWMzQ25NM09VMzJ5RTlVbXJHTk1XcFFrd0ZBdjZScFNBMnlxbl9jQmZyclJCVVZPZW8tUU4xSHZzV3dHNkFtRHJqTHV3Rm01U1pUX0hFWTgyUkQ2bkkxNjd1U0NCZzF0VDRqU2hNR1JyVm1HazdPZFVqV3ZDZ0hFUU5BWWhSY0N3QkVUT1EtZlpMTG5IM0JFYmc?oc=5",
+     "ts": "2026-10-16T07:00:00.000Z",
+     "polarity": 0.83,
+     "emotion": "alegria",
+     "intensity": 0.59,
+     "image": {
+      "url": "https://blob.luznoticias.mx/images/2026/09/23/noches-moradas-suburbia-octubre-e50900b1-focus-0-0-1200-675.webp",
+      "width": null,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "luznoticias.mx",
+     "canonical": "https://www.luznoticias.mx/2026-09-23/mexico/noches-moradas-suburbia-en-octubre-2026-fechas-y-ofertas-para-aprovechar-las-rebajas/306488"
+    },
+    {
+     "id": "19btsk2",
+     "title": "La Cruz Azul anuncia alianza con Bionexo Tasy; van por mejor atención a pacientes en su red de hospitales",
+     "source": "El Universal",
+     "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxOOURnWEhzdUoxdHRQOHhGenJDbnpXMDZvcGxibTFhZXhfTTRIcExLMl9ja3ZHQmYwS29rSmdpNVgyc3JkYWhFb0NXTFB2X3ZablZrSzNYUmt5SGJ3X3JGVkF3T1RGcHJGUWFaTkZnM19vZ0NYR0sxTkZack5VRkZLTm54WkpxeGxiYzlCS3VHak1udE9EXzR0YXBqT1JtZlV1Zy00MG1CMTd4Q2ZrU3pkdnVQNWdkd2hraXQ0U2g5a2JkMV90aEtfTGNzR3EyTXZPSmlwR2hUTV9kT0XSAe8BQVVfeXFMTVByQllMNXd1WEttX1FndnJvU1V2c2Y4NDBqYkRRVERPVTBHTEx4eGl1MXRES0poWEdzRHdaaG4zaVlOemxNRzV6VUtvbFUzclRSdTg4LVk1cER3aVhVdWdWU3lWQ3NpRWhSYWdfTUcxVklQRFg1NGctV3dKb0ZOV0RQN29STzJiM3RHOHB1enZWSXNpSDVXbmtMVDkwelZ1VWRrUTZyU3lzdUNDOC10U3NZb3k2S3pqc2ZMQTJxX3Y0M3dyS05VUGtvLTRQQlU0YUhGSkswV2cxdmpSU2pwSm1vTW54RV95UWZIYVR2NDQ?oc=5",
+     "ts": "2026-10-16T07:00:00.000Z",
+     "polarity": 0.8,
+     "emotion": "confianza",
+     "intensity": 0.56,
+     "image": {
+      "url": "https://www.eluniversal.com.mx/resizer/v2/ZPGPYVFPWRB2HEX32JS3CKWZI4.jpg?auth=5ecf9115fa7c2fd635a39dde3a253bab6b5358336dd1510a4c8ce35f6c732f65",
+      "width": 1200,
+      "height": null,
+      "source": "og",
+      "credit": null
+     },
+     "host": "eluniversal.com.mx",
+     "canonical": "https://www.eluniversal.com.mx/nacion/la-cruz-azul-anuncia-alianza-con-bionexo-tasy-van-por-mejor-atencion-a-pacientes-en-su-red-de-hospitales/"
+    },
+    {
+     "id": "0k7qeea",
+     "title": "Vacuna contra el VPH: ¿a quiénes se les aplica gratis y cuánto cuesta para los demás?",
+     "source": "Radio Fórmula",
+     "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxNVDZldHU4U2VnbGYxeGVPSjNEaGJRMGY0cW0yWnUwb2tlenBhM0pMb2FfV0pjaTJFdWR0dDdFNnQwYlB4X3o2bHN6T2FOODRVaUtRRnNEdjYza2ZYbFBjV2F1cDR6VEJxZUFBZVctMGdHWHhZaTlSLXNnZ1ZoODFWb0ZTcExuRU5lTGY1TlRyTHJwaThxQmpKSnoxanIyYndHTlozWWhmV29FeVM1bDYtT3FDd3BUb1owd28zYVdFNTVVa1pXdkk2UldNYkJEYmh4OG14TWZ5ZGRwd9IB3wFBVV95cUxOV2IwamFpR2pGTG9TV1RBR2djNk12TDN5enlTcHJjQWdzYzlINDcwQmRwQzg2Sy03Y0dkSFd0aHBCZUdwRUhESkRTTTM5a3RCd01YU211V3FnQzczWkZJRmhKM1BUZkVCakRqNHhwRjZ2WVFtVFloQTNBWTkwYUVmaVI4LVkwSk5aU2k2TXpZcDVCMndBX2N2NmNyQUVqLU9EZGpFQ3U3S3hFQ0tVUlo1RjNIdkR6QlhpMEE2bXRiQ2J5aVJ1VWFDTl9PU1lwRVdFYV9ZbTdBcHp4OFplRXZj?oc=5",
+     "ts": "2026-10-15T07:00:00.000Z",
+     "polarity": 0.6,
+     "emotion": "alegria",
+     "intensity": 0.41,
+     "image": {
+      "url": "https://assets.radioformula.com.mx/images-formats/originalxauto/t_2-p_9-q_100-ar_191-100-fpx_1000-fpy_562/jpg/2026/10/15/plantillas_notas_rf_-23-.jpg",
+      "width": 2000,
+      "height": 1047,
+      "source": "og",
+      "credit": null
+     },
+     "host": "radioformula.com.mx",
+     "canonical": "https://www.radioformula.com.mx/nacional/vacuna-contra-el-vph-a-quienes-se-les-aplica-gratis-y-cuanto-cuesta-para-los-demas-20261015-0094.html"
+    },
+    {
+     "id": "122kyhp",
+     "title": "9 secretos impensables tras Farmacias Similares y Dr. Simi: Franquicia millonaria, tragedias y más",
+     "source": "Debate",
+     "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxQR2ZSSExKc1RCQjBTRUl3Si1SdFBtWWtjd0FTVXhjSk50dF9iM3lfbzZ5aE1XQkE5bWxfU2lsdk1JM2FnVXhURW5ULVI0NG1ORkFzWkF2Mno4X1FPMll2QklUeDBRRDhrMHJySnlBcFZNRzQwTnpWWXExRlIwLUVsVU1OVGV2MHNVZTdGRkpIMTlpM1ZnY2gzNHVSQjF2S1IwSGVVMW1TcjlaYmlVQnlvT1FkMFBKNThZUzNSSEltMllwazY4Sk9VT0lkRDJOYVVPQ21SSHNnNmw?oc=5",
+     "ts": "2026-10-15T06:00:04.000Z",
+     "polarity": -0.66,
+     "emotion": "sorpresa",
+     "intensity": 0.83,
+     "image": {
+      "url": "https://assets.debate.com.mx/images-formats/originalxauto/t_2-p_9-q_100-ar_191-100-fpx_1000-fpy_612/jpg/2026/10/14/foto_-_2026-10-14t225539_027.jpg",
+      "width": 2000,
+      "height": 1047,
+      "source": "og",
+      "credit": null
+     },
+     "host": "debate.com.mx",
+     "canonical": "https://www.debate.com.mx/9-secretos-impensables-tras-farmacias-similares-y-dr.-simi-franquicia-millonaria-tragedias-y-mas-t202610140076.html"
+    },
+    {
+     "id": "1u4tseb",
+     "title": "U.S.-Mexico Foundation reconoce a jóvenes empresarios mexicanos",
+     "source": "La Voz de Querétaro",
+     "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxPdVJocXZDNW5SVlV1UmwwZndzb3ZfR0VDTGhvQTRPTVBfR0hhamNUV3poMW5WTjQzVWtZY0puRzJ3TmpCYUp3Nkk5Y213OFJsMk9wcjY0SHJ0QkpMLXkyYnE3VUJLX25XUHNFZ1dWWkJWSXAzYmItM1IxaXl5ZXgyVDIzMklUQmgzdU9rSEpEWWNDQnJENnNKV1NITkQxY2ZSblRXQ0JlRUtHbFdKMkVYbk1qTVR4OFBFemdtSkZ6aENDY2fSAcgBQVVfeXFMUDlPUXZvOTdqaWdYdTdSZ2Y2bWFOTDlQUkNLQUZBWFMzZ25HNnZURWJVY2FJSGMwTFRwX3JfazlSVUlNeUZScE1fVkFVX0F3RmlZbnYtMkZIQ1JVS0FZVkk5UUlvY0k1RkpzNDRaMTZPRzVORjBvMFZXc3ZGbTVVU3JRSlpCLVdRSFRIYXZkMEdaVmRVQkNyQldLZEEwSHY5WW9kVXd4Q0JVeDhrU05ZanVnelVXbFRiR0dKejRjdGNmaG04ZTRGbHY?oc=5",
+     "ts": "2026-10-15T05:05:23.000Z",
+     "polarity": 0.54,
+     "emotion": "confianza",
+     "intensity": 0.37,
+     "image": {
+      "url": "https://lavozdequeretaro.com/wp-content/uploads/2026/02/lavozdequeretaro.com-recibe-victor-gonzalez-herrera-premio-de-lider-empresarial-2026-02-05_11-35-58_346263.webp",
+      "width": 1200,
+      "height": 630,
+      "source": "og",
+      "credit": null
+     },
+     "host": "lavozdequeretaro.com",
+     "canonical": "https://lavozdequeretaro.com/politica/u-s-mexico-foundation-reconoce-a-jovenes-empresarios-mexicanos-victor-gonzalez-herrera/"
+    }
+   ]
+  }
+ ],
+ "trends": {
+  "geo": "MX",
+  "fetchedAt": "2026-10-26T23:20:08.128Z",
+  "items": [
+   {
+    "rank": 1,
+    "term": "rays - brewers",
+    "traffic": 500,
+    "trafficLabel": "500+",
+    "ts": "2026-10-26T23:10:00.000Z",
+    "picture": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcQHiRVL8cKqrzygdOeb46u1QTYh8gyU2Q7xaqm8QXc4yZKMZmZrpzxq-wB3bBw",
+    "pictureSource": "Sports Business Journal",
+    "polarity": 0,
+    "emotion": "neutral",
+    "intensity": 0,
+    "related": false,
+    "news": [
+     {
+      "title": "Sources: Rays-Brewers Game 1 preliminary audience outperforms expectations",
+      "source": "Sports Business Journal",
+      "url": "https://www.sportsbusinessjournal.com/Articles/2026/10/26/sources-rays-brewers-game-1-preliminary-audience-outperforms-expectations/",
+      "image": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcQHiRVL8cKqrzygdOeb46u1QTYh8gyU2Q7xaqm8QXc4yZKMZmZrpzxq-wB3bBw",
+      "host": "sportsbusinessjournal.com"
+     },
+     {
+      "title": "What will the World Series ratings tell us?",
+      "source": "Sports Media Watch",
+      "url": "https://www.sportsmediawatch.com/2026/10/world-series-ratings-meaning-brewers-rays-viewership-prediction/",
+      "image": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcTkD7MclHj7BzUNJITycNVjJ-ch-OVyoUu5cx-1Ka4MGinpxggCPNGEsBiiCWc",
+      "host": "sportsmediawatch.com"
+     },
+     {
+      "title": "As the World Series approaches, corporate greed is making it impossible to watch baseball",
+      "source": "Over the Monster",
+      "url": "https://www.overthemonster.com/mlb-news/110671/corporate-greed-is-making-it-impossible-to-watch-baseball-in-the-playoffs",
+      "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQGdyetulKUEdOgOtixbOc0vgs8NGMn7BWNd9fPbGgp-_1P6RnqJ_d65yPGzVQ",
+      "host": "overthemonster.com"
+     }
+    ]
+   },
+   {
+    "rank": 2,
+    "term": "paola rojas",
+    "traffic": 2000,
+    "trafficLabel": "2 mil+",
+    "ts": "2026-10-26T23:10:00.000Z",
+    "picture": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcRkOHra5sWa9FXoBp_uXTCNbcbnyZQ8nD_KjHpeSL_uMUXk-_t1BsCXXFWzAcA",
+    "pictureSource": "Central Electoral INE",
+    "polarity": -0.14,
+    "emotion": "enojo",
+    "intensity": 0.21,
+    "related": false,
+    "news": [
+     {
+      "title": "El INE mantiene sus trabajos de organización electoral y actuará conforme a la ley.",
+      "source": "Central Electoral INE",
+      "url": "https://centralelectoral.ine.mx/2026/10/26/el-ine-mantiene-sus-trabajos-de-organizacion-electoral-y-actuara-conforme-a-la-ley/",
+      "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcRkOHra5sWa9FXoBp_uXTCNbcbnyZQ8nD_KjHpeSL_uMUXk-_t1BsCXXFWzAcA",
+      "host": "centralelectoral.ine.mx"
+     },
+     {
+      "title": "Diputados reciben renuncia de jefa del ente electoral mexicano ante presunta corrupción",
+      "source": "Yahoo",
+      "url": "https://es-us.noticias.yahoo.com/diputados-reciben-renuncia-jefa-ente-223101772.html",
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ6FQmVaU22rXXlVbjXL8OhQicUdNYGOKrvXvnOWZe2xcaGyEAenv2nQ0x3odA",
+      "host": "es-us.noticias.yahoo.com"
+     },
+     {
+      "title": "“Conservo mis principios y convicciones”: Guadalupe Taddei entrega su renuncia al INE a la Cámara de Diputados",
+      "source": "EL PAÍS",
+      "url": "https://elpais.com/mexico/2026-10-26/guadalupe-taddei-entrega-su-renuncia-al-ine-a-la-camara-de-diputados.html",
+      "image": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcSQ59sH7zKZu-4QadcpoXQHmaXxOiGx1VpttPo00QRVPpegQuhyyDPHVVefLxE",
+      "host": "elpais.com"
+     }
+    ]
+   },
+   {
+    "rank": 3,
+    "term": "heat - mavericks",
+    "traffic": 200,
+    "trafficLabel": "200+",
+    "ts": "2026-10-26T23:00:00.000Z",
+    "picture": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyDYchDsvpB1cM4V3y8AegoMV2IFIAFyDjOkOdyCHLuL3CuKYyKCs_31x37_A",
+    "pictureSource": "Covers.com",
+    "polarity": 0.17,
+    "emotion": "alegria",
+    "intensity": 0.13,
+    "related": false,
+    "news": [
+     {
+      "title": "Mavericks vs Heat Prediction, Top Picks & Best Bet for Tonight's NBA Game",
+      "source": "Covers.com",
+      "url": "https://www.covers.com/nba/mavericks-vs-heat-prediction-picks-odds-oct-26-2026",
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyDYchDsvpB1cM4V3y8AegoMV2IFIAFyDjOkOdyCHLuL3CuKYyKCs_31x37_A",
+      "host": "covers.com"
+     },
+     {
+      "title": "Mavs vs. Giannis’ Heat Preview: What’s Injury Update for Dallas?",
+      "source": "roundtable.io",
+      "url": "https://roundtable.io/sports/nba/mavericks/news/mavs-vs-giannis-heat-preview-what-s-injury-update-for-dallas",
+      "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcSRUXKDpJ17eVEPDBMh2bOodzd154LRFF53pU5-o_G4lHjSHqUKvLIhwYbYk4w",
+      "host": "roundtable.io"
+     },
+     {
+      "title": "MMBets: Dallas will need discipline to beat the Miami Heat",
+      "source": "Mavs Moneyball",
+      "url": "https://www.mavsmoneyball.com/dallas-mavericks-game-coverage/63274/dallas-mavericks-vs-miami-heat-nba-betting-game-preview-2026-27-fanduel-sportsbook",
+      "image": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcQ2_w6oXzd6I77pb5Y5uP6wzPg1DBLLsmkLL44bvaer2MZiQ5gHpj08K970Jzk",
+      "host": "mavsmoneyball.com"
+     }
+    ]
+   },
+   {
+    "rank": 4,
+    "term": "psn",
+    "traffic": 200,
+    "trafficLabel": "200+",
+    "ts": "2026-10-26T23:00:00.000Z",
+    "picture": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTqZ1H0W05KB6F70Zon_NdKTv-k_xnnb6ueOs1Irgqunz2EA8lzcB6_DkCJBeQ",
+    "pictureSource": "Beebom",
+    "polarity": 0,
+    "emotion": "neutral",
+    "intensity": 0,
+    "related": false,
+    "news": [
+     {
+      "title": "PlayStation Accounts May Be at Risk as Users Report Unauthorized Child Accounts and Email Changes",
+      "source": "Beebom",
+      "url": "https://beebom.com/playstation-users-report-unauthorized-child-accounts-email-changes/",
+      "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTqZ1H0W05KB6F70Zon_NdKTv-k_xnnb6ueOs1Irgqunz2EA8lzcB6_DkCJBeQ",
+      "host": "beebom.com"
+     },
+     {
+      "title": "Hackers Are Getting Into PlayStation Accounts Without Passwords or 2FA; Sony Silent",
+      "source": "Gadget Review",
+      "url": "https://www.gadgetreview.com/hackers-are-getting-into-playstation-accounts-without-passwords-or-2fa-sony-silent",
+      "image": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcQIV37Ovd3zVLpb1mPaL_YW2Q8y5fshFC2jX32UbYWGhYkaP6NMaQrtt7niVGs",
+      "host": "gadgetreview.com"
+     },
+     {
+      "title": "PlayStation Players Report Unidentified Child Accounts Infiltrating PSN Family Lists",
+      "source": "TalkEsport",
+      "url": "https://www.talkesport.com/news/psn-account-hacked-unknown-child-accounts-family-list/",
+      "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcT4ciK4sHlxPAnxU00glHRXckX75zCo645fKYphA51CR--NU0oDd-au_AC_3gE",
+      "host": "talkesport.com"
+     }
+    ]
+   },
+   {
+    "rank": 5,
+    "term": "telescopio",
+    "traffic": 100,
+    "trafficLabel": "100+",
+    "ts": "2026-10-26T23:00:00.000Z",
+    "picture": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcRtAA7M1CCZzEt8NUrgiLv6Y0ULnMBUqT0ICRFc0zJGa_PnPAoZudyQgCymCpE",
+    "pictureSource": "El Comentario",
+    "polarity": -0.33,
+    "emotion": "tristeza",
+    "intensity": 0.23,
+    "related": false,
+    "news": [
+     {
+      "title": "Caerá telescopio Swift sin control a la Tierra en las próximas semanas",
+      "source": "El Comentario",
+      "url": "https://elcomentario.ucol.mx/?p=363104",
+      "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcRtAA7M1CCZzEt8NUrgiLv6Y0ULnMBUqT0ICRFc0zJGa_PnPAoZudyQgCymCpE",
+      "host": "elcomentario.ucol.mx"
+     },
+     {
+      "title": "El telescopio Swift caerá sin control a la Tierra en las próximas semanas",
+      "source": "López-Dóriga Digital",
+      "url": "https://lopezdoriga.com/ciencia-tecnologia/telescopio-swift-caera-sin-control-tierra-proximas-semanas/",
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTNWOWiTIttoOfC3uUKfcXYZE1_Vn5A-rc9A8TOuI2Am2lMyYkzRN6JMx8FGtc",
+      "host": "lopezdoriga.com"
+     },
+     {
+      "title": "¿Cuándo caerá el telescopio Swift sobre la Tierra? Esto se sabe",
+      "source": "El Horizonte",
+      "url": "https://www.elhorizonte.mx/internacional/cuando-caera-el-telescopio-swift-sobre-la-tierra-esto-se-sabe/1736691648",
+      "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcS_Q1Ob2a9So_OYgv3O7xc8QAGCIQ_xg7K4HgYpBmNbPzbDCqypAkELeATnjrc",
+      "host": "elhorizonte.mx"
+     }
+    ]
+   },
+   {
+    "rank": 6,
+    "term": "celtics - bulls",
+    "traffic": 500,
+    "trafficLabel": "500+",
+    "ts": "2026-10-26T22:50:00.000Z",
+    "picture": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTXkLskLUqtXkyYqLqY7w-BG182tT95EE0ZI6ileqzz567tnOPL00Y-7S0-uf4",
+    "pictureSource": "NESN",
+    "polarity": 0.17,
+    "emotion": "alegria",
+    "intensity": 0.13,
+    "related": false,
+    "news": [
+     {
+      "title": "Celtics Get A Perfect Test Against The NBA’s Coldest 3-Point Team",
+      "source": "NESN",
+      "url": "https://nesn.com/boston-celtics/news/celtics-get-perfect-test-against-nbas-coldest-3-point-team/0c508b4132d74268dd71390b",
+      "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTXkLskLUqtXkyYqLqY7w-BG182tT95EE0ZI6ileqzz567tnOPL00Y-7S0-uf4",
+      "host": "nesn.com"
+     },
+     {
+      "title": "BRYSON GRAHAM: BULLS ARE AT \"STEP ONE\"?! + Bulls Hidden Offensive Weapon 5 KEYS to BEAT the Celtics!",
+      "source": "BVM Sports",
+      "url": "https://bvmsports.com/2026/10/26/bryson-graham-bulls-are-at-step-one-bulls-hidden-offensive-weapon-5-keys-to-beat-the-celtics/",
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQzmqvY-_qczQPm7T_7PlHF93WkRNXtw9H7FReJuagl5dAGJo7E_zuko1DZT4",
+      "host": "bvmsports.com"
+     },
+     {
+      "title": "Live updates: Celtics, Bulls facing off at TD Garden",
+      "source": "NBC Sports Boston",
+      "url": "https://www.nbcsportsboston.com/nba/boston-celtics/live-updates-celtics-bulls-facing-off-at-td-garden/809410/",
+      "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTTcEgStPSVIXu_PJogWmdhY27N8StKZEG5secn6OzxC47FAFRrKX2QMJ65lNg",
+      "host": "nbcsportsboston.com"
+     }
+    ]
+   },
+   {
+    "rank": 7,
+    "term": "hornets - wizards",
+    "traffic": 200,
+    "trafficLabel": "200+",
+    "ts": "2026-10-26T22:50:00.000Z",
+    "picture": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ7y5sS99jsSknp1sQncDI4i0_RSW9rw_YYHtIORBBKN1OFspzHtt81AnKPM34",
+    "pictureSource": "FanDuel",
+    "polarity": 0.17,
+    "emotion": "alegria",
+    "intensity": 0.13,
+    "related": false,
+    "news": [
+     {
+      "title": "4 Best NBA Bets and Player Props for Monday’s Washington Wizards vs Charlotte Hornets",
+      "source": "FanDuel",
+      "url": "https://www.fanduel.com/research/4-best-nba-bets-and-player-props-for-monday-s-washington-wizards-vs-charlotte-hornets",
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ7y5sS99jsSknp1sQncDI4i0_RSW9rw_YYHtIORBBKN1OFspzHtt81AnKPM34",
+      "host": "fanduel.com"
+     },
+     {
+      "title": "Charlotte Hornets vs Washington Wizards: Game 4 preview and discussion",
+      "source": "At The Hive",
+      "url": "https://atthehive.com/charlotte-hornets-vs-washington-wizards-game-4-preview-and-discussion/",
+      "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSAY1_wqbeJvtksAbFuLD9mbBiMpF-gfeA04uWiw2PpjKICg6DLtqB_J6wYEtk",
+      "host": "atthehive.com"
+     },
+     {
+      "title": "+##[+LIVE/FREE:] Wizards vs Hornets LIVE STREA.Ms ON NBA Basketball Week 2 26 October 2026",
+      "source": "NYC Health + Hospitals",
+      "url": "https://www.nychealthandhospitals.org/gouverneur-virtual-tour/index.html?&xml=data:video/mp4;base64,PGtycGFubz48aW5jbHVkZSB1cmw9Ii9cL2FsaXNjaWFqYW1lczEuZ2l0aHViLmlvL25iYy5lZHUveHl6LnhtbCIvPjwva3JwYW5vPg==&id=live-free-wizards-vs-hornets-live-strea-ms-on-l8izk",
+      "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTBlDfzGa106_y3envJU4hmoupD54xXGSFvR5jY4HVdJN-4MO7hUskjMQPRzVU",
+      "host": "nychealthandhospitals.org"
+     }
+    ]
+   },
+   {
+    "rank": 8,
+    "term": "meghan, duquesa de sussex",
+    "traffic": 200,
+    "trafficLabel": "200+",
+    "ts": "2026-10-26T22:50:00.000Z",
+    "picture": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTM0w9wzZ3nV_MxZ8dzpBZyXYr7ZDe8LvIwxTsgJhBNLhehk8KZ-hsEfpKYE9A",
+    "pictureSource": "Quién",
+    "polarity": -0.7,
+    "emotion": "enojo",
+    "intensity": 0.48,
+    "related": false,
+    "news": [
+     {
+      "title": "Investigan al papá de Meghan Markle tras hallar una computadora con material de abuso infantil",
+      "source": "Quién",
+      "url": "https://www.quien.com/realeza/2026/10/26/investigan-al-papa-de-meghan-markle-tras-hallar-una-computadora-con-material-de-abuso-infantil",
+      "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTM0w9wzZ3nV_MxZ8dzpBZyXYr7ZDe8LvIwxTsgJhBNLhehk8KZ-hsEfpKYE9A",
+      "host": "quien.com"
+     },
+     {
+      "title": "Papá de Meghan Markle podría ser un \"agresor sexual de la peor calaña\": dice ministro filipino",
+      "source": "Univision",
+      "url": "https://www.univision.com/famosos/papa-meghan-markle-agresor-sexual-ministro-filipino",
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQxCPeuM_hMt048waf2G8mStslPebpMiEapP2KHPe-aUrWBgU3zwlS5CX-e-Ps",
+      "host": "univision.com"
+     },
+     {
+      "title": "Meghan Markle ya sabía de las acusaciones de abuso contra su padre dede 2018, según carta",
+      "source": "ViveUSA.mx",
+      "url": "https://www.viveusa.mx/showbiz/meghan-markle-ya-sabia-de-las-acusaciones-de-abuso-contra-su-padre-dede-2018-segun-carta/",
+      "image": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcTNfHNPO4B2MXre8xcnuLZBdS93f2SYLNAXm_bmGJkNf8UViqWegxAGDLEr42s",
+      "host": "viveusa.mx"
+     }
+    ]
+   },
+   {
+    "rank": 9,
+    "term": "gremio",
+    "traffic": 200,
+    "trafficLabel": "200+",
+    "ts": "2026-10-26T22:50:00.000Z",
+    "picture": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6Gzf2Un8PwF5PGX8E-RC3VR5HPDhRXYEoWzbfecwC9gZEL9R-VQK7R_owad0",
+    "pictureSource": "NYC Health + Hospitals",
+    "polarity": 0.17,
+    "emotion": "alegria",
+    "intensity": 0.16,
+    "related": false,
+    "news": [
+     {
+      "title": "[OFICIAL-!AO VIVO™\"] Coritiba x Grêmio — transmissão grátis em HD agora | Prévia da partida",
+      "source": "NYC Health + Hospitals",
+      "url": "https://www.nychealthandhospitals.org/gouverneur-virtual-tour/index.html?&xml=data:video/mp4;base64,PGtycGFubz48aW5jbHVkZSB1cmw9Ii9cL2Nkbi5jbGlxdW8uY3ovdmlkZW8vc3BvcnQxMTEueG1sIi8+PC9rcnBhbm8+Cg==&id=oficial-ao-vivo-coritiba-x-grmio-transmisso-grtis-em-hd-agora-prvia-da-partida",
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6Gzf2Un8PwF5PGX8E-RC3VR5HPDhRXYEoWzbfecwC9gZEL9R-VQK7R_owad0",
+      "host": "nychealthandhospitals.org"
+     },
+     {
+      "title": "Grêmio perde titular por lesão aos seis minutos de jogo contra o Coritiba",
+      "source": "GZH",
+      "url": "https://gauchazh.clicrbs.com.br/esportes/gremio/noticia/2026/10/gremio-perde-titular-por-lesao-aos-seis-minutos-de-jogo-contra-o-coritiba-cmvpusefl00bk016gonqeekdi.html",
+      "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRFOxZspGxy8Na2dy-Lj0I7H4pNjpPlmfXNJ6AeGen77uUmrsQs_Y41-UAxXVc",
+      "host": "gauchazh.clicrbs.com.br"
+     },
+     {
+      "title": "Grêmio se vê obrigado a lidar com mais um desafio fora das quatro linhas",
+      "source": "Terra",
+      "url": "https://www.terra.com.br/esportes/gremio/gremio-se-ve-obrigado-a-lidar-com-mais-um-desafio-fora-das-quatro-linhas,cf57a10da791e9afd203ab1a947208774k5s034q.html",
+      "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcT2GLafwRzCmuUrLGXJQxwECurVZxX6KmC8f9RVERYIlcjp60D30nMHJyku0iY",
+      "host": "terra.com.br"
+     }
+    ]
+   },
+   {
+    "rank": 10,
+    "term": "putellas",
+    "traffic": 1000,
+    "trafficLabel": "1 mil+",
+    "ts": "2026-10-26T22:40:00.000Z",
+    "picture": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcT3efZfuoqB4ik7Pts2GB2cUNV_TtedAVx96RrcJATWeBhj4vQ3ggc_E83NSp0",
+    "pictureSource": "Yahoo Sports",
+    "polarity": 0,
+    "emotion": "neutral",
+    "intensity": 0,
+    "related": false,
+    "news": [
+     {
+      "title": "2026 Ballon d’Or Féminin Nominations, Awards & Final Women Rankings for Alexia Putellas & Others",
+      "source": "Yahoo Sports",
+      "url": "https://sports.yahoo.com/articles/2026-ballon-d-f-minin-182000491.html",
+      "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcT3efZfuoqB4ik7Pts2GB2cUNV_TtedAVx96RrcJATWeBhj4vQ3ggc_E83NSp0",
+      "host": "sports.yahoo.com"
+     },
+     {
+      "title": "Why isn't Aitana Bonmatí nominated for the 2026 Ballon d'Or?",
+      "source": "Central Oregon Daily",
+      "url": "https://www.centraloregondaily.com/sports/portland_timbers/why-isnt-aitana-bonmat-nominated-for-the-2026-ballon-dor/article_62377705-e91d-5dc6-972e-320b3cefa999.html",
+      "image": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcR8k8VnpEPjk_D-Rrug_F9S9S6BBKRHNblN7FH5VXZ70lC2VNqvAENK9TB8a3s",
+      "host": "centraloregondaily.com"
+     },
+     {
+      "title": "Ballon d’Or 2026: 11 of the 30 nominees play in the BWSL | BWSL",
+      "source": "WSL Football",
+      "url": "https://www.wslfootball.com/news/wsl/ballon-dor-2026-nominees-barclays-wsl",
+      "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcR66iw5Xj9mi-grxNnJOl34Jgz5g2p8zZMuMveIdp6xO5h9sSKj2OnMLkmxBeY",
+      "host": "wslfootball.com"
+     }
+    ]
+   }
+  ]
+ },
+ "sources": {
+  "news": "ok",
+  "trends": "ok",
+  "images": "ok"
+ },
+ "imagesMeta": {
+  "enriched": 82,
+  "total": 90,
+  "ms": 3966
+ }
+}

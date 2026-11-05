@@ -24,6 +24,9 @@
   h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:14px 0 6px; }
   h2:first-child { margin-top:0; }
   .muted { color:var(--muted); font-size:12px; line-height:1.45; }
+  dialog { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:10px; max-width:440px; padding:16px; }
+  dialog::backdrop { background:rgba(0,0,0,.55); }
+  dialog h2 { margin:0 0 8px; font-size:15px; }
   .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:4px 0; }
   .row > label { display:flex; gap:6px; align-items:center; cursor:pointer; }
   .grow { flex:1; min-width:0; }
@@ -134,7 +137,7 @@
     <aside id="left">
       <h2>Galería de expresiones</h2>
       <p class="muted">Cargar reemplaza el proyecto; Insertar pone la expresión en el cabezal sin borrar lo demás.</p>
-      <div class="row"><label><input type="checkbox" id="onlyUsed"> Solo las que usa Home</label></div>
+      <div class="row"><label><input type="checkbox" id="onlyUsed"> Solo las que están en producción</label></div>
       <p class="muted" id="usedInfo">Buscando dónde se usan…</p>
       <h2 id="hAnim">Animadas</h2><div class="gal" id="galAnim"></div>
       <h2 id="hMine">Mis expresiones</h2><div class="gal" id="galMine"></div><p class="muted" id="mineEmpty">Aún no hay ninguna. Usa «Guardar en galería».</p>
@@ -166,6 +169,22 @@
         </div>
       </div>
       <div id="hud" hidden></div>
+      <dialog id="prodDlg">
+        <h2 id="prodQ">¿Usar como default para producción?</h2>
+        <p class="muted">Reemplaza el clip de esa expresión en Home y en Sentiment. Si eliges «No», solo se queda en tu galería.</p>
+        <div class="rrow"><span>Expresión</span><select id="prodExpr">
+          <option value="">No, solo galería</option>
+          <option value="enojado">enojado (Sentiment: enojo)</option>
+          <option value="feliz">feliz</option>
+          <option value="triste">triste</option>
+          <option value="sorpresa">sorpresa</option>
+          <option value="miedo">miedo</option>
+          <option value="asco">asco</option>
+          <option value="pensativo">pensativo</option>
+          <option value="guino">guiño</option>
+        </select><span></span></div>
+        <div class="row"><button id="prodCancel">Cancelar</button><button id="prodOk">Guardar</button></div>
+      </dialog>
       <div id="circleCur" hidden></div>
       <div id="status">Cargando modelo…</div>
     </div>
@@ -174,6 +193,7 @@
       <div class="tabs" id="tabsR">
         <button data-tab="obj" class="active">Objeto</button>
         <button data-tab="vert">Vértices</button>
+        <button data-tab="peso">Pesos</button>
         <button data-tab="lip">Lipsync</button>
       </div>
 
@@ -188,13 +208,32 @@
         </div>
         <h2>Fotogramas seleccionados</h2>
         <div id="keyInfo" class="muted">Ninguno. Haz clic en un rombo de la línea de tiempo (Mayús suma, arrastra para caja).</div>
+        <div class="row"><button id="poseCopy" title="Copia la pose actual de los huesos seleccionados">Copiar pose</button><button id="posePaste" title="Pega esa pose como claves en el cuadro actual">Pegar pose aquí</button></div>
+        <div id="poseInfo" class="muted"></div>
         <div id="keyFields" hidden>
           <div class="rrow"><span>Tiempo (s)</span><input type="number" id="keyTime" step="0.01" min="0"><span></span></div>
           <div class="rrow"><span>Interpolación</span><select id="keyEase"><option value="linear">Lineal</option><option value="smooth">Suave</option><option value="step">Escalón</option></select><span></span></div>
           <div class="row"><button id="keyDel">Borrar</button><button id="keyDup">Duplicar al cabezal</button></div>
         </div>
+        <h2>Espejo</h2>
+        <p class="muted">Copia la pose de un lado de una parte simétrica al otro, espejada: cejas, orejas, bigote, ojos, labios.</p>
+        <div class="rrow"><span>Parte</span><select id="espPart"></select><span></span></div>
+        <div class="rrow"><span>De</span><select id="espDir"><option value="LR">Izquierda → derecha</option><option value="RL">Derecha → izquierda</option></select><span></span></div>
+        <div class="row"><button id="espFrame">Espejar cuadro actual</button><button id="espAll">Espejar toda la animación</button></div>
+        <div id="espInfo" class="muted"></div>
         <h2>Atajos</h2>
         <p class="muted"><kbd>Espacio</kbd> reproducir · <kbd>K</kbd> clave · <kbd>←</kbd><kbd>→</kbd> cuadro · <kbd>G</kbd><kbd>R</kbd><kbd>S</kbd> mover, rotar, escalar · <kbd>Tab</kbd> pose/vértices · <kbd>Supr</kbd> borrar claves · <kbd>Ctrl+C/V</kbd> copiar/pegar claves · <kbd>Ctrl+Z</kbd> deshacer · doble clic en una fila: clave en ese instante.</p>
+      </section>
+
+      <section id="panPeso" hidden>
+        <h2>Pesos de hueso</h2>
+        <p class="muted">Cada vértice de la piel obedece a hasta 4 huesos, y sus pesos suman 1. Pinta sobre la malla para sumar influencia al hueso elegido; con <kbd>Mayús</kbd> la quitas. Edita sobre la pose del cuadro actual.</p>
+        <div class="rrow"><span>Hueso</span><select id="pesoHueso"></select><span></span></div>
+        <div class="rrow"><span>Radio</span><input type="range" id="pesoR" min="0.004" max="0.15" step="0.002" value="0.03"><output id="pesoRv">0.030</output></div>
+        <div class="rrow"><span>Fuerza</span><input type="range" id="pesoS" min="0.02" max="1" step="0.01" value="0.25"><output id="pesoSv">0.25</output></div>
+        <div class="row"><label><input type="checkbox" id="pesoHeat" checked> Mapa de calor del hueso</label></div>
+        <div class="row"><button id="pesoReset">Restablecer pesos</button><button id="pesoExport">Exportar GLB con pesos</button></div>
+        <div id="pesoInfo" class="muted"></div>
       </section>
 
       <section id="panVert" hidden>
