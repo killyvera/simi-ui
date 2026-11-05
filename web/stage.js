@@ -1,7 +1,9 @@
 // stage.js: escena three.js a pantalla completa (renderer, cámara, luces) y utilidades comunes a home y demo.
 import * as THREE from 'three';
-import { bindUnidadHooks, loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry, setUnidadesView } from './map-unidades.js';
-import { bindEntidadHooks, clearEntidadSelection, createEntidadCard, focusUnidad, frameEntidadSel, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry, setEntidadesView } from './map-entidades.js';
+import { bindUnidadHooks, loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry, setUnidadesView, setUnidadesMunicipio, unidadesDeGlobo } from './map-unidades.js';
+import { bindMunicipioHooks, clearMunicipio, frameMunicipio, selectMunicipioCve } from './map-municipios.js';
+import { openBuscador, municipioDe } from './map-buscador.js';
+import { bindEntidadHooks, selectEntidadByNombre, clearEntidadSelection, createEntidadCard, focusUnidad, frameEntidadSel, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry, setEntidadesView } from './map-entidades.js';
 import { createOutlineGlow } from './map-glow.js';
 import { setProteccionSelected } from './map-proteccion.js';
 import { createCountryPicker } from './map-countries.js';
@@ -329,6 +331,33 @@ function flyToCountry(map, country) {
   map.once('moveend', () => { if (globeActive && FOCUS_COUNTRY === country) lightCountry(map); });
 }
 
+/** Elegido un valor del buscador (fila de sección, como en Digital Room). */
+function pickResult(row) {
+  if (!mapInstance) return;
+  const { section, label, doc, field } = row;
+  if (section === 'PAÍSES') { flyToCountry(mapInstance, { iso: doc.iso, name: doc.pais, bounds: doc.bounds }); return; }
+  if (section === 'ESTADOS') { selectEntidadByNombre(mapInstance, label); return; }
+  if (section === 'MUNICIPIOS') {
+    const m = municipioDe(label, doc.ent);
+    if (!m) return;
+    if (mapInstance.__munEnt === m.ent) { selectMunicipioCve(mapInstance, m.cve); return; }
+    // el municipio es de otro estado: primero se elige su estado y después el municipio, cuando llega el encuadre
+    selectEntidadByNombre(mapInstance, m.ent);
+    setTimeout(() => selectMunicipioCve(mapInstance, m.cve), 1300);
+    return;
+  }
+  if (section === 'UNIDADES') { focusUnidad(mapInstance, doc.props, doc.coords); return; }
+  // DIRECCIONES, CIUDADES, CONTACTOS, RAZON SOCIAL: filtran las unidades del mapa a ese valor y encuadran
+  const want = String(label).trim().toLowerCase();
+  const pick = (u) => String(u.properties[field] ?? '').trim().toLowerCase() === want;
+  setUnidadesMunicipio(pick);
+  const pts = unidadesDeGlobo().filter(pick).map((u) => u.geometry.coordinates);
+  if (!pts.length) return;
+  const lons = pts.map((c) => c[0]), lats = pts.map((c) => c[1]);
+  mapInstance.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]],
+    { padding: 80, maxZoom: 15, duration: 1200, pitch: 0, bearing: 0, essential: true });
+}
+
 async function addCountryPicker(map) {
   let countries;
   try {
@@ -430,8 +459,14 @@ export async function openGlobe(onClose) {
     entCard = card;
     globe.appendChild(card.el);
     bindUnidadHooks({ onSelect(p, c) { if (mapInstance) focusUnidad(mapInstance, p, c); } });
+    bindMunicipioHooks({
+      onSelect(stats) { card.showMunicipio(stats); },
+      onClear() { card.leaveMunicipio(); },
+    });
     bindEntidadHooks({
       onLeave() { if (mapInstance) leaveEntidad(mapInstance); },
+      onMunicipioLeave() { if (mapInstance) clearMunicipio(mapInstance); },
+      onSearch() { if (globe) openBuscador(globe, pickResult); },
       onView(kind, on) {
         views[kind] = on;
         if (!mapInstance) return;
@@ -443,7 +478,8 @@ export async function openGlobe(onClose) {
       onUnitLeave(opts = {}) {
         if (!mapInstance) return;
         setProteccionSelected(mapInstance, '');
-        if (opts.fly !== false && !frameEntidadSel(mapInstance)) flyToCountry(mapInstance, FOCUS_COUNTRY);
+        // con un municipio elegido se vuelve a encuadrar el municipio; si no, el estado o el país
+        if (opts.fly !== false && !frameMunicipio(mapInstance) && !frameEntidadSel(mapInstance)) flyToCountry(mapInstance, FOCUS_COUNTRY);
       },
     });
     document.body.appendChild(globe);

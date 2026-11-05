@@ -305,6 +305,10 @@ export function bandOf(cump) {
 }
 
 let prefetched = null;
+let allFeatures = [];   // todas las unidades (para agregar por municipio)
+
+/** Unidades del archivo vigente, para sumar lo que cae dentro de un municipio. */
+export function unidadesDeGlobo() { return allFeatures; }
 
 /** Descarga anticipada (al iniciar la app, sin esperar al mapa): datos de unidades e íconos ya rasterizados. */
 export function prefetchUnidades() {
@@ -313,6 +317,7 @@ export function prefetchUnidades() {
     const res = await fetch('/map/unidades.geojson');
     if (!res.ok) throw new Error('unidades.geojson ' + res.status);
     const data = await res.json();
+    allFeatures = data.features || [];
     const icons = {};
     const fails = [];
     await Promise.all(Object.entries(ICON).map(async ([code, file]) => {

@@ -1,7 +1,7 @@
 // Capa municipal (geoBoundaries ADM2 de Digital Room, el que usan las consultas EXE) dentro del estado elegido.
 // Aparece al acercar desde el encuadre del estado y se desvanece al llegar al nivel unidad.
 // Clic en un municipio: el mapa lo encuadra y solo se ven las unidades que caen dentro de su contorno.
-import { setUnidadesMunicipio, unidadesPointerLayers } from './map-unidades.js';
+import { setUnidadesMunicipio, unidadesPointerLayers, unidadesDeGlobo, cumpColor } from './map-unidades.js';
 
 const FILE = '/map/municipios.geojson';
 const FONT = ['DIN Pro Medium', 'Arial Unicode MS Regular'];
@@ -9,6 +9,36 @@ const FONT = ['DIN Pro Medium', 'Arial Unicode MS Regular'];
 let data = null;
 let byCve = null;   // clave CVEGEO → feature completo (con su geometría)
 let selCve = '';    // municipio elegido ('' = todo el estado)
+let hooks = { onSelect() {}, onClear() {} };   // la ficha muestra los totales del municipio elegido
+
+/** La ficha se engancha aquí: onSelect(totales) al elegir un municipio y onClear() al quitarlo. */
+export function bindMunicipioHooks(next) { Object.assign(hooks, next || {}); }
+
+/** Totales del municipio: suma de las unidades que caen dentro de su contorno. El cumplimiento es Σ importe ÷ Σ meta
+ *  (solo de unidades con meta), igual que los grupos del mapa. */
+function statsOf(f) {
+  let impAll = 0, impMeta = 0, meta = 0, tick = 0, n = 0;
+  for (const u of unidadesDeGlobo()) {
+    if (!u.geometry || !pointInGeom(u.geometry.coordinates, f.geometry)) continue;
+    const p = u.properties;
+    n++;
+    tick += Number(p.tckAcum) || 0;
+    const imp = Number(p.imp) || 0;
+    impAll += imp;
+    if (Number(p.meta) > 0) { impMeta += imp; meta += Number(p.meta); }
+  }
+  return {
+    cve: f.properties.cve,
+    name: f.properties.nombre || '',
+    units: n,
+    imp: n ? impAll : null,
+    meta: meta || null,
+    cump: meta > 0 ? impMeta / meta : null,
+    tick: n ? tick : null,
+    pxf: n ? impAll / n : null,
+    pxn: tick > 0 ? impAll / tick : null,
+  };
+}
 
 function loadData() {
   if (!data) {
@@ -68,20 +98,84 @@ function pointInGeom(pt, geom) {
 }
 
 /** Quita el municipio elegido y vuelven todas las unidades del estado. */
+// geometría del estado que se oculta mientras hay un municipio elegido (el municipio la reemplaza)
+const ENT_LAYERS = ['ent-fill', 'ent-line', 'ent-hi', 'ent-label', 'focus-fill', 'focus-line'];
+
+/** Oculta o devuelve la geometría del estado. Guarda la visibilidad previa para no encender lo que ya estaba apagado. */
+function setStateGeom(map, hidden) {
+  if (hidden) {
+    map.__munPrevVis ||= {};
+    for (const id of ENT_LAYERS) {
+      if (!map.getLayer(id)) continue;
+      map.__munPrevVis[id] ||= map.getLayoutProperty(id, 'visibility') || 'visible';
+      map.setLayoutProperty(id, 'visibility', 'none');
+    }
+    return;
+  }
+  for (const id of ENT_LAYERS) {
+    if (map.getLayer(id) && map.__munPrevVis?.[id]) map.setLayoutProperty(id, 'visibility', map.__munPrevVis[id]);
+  }
+  map.__munPrevVis = null;
+}
+
+/** Elige un municipio por su clave (lo usa el buscador). El estado debe estar elegido. */
+export function selectMunicipioCve(map, cve) {
+  if (!byCve?.has(cve)) return false;
+  selectMunicipio(map, cve);
+  return true;
+}
+
+/** Datos de municipios (geometría y propiedades), cargados una sola vez. */
+export function municipiosData() { return loadData(); }
+
+/** Encuadra el municipio elegido (como el estado). Devuelve false si no hay municipio elegido. */
+export function frameMunicipio(map) {
+  const f = selCve && byCve?.get(selCve);
+  if (!f) return false;
+  const [x0, y0, x1, y1] = boxOf(f.geometry);
+  map.fitBounds([[x0, y0], [x1, y1]], { padding: 80, maxZoom: 15, duration: reducedMotion() ? 0 : 1200, pitch: 0, bearing: 0, essential: true });
+  return true;
+}
+
 export function clearMunicipio(map) {
+  const had = !!selCve;
   selCve = '';
   setUnidadesMunicipio(null);
   if (map.getLayer('mun-hi')) map.setFilter('mun-hi', ['==', ['get', 'cve'], '']);
+  if (map.getLayer('mun-sel')) { map.setFilter('mun-sel', ['==', ['get', 'cve'], '']); map.setPaintProperty('mun-sel', 'fill-opacity', 0); }
+  if (had) {
+    // vuelven todos los municipios del estado y la geometría del estado
+    const filter = ['==', ['get', 'ent'], map.__munEnt || ''];
+    for (const id of ['mun-fill', 'mun-line', 'mun-label']) if (map.getLayer(id)) map.setFilter(id, filter);
+    setStateGeom(map, false);
+    applyMunicipios(map);
+    hooks.onClear();
+  }
 }
 
 function selectMunicipio(map, cve) {
   const f = byCve?.get(cve);
   if (!f) return;
   selCve = cve;
+  const stats = statsOf(f);
+  const color = cumpColor(stats.cump);
+  hooks.onSelect(stats);
   setUnidadesMunicipio((u) => pointInGeom(u.geometry.coordinates, f.geometry));
-  map.setFilter('mun-hi', ['==', ['get', 'cve'], cve]);
-  const [x0, y0, x1, y1] = boxOf(f.geometry);
-  map.fitBounds([[x0, y0], [x1, y1]], { padding: 80, maxZoom: 15, duration: reducedMotion() ? 0 : 1200, pitch: 0, bearing: 0, essential: true });
+  // solo el municipio elegido, coloreado por el cumplimiento de sus unidades; el estado se oculta
+  const only = ['all', ['==', ['get', 'ent'], map.__munEnt || ''], ['==', ['get', 'cve'], cve]];
+  for (const id of ['mun-fill', 'mun-line', 'mun-label']) if (map.getLayer(id)) map.setFilter(id, only);
+  if (map.getLayer('mun-sel')) {
+    map.setFilter('mun-sel', ['==', ['get', 'cve'], cve]);
+    map.setPaintProperty('mun-sel', 'fill-color', color);
+    map.setPaintProperty('mun-sel', 'fill-opacity', 0.55);
+  }
+  if (map.getLayer('mun-hi')) {
+    map.setFilter('mun-hi', ['==', ['get', 'cve'], cve]);
+    map.setPaintProperty('mun-hi', 'line-color', color);
+  }
+  setStateGeom(map, true);
+  applyMunicipios(map);
+  frameMunicipio(map);
 }
 
 /** Filtra los municipios al estado elegido ('' oculta todos) y quita cualquier municipio elegido. */
@@ -138,6 +232,13 @@ export async function ensureMunicipios(map) {
     paint: { 'line-color': '#cfe8ff', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.7, 14, 1.6], 'line-opacity': 0 },
   }, before);
   map.addLayer({
+    id: 'mun-sel',   // relleno del municipio elegido, coloreado por el cumplimiento de sus unidades
+    type: 'fill',
+    source: 'municipios',
+    filter: ['==', ['get', 'cve'], selCve],
+    paint: { 'fill-color': '#8fa6c4', 'fill-opacity': 0 },
+  }, before);
+  map.addLayer({
     id: 'mun-hi',
     type: 'line',
     source: 'municipios',
@@ -173,6 +274,7 @@ export function applyMunicipios(map) {
   const k = municipioShown(map);
   map.setPaintProperty('mun-fill', 'fill-opacity', Number((0.14 * k).toFixed(3)));
   map.setPaintProperty('mun-line', 'line-opacity', Number((0.85 * k).toFixed(3)));
-  map.setPaintProperty('mun-hi', 'line-opacity', Number((0.95 * k).toFixed(3)));
+  // el municipio elegido se queda con su contorno a cualquier zoom (también al volver de la unidad al estado)
+  map.setPaintProperty('mun-hi', 'line-opacity', Number((0.95 * (selCve ? 1 : k)).toFixed(3)));
   map.setPaintProperty('mun-label', 'text-opacity', Number(Math.min(1, k * 1.5).toFixed(3)));
 }

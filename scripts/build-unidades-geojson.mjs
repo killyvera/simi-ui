@@ -155,6 +155,8 @@ for (const row of rows) {
     estado: row.Estado || '',
     mun: row.Municipio || '',
     razon: row.RazonSocial || '',
+    direccion: row.Direccion || '',
+    ciudad: row.Ciudad || '',
     contacto: row.Contacto || '',
     prot: row.Proteccion ?? '',
   };

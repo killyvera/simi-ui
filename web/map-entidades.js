@@ -39,7 +39,7 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 let cache = null;
 let card = null;
-const hooks = { onLeave() {}, onView() {}, onUnitLeave() {} };
+const hooks = { onLeave() {}, onView() {}, onUnitLeave() {}, onMunicipioLeave() {}, onSearch() {} };
 // selector de vistas a la izquierda de la ficha: encendida = 3D (elevada), apagada = 2D (plana)
 const VIEWS = [
   { key: 'unidades', label: 'Unidades', icon: 'ti-map-pin', color: '#5ecbff' },
@@ -170,7 +170,8 @@ export function createEntidadCard() {
       <p class="ent-note"></p>
     </div>
     <div class="ent-views" role="group" aria-label="Vistas del mapa">
-      ${VIEWS.map((v) => `<button type="button" data-view="${v.key}" class="on" style="--vc:${v.color}" aria-pressed="true" aria-label="${v.label}" title="${v.label}: activar o desactivar"><span class="ent-ic" aria-hidden="true"><i class="ti ${v.icon}" aria-hidden="true"></i></span></button>`).join('')}
+      ${VIEWS.map((v) => `<button type="button" data-view="${v.key}" data-icon="${v.icon.replace(/^(ti )?ti-/, '')}" class="on" style="--vc:${v.color}" aria-pressed="true" aria-label="${v.label}" title="${v.label}: activar o desactivar"><span class="ent-ic" aria-hidden="true"><i class="ti ${v.icon}" aria-hidden="true"></i></span></button>`).join('')}
+      <button type="button" class="ent-search" data-icon="search" style="--vc:#9fc4ff" aria-label="Buscar" title="Buscar unidad, estado o municipio"><span class="ent-ic" aria-hidden="true"><i class="ti ti-search" aria-hidden="true"></i></span></button>
     </div>`;
   const kicker = el.querySelector('.ent-kicker');
   const title = el.querySelector('h3');
@@ -178,10 +179,11 @@ export function createEntidadCard() {
   const rows = el.querySelector('.ent-rows');
   const note = el.querySelector('.ent-note');
   const back = el.querySelector('.ent-x');
-  back.addEventListener('click', () => { if (!card.leaveUnit()) hooks.onLeave(); });
+  back.addEventListener('click', () => { if (!card.leaveUnit() && !card.leaveMunicipio()) hooks.onLeave(); });
   const viewsEl = el.querySelector('.ent-views');
   let viewIcons = null, viewCanvas = null;
   viewsEl.addEventListener('click', (e) => {
+    if (e.target.closest('button.ent-search')) { viewIcons?.pulse([...viewsEl.children].length - 1); hooks.onSearch(); return; }
     const btn = e.target.closest('button[data-view]');
     if (!btn) return;
     const on = !btn.classList.contains('on');
@@ -204,12 +206,12 @@ export function createEntidadCard() {
     viewCanvas.setAttribute('aria-hidden', 'true');
     el.parentElement.appendChild(viewCanvas);   // el globo cubre la pantalla: el lienzo cuadra con los huecos
     try {
-      const mine = createIcons3D(viewCanvas, VIEWS.map((v, i) => {
-        const b = viewsEl.children[i];
+      const mine = createIcons3D(viewCanvas, [...viewsEl.children].map((b) => {
+        const search = b.classList.contains('ent-search');
         return {
-          el: b.querySelector('.ent-ic'), name: v.icon.replace(/^(ti )?ti-/, ''), colors: [v.color],
+          el: b.querySelector('.ent-ic'), name: b.dataset.icon, colors: [getComputedStyle(b).getPropertyValue('--vc').trim() || '#9fc4ff'],
           hover: () => b.matches(':hover') || b.matches(':focus-visible'),
-          off: () => !b.classList.contains('on'),
+          off: () => !search && !b.classList.contains('on'),   // la lupa no es un interruptor: nunca se atenúa
         };
       }));
       viewIcons = mine;
@@ -245,7 +247,8 @@ export function createEntidadCard() {
   });
   let swapTimer = 0;
   let current = null;
-  let before = null;
+  let before = null;        // ficha de estado o país a la que volver desde un municipio o una unidad
+  let unitParent = null;    // ficha desde la que se abrió la unidad (municipio o estado): a ella vuelve la flecha de la unidad
   const paint = (next) => {
     current = next;
     clearTimeout(swapTimer);   // un intercambio pendiente no puede pintar contenido viejo encima de este
@@ -303,7 +306,10 @@ export function createEntidadCard() {
       });
     },
     showUnit(p, c) {
-      if (current && !current.unit) before = current;
+      if (current && !current.unit) {
+        unitParent = current;                        // la flecha de la unidad vuelve al municipio (o al estado)
+        if (!current.muni) before = current;         // el municipio no pisa la ficha de estado: la flecha del municipio la necesita
+      }
       setMinimapFocus({ entity: minimapFocus?.entity || null, unit: c ? { lon: c[0], lat: c[1], color: cumpColor(p.cump), ind: p.ind } : null });
       paint({
         unit: true,
@@ -318,6 +324,32 @@ export function createEntidadCard() {
         back: true,
       });
     },
+    /** Municipio elegido dentro del estado: la ficha muestra sus totales (sumados de sus unidades). */
+    showMunicipio(m) {
+      if (current && !current.unit && !current.muni) before = current;
+      paint({
+        muni: true,
+        country: true,
+        mini: null,
+        accent: cumpColor(m.cump),
+        kicker: 'Municipio',
+        title: m.name || '',
+        periodo: '',
+        html: fichaHtml({ importe: m.imp, meta: m.meta, cumpl: m.cump, crec: null, tick: m.tick, farm: m.units, pxf: m.pxf, pxn: m.pxn, exc: null, desab7: null, desabSF: null, inv: null }),
+        note: m.units ? '' : 'Ninguna unidad cae dentro de este municipio.',
+        back: true,
+      });
+    },
+    isMunicipio() { return !!current?.muni; },
+    /** Quita el municipio elegido y vuelve a la ficha del estado. */
+    leaveMunicipio() {
+      if (!current?.muni) return false;
+      current = null;
+      clearTimeout(swapTimer);
+      hooks.onMunicipioLeave();
+      if (before) paint(before); else { el.classList.remove('on'); sync(); }
+      return true;
+    },
     isUnit() { return !!current?.unit; },
     /** Cierra la ficha de unidad y vuelve a la de entidad o pais. */
     leaveUnit() {
@@ -327,17 +359,30 @@ export function createEntidadCard() {
       clearTimeout(swapTimer);
       hooks.onUnitLeave();   // la unidad deja de estar elegida: se quita su radio
       setMinimapFocus({ entity: minimapFocus?.entity || null, unit: null });
-      if (before) paint(before); else { el.classList.remove('on'); sync(); }
+      const back = unitParent || before;   // se lee después del aviso: si este ocultó la ficha, no vuelve nada
+      unitParent = null;
+      if (back) paint(back); else { el.classList.remove('on'); sync(); }
       return true;
     },
     hide() {
       if (current?.unit) hooks.onUnitLeave({ fly: false });   // al ocultar la ficha solo se quita el radio, sin vuelo
-      current = null; before = null; clearTimeout(swapTimer); el.classList.remove('on', 'swap');
+      const wasMuni = !!current?.muni;
+      current = null; before = null; unitParent = null; clearTimeout(swapTimer); el.classList.remove('on', 'swap');
       sync();
+      if (wasMuni) hooks.onMunicipioLeave();
     },
     sync,
   };
   return card;
+}
+
+/** Elige un estado por su nombre (lo usa el buscador). Devuelve false si ese estado no está cargado. */
+export function selectEntidadByNombre(map, nombre) {
+  const want = normEnt(nombre);
+  for (const [id, props] of map.__entById || []) {
+    if (normEnt(props.nombre) === want) { selectEntidad(map, { id, properties: props }); return true; }
+  }
+  return false;
 }
 
 export function bindEntidadHooks(next) {

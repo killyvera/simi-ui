@@ -1,0 +1,233 @@
+// map-buscador.js: buscador del globo, migrado de Digital Room (js/search/src/fuseFilter). Igual que allá:
+//  - Fuse.js sobre los campos de cada registro (dirección, estado, ciudad, municipio, contacto, unidad, razón social).
+//  - Los resultados se agrupan POR CAMPO, no por registro: cada coincidencia aporta sus valores a la sección de su campo,
+//    sin repetir valores, ordenados (UNIDADES por el número de la clave) y con su total en el encabezado.
+//  - Secciones plegables con +/−; UNIDADES arranca abierta, las demás cerradas (como en Digital Room).
+//  - Textos normalizados (sin acentos, minúsculas) para buscar; el texto que se muestra es el original.
+import Fuse from './vendor/fuse/fuse.mjs';
+import { unidadesDeGlobo } from './map-unidades.js';
+import { municipiosData } from './map-municipios.js';
+
+const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// mismas llaves y opciones que FUSE_BROWSER_OPTIONS de Digital Room (js/core/src/helpers/08-busqueda-handshake.js).
+// Sin pesos ni ignoreLocation: así el orden y el número de coincidencias son los de Digital Room.
+// El título de la unidad ya contiene su clave, por eso no hay llave de clave aparte.
+const KEYS = ['sDireccion', 'sEstado', 'sCiudad', 'sMun', 'sContacto', 'sUnidad', 'sRazon'];
+const OPTIONS = { keys: KEYS, threshold: 0.7, includeScore: true, minMatchCharLength: 2, findAllMatches: true, isCaseSensitive: false };
+
+// secciones en el orden de Digital Room (sortObjectSets) y el campo del registro que alimenta cada una
+const SECTIONS = [
+  { title: 'PAÍSES', field: 'pais' },
+  { title: 'DIRECCIONES', field: 'direccion', key: 'direccion' },
+  { title: 'ESTADOS', field: 'estado', key: 'estado' },
+  { title: 'CIUDADES', field: 'ciudad', key: 'ciudad' },
+  { title: 'MUNICIPIOS', field: 'mun', key: 'municipio' },
+  { title: 'CONTACTOS', field: 'contacto', key: 'contacto' },
+  { title: 'UNIDADES', field: 'unidad', key: 'unidad' },
+  { title: 'RAZON SOCIAL', field: 'razon', key: 'razon' },
+];
+const MAX_PER_SECTION = 200;
+
+let indexP = null;     // índice: se construye la primera vez que se abre el buscador
+let municipios = [];   // municipios para resolver el nombre de un municipio a su clave
+
+async function buildIndex() {
+  const [ent, muni, paises] = await Promise.all([
+    fetch('/map/entidades.geojson').then((r) => r.json()),
+    municipiosData(),
+    fetch('/map/paises.json').then((r) => r.json()),
+  ]);
+  municipios = muni.features.map((f) => ({ cve: f.properties.cve, name: f.properties.nombre, ent: f.properties.ent }));
+  const docs = [];
+  for (const p of paises) docs.push({ pais: p.name, iso: p.iso, bounds: p.bounds });
+  for (const f of ent.features) {
+    const p = f.properties;
+    docs.push({ estado: p.nombre, ent: p.nombre, iso: p.iso, bounds: [[p.bw, p.bs], [p.be, p.bn]] });
+  }
+  for (const m of municipios) docs.push({ mun: m.name, ent: m.ent, cve: m.cve });
+  for (const u of unidadesDeGlobo()) {
+    const p = u.properties;
+    docs.push({
+      unidad: p.name, cve: p.cve, razon: p.razon, mun: p.mun, estado: p.estado, ciudad: p.ciudad,
+      contacto: p.contacto, direccion: p.direccion, coords: u.geometry.coordinates, props: p,
+    });
+  }
+  // texto normalizado solo para buscar, y las palabras de cada registro para la búsqueda con errores de escritura
+  for (const d of docs) {
+    d.sCve = norm(d.cve); d.sUnidad = norm(d.unidad); d.sRazon = norm(d.razon); d.sMun = norm(d.mun);
+    d.sEstado = norm(d.estado); d.sCiudad = norm(d.ciudad); d.sContacto = norm(d.contacto); d.sDireccion = norm(d.direccion);
+    d.all = [d.sCve, d.sUnidad, d.sRazon, d.sMun, d.sEstado, d.sCiudad, d.sContacto, d.sDireccion].join(' | ');
+    d.words = [...new Set(d.all.split(/[^a-z0-9]+/).filter(Boolean))];
+  }
+  return { fuse: new Fuse(docs, OPTIONS), docs };
+}
+
+// ---- búsqueda con errores de escritura (distancia de Levenshtein con transposiciones, OSA) ----
+
+/** Distancia de edición entre a y b, cortada en `cap`: si pasa de cap devuelve cap + 1. */
+function editDistance(a, b, cap) {
+  if (Math.abs(a.length - b.length) > cap) return cap + 1;
+  let prev2 = null;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      cur.push(v);
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > cap) return cap + 1;
+    prev2 = prev;
+    prev = cur;
+  }
+  return prev[b.length] <= cap ? prev[b.length] : cap + 1;
+}
+
+// tolerancia por longitud: palabras cortas exactas (o por prefijo), largas un poco más flexibles
+const tolerance = (t) => (t.length <= 3 ? 0 : t.length <= 5 ? 1 : 2);
+/** ¿La palabra w corresponde al término t? Por prefijo (escribiendo) o con errores de escritura. */
+function wordMatches(w, t) {
+  if (w.startsWith(t)) return true;
+  const tol = tolerance(t);
+  return tol > 0 && editDistance(w, t, tol) <= tol;
+}
+/** Cada término de la búsqueda aparece (con o sin errores) en alguna palabra del texto. */
+const allTokensMatch = (words, tokens) => tokens.every((t) => words.some((w) => wordMatches(w, t)));
+const wordsOf = (s) => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
+
+function ready() {
+  if (!indexP) indexP = buildIndex().catch((e) => { indexP = null; throw e; });
+  return indexP;
+}
+
+
+/**
+ * Resultados agrupados por campo. Cada sección: { title, key, items: [{ label, doc, field }] }, valores sin repetir.
+ * Un registro aporta a cada sección el valor de su campo; por eso buscar "tingam" trae municipios, unidades y
+ * sus ciudades o razones sociales, igual que el panel de Digital Room.
+ */
+export async function buscar(query) {
+  const q = norm(query);
+  if (q.length < 2) return [];
+  const { fuse, docs } = await ready();
+  const tokens = q.split(/[^a-z0-9]+/).filter((t) => t.length >= 2);
+  // 1) Fuse recupera los registros (orden de Digital Room); 2) además entran los que tienen cada término
+  //    con errores de escritura ("rogrer jimenes" → ROGER JIMENEZ), aunque Fuse no los haya traído
+  const hits = fuse.search(q, { limit: 400 }).map((h) => h.item);
+  const seen = new Set(hits);
+  for (const d of docs) {
+    if (seen.has(d)) continue;
+    if (d.all.includes(q) || (tokens.length && allTokensMatch(d.words, tokens))) { seen.add(d); hits.push(d); }
+  }
+  const groups = new Map(SECTIONS.map((s) => [s.title, new Map()]));
+  for (const doc of hits) {
+    for (const s of SECTIONS) {
+      const value = doc[s.field];
+      // como en Digital Room (renderComponent) el valor se muestra si el campo contiene el texto buscado;
+      // con errores de escritura, si cada término aparece en alguna palabra del campo (con la tolerancia de arriba)
+      if (!value) continue;
+      if (!norm(value).includes(q) && !(tokens.length && allTokensMatch(wordsOf(value), tokens))) continue;
+      const bag = groups.get(s.title);
+      const id = norm(value);
+      if (!bag.has(id)) bag.set(id, { label: String(value), doc, field: s.key });
+    }
+  }
+  return SECTIONS.map((s) => {
+    let items = [...groups.get(s.title).values()];
+    if (s.title === 'UNIDADES') {
+      // primero las claves que empiezan con lo escrito (473 → 473-…), luego por número como en Digital Room;
+      // las claves con letras (F0473-…) no cuentan como número 0
+      const key = (label) => {
+        const seg = norm(label).split('-')[0].trim();
+        const n = parseInt(seg, 10);
+        return { starts: seg.startsWith(q) ? 0 : 1, num: Number.isFinite(n) && /^\d+$/.test(seg) ? n : Infinity };
+      };
+      items.sort((a, b) => {
+        const ka = key(a.label), kb = key(b.label);
+        return ka.starts - kb.starts || ka.num - kb.num || a.label.localeCompare(b.label, 'es');
+      });
+    }
+    else items.sort((a, b) => a.label.localeCompare(b.label, 'es'));
+    return { title: s.title, key: s.key || 'pais', items: items.slice(0, MAX_PER_SECTION) };
+  }).filter((s) => s.items.length);
+}
+
+/** Municipio por su nombre y estado (para elegirlo desde un resultado de MUNICIPIOS). */
+export function municipioDe(name, ent) {
+  const n = norm(name), e = norm(ent);
+  return municipios.find((m) => norm(m.name) === n && norm(m.ent) === e) || municipios.find((m) => norm(m.name) === n) || null;
+}
+
+/** Panel del buscador dentro de `container`. onPick(fila) cuando se elige un valor. */
+export function openBuscador(container, onPick) {
+  container.querySelector('.buscador')?.remove();
+  const panel = document.createElement('section');
+  panel.className = 'buscador';
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Buscar en el mapa');
+  panel.innerHTML = `
+    <label class="bus-field"><i class="ti ti-search" aria-hidden="true"></i>
+      <input type="search" autocomplete="off" placeholder="Clave, unidad, razón social, contacto, dirección, municipio, estado…" aria-label="Buscar">
+    </label>
+    <div class="bus-results" aria-live="polite"><p class="bus-hint">Escribe al menos 2 letras.</p></div>`;
+  container.appendChild(panel);
+  const input = panel.querySelector('input');
+  const out = panel.querySelector('.bus-results');
+  const expanded = { UNIDADES: true };   // estado de las secciones, como sectionState de Digital Room
+  let rows = [];                         // filas visibles, para resolver el clic
+  let timer = 0, seq = 0, sections = [];
+
+  const close = () => { panel.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+  document.addEventListener('keydown', onKey, true);
+
+  function draw() {
+    rows = [];
+    if (input.value.trim().length < 2) { out.innerHTML = '<p class="bus-hint">Escribe al menos 2 letras.</p>'; return; }
+    if (!sections.length) { out.innerHTML = '<p class="bus-hint">Sin resultados.</p>'; return; }
+    out.innerHTML = sections.map((s) => {
+      const open = !!expanded[s.title];
+      // encabezado de lista desplegable: todo el renglón la abre o la cierra; la flecha gira según el estado
+      const head = `<button type="button" class="bus-head" data-sec="${esc(s.title)}" aria-expanded="${open}"><span class="bus-title">${esc(s.title)}</span><span class="bus-count">${s.items.length}</span><i class="ti ti-chevron-down bus-chev" aria-hidden="true"></i></button>`;
+      if (!open) return head;
+      const list = s.items.map((it) => {
+        const idx = rows.push({ section: s.title, ...it }) - 1;
+        return `<button type="button" class="bus-item" data-row="${idx}">${esc(it.label)}</button>`;
+      }).join('');
+      return `${head}<div class="bus-list">${list}</div>`;
+    }).join('');
+  }
+
+  async function run() {
+    const mine = ++seq;
+    const next = await buscar(input.value);
+    if (mine !== seq) return;   // llegó una búsqueda más nueva
+    sections = next;
+    draw();
+  }
+
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 180); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { const first = out.querySelector('.bus-item'); if (first) first.click(); }
+  });
+  out.addEventListener('click', (e) => {
+    const head = e.target.closest('.bus-head');
+    if (head) {
+      const title = head.dataset.sec;
+      expanded[title] = !expanded[title];
+      draw();
+      return;
+    }
+    const btn = e.target.closest('.bus-item');
+    if (!btn) return;
+    const row = rows[Number(btn.dataset.row)];
+    close();
+    if (row) onPick(row);
+  });
+  input.focus();
+  return { close };
+}
