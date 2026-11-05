@@ -5,6 +5,7 @@ import { mountCountryMap } from './report-map.js';
 import { createIcons3D } from './icon3d.js';
 import { use3D, onUiChange } from './ui-mode.js';
 import { growProteccion, setProteccionSelected, M_PER_PX } from './map-proteccion.js';
+import { applyMunicipios, ensureMunicipios, setMunicipiosEntity } from './map-municipios.js';
 
 // Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
 const minimaps = new Set();
@@ -491,6 +492,7 @@ function watchStreets(map) {
     raf = 0;
     setStreet(map, streetTarget(map));
     if (Math.abs(zoomFactor(map) - (map.__entZoom || 0)) > 0.02) applyPaint(map);
+    applyMunicipios(map);
   };
   map.on('move', () => { if (!raf) raf = requestAnimationFrame(tick); });
 }
@@ -509,6 +511,7 @@ export function clearEntidadSelection(map) {
   map.__entSelected = null;
   setMinimapFocus(null);
   setUnidadesEntity('');
+  setMunicipiosEntity(map, '');
   setStreet(map, 0);
   applyPaint(map);
   card?.hide();
@@ -526,6 +529,8 @@ function selectEntidad(map, feature, { fly = true } = {}) {
   map.__entSelected = { id: feature.id, bw: p.bw, bs: p.bs, be: p.be, bn: p.bn, frameZoom: cam?.zoom ?? map.getZoom() };
   setMinimapFocus({ entity: { eid: p.eid, bounds: [[p.bs, p.bw], [p.bn, p.be]], color: p.color || cumpColor(p.CumpMeta) }, unit: null });
   setUnidadesEntity(String(p.eid || '').split('|')[1] || '');
+  setMunicipiosEntity(map, p.nombre);
+  ensureMunicipios(map);
   card?.showEntity(p);
   applyPaint(map);
   if (!fly) return;
