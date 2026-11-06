@@ -421,7 +421,8 @@ function zoomFactor(map) {
 }
 
 let entidadesView = true;   // vista "Estados" del selector: apagada, los polígonos no se ven ni reciben clics
-const zoomShown = (map) => entidadesView && (map.__entZoom || 0) > 0.12;
+// los polígonos reciben el puntero en cuanto se ven (vista encendida y entidades reveladas), también a nivel país
+const zoomShown = (map) => entidadesView && (map.__entReveal || 0) > 0.5;
 
 /** Pais con el color de su cumplimiento de meta; se desvanece cuando aparecen las entidades. */
 export function paintCountryFill(map) {
@@ -431,8 +432,10 @@ export function paintCountryFill(map) {
   const color = cumpColor(pais?.CumpMeta);
   if (map.__focusColor !== color) { map.__focusColor = color; map.setPaintProperty('focus-fill', 'fill-color', color); map.fire('paiscolor', { color }); }
   const t = map.__focusT || 0;
-  // con la vista Estados apagada el país no se desvanece al acercar: no hay entidades que lo reemplacen
-  map.setPaintProperty('focus-fill', 'fill-opacity', +(0.5 * t * (1 - 0.9 * (entidadesView ? (map.__entZoom || 0) : 0))).toFixed(3));
+  // el relleno del país cede su sitio a los estados en cuanto estos se ven; con la vista Estados apagada no hay
+  // entidades que lo reemplacen y se queda
+  const yield_ = entidadesView ? Math.max(map.__entZoom || 0, map.__entReveal || 0) : 0;
+  map.setPaintProperty('focus-fill', 'fill-opacity', +(0.5 * t * (1 - 0.9 * yield_)).toFixed(3));
 }
 
 function fillPaint(reveal, street, dim, zf) {
@@ -466,11 +469,13 @@ function applyPaint(map) {
   const dur = reducedMotion() ? 0 : 650;
   map.setPaintProperty('ent-fill', 'fill-opacity-transition', { duration: dur });
   map.setPaintProperty('ent-line', 'line-opacity-transition', { duration: dur });
-  map.setPaintProperty('ent-fill', 'fill-opacity', fillPaint(reveal, street, dim, zf));
-  map.setPaintProperty('ent-line', 'line-opacity', linePaint(reveal, street, zf));
+  // vista Estados: los polígonos del país elegido (relleno con su colorimetría y contorno) se ven desde el nivel país, sin
+  // esperar al zoom; las etiquetas sí llegan al acercar (abajo), para no amontonarse con los pines
+  map.setPaintProperty('ent-fill', 'fill-opacity', fillPaint(reveal, street, dim, 1));
+  map.setPaintProperty('ent-line', 'line-opacity', linePaint(reveal, street, 1));
   map.setPaintProperty('ent-hi', 'line-opacity', ['case',
     ['boolean', ['feature-state', 'selected'], false], reveal,
-    ['boolean', ['feature-state', 'hover'], false], reveal * 0.7 * zf,
+    ['boolean', ['feature-state', 'hover'], false], reveal * 0.7,
     0,
   ]);
   // la etiqueta de región llega a opacidad plena apenas el polígono se ve (zf > 0); la del país se apaga
