@@ -194,10 +194,12 @@ const GLOBE_COUNTRY_STYLE = {
 // selector de vistas de la ficha (unidades, países, estados): estado vivo; sobrevive a cerrar y reabrir el globo
 const views = { unidades: true, paises: true, estados: true };
 
-/** Países: interruptor simple. Apagado, sus capas no se ven (relleno y contorno de los países, etiquetas, foco y brillo SVG). */
+/** Países: interruptor simple. Apagado, se ocultan solo las capas que integramos sobre el país enfocado (relleno con su
+ *  colorimetría, contorno, nombre y brillo SVG). El trazado base del globo (countries-fill, countries-outline, country-labels,
+ *  del estilo) no se toca: el globo se sigue viendo. */
 function setPaisesView(map, on) {
   map.__paisesOn = !!on;   // pais-label se añade después (map-entidades.js) y lee este estado al nacer
-  for (const id of ['countries-fill', 'countries-outline', 'country-labels', 'focus-fill', 'focus-line', 'pais-label']) {
+  for (const id of ['focus-fill', 'focus-line', 'pais-label']) {
     if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   }
   globe?.classList.toggle('paises-off', !on);
