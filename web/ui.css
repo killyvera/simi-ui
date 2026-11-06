@@ -342,26 +342,44 @@ html[data-ui-cards="2d"] .ent-views button.on i { filter:none; }
 .cty-mini.is-unit { left:auto; top:0; right:0; bottom:auto; width:74%; height:52%; animation:none; transform:none; will-change:auto;
   -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 0%, rgba(0, 0, 0, .7) 45%, transparent 100%); mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 0%, rgba(0, 0, 0, .7) 45%, transparent 100%); }
 
-/* buscador del globo (map-buscador.js): panel a la izquierda de la columna de iconos, sobre el mapa */
-.buscador { position:absolute; left:50%; top:92px; transform:translateX(-50%); z-index:6; width:min(440px, calc(100vw - 32px)); max-height:min(72vh, 560px); display:flex; flex-direction:column;
-  border-radius:16px; background:rgba(8, 14, 30, .92); border:1px solid rgba(126, 200, 255, .3); color:#e8f1ff; font-family:Inter, system-ui, sans-serif;
-  box-shadow:0 18px 40px rgba(0, 0, 0, .55); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); overflow:hidden; }
-.bus-top { display:flex; align-items:center; border-bottom:1px solid rgba(126, 200, 255, .15); }
-.bus-field { flex:1; min-width:0; display:flex; align-items:center; gap:8px; padding:12px 14px; color:#8fb6e0; }
-.bus-x { flex:none; width:44px; height:44px; margin-right:4px; border:0; border-radius:50%; background:none; color:#8fb6e0; font-size:1.1rem; cursor:pointer; display:grid; place-items:center; }
-.bus-x:hover, .bus-x:focus-visible { background:rgba(126, 200, 255, .12); outline:none; }
-.bus-field input { flex:1; min-width:0; background:none; border:0; outline:none; color:#f2fbff; font:inherit; font-size:.9rem; }
-.bus-results { overflow:auto; padding:6px 0 8px; }
-.bus-head { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:10px 14px; background:none; border:0; border-top:1px solid rgba(126, 200, 255, .1); color:#8fb6e0; cursor:pointer; font:inherit; text-align:left; }
-.bus-head:first-child { border-top:0; }
-.bus-head:hover, .bus-head:focus-visible { background:rgba(126, 200, 255, .08); outline:none; }
-.bus-title { flex:1; font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; font-weight:600; }
-.bus-count { min-width:24px; padding:2px 7px; border-radius:999px; background:rgba(126, 200, 255, .15); color:#cfe6ff; font-size:.7rem; text-align:center; font-variant-numeric:tabular-nums; }
+/* buscador del globo (map-buscador.js): centrado sobre el mapa. Sigue el contrato de temas (variables --panel, --ink, --muted,
+   --accent, --line, --neon-edge, --blur; glass.css y themes.css las redefinen) y el de 2D/3D (ui-mode.js): .bus-tilt se inclina
+   hacia el ratón y los iconos de la lupa y del cierre son piezas 3D (icon3d.js, lienzo .bus-icons3d); con cartas o iconos en 2D
+   queda plano y con el icono de la fuente. Sin avisos: solo el campo, y las listas cuando hay resultados. */
+.buscador { position:absolute; left:50%; top:92px; transform:translateX(-50%); z-index:6; width:min(420px, calc(100vw - 32px)); color:var(--ink); font-family:Inter, system-ui, sans-serif; }
+.bus-tilt { transform-style:preserve-3d; transform:perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition:transform .4s cubic-bezier(.2, .8, .2, 1); }
+html[data-ui-cards="2d"] .bus-tilt { transform:none; }
+.bus-panel { position:relative; display:flex; flex-direction:column; max-height:min(72vh, 560px); border-radius:18px; overflow:hidden;
+  background:color-mix(in srgb, var(--panel) 88%, #000); border:1px solid var(--neon-edge);
+  box-shadow:0 1px 0 rgba(255, 255, 255, .12) inset, 0 24px 48px -16px rgba(0, 0, 0, .7), 0 0 28px color-mix(in srgb, var(--accent) 18%, transparent);
+  -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur); }
+.bus-sheen { position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  background:radial-gradient(120% 60% at var(--mx, 50%) -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%); transition:background .3s; }
+html[data-ui-cards="2d"] .bus-panel { background:color-mix(in srgb, var(--panel) 70%, #06090f); box-shadow:0 18px 40px rgba(0, 0, 0, .5); -webkit-backdrop-filter:none; backdrop-filter:none; }
+html[data-ui-cards="2d"] .bus-sheen { display:none; }
+.bus-top { position:relative; display:flex; align-items:center; gap:4px; padding:4px 4px 4px 12px; transform:translateZ(16px); }
+html[data-ui-cards="2d"] .bus-top, html[data-ui-cards="2d"] .bus-results { transform:none; }
+.bus-ic { width:28px; height:28px; display:grid; place-items:center; color:var(--accent); font-size:1.15rem; flex:none; }
+.buscador.icons3d .bus-ic > i { visibility:hidden; }   /* en 3D el icono lo dibuja la pieza 3D */
+.bus-top > input { flex:1; min-width:0; height:48px; background:none; border:0; outline:none; color:var(--ink); font:inherit; font-size:.95rem; }
+.bus-top > input::placeholder { color:var(--muted); opacity:.8; }
+.bus-top > input::-webkit-search-cancel-button { display:none; }
+.bus-x { flex:none; width:44px; height:44px; border:0; border-radius:50%; background:none; color:var(--muted); cursor:pointer; display:grid; place-items:center; transition:background .2s, color .2s; }
+.bus-x .bus-ic { color:inherit; font-size:1rem; }
+.bus-x:hover, .bus-x:focus-visible { background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--ink); outline:none; }
+.bus-results { position:relative; overflow:auto; border-top:1px solid var(--line); padding:4px 0 6px; transform:translateZ(8px); }
+.bus-results[hidden] { display:none; }
+.bus-head { display:flex; align-items:center; gap:10px; width:100%; min-height:46px; padding:8px 14px; background:none; border:0; color:var(--muted); cursor:pointer; font:inherit; text-align:left; transition:background .2s, color .2s; }
+.bus-head:hover, .bus-head:focus-visible { background:color-mix(in srgb, var(--accent) 8%, transparent); color:var(--ink); outline:none; }
+.bus-title { flex:1; font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; font-weight:600; }
+.bus-count { min-width:22px; padding:2px 7px; border-radius:999px; background:color-mix(in srgb, var(--accent) 16%, transparent); color:var(--accent); font-size:.68rem; text-align:center; font-variant-numeric:tabular-nums; }
 .bus-chev { font-size:1rem; transition:transform .2s ease; }
 .bus-head[aria-expanded="true"] .bus-chev { transform:rotate(180deg); }
 .bus-list { display:flex; flex-direction:column; padding:0 0 4px; }
-.bus-item { display:block; width:100%; min-height:44px; text-align:left; padding:6px 14px 6px 42px; background:none; border:0; color:#e8f1ff; cursor:pointer; font:inherit; font-size:.84rem; }
-.bus-item:hover, .bus-item:focus-visible { background:rgba(126, 200, 255, .12); outline:none; }
-.bus-hint { margin:14px; color:#8fa6c4; font-size:.8rem; }
+.bus-item { display:block; width:100%; min-height:44px; text-align:left; padding:6px 14px 6px 40px; background:none; border:0; color:var(--ink); cursor:pointer; font:inherit; font-size:.84rem; transition:background .15s; }
+.bus-item:hover, .bus-item:focus-visible { background:color-mix(in srgb, var(--accent) 12%, transparent); outline:none; }
+.bus-empty { margin:12px 14px; color:var(--muted); font-size:.8rem; }
+.bus-icons3d { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:7; }
 @media (max-width:760px) { .buscador { top:70px; width:calc(100vw - 24px); } }
-@media (prefers-reduced-motion: reduce) { .bus-chev { transition:none; } }
+@media (prefers-reduced-motion: reduce) { .bus-chev, .bus-tilt { transition:none; } }
+@media (prefers-reduced-transparency: reduce) { .bus-panel { -webkit-backdrop-filter:none; backdrop-filter:none; background:color-mix(in srgb, var(--panel) 60%, #06090f); } }

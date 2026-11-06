@@ -7,6 +7,9 @@
 import Fuse from './vendor/fuse/fuse.mjs';
 import { unidadesDeGlobo } from './map-unidades.js';
 import { municipiosData } from './map-municipios.js';
+import { createIcons3D } from './icon3d.js';
+import { use3D, onUiChange } from './ui-mode.js';
+import { canHover, mouseOnly } from './map-touch.js';
 
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -178,11 +181,18 @@ export function openBuscador(container, onPick, onClose) {
   panel.className = 'buscador';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Buscar en el mapa');
+  // mismo contrato que la ficha (map-entidades.js): .bus-tilt se inclina en 3D y queda plano en 2D; los iconos de la lupa y
+  // del cierre son huecos (.bus-ic con data-icon) que en 3D dibuja icon3d.js y en 2D muestra la fuente
   panel.innerHTML = `
-    <div class="bus-top"><label class="bus-field"><i class="ti ti-search" aria-hidden="true"></i>
-      <input type="search" autocomplete="off" placeholder="Clave, unidad, razón social, contacto, dirección, municipio, estado…" aria-label="Buscar">
-    </label><button type="button" class="bus-x" aria-label="Cerrar buscador"><i class="ti ti-x" aria-hidden="true"></i></button></div>
-    <div class="bus-results" aria-live="polite"><p class="bus-hint">Escribe al menos 2 letras.</p></div>`;
+    <div class="bus-tilt"><div class="bus-panel">
+      <span class="bus-sheen" aria-hidden="true"></span>
+      <div class="bus-top">
+        <span class="bus-ic" data-icon="search" aria-hidden="true"><i class="ti ti-search" aria-hidden="true"></i></span>
+        <input type="search" autocomplete="off" spellcheck="false" placeholder="Buscar" aria-label="Buscar">
+        <button type="button" class="bus-x" aria-label="Cerrar buscador"><span class="bus-ic" data-icon="x" aria-hidden="true"><i class="ti ti-x" aria-hidden="true"></i></span></button>
+      </div>
+      <div class="bus-results" aria-live="polite" hidden></div>
+    </div></div>`;
   container.appendChild(panel);
   const input = panel.querySelector('input');
   const out = panel.querySelector('.bus-results');
@@ -190,19 +200,71 @@ export function openBuscador(container, onPick, onClose) {
   let rows = [];                         // filas visibles, para resolver el clic
   let timer = 0, seq = 0, sections = [];
 
-  const close = () => { panel.remove(); document.removeEventListener('keydown', onKey, true); container.removeEventListener('pointerdown', onOutside, true); onClose?.(); };
+  // ---- iconos 3D (ajuste 'icons' de ui-mode.js): un lienzo sobre el globo, como .ent-views3d ----
+  let icons = null, canvas = null;
+  const slots = [...panel.querySelectorAll('.bus-ic')];
+  const unmountIcons = () => {
+    icons?.dispose(); icons = null;
+    canvas?.remove(); canvas = null;
+    panel.classList.remove('icons3d');
+  };
+  const mountIcons = () => {
+    if (icons || !panel.isConnected) return;
+    canvas = document.createElement('canvas');
+    canvas.className = 'bus-icons3d';
+    canvas.setAttribute('aria-hidden', 'true');
+    container.appendChild(canvas);
+    try {
+      // sin colores propios: la pieza toma --accent del tema y cambia con él (themechange)
+      const mine = createIcons3D(canvas, slots.map((el) => ({
+        el, name: el.dataset.icon,
+        hover: () => { const b = el.closest('button'); return !!b && ((canHover && b.matches(':hover')) || b.matches(':focus-visible')); },
+      })));
+      icons = mine;
+      mine.ready.then(() => { if (icons !== mine) return; panel.classList.add('icons3d'); mine.start(); },
+                      () => { if (icons === mine) unmountIcons(); });
+    } catch (e) { unmountIcons(); }
+  };
+  const syncIcons = () => { if (use3D('icons')) mountIcons(); else unmountIcons(); };
+  const offUi = onUiChange(syncIcons);
+  syncIcons();
+
+  // ---- inclinación con el ratón (ajuste 'cards'); con el dedo o en 2D se queda plano ----
+  const tilt = panel.querySelector('.bus-tilt');
+  const vars = ['--ry', '--rx', '--mx'];
+  tilt.addEventListener('pointermove', (e) => {
+    if (!mouseOnly(e) || !use3D('cards')) return;
+    const r = tilt.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    tilt.style.setProperty('--ry', (x * 8).toFixed(2) + 'deg');
+    tilt.style.setProperty('--rx', (-y * 6).toFixed(2) + 'deg');
+    tilt.style.setProperty('--mx', ((x + 0.5) * 100).toFixed(1) + '%');
+  });
+  tilt.addEventListener('pointerleave', () => { for (const v of vars) tilt.style.removeProperty(v); });
+
+  const close = () => {
+    clearTimeout(timer); seq++;
+    offUi(); unmountIcons();
+    panel.remove();
+    document.removeEventListener('keydown', onKey, true);
+    container.removeEventListener('pointerdown', onOutside, true);
+    onClose?.();
+  };
   panel._close = close;
   const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
   document.addEventListener('keydown', onKey, true);
   // sin teclado (pantalla tactil) se cierra con la X o tocando fuera; la lupa ya alterna por su cuenta
   const onOutside = (e) => { if (!panel.contains(e.target) && !(e.target.closest && e.target.closest('.ent-search'))) close(); };
   container.addEventListener('pointerdown', onOutside, true);
-  panel.querySelector('.bus-x').addEventListener('click', close);
+  panel.querySelector('.bus-x').addEventListener('click', () => { icons?.pulse(1); close(); });
 
+  // sin avisos: con el campo vacío (o una sola letra) el panel es solo el campo; con resultados, las listas
   function draw() {
     rows = [];
-    if (input.value.trim().length < 2) { out.innerHTML = '<p class="bus-hint">Escribe al menos 2 letras.</p>'; return; }
-    if (!sections.length) { out.innerHTML = '<p class="bus-hint">Sin resultados.</p>'; return; }
+    if (input.value.trim().length < 2) { out.hidden = true; out.innerHTML = ''; return; }
+    out.hidden = false;
+    if (!sections.length) { out.innerHTML = '<p class="bus-empty">Sin resultados</p>'; return; }
     out.innerHTML = sections.map((s) => {
       const open = !!expanded[s.title];
       // encabezado de lista desplegable: todo el renglón la abre o la cierra; la flecha gira según el estado
@@ -219,12 +281,12 @@ export function openBuscador(container, onPick, onClose) {
   async function run() {
     const mine = ++seq;
     const next = await buscar(input.value);
-    if (mine !== seq) return;   // llegó una búsqueda más nueva
+    if (mine !== seq) return;   // llegó una búsqueda más nueva (o se cerró el panel)
     sections = next;
     draw();
   }
 
-  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 180); });
+  input.addEventListener('input', () => { clearTimeout(timer); icons?.pulse(0); timer = setTimeout(run, 180); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { const first = out.querySelector('.bus-item'); if (first) first.click(); }
   });
