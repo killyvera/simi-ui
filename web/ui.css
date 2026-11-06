@@ -163,8 +163,12 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
   border:1px solid color-mix(in srgb, var(--acc, #7ec8ff) 60%, transparent);
   box-shadow:0 1px 0 rgba(255, 255, 255, .16) inset, 0 -12px 24px rgba(0, 0, 0, .28) inset, 0 28px 54px -16px rgba(0, 0, 0, .72), 0 0 32px color-mix(in srgb, var(--acc, #7ec8ff) 30%, transparent);
   -webkit-backdrop-filter:blur(16px) saturate(140%); backdrop-filter:blur(16px) saturate(140%);
-  transform-style:preserve-3d; transform:perspective(900px) rotateX(var(--rx, 5deg)) rotateY(var(--ry, -9deg));
-  transition:transform .4s cubic-bezier(.2, .8, .2, 1), box-shadow .4s; }
+  transform-style:preserve-3d; transition:box-shadow .4s; }
+/* la ficha y su columna de botones son una sola pieza: .ent-tilt se inclina hacia el raton y los botones van en su mismo plano */
+.ent-tilt { position:relative; transform-style:preserve-3d; transform:perspective(900px) rotateX(var(--rx, 5deg)) rotateY(var(--ry, -9deg));
+  transition:transform .4s cubic-bezier(.2, .8, .2, 1); }
+html[data-ui-cards="2d"] .ent-tilt { transform:none; }   /* cartas en 2D (Configuracion): ficha y botones planos */
+html[data-ui-cards="2d"] .cl-card { transform:none; }
 .ent-panel:hover { box-shadow:0 1px 0 rgba(255, 255, 255, .2) inset, 0 -12px 24px rgba(0, 0, 0, .28) inset, 0 34px 64px -16px rgba(0, 0, 0, .78), 0 0 44px color-mix(in srgb, var(--acc, #7ec8ff) 45%, transparent); }
 .ent-sheen { position:absolute; inset:0; pointer-events:none; border-radius:inherit;
   background:radial-gradient(120% 70% at var(--mx, 80%) -10%, color-mix(in srgb, var(--acc, #a0dcff) 32%, transparent), transparent 60%); transition:background .3s; }
@@ -185,14 +189,15 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
 .ent-card.swap .ent-rows, .ent-card.swap .ent-note { opacity:0; }
 /* selector de vistas (unidades, países, estados) a la izquierda de la ficha: solo iconos. Encendida = iluminada, apagada = atenuada.
    El icono sigue el tema: 3D (pieza de icon3d.js, dibujada en .ent-views3d) o plano (fuente) en 2D. */
-.ent-views { position:absolute; right:calc(100% + 12px); top:6px; display:flex; flex-direction:column; gap:12px; z-index:2; }
+.ent-views { position:absolute; right:calc(100% + 12px); top:6px; display:flex; flex-direction:column; gap:12px; z-index:2; transform:translateZ(18px); }
+html[data-ui-cards="2d"] .ent-views { transform:none; }
 .ent-views button { position:relative; width:58px; min-height:46px; padding:6px 2px 5px; display:grid; justify-items:center; align-content:center; gap:3px; cursor:pointer; color:#8fb6e0;
   border:1px solid rgba(126, 200, 255, .28); border-radius:14px; background:rgba(12, 20, 40, .86);
   -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
   transition:box-shadow .4s, background .3s, color .3s, border-color .3s; }
 .ent-ic { width:26px; height:26px; display:grid; place-items:center; }
 /* nombre visible bajo cada boton: en tactil no hay title ni hover que lo cuente */
-.ent-lb { font-size:.54rem; line-height:1; letter-spacing:.08em; text-transform:uppercase; font-weight:600; opacity:.85; }
+.ent-lb { font-size:.405rem; line-height:1; letter-spacing:.06em; text-transform:uppercase; font-weight:600; opacity:.85; }   /* 75 % del tamano anterior (.54rem) */
 .ent-views button.ent-sep { margin-top:10px; }   /* zoom y encuadre, separados de las vistas */
 .ent-views button i { font-size:1.3rem; line-height:1; transition:opacity .3s; }
 .ent-views.icons3d button i { visibility:hidden; }   /* en 3D el icono lo dibuja la pieza 3D */
@@ -202,6 +207,9 @@ body.listening .mic { background:#e5484d !important; color:#fff; animation:pulse
   background:linear-gradient(160deg, color-mix(in srgb, var(--vc) 58%, #1b2a44), #101a31);
   box-shadow:0 0 20px color-mix(in srgb, var(--vc) 45%, transparent); }
 .ent-views button.on i { filter:drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }
+html[data-ui-cards="2d"] .ent-views button { background:rgba(12, 20, 40, .9); box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+html[data-ui-cards="2d"] .ent-views button.on { background:color-mix(in srgb, var(--vc) 22%, rgba(12, 20, 40, .9)); }
+html[data-ui-cards="2d"] .ent-views button.on i { filter:none; }
 .ent-views button:not(.on) i { opacity:.75; }
 /* la lupa es una acción, no un interruptor: siempre encendida */
 .ent-views button.ent-search { color:#eaf6ff; border-color:rgba(159, 196, 255, .45); }

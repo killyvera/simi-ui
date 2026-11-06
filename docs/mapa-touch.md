@@ -15,6 +15,7 @@ Qué se cambió en la sección Mapa para que funcione bien con el dedo en una pa
 ## Sin depender de hover ni teclado (`web/map-entidades.js`, `web/map-buscador.js`)
 
 - Cada botón de la columna lleva su nombre visible debajo (`.ent-lb`); en teléfono se ocultan.
+- La columna va pegada a la ficha: las dos están dentro de `.ent-tilt`, que es lo que se inclina hacia el ratón, así los botones viven en el mismo plano que la ficha y se mueven con ella (un poco por delante, como la cabecera). Con el ajuste de cartas en 2D (`data-ui-cards="2d"`) la pieza y la leyenda quedan planas y los botones pierden degradado y brillo. Las etiquetas van al 75 % del tamaño inicial (.405rem).
 - El buscador tiene X y se cierra al tocar fuera (la lupa sigue alternándolo; Escape también).
 - Los iconos 3D solo reaccionan al hover en dispositivos con puntero (`canHover`): en táctil el `:hover` se queda pegado tras tocar.
 - Las inclinaciones de la ficha y de la leyenda solo siguen al ratón (`mouseOnly`).

@@ -1,5 +1,6 @@
 /** Capa de unidades (JSON_BD → unidades.geojson): pin SVG + triángulo de cumplimiento y ficha. */
 import { hitArea, isTouch } from './map-touch.js';
+import { use3D } from './ui-mode.js';
 import { addProteccionLayers, setProteccionFocus, setProteccionLive, setProteccionSelected } from './map-proteccion.js';
 
 const ICON = {
@@ -249,7 +250,7 @@ export function createCumpLegend() {
   toggle.addEventListener('click', () => setOpen(el.classList.contains('collapsed')));
   if (matchMedia('(max-width: 560px)').matches) setOpen(false);
   card.addEventListener('pointermove', (e) => {
-    if ((e.pointerType || 'mouse') !== 'mouse') return;   // la inclinacion sigue al raton; con el dedo la leyenda se queda quieta
+    if ((e.pointerType || 'mouse') !== 'mouse' || !use3D('cards')) return;   // la inclinacion sigue al raton; con el dedo o en 2D la leyenda se queda quieta
     const r = card.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5;
     const y = (e.clientY - r.top) / r.height - 0.5;

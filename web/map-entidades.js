@@ -166,6 +166,7 @@ export function createEntidadCard() {
   el.setAttribute('role', 'region');
   el.setAttribute('aria-label', 'Datos de la entidad');
   el.innerHTML = `
+    <div class="ent-tilt">
     <div class="ent-panel">
       <span class="ent-sheen" aria-hidden="true"></span>
       <div class="cty-mini" hidden aria-hidden="true"></div>
@@ -180,6 +181,7 @@ export function createEntidadCard() {
       ${VIEWS.map((v) => `<button type="button" data-view="${v.key}" data-icon="${v.icon.replace(/^(ti )?ti-/, '')}" class="on" style="--vc:${v.color}" aria-pressed="true" aria-label="${v.label}" title="${v.label}: activar o desactivar"><span class="ent-ic" aria-hidden="true"><i class="ti ${v.icon}" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">${v.label}</span></button>`).join('')}
       <button type="button" class="ent-search" data-icon="search" style="--vc:#9fc4ff" aria-label="Buscar" title="Buscar unidad, estado o municipio"><span class="ent-ic" aria-hidden="true"><i class="ti ti-search" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">Buscar</span></button>
       ${ACTS.map((a, i) => `<button type="button" class="ent-act${i === 0 ? ' ent-sep' : ''}" data-act="${a.act}" data-icon="${a.icon}" style="--vc:#9fc4ff" aria-label="${a.label}" title="${a.label}"><span class="ent-ic" aria-hidden="true"><i class="ti ti-${a.icon}" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">${a.label}</span></button>`).join('')}
+    </div>
     </div>`;
   const kicker = el.querySelector('.ent-kicker');
   const title = el.querySelector('h3');
@@ -242,24 +244,23 @@ export function createEntidadCard() {
     if (shown) viewIcons.start(); else viewIcons.stop();
   };
   onUiChange(sync);
+  // la ficha y su columna de botones (.ent-tilt) se inclinan juntas hacia el raton, como una sola pieza; con el dedo o con el
+  // ajuste de cartas en 2D (ui-mode.js) se quedan planas
+  const tilt = el.querySelector('.ent-tilt');
   const panel = el.querySelector('.ent-panel');
-  panel.addEventListener('pointermove', (e) => {
-    if (!mouseOnly(e)) return;   // la inclinacion sigue al raton; con el dedo la ficha se queda quieta
+  tilt.addEventListener('pointermove', (e) => {
+    if (!mouseOnly(e) || !use3D('cards')) return;
     const r = panel.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5;
     const y = (e.clientY - r.top) / r.height - 0.5;
-    panel.style.setProperty('--ry', (x * 14).toFixed(2) + 'deg');
-    panel.style.setProperty('--rx', (-y * 12).toFixed(2) + 'deg');
-    panel.style.setProperty('--mx', ((x + 0.5) * 100).toFixed(1) + '%');
-    panel.style.setProperty('--px', (-x * 16).toFixed(1) + 'px');   // el fondo se desplaza un poco contra el puntero
-    panel.style.setProperty('--py', (-y * 12).toFixed(1) + 'px');
+    tilt.style.setProperty('--ry', (x * 14).toFixed(2) + 'deg');
+    tilt.style.setProperty('--rx', (-y * 12).toFixed(2) + 'deg');
+    tilt.style.setProperty('--mx', ((x + 0.5) * 100).toFixed(1) + '%');
+    tilt.style.setProperty('--px', (-x * 16).toFixed(1) + 'px');   // el fondo se desplaza un poco contra el puntero
+    tilt.style.setProperty('--py', (-y * 12).toFixed(1) + 'px');
   });
-  panel.addEventListener('pointerleave', () => {
-    panel.style.removeProperty('--ry');
-    panel.style.removeProperty('--rx');
-    panel.style.removeProperty('--mx');
-    panel.style.removeProperty('--px');
-    panel.style.removeProperty('--py');
+  tilt.addEventListener('pointerleave', () => {
+    for (const v of ['--ry', '--rx', '--mx', '--px', '--py']) tilt.style.removeProperty(v);
   });
   let swapTimer = 0;
   let current = null;
