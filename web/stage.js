@@ -191,8 +191,9 @@ const GLOBE_COUNTRY_STYLE = {
   ],
 };
 
-// selector de vistas de la ficha (unidades, países, estados): estado vivo; sobrevive a cerrar y reabrir el globo
-const views = { unidades: true, paises: true, estados: true };
+// selector de vistas de la ficha (unidades, países, estados): estado vivo; sobrevive a cerrar y reabrir el globo.
+// Países y Estados son excluyentes (la ficha lo garantiza): Países de inicio
+const views = { unidades: true, paises: true, estados: false };
 
 /** Países: interruptor simple. Apagado, se ocultan solo las capas que integramos sobre el país enfocado (relleno con su
  *  colorimetría, contorno, nombre y brillo SVG). El trazado base del globo (countries-fill, countries-outline, country-labels,

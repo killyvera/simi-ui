@@ -45,8 +45,10 @@ const hooks = { onLeave() {}, onView() {}, onUnitLeave() {}, onMunicipioLeave() 
 const VIEWS = [
   { key: 'unidades', label: 'Unidades', icon: 'ti-map-pin', color: '#5ecbff' },
   { key: 'paises', label: 'Países', icon: 'ti-world', color: '#06d6a0' },
-  { key: 'estados', label: 'Estados', icon: 'ti-map-2', color: '#ffd166' },
+  { key: 'estados', label: 'Estados', icon: 'ti-map-2', color: '#ffd166', on: false },
 ];
+// Países y Estados son excluyentes (siempre uno encendido): deciden dónde arranca la narrativa del zoom
+const EXCLUSIVE = { paises: 'estados', estados: 'paises' };
 // acciones de la misma columna (pantalla tactil: zoom y reencuadre con un toque, ademas del pellizco)
 const ACTS = [
   { act: 'zoomin', icon: 'zoom-in', label: 'Acercar' },
@@ -178,7 +180,7 @@ export function createEntidadCard() {
       <p class="ent-note"></p>
     </div>
     <div class="ent-views" role="group" aria-label="Vistas del mapa">
-      ${VIEWS.map((v) => `<button type="button" data-view="${v.key}" data-icon="${v.icon.replace(/^(ti )?ti-/, '')}" class="on" style="--vc:${v.color}" aria-pressed="true" aria-label="${v.label}" title="${v.label}: activar o desactivar"><span class="ent-ic" aria-hidden="true"><i class="ti ${v.icon}" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">${v.label}</span></button>`).join('')}
+      ${VIEWS.map((v) => `<button type="button" data-view="${v.key}" data-icon="${v.icon.replace(/^(ti )?ti-/, '')}" class="${v.on === false ? '' : 'on'}" style="--vc:${v.color}" aria-pressed="${v.on !== false}" aria-label="${v.label}" title="${v.label}"><span class="ent-ic" aria-hidden="true"><i class="ti ${v.icon}" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">${v.label}</span></button>`).join('')}
       <button type="button" class="ent-search" data-icon="search" style="--vc:#9fc4ff" aria-label="Buscar" title="Buscar unidad, estado o municipio"><span class="ent-ic" aria-hidden="true"><i class="ti ti-search" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">Buscar</span></button>
       ${ACTS.map((a, i) => `<button type="button" class="ent-act${i === 0 ? ' ent-sep' : ''}" data-act="${a.act}" data-icon="${a.icon}" style="--vc:#9fc4ff" aria-label="${a.label}" title="${a.label}"><span class="ent-ic" aria-hidden="true"><i class="ti ti-${a.icon}" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">${a.label}</span></button>`).join('')}
     </div>
@@ -203,12 +205,23 @@ export function createEntidadCard() {
     }
     const btn = e.target.closest('button[data-view]');
     if (!btn) return;
-    const on = !btn.classList.contains('on');
+    const other = EXCLUSIVE[btn.dataset.view];
+    if (other) {
+      // radio: tocar el encendido no hace nada; encender uno apaga al otro
+      if (btn.classList.contains('on')) return;
+      setView(viewsEl.querySelector(`button[data-view="${other}"]`), false);
+      setView(btn, true);
+      return;
+    }
+    setView(btn, !btn.classList.contains('on'));
+  });
+  function setView(btn, on) {
+    if (!btn) return;
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-pressed', String(on));
     viewIcons?.pulse([...viewsEl.children].indexOf(btn));   // el icono 3D responde al clic como los demas
     hooks.onView(btn.dataset.view, on);
-  });
+  }
   // iconos de las vistas: piezas 3D como las del inicio (ajuste 'icons') o planos en 2D. Se dibujan solo con la ficha
   // visible y el globo abierto; si el 3D no carga, quedan los iconos de la fuente.
   const unmountViewIcons = () => {
@@ -420,9 +433,12 @@ function zoomFactor(map) {
   return k <= 0 ? 0 : k >= 1 ? 1 : easeOut(k);
 }
 
-let entidadesView = true;   // vista "Estados" del selector: apagada, los polígonos no se ven ni reciben clics
-// los polígonos reciben el puntero en cuanto se ven (vista encendida y entidades reveladas), también a nivel país
-const zoomShown = (map) => entidadesView && (map.__entReveal || 0) > 0.5;
+// Vista del selector: con "Países" (predeterminada) la narrativa del zoom arranca en el país: su relleno con su colorimetría,
+// y al acercar nacen los estados, luego los municipios y las unidades. Con "Estados" arranca ya en los estados: se ven desde
+// el nivel país, con su colorimetría, y el país les cede el relleno.
+let estadosView = false;
+// los polígonos reciben el puntero en cuanto se ven: desde el nivel país con "Estados", al acercar con "Países"
+const zoomShown = (map) => (estadosView ? (map.__entReveal || 0) > 0.5 : (map.__entZoom || 0) > 0.12);
 
 /** Pais con el color de su cumplimiento de meta; se desvanece cuando aparecen las entidades. */
 export function paintCountryFill(map) {
@@ -432,9 +448,8 @@ export function paintCountryFill(map) {
   const color = cumpColor(pais?.CumpMeta);
   if (map.__focusColor !== color) { map.__focusColor = color; map.setPaintProperty('focus-fill', 'fill-color', color); map.fire('paiscolor', { color }); }
   const t = map.__focusT || 0;
-  // el relleno del país cede su sitio a los estados en cuanto estos se ven; con la vista Estados apagada no hay
-  // entidades que lo reemplacen y se queda
-  const yield_ = entidadesView ? Math.max(map.__entZoom || 0, map.__entReveal || 0) : 0;
+  // el relleno del país cede su sitio a los estados en cuanto estos se ven: desde el nivel país con "Estados", al acercar con "Países"
+  const yield_ = estadosView ? Math.max(map.__entZoom || 0, map.__entReveal || 0) : (map.__entZoom || 0);
   map.setPaintProperty('focus-fill', 'fill-opacity', +(0.5 * t * (1 - 0.9 * yield_)).toFixed(3));
 }
 
@@ -461,7 +476,7 @@ function linePaint(reveal, street, zf) {
 
 function applyPaint(map) {
   if (!map.getLayer('ent-fill')) return;
-  const reveal = entidadesView ? (map.__entReveal || 0) : 0;
+  const reveal = map.__entReveal || 0;
   const street = map.__entStreet || 0;
   const dim = !!map.__entSelected;
   const zf = +(map.__entZoom = zoomFactor(map)).toFixed(2);
@@ -469,13 +484,14 @@ function applyPaint(map) {
   const dur = reducedMotion() ? 0 : 650;
   map.setPaintProperty('ent-fill', 'fill-opacity-transition', { duration: dur });
   map.setPaintProperty('ent-line', 'line-opacity-transition', { duration: dur });
-  // vista Estados: los polígonos del país elegido (relleno con su colorimetría y contorno) se ven desde el nivel país, sin
-  // esperar al zoom; las etiquetas sí llegan al acercar (abajo), para no amontonarse con los pines
-  map.setPaintProperty('ent-fill', 'fill-opacity', fillPaint(reveal, street, dim, 1));
-  map.setPaintProperty('ent-line', 'line-opacity', linePaint(reveal, street, 1));
+  // polígonos (relleno con su colorimetría y contorno): con "Estados" se ven desde el nivel país, sin esperar al zoom;
+  // con "Países" nacen al acercar. Las etiquetas siempre llegan al acercar (abajo), para no amontonarse con los pines
+  const zp = estadosView ? 1 : zf;
+  map.setPaintProperty('ent-fill', 'fill-opacity', fillPaint(reveal, street, dim, zp));
+  map.setPaintProperty('ent-line', 'line-opacity', linePaint(reveal, street, zp));
   map.setPaintProperty('ent-hi', 'line-opacity', ['case',
     ['boolean', ['feature-state', 'selected'], false], reveal,
-    ['boolean', ['feature-state', 'hover'], false], reveal * 0.7,
+    ['boolean', ['feature-state', 'hover'], false], reveal * 0.7 * zp,
     0,
   ]);
   // la etiqueta de región llega a opacidad plena apenas el polígono se ve (zf > 0); la del país se apaga
@@ -914,14 +930,10 @@ export function setEntidadesCountry(map, iso, baseZoom) {
   setFilter(map);
 }
 
-/** Vista "Estados" del selector: al apagarla se quita la entidad elegida (la ficha vuelve al país) y los polígonos se desvanecen. */
+/** Vista "Estados" del selector (excluyente con "Países"): encendida, los estados se ven desde el nivel país; apagada, nacen al acercar. */
 export function setEntidadesView(map, on) {
-  entidadesView = !!on;
+  estadosView = !!on;
   if (!map) return;
-  if (!entidadesView && map.__entSelected) {
-    clearEntidadSelection(map);
-    if (map.__entOn) card?.showCountry((map.__entPaises || []).find((p) => p.iso === (map.__entIso || 'MX')));
-  }
   applyPaint(map);
 }
 
