@@ -872,6 +872,7 @@ async function addPaisLabels(map, paises) {
     source: 'pais-labels',
     filter: ['==', ['get', 'iso'], map.__entIso || 'MX'],
     layout: {
+      visibility: map.__paisesOn === false ? 'none' : 'visible',   // vista Países del selector (stage.js)
       'text-field': ['get', 'nombre'],
       'text-transform': 'uppercase',
       'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
