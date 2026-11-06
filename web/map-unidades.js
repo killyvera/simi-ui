@@ -1,4 +1,5 @@
 /** Capa de unidades (JSON_BD → unidades.geojson): pin SVG + triángulo de cumplimiento y ficha. */
+import { hitArea, isTouch } from './map-touch.js';
 import { addProteccionLayers, setProteccionFocus, setProteccionLive, setProteccionSelected } from './map-proteccion.js';
 
 const ICON = {
@@ -248,6 +249,7 @@ export function createCumpLegend() {
   toggle.addEventListener('click', () => setOpen(el.classList.contains('collapsed')));
   if (matchMedia('(max-width: 560px)').matches) setOpen(false);
   card.addEventListener('pointermove', (e) => {
+    if ((e.pointerType || 'mouse') !== 'mouse') return;   // la inclinacion sigue al raton; con el dedo la leyenda se queda quieta
     const r = card.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5;
     const y = (e.clientY - r.top) / r.height - 0.5;
@@ -380,7 +382,7 @@ export function unidadesPointerLayers() {
 /** ¿Hay un pin de unidad bajo el punto? */
 function pinAt(map, point) {
   const layers = POINT_IDS.filter((id) => map.getLayer(id));
-  return layers.length > 0 && map.queryRenderedFeatures(point, { layers }).length > 0;
+  return layers.length > 0 && map.queryRenderedFeatures(hitArea(point), { layers }).length > 0;
 }
 
 function applyUnidadesFocus() {
@@ -651,9 +653,15 @@ export async function loadUnidadesLayer(map) {
   const coreIds = BANDS.map((_, b) => clusterId(b));
   map.on('click', (e) => {
     // clic en mapa vacío quita el círculo elegido; en un pin o en un grupo no cambia
-    if (!pinAt(map, e.point) && !map.queryRenderedFeatures(e.point, { layers: CLUSTER_IDS }).length) setProteccionSelected(map, '');
-    const hit = map.queryRenderedFeatures(e.point, { layers: coreIds })[0]
-      || map.queryRenderedFeatures(e.point, { layers: CLUSTER_IDS })[0];
+    const area = hitArea(e.point);   // con el dedo, una caja alrededor del toque (map-touch.js)
+    if (!pinAt(map, e.point) && !map.queryRenderedFeatures(area, { layers: CLUSTER_IDS }).length) setProteccionSelected(map, '');
+    // con el dedo, un pin cerca del toque (sin dar exacto en su icono) tambien es la unidad: el oyente exacto de abajo no lo vio
+    if (isTouch() && !map.queryRenderedFeatures(e.point, { layers: POINT_IDS.filter((id) => map.getLayer(id)) }).length) {
+      const near = map.queryRenderedFeatures(area, { layers: POINT_IDS.filter((id) => map.getLayer(id)) })[0];
+      if (near) { hooks.onSelect(near.properties, near.geometry?.coordinates); return; }
+    }
+    const hit = map.queryRenderedFeatures(area, { layers: coreIds })[0]
+      || map.queryRenderedFeatures(area, { layers: CLUSTER_IDS })[0];
     // un pin bajo el clic es la unidad: no se expande el grupo que tenga encima (los dos vuelos se pisarían)
     if (!hit || pinAt(map, e.point)) return;
     map.getSource('unidades').getClusterExpansionZoom(hit.properties.cluster_id, (err, zoom) => {

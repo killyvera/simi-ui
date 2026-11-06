@@ -10,7 +10,7 @@ const PRECACHE = [
   '/ui.css', '/ui2.css', '/deck.css', '/summary.css', '/viz.css', '/glass.css', '/themes.css', '/home-assistant.css', '/sentiment.css', '/sentiment-phone.css', '/sentiment-feed.css',
   '/home-assistant.js', '/home-layouts.js', '/icon3d.js', '/sentiment.js', '/sentiment-phone.js', '/sentiment-feed.js', '/sentiment-data.js', '/sentiment-fx.js', '/simi-gaze.js', '/radial-menu.js', '/stage.js', '/simi-lite.js', '/simi-springs.js', '/helmet.js', '/chat.js', '/deck.js', '/kpi.js', '/kpi-data.js',
   '/summary.js', '/strategies.js', '/report-data.js', '/report-panel.js', '/report-sections.js', '/viz.js', '/voice.js', '/settings.js', '/themes.js', '/ui-mode.js', '/simi-input.js', '/simi-interaction-log.js', '/simi-scale.js',
-  '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/report-map.js', '/map-core.js','/map-entidades.js', '/pwa.js', '/map/manifest.json', '/map/paises.json', '/map/paises-data.json', '/map/entidades.geojson',
+  '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/report-map.js', '/map-core.js','/map-entidades.js', '/map-municipios.js', '/map-proteccion.js', '/map-buscador.js', '/map-touch.js', '/vendor/fuse/fuse.mjs', '/pwa.js', '/map/manifest.json', '/map/paises.json', '/map/paises-data.json', '/map/entidades.geojson',
   '/map/outline-mx.json', '/map/outline-cl.json', '/map/outline-co.json', '/map/sentimiento-demo.json',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon.svg',
 ];

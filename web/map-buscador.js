@@ -179,9 +179,9 @@ export function openBuscador(container, onPick, onClose) {
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Buscar en el mapa');
   panel.innerHTML = `
-    <label class="bus-field"><i class="ti ti-search" aria-hidden="true"></i>
+    <div class="bus-top"><label class="bus-field"><i class="ti ti-search" aria-hidden="true"></i>
       <input type="search" autocomplete="off" placeholder="Clave, unidad, razón social, contacto, dirección, municipio, estado…" aria-label="Buscar">
-    </label>
+    </label><button type="button" class="bus-x" aria-label="Cerrar buscador"><i class="ti ti-x" aria-hidden="true"></i></button></div>
     <div class="bus-results" aria-live="polite"><p class="bus-hint">Escribe al menos 2 letras.</p></div>`;
   container.appendChild(panel);
   const input = panel.querySelector('input');
@@ -190,10 +190,14 @@ export function openBuscador(container, onPick, onClose) {
   let rows = [];                         // filas visibles, para resolver el clic
   let timer = 0, seq = 0, sections = [];
 
-  const close = () => { panel.remove(); document.removeEventListener('keydown', onKey, true); onClose?.(); };
+  const close = () => { panel.remove(); document.removeEventListener('keydown', onKey, true); container.removeEventListener('pointerdown', onOutside, true); onClose?.(); };
   panel._close = close;
   const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
   document.addEventListener('keydown', onKey, true);
+  // sin teclado (pantalla tactil) se cierra con la X o tocando fuera; la lupa ya alterna por su cuenta
+  const onOutside = (e) => { if (!panel.contains(e.target) && !(e.target.closest && e.target.closest('.ent-search'))) close(); };
+  container.addEventListener('pointerdown', onOutside, true);
+  panel.querySelector('.bus-x').addEventListener('click', close);
 
   function draw() {
     rows = [];

@@ -8,6 +8,7 @@ import { openBuscador, closeBuscador, buscadorAbierto, municipioDe } from './map
 const setLupa = (on) => document.querySelector('.ent-search')?.classList.toggle('on', on);
 import { bindEntidadHooks, selectEntidadByNombre, clearEntidadSelection, createEntidadCard, focusUnidad, frameEntidadSel, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry, setEntidadesView } from './map-entidades.js';
 import { createOutlineGlow } from './map-glow.js';
+import { trackPointer } from './map-touch.js';
 import { setProteccionSelected } from './map-proteccion.js';
 import { createCountryPicker } from './map-countries.js';
 
@@ -475,6 +476,15 @@ export async function openGlobe(onClose) {
         openBuscador(globe, pickResult, () => setLupa(false));
         setLupa(true);
       },
+      // botones de zoom y reencuadre (pantalla tactil: el pellizco no es la unica forma de acercar)
+      onZoom(dir) { mapInstance?.[dir > 0 ? 'zoomIn' : 'zoomOut']({ duration: reducedMotion() ? 0 : 450 }); },
+      onFrame() {
+        if (!mapInstance) return;
+        if (frameMunicipio(mapInstance) || frameEntidadSel(mapInstance)) return;
+        // a nivel pais solo se recoloca la camara (sin apagar y volver a encender capas, como hace el vuelo de cambio de pais)
+        mapInstance.stop();
+        mapInstance.flyTo({ ...focusCamera(mapInstance), pitch: 0, bearing: 0, duration: reducedMotion() ? 0 : 1200, essential: true });
+      },
       onView(kind, on) {
         views[kind] = on;
         if (!mapInstance) return;
@@ -491,6 +501,7 @@ export async function openGlobe(onClose) {
       },
     });
     document.body.appendChild(globe);
+    trackPointer(globe);   // dedo o raton: las consultas al mapa y las inclinaciones lo miran (map-touch.js)
     if (globeActive) requestAnimationFrame(() => { if (globe) { globe.classList.add('on'); entCard?.sync(); } });
     globe.querySelector('button').addEventListener('click', closeGlobe);
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && globeActive && !leaveEntidad(mapInstance)) closeGlobe(); });
@@ -498,7 +509,10 @@ export async function openGlobe(onClose) {
     mapInstance = new mapboxgl.Map({
       container: 'globeMap', style: globeStyle(), projection: 'globe',
       ...INTRO_START, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 },
+      // toda la app asume el globo sin inclinar ni girar (cada vuelo repone pitch y bearing a 0): con dos dedos solo se hace zoom
+      dragRotate: false, touchPitch: false, pitchWithRotate: false,
     });
+    mapInstance.touchZoomRotate.disableRotation();
     countryGlow = createOutlineGlow(mapInstance, outlineUrl());
     // el brillo del contorno sigue la colorimetría de cumplimiento del país enfocado (paintCountryFill la publica)
     mapInstance.on('paiscolor', (e) => countryGlow?.setColor(e.color));

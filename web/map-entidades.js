@@ -3,6 +3,7 @@
 import { cumpColor, normEnt, setUnidadesEntity, unidadesPointerLayers } from './map-unidades.js';
 import { mountCountryMap } from './report-map.js';
 import { createIcons3D } from './icon3d.js';
+import { hitArea, canHover, mouseOnly } from './map-touch.js';
 import { use3D, onUiChange } from './ui-mode.js';
 import { growProteccion, setProteccionSelected, M_PER_PX } from './map-proteccion.js';
 import { applyMunicipios, ensureMunicipios, setMunicipiosEntity } from './map-municipios.js';
@@ -45,6 +46,12 @@ const VIEWS = [
   { key: 'unidades', label: 'Unidades', icon: 'ti-map-pin', color: '#5ecbff' },
   { key: 'paises', label: 'Países', icon: 'ti-world', color: '#06d6a0' },
   { key: 'estados', label: 'Estados', icon: 'ti-map-2', color: '#ffd166' },
+];
+// acciones de la misma columna (pantalla tactil: zoom y reencuadre con un toque, ademas del pellizco)
+const ACTS = [
+  { act: 'zoomin', icon: 'zoom-in', label: 'Acercar' },
+  { act: 'zoomout', icon: 'zoom-out', label: 'Alejar' },
+  { act: 'frame', icon: 'focus-centered', label: 'Encuadrar' },
 ];
 
 function loadData() {
@@ -170,8 +177,9 @@ export function createEntidadCard() {
       <p class="ent-note"></p>
     </div>
     <div class="ent-views" role="group" aria-label="Vistas del mapa">
-      ${VIEWS.map((v) => `<button type="button" data-view="${v.key}" data-icon="${v.icon.replace(/^(ti )?ti-/, '')}" class="on" style="--vc:${v.color}" aria-pressed="true" aria-label="${v.label}" title="${v.label}: activar o desactivar"><span class="ent-ic" aria-hidden="true"><i class="ti ${v.icon}" aria-hidden="true"></i></span></button>`).join('')}
-      <button type="button" class="ent-search" data-icon="search" style="--vc:#9fc4ff" aria-label="Buscar" title="Buscar unidad, estado o municipio"><span class="ent-ic" aria-hidden="true"><i class="ti ti-search" aria-hidden="true"></i></span></button>
+      ${VIEWS.map((v) => `<button type="button" data-view="${v.key}" data-icon="${v.icon.replace(/^(ti )?ti-/, '')}" class="on" style="--vc:${v.color}" aria-pressed="true" aria-label="${v.label}" title="${v.label}: activar o desactivar"><span class="ent-ic" aria-hidden="true"><i class="ti ${v.icon}" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">${v.label}</span></button>`).join('')}
+      <button type="button" class="ent-search" data-icon="search" style="--vc:#9fc4ff" aria-label="Buscar" title="Buscar unidad, estado o municipio"><span class="ent-ic" aria-hidden="true"><i class="ti ti-search" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">Buscar</span></button>
+      ${ACTS.map((a, i) => `<button type="button" class="ent-act${i === 0 ? ' ent-sep' : ''}" data-act="${a.act}" data-icon="${a.icon}" style="--vc:#9fc4ff" aria-label="${a.label}" title="${a.label}"><span class="ent-ic" aria-hidden="true"><i class="ti ti-${a.icon}" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">${a.label}</span></button>`).join('')}
     </div>`;
   const kicker = el.querySelector('.ent-kicker');
   const title = el.querySelector('h3');
@@ -183,7 +191,14 @@ export function createEntidadCard() {
   const viewsEl = el.querySelector('.ent-views');
   let viewIcons = null, viewCanvas = null;
   viewsEl.addEventListener('click', (e) => {
-    if (e.target.closest('button.ent-search')) { viewIcons?.pulse([...viewsEl.children].length - 1); hooks.onSearch(); return; }
+    const all = [...viewsEl.children];
+    if (e.target.closest('button.ent-search')) { viewIcons?.pulse(all.indexOf(e.target.closest('button'))); hooks.onSearch(); return; }
+    const act = e.target.closest('button[data-act]');
+    if (act) {   // acercar, alejar y reencuadrar: acciones, no interruptores
+      viewIcons?.pulse(all.indexOf(act));
+      if (act.dataset.act === 'frame') hooks.onFrame(); else hooks.onZoom(act.dataset.act === 'zoomin' ? 1 : -1);
+      return;
+    }
     const btn = e.target.closest('button[data-view]');
     if (!btn) return;
     const on = !btn.classList.contains('on');
@@ -207,11 +222,11 @@ export function createEntidadCard() {
     el.parentElement.appendChild(viewCanvas);   // el globo cubre la pantalla: el lienzo cuadra con los huecos
     try {
       const mine = createIcons3D(viewCanvas, [...viewsEl.children].map((b) => {
-        const search = b.classList.contains('ent-search');
+        const action = b.classList.contains('ent-search') || b.hasAttribute('data-act');
         return {
           el: b.querySelector('.ent-ic'), name: b.dataset.icon, colors: [getComputedStyle(b).getPropertyValue('--vc').trim() || '#9fc4ff'],
-          hover: () => b.matches(':hover') || b.matches(':focus-visible'),
-          off: () => !search && !b.classList.contains('on'),   // la lupa no es un interruptor: nunca se atenúa
+          hover: () => (canHover && b.matches(':hover')) || b.matches(':focus-visible'),   // en tactil el :hover se queda pegado: no cuenta
+          off: () => !action && !b.classList.contains('on'),   // la lupa, el zoom y el encuadre no son interruptores: nunca se atenúan
         };
       }));
       viewIcons = mine;
@@ -229,6 +244,7 @@ export function createEntidadCard() {
   onUiChange(sync);
   const panel = el.querySelector('.ent-panel');
   panel.addEventListener('pointermove', (e) => {
+    if (!mouseOnly(e)) return;   // la inclinacion sigue al raton; con el dedo la ficha se queda quieta
     const r = panel.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5;
     const y = (e.clientY - r.top) / r.height - 0.5;
@@ -673,7 +689,7 @@ export function frameEntidadSel(map) {
 
 function hitUnits(map, point) {
   const layers = unidadesPointerLayers().filter((id) => map.getLayer(id));
-  return layers.length > 0 && map.queryRenderedFeatures(point, { layers }).length > 0;
+  return layers.length > 0 && map.queryRenderedFeatures(hitArea(point), { layers }).length > 0;
 }
 
 function bind(map) {
@@ -708,13 +724,13 @@ function bind(map) {
   map.on('click', (e) => {
     if (swallowed) { swallowed = false; return; }
     if (card?.isUnit()) {
-      const hit = map.queryRenderedFeatures(e.point, { layers: unidadesPointerLayers().filter((id) => map.getLayer(id)) });
+      const hit = map.queryRenderedFeatures(hitArea(e.point), { layers: unidadesPointerLayers().filter((id) => map.getLayer(id)) });
       if (!hit.length) card.leaveUnit();   // leaveUnit ya avisa con onUnitLeave
       return;
     }
     if (!map.__entSelected) return;
     const layers = ['ent-fill', ...unidadesPointerLayers()].filter((id) => map.getLayer(id));
-    if (map.queryRenderedFeatures(e.point, { layers }).length) return;
+    if (map.queryRenderedFeatures(hitArea(e.point), { layers }).length) return;
     hooks.onLeave();
   });
   watchStreets(map);
