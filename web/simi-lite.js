@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createHelmet } from './helmet.js';
 import { createSprings } from './simi-springs.js';
+import { getBuffer, getJson } from './assets.js';
 
 const EXPRS = ['feliz', 'triste', 'enojado', 'sorpresa', 'miedo', 'asco', 'pensativo', 'guino'];
 const FADE = 0.25;
@@ -29,19 +30,18 @@ function materials() {
 // con ese nombre; sin archivo o sin red quedan los clips del GLB.
 async function aplicarProduccion(mixer, actions) {
   try {
-    const r = await fetch('model/produccion.json', { cache: 'no-store' });
-    if (!r.ok) return;
-    const doc = await r.json();
+    const doc = await getJson('model/produccion.json');
     for (const [nombre, json] of Object.entries(doc.expresiones || {})) {
       if (json && Array.isArray(json.tracks)) actions[nombre] = mixer.clipAction(THREE.AnimationClip.parse(json));
     }
   } catch (e) { /* sin archivo: se quedan los clips del GLB */ }
 }
 
-/** Carga a Simi. Devuelve { root, pick, nosePosition, expr, say, stop, setHelmet, helmetAnchor, followHelmet, update, physics }. */
-export function loadSimi(url = 'model/head_rigged.glb') {
+/** Carga a Simi. Devuelve { root, pick, nosePosition, expr, say, stop, setHelmet, helmetAnchor, followHelmet, update, physics }.
+ *  El GLB viene del registro compartido (assets.js): si la pantalla de carga ya lo descargo, aqui solo se analiza. onProgress(loaded, total) opcional. */
+export function loadSimi(url = 'model/head_rigged.glb', { onProgress } = {}) {
   return new Promise((resolve, reject) => {
-    new GLTFLoader().load(url, async (gltf) => {
+    getBuffer(url, { onProgress }).then((buffer) => new GLTFLoader().parse(buffer, url.replace(/[^/]*$/, ''), async (gltf) => {
       const root = new THREE.Group();
       const model = gltf.scene;
       root.add(model);
@@ -160,6 +160,6 @@ export function loadSimi(url = 'model/head_rigged.glb') {
         // despues de colocar y girar la cabeza: los muelles leen ese movimiento y suman su giro. La ganancia se divide por la escala del
         // avatar porque las aceleraciones se miden en el mundo (una Simi pequena se mueve menos y respondia menos)
         physics: (dt, gain = 1) => springs.update(dt, gain / Math.max(0.05, root.scale.x)) });
-    }, undefined, reject);
+    }, reject), reject);
   });
 }

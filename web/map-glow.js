@@ -2,6 +2,7 @@
 // Se proyecta en cada cuadro con map.project, así no hereda los cortes de los tiles vectoriales de Mapbox.
 // El contorno sale de Digital Room (scripts/build-country-outline.mjs → web/map/outline-<iso>.json).
 // Solo vive en la vista por país: al alejarse de ese zoom se apaga y no vuelve hasta que se navega a un país.
+import { getJson } from './assets.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const LEAVE = 0.75;   // cuánto puede variar el zoom de la vista por país antes de apagar el brillo
@@ -57,7 +58,7 @@ export function createOutlineGlow(map, url) {
     rings = null;
     wide.setAttribute('d', '');
     core.setAttribute('d', '');
-    fetch(next).then((r) => (r.ok ? r.json() : null)).then((doc) => {
+    getJson(next).then((doc) => {
       if (current !== next) return;
       rings = doc?.rings || null;
       schedule();

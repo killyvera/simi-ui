@@ -1,4 +1,5 @@
 import { unidadIcon } from './map-unidades.js';
+import { getJson } from './assets.js';   // datos compartidos con el globo y los reportes: una descarga por URL
 // map-core.js: piezas compartidas del mapa plano (report-map.js): constantes de tamaño y tiempo, carga de Leaflet,
 // caché de datos y encuadre de la masa principal del país. Sin estado de vista: cada mapa guarda el suyo.
 const BIG = 3.1;             // el mapa ocupa BIG veces la carta; la animación CSS lo muestra entre 2.3 y 3.1
@@ -33,13 +34,6 @@ function mainBounds(L, rings) {
   return L.latLngBounds(kept.flatMap((b) => [[b[0], b[1]], [b[2], b[3]]]));
 }
 
-const cached = new Map();
-const getJson = (url) => {
-  if (!cached.has(url)) {
-    cached.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }));
-  }
-  return cached.get(url);
-};
 
 /** Estilo del país según el foco: visible solo sin estado ni unidad. */
 const countryStyle = (ent, unit) => (ent || unit ? { opacity: 0, fillOpacity: 0 } : { opacity: 1, fillOpacity: 0.85 });

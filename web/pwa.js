@@ -5,9 +5,17 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches
   || matchMedia('(display-mode: window-controls-overlay)').matches
   || navigator.standalone === true;
 
+// El registro espera a que termine la pantalla de carga (boot.js avisa con 'simi-boot-done'): instalar el service worker
+// precarga decenas de archivos y no debe competir por la red con el modelo y los datos. Sin pantalla de carga (otras páginas)
+// o si tarda demasiado, se registra igual al cabo de un rato.
 if ('serviceWorker' in navigator && isSecureContext) {
+  const register = () => navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((e) => console.warn('[simi] service worker', e));
   addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((e) => console.warn('[simi] service worker', e));
+    if (!document.getElementById('boot') || document.documentElement.dataset.boot === 'done') return register();
+    let done = false;
+    const once = () => { if (done) return; done = true; register(); };
+    addEventListener('simi-boot-done', once, { once: true });
+    setTimeout(once, 120000);
   });
 }
 

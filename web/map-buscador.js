@@ -7,6 +7,7 @@
 import Fuse from './vendor/fuse/fuse.mjs';
 import { unidadesDeGlobo } from './map-unidades.js';
 import { municipiosData } from './map-municipios.js';
+import { getJson } from './assets.js';
 import { createIcons3D } from './icon3d.js';
 import { use3D, onUiChange } from './ui-mode.js';
 import { canHover, mouseOnly } from './map-touch.js';
@@ -38,9 +39,9 @@ let municipios = [];   // municipios para resolver el nombre de un municipio a s
 
 async function buildIndex() {
   const [ent, muni, paises] = await Promise.all([
-    fetch('/map/entidades.geojson').then((r) => r.json()),
+    getJson('/map/entidades.geojson'),
     municipiosData(),
-    fetch('/map/paises.json').then((r) => r.json()),
+    getJson('/map/paises.json'),
   ]);
   municipios = muni.features.map((f) => ({ cve: f.properties.cve, name: f.properties.nombre, ent: f.properties.ent }));
   const docs = [];

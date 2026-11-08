@@ -1,18 +1,20 @@
-// Service worker de la PWA. Código propio: red primero (siempre la versión nueva) con copia offline.
-// Librerías de CDN, modelo e íconos: caché primero. Datos de unidades: caché y se refresca en segundo plano.
+// Service worker de la PWA. Código propio: red primero con TOPE de espera (si la red tarda más de NET_TIMEOUT y hay copia, se sirve
+// la copia y la red sigue actualizando en segundo plano); sin copia se espera a la red. Librerías de CDN, modelo e íconos: caché
+// primero. Datos del mapa (geojson) y modelo: caché y se refresca en segundo plano.
 // /api/* y los tiles de Mapbox no se guardan (token y condiciones de uso de Mapbox).
-const VERSION = 'simi-v93';
+// Qué se precarga lo dice web/app-files.js (la misma lista que usa la pantalla de carga, boot.js).
+importScripts('/app-files.js');
+const VERSION = 'simi-v94';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
+const NET_TIMEOUT = 3500;   // ms que se espera a la red antes de servir la copia guardada
 
+const F = self.SIMI_FILES;
 const PRECACHE = [
   '/', '/home.html', '/manifest.webmanifest',
-  '/ui.css', '/ui2.css', '/deck.css', '/summary.css', '/viz.css', '/glass.css', '/themes.css', '/home-assistant.css', '/sentiment.css', '/sentiment-phone.css', '/sentiment-feed.css',
-  '/home-assistant.js', '/home-layouts.js', '/icon3d.js', '/sentiment.js', '/sentiment-phone.js', '/sentiment-feed.js', '/sentiment-data.js', '/sentiment-fx.js', '/simi-gaze.js', '/radial-menu.js', '/stage.js', '/simi-lite.js', '/simi-springs.js', '/helmet.js', '/chat.js', '/deck.js', '/kpi.js', '/kpi-data.js',
-  '/summary.js', '/strategies.js', '/report-data.js', '/report-panel.js', '/report-sections.js', '/viz.js', '/voice.js', '/settings.js', '/themes.js', '/ui-mode.js', '/simi-input.js', '/simi-interaction-log.js', '/simi-scale.js',
-  '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/report-map.js', '/map-core.js','/map-entidades.js', '/map-municipios.js', '/map-proteccion.js', '/map-buscador.js', '/map-touch.js', '/vendor/fuse/fuse.mjs', '/pwa.js', '/map/manifest.json', '/map/paises.json', '/map/paises-data.json', '/map/entidades.geojson',
-  '/map/outline-mx.json', '/map/outline-cl.json', '/map/outline-co.json', '/map/sentimiento-demo.json',
-  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon.svg',
+  ...F.styles, ...F.modules, ...F.icons,
+  // datos pequeños del mapa: listos sin conexión. Los grandes (unidades, municipios, modelo) se guardan al pedirlos (staleWhileRevalidate)
+  ...F.data.map((d) => d.url).filter((u) => !/unidades|municipios|head_rigged/.test(u)),
 ];
 
 const CDN = /^https:\/\/(unpkg\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com|flagcdn\.com)\//;
@@ -20,7 +22,9 @@ const CDN = /^https:\/\/(unpkg\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com|fo
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(SHELL);
-    await Promise.all(PRECACHE.map((url) => cache.add(new Request(url, { cache: 'reload' })).catch(() => {})));
+    // sin { cache: 'reload' }: lo que la página acaba de descargar se toma de la caché HTTP en vez de bajarlo otra vez
+    // (la instalación corre después de la pantalla de carga, ver pwa.js, y no debe competir con ella por la red)
+    await Promise.all(PRECACHE.map((url) => cache.add(url).catch(() => {})));
     await self.skipWaiting();
   })());
 });
@@ -32,18 +36,22 @@ self.addEventListener('activate', (e) => {
   })());
 });
 
-async function networkFirst(req) {
+async function networkFirst(req, event) {
   const cache = await caches.open(SHELL);
-  try {
-    const res = await fetch(req);
-    if (res.ok) cache.put(req, res.clone());
-    return res;
-  } catch (err) {
-    const hit = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
-    if (hit) return hit;
-    if (req.mode === 'navigate') return (await cache.match('/home.html')) || Response.error();
-    throw err;
+  const hit = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
+  const net = fetch(req).then((res) => { if (res.ok) cache.put(req, res.clone()); return res; });
+  if (!hit) {
+    try { return await net; } catch (err) {
+      if (req.mode === 'navigate') return (await cache.match('/home.html')) || Response.error();
+      throw err;
+    }
   }
+  // con copia: la red tiene NET_TIMEOUT para contestar; si no llega, la copia sale ya y la red termina de refrescarla por detrás
+  const timeout = new Promise((ok) => setTimeout(() => ok(null), NET_TIMEOUT));
+  const res = await Promise.race([net.catch(() => null), timeout]);
+  if (res) return res;
+  event.waitUntil(net.catch(() => {}));
+  return hit;
 }
 
 async function cacheFirst(req) {
@@ -69,9 +77,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin === location.origin) {
     if (url.pathname.startsWith('/api/')) return;
-    if (url.pathname === '/map/unidades.geojson' || url.pathname.startsWith('/model/')) return e.respondWith(staleWhileRevalidate(req, e));
+    if (/\.geojson$/.test(url.pathname) || url.pathname.startsWith('/model/')) return e.respondWith(staleWhileRevalidate(req, e));
     if (/^\/(icons|map\/icons)\//.test(url.pathname)) return e.respondWith(cacheFirst(req));
-    return e.respondWith(networkFirst(req));
+    return e.respondWith(networkFirst(req, e));
   }
   if (CDN.test(req.url)) e.respondWith(cacheFirst(req));
 });

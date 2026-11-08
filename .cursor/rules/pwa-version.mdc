@@ -9,7 +9,7 @@ Cada cambio que toque lo que el navegador guarda (`web/**`: html, css, js, ícon
 
 - Formato: `simi-vN`. Pasa al entero siguiente (`simi-v3` → `simi-v4`). No reutilices un número ya publicado.
 - Cámbialo aunque el archivo ya se pida por red: al activarse, el service worker borra las cachés que no empiezan por esa versión. Sin el salto, íconos y librerías (caché primero) se quedan viejos.
-- Si el cambio agrega un archivo que la app necesita sin conexión, inclúyelo también en `PRECACHE`.
+- Si el cambio agrega un módulo, estilo o dato que la home necesita, anótalo en `web/app-files.js` (la lista única que precarga el service worker y descarga la pantalla de carga, `boot.js`); `node --test scripts/tests/*.test.mjs` comprueba que todo lo listado exista y que no falte ningún módulo que importe `home.js`.
 - No subas la versión por cambios que el navegador no guarda: `web/serve.js`, `scripts/`, datos solo de servidor.
 
 ```js

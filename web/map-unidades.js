@@ -2,6 +2,7 @@
 import { hitArea, isTouch } from './map-touch.js';
 import { use3D } from './ui-mode.js';
 import { addProteccionLayers, setProteccionFocus, setProteccionLive, setProteccionSelected } from './map-proteccion.js';
+import { getJson, getText } from './assets.js';
 
 const ICON = {
   SNN: 'z_Ico_blue.svg', S1N: 'z_Ico_blue6.svg', S0N: 'z_Ico_blue6n.svg',
@@ -123,9 +124,7 @@ function opaquePixels(image) {
 }
 
 async function rasterSvg(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(url + ' ' + res.status);
-  const svg = withViewBox(await res.text());
+  const svg = withViewBox(await getText(url));
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
   const scale = 2;
   const w = 36 * scale;
@@ -317,9 +316,7 @@ export function unidadesDeGlobo() { return allFeatures; }
 export function prefetchUnidades() {
   if (prefetched) return prefetched;
   prefetched = (async () => {
-    const res = await fetch('/map/unidades.geojson');
-    if (!res.ok) throw new Error('unidades.geojson ' + res.status);
-    const data = await res.json();
+    const data = await getJson('/map/unidades.geojson');
     allFeatures = data.features || [];
     const icons = {};
     const fails = [];

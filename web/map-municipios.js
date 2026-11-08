@@ -2,6 +2,7 @@
 // Aparece al acercar desde el encuadre del estado y se desvanece al llegar al nivel unidad.
 // Clic en un municipio: el mapa lo encuadra y solo se ven las unidades que caen dentro de su contorno.
 import { setUnidadesMunicipio, unidadesPointerLayers, unidadesDeGlobo, cumpColor } from './map-unidades.js';
+import { getJson } from './assets.js';
 
 const FILE = '/map/municipios.geojson';
 const FONT = ['DIN Pro Medium', 'Arial Unicode MS Regular'];
@@ -42,8 +43,7 @@ function statsOf(f) {
 
 function loadData() {
   if (!data) {
-    data = fetch(FILE)
-      .then((r) => { if (!r.ok) throw new Error('municipios ' + r.status); return r.json(); })
+    data = getJson(FILE)
       .then((geo) => { byCve = new Map(geo.features.map((f) => [f.properties.cve, f])); return geo; });
     data.catch(() => { data = null; });
   }

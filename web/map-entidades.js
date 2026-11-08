@@ -7,6 +7,7 @@ import { hitArea, canHover, mouseOnly } from './map-touch.js';
 import { use3D, onUiChange } from './ui-mode.js';
 import { growProteccion, setProteccionSelected, M_PER_PX } from './map-proteccion.js';
 import { applyMunicipios, ensureMunicipios, setMunicipiosEntity } from './map-municipios.js';
+import { getJson } from './assets.js';
 
 // Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
 const minimaps = new Set();
@@ -59,8 +60,8 @@ const ACTS = [
 function loadData() {
   if (cache) return cache;
   cache = Promise.all([
-    fetch('/map/entidades.geojson').then((r) => { if (!r.ok) throw new Error('entidades ' + r.status); return r.json(); }),
-    fetch('/map/paises-data.json').then((r) => { if (!r.ok) throw new Error('paises-data ' + r.status); return r.json(); }),
+    getJson('/map/entidades.geojson'),
+    getJson('/map/paises-data.json'),
   ]).then(([geo, paises]) => ({ geo, paises }));
   cache.catch(() => { cache = null; });
   return cache;
@@ -881,7 +882,7 @@ function addLayers(map, data) {
 async function addPaisLabels(map, paises) {
   if (map.getSource('pais-labels')) return;
   const feats = await Promise.all(paises.map(async (p) => {
-    const outline = await fetch(`/map/outline-${p.iso.toLowerCase()}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const outline = await getJson(`/map/outline-${p.iso.toLowerCase()}.json`).catch(() => null);
     const pt = outline?.rings && labelPoint({ type: 'MultiPolygon', coordinates: outline.rings.map((ring) => [ring]) });
     return pt ? { type: 'Feature', properties: { nombre: p.name, iso: p.iso }, geometry: { type: 'Point', coordinates: pt } } : null;
   }));

@@ -16,6 +16,7 @@
 //   5. Dinero: pesos mexicanos, chilenos o colombianos segun el pais; sin conversion. Desde un millon se muestra en M.
 //   6. Un porcentaje de unidades siempre dice su base ("de 10 211 con meta").
 import { BANDS, bandOf } from './map-unidades.js';
+import { getJson } from './assets.js';
 
 export const COUNTRIES = [
   { iso: 'MX', name: 'México', currency: 'MXN', level: 'Estado', levelPl: 'Estados' },
@@ -196,7 +197,7 @@ export function check(s) {
 let cache = null;
 export function loadReport() {
   if (cache) return cache;
-  const get = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
+  const get = getJson;   // registro compartido (assets.js): el mismo JSON que ya analizo el mapa, sin segunda descarga
   cache = Promise.all([get('/map/unidades.geojson'), get('/map/entidades.geojson'), get('/map/paises-data.json')])
     .then(([u, e, paises]) => buildScopes({ units: u.features.map((f) => ({ ...f.properties, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })), ents: e.features.map((f) => f.properties), paises }));
   cache.catch(() => { cache = null; });

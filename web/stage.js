@@ -11,6 +11,7 @@ import { createOutlineGlow } from './map-glow.js';
 import { trackPointer } from './map-touch.js';
 import { setProteccionSelected } from './map-proteccion.js';
 import { createCountryPicker } from './map-countries.js';
+import { getJson } from './assets.js';
 
 export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -269,11 +270,7 @@ function addGeoJsonToMap(map, sourceId, data, color) {
 
 async function loadGlobeGeoJson(map) {
   let manifest;
-  try {
-    const r = await fetch('/map/manifest.json');
-    if (!r.ok) return;
-    manifest = await r.json();
-  } catch (e) { return; }
+  try { manifest = await getJson('/map/manifest.json'); } catch (e) { return; }
   const entries = Array.isArray(manifest?.files)
     ? manifest.files.map((f, i) => (typeof f === 'string' ? { url: f.startsWith('/') ? f : '/map/' + f, color: MAP_PALETTE[i % MAP_PALETTE.length] } : f))
     : [];
@@ -281,7 +278,7 @@ async function loadGlobeGeoJson(map) {
     const { url, color = MAP_PALETTE[i % MAP_PALETTE.length] } = entries[i];
     if (!url) continue;
     try {
-      const geo = await (await fetch(url)).json();
+      const geo = await getJson(url);
       addGeoJsonToMap(map, 'simi-geo-' + i, geo, color);
     } catch (e) {
       toast('GeoJSON: no se pudo cargar ' + url, 7000);
@@ -368,11 +365,7 @@ function pickResult(row) {
 
 async function addCountryPicker(map) {
   let countries;
-  try {
-    const r = await fetch('/map/paises.json');
-    if (!r.ok) return;
-    countries = await r.json();
-  } catch (e) { return; }
+  try { countries = await getJson('/map/paises.json'); } catch (e) { return; }
   if (!Array.isArray(countries) || !countries.length || !globe) return;
   const first = countries.find((c) => c.iso === FOCUS_COUNTRY.iso);
   if (first) FOCUS_COUNTRY = first;

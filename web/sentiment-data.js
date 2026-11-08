@@ -5,6 +5,7 @@
 // Un dato ausente es null y se pinta "—". Nada de este archivo toca el DOM: lo prueba scripts/check-sentiment-feed.mjs.
 
 const API = '/api/sentimiento';
+import { getJson } from './assets.js';
 const DEMO = '/map/sentimiento-demo.json';
 
 /** Las 7 emociones con carga y la neutral. `expr` es la expresion de Simi que la actua (las 8 + neutro quedan usadas). */
@@ -150,7 +151,9 @@ export async function loadSentiment({ q = '' } = {}) {
   } catch (e) {
     if (q) throw e;
     console.warn('[simi] sentiment: sin datos en vivo, uso el respaldo (' + e.message + ')');
-    return { data: await get(DEMO), live: false };
+    const d = await getJson(DEMO);   // la foto guardada ya la trajo la pantalla de carga
+    if (!valid(d)) throw new Error('respaldo sin la forma del contrato');
+    return { data: clean(d), live: false };
   }
 }
 
