@@ -369,6 +369,7 @@ const COUNT_IDS = Array.from({ length: BAND_COUNT }, (_, b) => countId(b));
 export const normEnt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/\s+/g, ' ');
 let focusEnt = '';
 let focusMun = null;   // predicado de municipio elegido: solo se ven las unidades que cumplen
+let focusGrupo = null; // predicado de un resultado del buscador (razón social, contacto, ciudad, dirección): manda sobre estado y municipio
 let unidadesMap = null;
 let unidadesView = true;   // vista "Unidades" del selector: apagada, no se encienden grupos ni pines
 
@@ -391,6 +392,7 @@ function applyUnidadesFocus() {
   const features = (data.features || []).filter((f) => {
     const p = f.properties || {};
     if (p.pais !== countryIso) return false;
+    if (focusGrupo) return focusGrupo(f);   // un filtro del buscador enseña todas sus unidades del país, estén en el estado que estén
     if (focusEnt && p.ent !== focusEnt) return false;
     if (focusMun && !focusMun(f)) return false;
     return true;
@@ -530,23 +532,58 @@ export function setUnidadesView(map, on) {
 
 let countryIso = 'MX';
 
-/** País enfocado en el globo: la card cuenta solo sus unidades. */
+/** País enfocado en el globo: la card cuenta solo sus unidades. Cambiar de país quita el filtro del buscador. */
 export function setUnidadesCountry(iso) {
   countryIso = iso;
   focusEnt = '';
+  focusGrupo = null;
   applyUnidadesFocus();
 }
 
-/** Municipio elegido: solo se ven las unidades para las que pred(unidad) es true. null quita el filtro. */
+/** Municipio elegido: solo se ven las unidades para las que pred(unidad) es true. null quita el filtro.
+ *  Elegir un municipio es navegación: apaga el filtro del buscador para que no se pisen. */
 export function setUnidadesMunicipio(pred) {
   focusMun = pred || null;
+  if (pred) focusGrupo = null;
   applyUnidadesFocus();
 }
 
-/** Vacío muestra todas las unidades del país, también las que no caen en un polígono. */
+/** Vacío muestra todas las unidades del país, también las que no caen en un polígono. Elegir estado quita el filtro del buscador. */
 export function setUnidadesEntity(ent) {
   focusEnt = ent || '';
+  focusGrupo = null;
   applyUnidadesFocus();
+}
+
+/** Resultado del buscador (razón social, contacto, ciudad, dirección): solo se ven las unidades para las que pred es true,
+ *  en todo el país. null quita el filtro y vuelven las del estado o municipio elegido. */
+export function setUnidadesGrupo(pred) {
+  focusGrupo = pred || null;
+  applyUnidadesFocus();
+}
+export const unidadesGrupoActivo = () => !!focusGrupo;
+
+/** Totales de una lista de unidades, como los calcula el mapa para municipios y grupos: el cumplimiento es Σ importe ÷ Σ meta
+ *  (solo de unidades con meta), igual que los grupos de pines. */
+export function statsDeUnidades(list) {
+  let impAll = 0, impMeta = 0, meta = 0, tick = 0, n = 0;
+  for (const u of list) {
+    const p = u.properties || {};
+    n++;
+    tick += Number(p.tckAcum) || 0;
+    const imp = Number(p.imp) || 0;
+    impAll += imp;
+    if (Number(p.meta) > 0) { impMeta += imp; meta += Number(p.meta); }
+  }
+  return {
+    units: n,
+    imp: n ? impAll : null,
+    meta: meta || null,
+    cump: meta > 0 ? impMeta / meta : null,
+    tick: n ? tick : null,
+    pxf: n ? impAll / n : null,
+    pxn: tick > 0 ? impAll / tick : null,
+  };
 }
 
 function countryCounts(pre) {

@@ -72,10 +72,10 @@ function record(entry) {
  * Un elemento seguido: { label, weight, optional }. Devuelve { update(loaded,total), done(bytes), fail(err), promise? }.
  * optional: su fallo se anota en ambar y la app sigue; si no, el fallo lo decide quien lo pidio (p. ej. home.js llama a boot.fail).
  */
-function item(label, { weight = 50_000, optional = true, detail = '' } = {}) {
+function item(label, { weight = 50_000, optional = true, detail = '', kind = '' } = {}) {
   const id = 'i' + (seq++);
   progress.add({ id, weight });
-  const entry = { id, label, detail, state: 'pending', t0: performance.now(), meta: '', optional };
+  const entry = { id, label, detail, state: 'pending', t0: performance.now(), meta: '', optional, kind };
   entries.push(entry);
   nowLabel = label;
   line(entry); schedule();
@@ -173,7 +173,7 @@ function fonts() {
 function data() {
   const getters = { json: getJson, text: getText, buffer: getBuffer };
   const p = pool(F.data, 4, (d) => {
-    const it = item(d.label, { weight: d.weight, optional: d.url !== '/model/head_rigged.glb', detail: d.url.split('/').pop() });
+    const it = item(d.label, { weight: d.weight, optional: d.url !== '/model/head_rigged.glb', detail: d.url.split('/').pop(), kind: 'data' });
     let bytes = 0;
     return getters[d.as](d.url, { onProgress: (loaded, total) => { bytes = loaded; it.update(loaded, total); } })
       .then(() => it.done(bytes), (e) => it.fail(e));
@@ -238,7 +238,20 @@ async function finish() {
   paint();
   dispatchEvent(new CustomEvent('simi-boot-done', { detail: { ms: performance.now() - T0, summary: s } }));
   document.documentElement.dataset.boot = 'done';
-  if (KEEP && ui.enter) {
+  // datos que no llegaron (mapa, reportes): la app abre igual, pero se dice claro por que faltan y como arreglarlo. Si el
+  // servidor no respondio es que la pagina salio de la copia guardada del service worker con el servidor apagado o sin red.
+  const lostData = entries.filter((e) => e.kind === 'data' && e.state === 'warn');
+  const offline = lostData.some((e) => e.error?.offline) || navigator.onLine === false;
+  if (lostData.length && ui.enter) {
+    const n = lostData.length;
+    const why = offline
+      ? (navigator.onLine === false ? 'No hay conexión a internet.' : 'El servidor no responde: la app se abrió desde la copia guardada.'
+        + (location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? ' Si corre en tu equipo, arranca <b>iniciar.bat</b> y reintenta.' : ''))
+      : 'El servidor devolvió un error al pedirlos.';
+    showError(`<b>${n === 1 ? 'Un dato no se pudo descargar' : n + ' datos no se pudieron descargar'}</b> (${lostData.map((e) => e.label).join(', ')}). ${why} El mapa y los reportes saldrán incompletos hasta que vuelvas a cargar.`, { slow: true });
+    ui.enter.hidden = false; ui.enter.textContent = 'Entrar igual';
+    await new Promise((ok) => ui.enter.addEventListener('click', ok, { once: true }));
+  } else if (KEEP && ui.enter) {
     ui.err.hidden = false; ui.err.classList.add('slow');
     ui.errMsg.innerHTML = 'Registro de carga (<b>?carga=1</b>). La app ya está lista.';
     ui.retry.hidden = true; ui.enter.hidden = false;
@@ -258,7 +271,12 @@ function fail(err) {
   entries.push(entry); line(entry); record(entry);
   nowLabel = 'Detenido';
   paint();
-  showError(`<b>No se pudo cargar la app.</b> ${msg}. Revisa la conexión y vuelve a intentarlo; si sigue igual, copia el registro y compártelo con soporte.`);
+  const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  const how = err?.offline
+    ? (navigator.onLine === false ? 'No hay conexión a internet: conéctate y reintenta.'
+      : 'El servidor no responde.' + (local ? ' Si la app corre en tu equipo, arranca <b>iniciar.bat</b> (http://localhost:8080) y reintenta.' : ' Espera un momento y reintenta.'))
+    : 'Revisa la conexión y vuelve a intentarlo; si sigue igual, copia el registro y compártelo con soporte.';
+  showError(`<b>No se pudo cargar la app.</b> ${msg}. ${how}`);
 }
 
 function text() {

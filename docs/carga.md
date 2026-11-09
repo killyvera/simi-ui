@@ -48,9 +48,16 @@ home.html ─ pinta la pantalla de carga (markup inline + boot.css)
 
 - Precarga lo que dice `web/app-files.js` (misma lista que la pantalla de carga: ya no hay dos listas que mantener). Al agregar un módulo, estilo o dato a la home, **se anota ahí** y la prueba `scripts/tests/app-files.test.mjs` comprueba que exista y que todo lo que importa `home.js` esté listado.
 - Código propio: red primero con **tope de 3.5 s**. Si hay copia y la red no contesta a tiempo, sale la copia y la red termina de refrescarla en segundo plano. Sin copia, se espera a la red como antes.
-- Todos los `.geojson` y el modelo: caché primero con refresco en segundo plano (antes `municipios.geojson`, 4.9 MB, iba red primero).
+- Todo `/map/*` y `/model/*` (GeoJSON, JSON pequeños, modelo) e íconos: caché primero con refresco en segundo plano (antes `municipios.geojson`, 4.9 MB, iba red primero). Esos datos **se guardan ya al instalar** el service worker, en la misma caché que consulta esa ruta: la app abre completa sin servidor desde la primera actualización, no desde la segunda visita.
 - La instalación ya no usa `cache: 'reload'` y se registra **después** de la pantalla de carga (`pwa.js` espera el evento `simi-boot-done`): lo recién descargado se toma de la caché HTTP y no compite con el arranque.
-- Versión `simi-v94`.
+- Versión `simi-v96`.
+
+### Servidor apagado o sin red
+
+Con el service worker instalado, la página abre aunque el servidor local (`iniciar.bat`) esté cerrado o no haya red: sale de la copia guardada. Lo que no esté en esa copia falla con un genérico "Failed to fetch", que `assets.js` traduce a **"el servidor no responde"** o **"sin conexión"**. La pantalla de carga lo dice claro:
+
+- Si falta algo esencial (modelo o código): "No se pudo cargar la app… El servidor no responde. Si la app corre en tu equipo, arranca iniciar.bat y reintenta", con **Reintentar** y **Copiar registro**.
+- Si faltan datos (mapa, reportes): aviso en ámbar con la lista de lo que no llegó, por qué, y dos salidas: **Reintentar** o **Entrar igual** (la app abre; el mapa y los reportes salen incompletos hasta recargar). Los módulos vuelven a pedir esos datos al abrirse, así que si el servidor regresa no hace falta recargar para que el mapa cargue.
 
 ---
 

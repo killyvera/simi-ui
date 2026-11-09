@@ -1,21 +1,21 @@
 // Service worker de la PWA. Código propio: red primero con TOPE de espera (si la red tarda más de NET_TIMEOUT y hay copia, se sirve
 // la copia y la red sigue actualizando en segundo plano); sin copia se espera a la red. Librerías de CDN, modelo e íconos: caché
-// primero. Datos del mapa (geojson) y modelo: caché y se refresca en segundo plano.
+// primero. Datos del mapa (/map/*) y modelo (/model/*): caché y se refresca en segundo plano; se guardan ya al instalar.
 // /api/* y los tiles de Mapbox no se guardan (token y condiciones de uso de Mapbox).
 // Qué se precarga lo dice web/app-files.js (la misma lista que usa la pantalla de carga, boot.js).
 importScripts('/app-files.js');
-const VERSION = 'simi-v94';
+const VERSION = 'simi-v96';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const NET_TIMEOUT = 3500;   // ms que se espera a la red antes de servir la copia guardada
 
 const F = self.SIMI_FILES;
-const PRECACHE = [
-  '/', '/home.html', '/manifest.webmanifest',
-  ...F.styles, ...F.modules, ...F.icons,
-  // datos pequeños del mapa: listos sin conexión. Los grandes (unidades, municipios, modelo) se guardan al pedirlos (staleWhileRevalidate)
-  ...F.data.map((d) => d.url).filter((u) => !/unidades|municipios|head_rigged/.test(u)),
-];
+// código: caché SHELL (red primero con tope)
+const PRECACHE = ['/', '/home.html', '/manifest.webmanifest', ...F.styles, ...F.modules];
+// datos, modelo e íconos: caché ASSETS (la que consultan staleWhileRevalidate y cacheFirst) también al instalar, para que la app
+// abra completa sin servidor desde la primera actualización, no desde la segunda visita. Los grandes salen de la caché HTTP si
+// el servidor da validadores (Netlify: 304); en local se vuelven a bajar, que es instantáneo.
+const PRECACHE_DATA = [...F.data.map((d) => d.url), ...F.mapIcons, ...F.icons];
 
 const CDN = /^https:\/\/(unpkg\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com|flagcdn\.com)\//;
 
@@ -25,6 +25,8 @@ self.addEventListener('install', (e) => {
     // sin { cache: 'reload' }: lo que la página acaba de descargar se toma de la caché HTTP en vez de bajarlo otra vez
     // (la instalación corre después de la pantalla de carga, ver pwa.js, y no debe competir con ella por la red)
     await Promise.all(PRECACHE.map((url) => cache.add(url).catch(() => {})));
+    const assets = await caches.open(ASSETS);
+    await Promise.all(PRECACHE_DATA.map((url) => assets.add(url).catch(() => {})));
     await self.skipWaiting();
   })());
 });
@@ -77,8 +79,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin === location.origin) {
     if (url.pathname.startsWith('/api/')) return;
-    if (/\.geojson$/.test(url.pathname) || url.pathname.startsWith('/model/')) return e.respondWith(staleWhileRevalidate(req, e));
     if (/^\/(icons|map\/icons)\//.test(url.pathname)) return e.respondWith(cacheFirst(req));
+    // todos los datos del mapa y el modelo: la copia sale al instante y se refresca por detrás (misma caché que la precarga)
+    if (url.pathname.startsWith('/map/') || url.pathname.startsWith('/model/')) return e.respondWith(staleWhileRevalidate(req, e));
     return e.respondWith(networkFirst(req, e));
   }
   if (CDN.test(req.url)) e.respondWith(cacheFirst(req));

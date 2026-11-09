@@ -10,7 +10,9 @@ const shared = new Map();   // clave url|as -> promesa del dato ya analizado
 
 /** Error con la URL y el estado HTTP, para el registro de la pantalla de carga. */
 export class AssetError extends Error {
-  constructor(url, msg, status) { super(msg); this.name = 'AssetError'; this.url = url; this.status = status; }
+  constructor(url, msg, status, cause) { super(msg, cause ? { cause } : undefined); this.name = 'AssetError'; this.url = url; this.status = status; }
+  /** true si la red no llego al servidor (servidor apagado, sin conexion). */
+  get offline() { return this.status === 0 && !this.message.startsWith('HTTP'); }
 }
 
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -59,6 +61,8 @@ export async function fetchTracked(url, { as = 'json', onProgress, retries = 2, 
     } catch (e) {
       clearTimeout(stall);
       lastErr = ctl.signal.aborted && ctl.signal.reason instanceof AssetError ? ctl.signal.reason : e;
+      // "Failed to fetch" no dice nada: la red no llego al servidor (servidor apagado, sin conexion) o el service worker no tenia copia
+      if (lastErr instanceof TypeError) lastErr = new AssetError(url, navigator.onLine === false ? 'sin conexión' : 'el servidor no responde', 0, lastErr);
       // un 404 o un JSON roto no se arreglan reintentando; una red caida o un 5xx, quiza si
       const status = lastErr?.status;
       if ((status && status < 500) || lastErr?.message === 'no es JSON válido') break;

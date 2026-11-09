@@ -1,7 +1,7 @@
 // Capa municipal (geoBoundaries ADM2 de Digital Room, el que usan las consultas EXE) dentro del estado elegido.
 // Aparece al acercar desde el encuadre del estado y se desvanece al llegar al nivel unidad.
 // Clic en un municipio: el mapa lo encuadra y solo se ven las unidades que caen dentro de su contorno.
-import { setUnidadesMunicipio, unidadesPointerLayers, unidadesDeGlobo, cumpColor } from './map-unidades.js';
+import { setUnidadesMunicipio, unidadesPointerLayers, unidadesDeGlobo, cumpColor, statsDeUnidades } from './map-unidades.js';
 import { getJson } from './assets.js';
 
 const FILE = '/map/municipios.geojson';
@@ -18,27 +18,8 @@ export function bindMunicipioHooks(next) { Object.assign(hooks, next || {}); }
 /** Totales del municipio: suma de las unidades que caen dentro de su contorno. El cumplimiento es Σ importe ÷ Σ meta
  *  (solo de unidades con meta), igual que los grupos del mapa. */
 function statsOf(f) {
-  let impAll = 0, impMeta = 0, meta = 0, tick = 0, n = 0;
-  for (const u of unidadesDeGlobo()) {
-    if (!u.geometry || !pointInGeom(u.geometry.coordinates, f.geometry)) continue;
-    const p = u.properties;
-    n++;
-    tick += Number(p.tckAcum) || 0;
-    const imp = Number(p.imp) || 0;
-    impAll += imp;
-    if (Number(p.meta) > 0) { impMeta += imp; meta += Number(p.meta); }
-  }
-  return {
-    cve: f.properties.cve,
-    name: f.properties.nombre || '',
-    units: n,
-    imp: n ? impAll : null,
-    meta: meta || null,
-    cump: meta > 0 ? impMeta / meta : null,
-    tick: n ? tick : null,
-    pxf: n ? impAll / n : null,
-    pxn: tick > 0 ? impAll / tick : null,
-  };
+  const inside = unidadesDeGlobo().filter((u) => u.geometry && pointInGeom(u.geometry.coordinates, f.geometry));
+  return { cve: f.properties.cve, name: f.properties.nombre || '', ...statsDeUnidades(inside) };
 }
 
 function loadData() {

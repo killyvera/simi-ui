@@ -41,7 +41,9 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 let cache = null;
 let card = null;
-const hooks = { onLeave() {}, onView() {}, onUnitLeave() {}, onMunicipioLeave() {}, onSearch() {} };
+const hooks = { onLeave() {}, onView() {}, onUnitLeave() {}, onMunicipioLeave() {}, onGrupoLeave() {}, onSearch() {} };
+// nombre de cada campo del buscador que puede filtrar el mapa (la ficha lo usa de encabezado)
+const GRUPO_LABEL = { razon: 'Razón social', contacto: 'Contacto', ciudad: 'Ciudad', direccion: 'Dirección' };
 // selector de vistas a la izquierda de la ficha: encendida = 3D (elevada), apagada = 2D (plana)
 const VIEWS = [
   { key: 'unidades', label: 'Unidades', icon: 'ti-map-pin', color: '#5ecbff' },
@@ -192,7 +194,7 @@ export function createEntidadCard() {
   const rows = el.querySelector('.ent-rows');
   const note = el.querySelector('.ent-note');
   const back = el.querySelector('.ent-x');
-  back.addEventListener('click', () => { if (!card.leaveUnit() && !card.leaveMunicipio()) hooks.onLeave(); });
+  back.addEventListener('click', () => { if (!card.leaveUnit() && !card.leaveMunicipio() && !card.leaveGrupo()) hooks.onLeave(); });
   const viewsEl = el.querySelector('.ent-views');
   let viewIcons = null, viewCanvas = null;
   viewsEl.addEventListener('click', (e) => {
@@ -338,8 +340,8 @@ export function createEntidadCard() {
     },
     showUnit(p, c) {
       if (current && !current.unit) {
-        unitParent = current;                        // la flecha de la unidad vuelve al municipio (o al estado)
-        if (!current.muni) before = current;         // el municipio no pisa la ficha de estado: la flecha del municipio la necesita
+        unitParent = current;                        // la flecha de la unidad vuelve al municipio, al grupo filtrado o al estado
+        if (!current.muni && !current.grupo) before = current;   // municipio y grupo no pisan la ficha de estado: su flecha la necesita
       }
       setMinimapFocus({ entity: minimapFocus?.entity || null, unit: c ? { lon: c[0], lat: c[1], color: cumpColor(p.cump), ind: p.ind } : null });
       paint({
@@ -357,7 +359,7 @@ export function createEntidadCard() {
     },
     /** Municipio elegido dentro del estado: la ficha muestra sus totales (sumados de sus unidades). */
     showMunicipio(m) {
-      if (current && !current.unit && !current.muni) before = current;
+      if (current && !current.unit && !current.muni && !current.grupo) before = current;   // desde un grupo filtrado se vuelve al estado
       paint({
         muni: true,
         country: true,
@@ -372,6 +374,40 @@ export function createEntidadCard() {
       });
     },
     isMunicipio() { return !!current?.muni; },
+    /** Resultado del buscador (razón social, contacto, ciudad, dirección): la ficha muestra el filtro y los totales de sus
+     *  unidades. Es excluyente con municipio y unidad: lo que hubiera elegido se apaga aquí mismo. */
+    showGrupo({ field, label, stats }) {
+      if (current?.unit) {   // la unidad deja de estar elegida sin volar: el encuadre lo pone el grupo
+        hooks.onUnitLeave({ fly: false });
+        setMinimapFocus({ entity: minimapFocus?.entity || null, unit: null });
+      }
+      if (current?.muni) hooks.onMunicipioLeave();
+      unitParent = null;
+      if (current && !current.unit && !current.muni && !current.grupo) before = current;
+      const n = stats.units || 0;
+      paint({
+        grupo: true,
+        country: true,
+        mini: null,
+        accent: cumpColor(stats.cump),
+        kicker: GRUPO_LABEL[field] || 'Filtro',
+        title: label || '',
+        periodo: '',
+        html: fichaHtml({ importe: stats.imp, meta: stats.meta, cumpl: stats.cump, crec: null, tick: stats.tick, farm: n, pxf: stats.pxf, pxn: stats.pxn, exc: null, desab7: null, desabSF: null, inv: null }),
+        note: n ? `Solo se ven las ${n.toLocaleString('es-MX')} unidades de este filtro. Vuelve para ver todas.` : 'Ninguna unidad coincide con este filtro.',
+        back: true,
+      });
+    },
+    isGrupo() { return !!current?.grupo; },
+    /** Quita el filtro del buscador y vuelve a la ficha del estado o del país. */
+    leaveGrupo() {
+      if (!current?.grupo) return false;
+      current = null;
+      clearTimeout(swapTimer);
+      hooks.onGrupoLeave();
+      if (before) paint(before); else { el.classList.remove('on'); sync(); }
+      return true;
+    },
     /** Quita el municipio elegido y vuelve a la ficha del estado. */
     leaveMunicipio() {
       if (!current?.muni) return false;
@@ -397,10 +433,11 @@ export function createEntidadCard() {
     },
     hide() {
       if (current?.unit) hooks.onUnitLeave({ fly: false });   // al ocultar la ficha solo se quita el radio, sin vuelo
-      const wasMuni = !!current?.muni;
+      const wasMuni = !!current?.muni, wasGrupo = !!current?.grupo || !!unitParent?.grupo;
       current = null; before = null; unitParent = null; clearTimeout(swapTimer); el.classList.remove('on', 'swap');
       sync();
       if (wasMuni) hooks.onMunicipioLeave();
+      if (wasGrupo) hooks.onGrupoLeave();
     },
     sync,
   };

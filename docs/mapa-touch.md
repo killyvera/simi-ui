@@ -28,3 +28,11 @@ Qué se cambió en la sección Mapa para que funcione bien con el dedo en una pa
 ## Archivos
 
 Nuevo: `web/map-touch.js`. Tocados: `web/stage.js`, `web/map-entidades.js`, `web/map-unidades.js`, `web/map-buscador.js`, `web/ui.css`, `web/sw.js` (precarga de los módulos del mapa que faltaban: municipios, protección, buscador, touch y Fuse).
+
+## Ficha de un resultado filtrado (razón social, contacto, ciudad, dirección)
+
+Municipio y unidad son navegación; un resultado del buscador de esas cuatro secciones es un **filtro**, y los dos no se pisan:
+
+- Al elegirlo se apagan el municipio y la unidad que hubiera elegidos (sin volar), quedan solo las unidades del filtro en todo el país (`setUnidadesGrupo` en `map-unidades.js`, por encima del estado), el mapa las encuadra y la ficha pasa al nivel **grupo** (`card.showGrupo` en `map-entidades.js`): encabezado con el campo (Razón social, Contacto, Ciudad, Dirección), el valor como título y los mismos totales que un municipio (`statsDeUnidades`, compartida con la ficha municipal: Σ importe ÷ Σ meta de las unidades con meta, tickets, farmacias, promedios).
+- La flecha de volver (o cerrar la ficha) quita el filtro y vuelve al estado o al país. **Encuadrar** y la vuelta desde una unidad abierta dentro del filtro reencuadran las unidades del filtro.
+- Elegir un estado, un municipio o cambiar de país quita el filtro por su cuenta (`setUnidadesEntity`, `setUnidadesMunicipio`, `setUnidadesCountry`).
