@@ -49,6 +49,7 @@ const VIEWS = [
   { key: 'unidades', label: 'Unidades', icon: 'ti-map-pin', color: '#5ecbff' },
   { key: 'paises', label: 'Países', icon: 'ti-world', color: '#06d6a0' },
   { key: 'estados', label: 'Estados', icon: 'ti-map-2', color: '#ffd166' },
+  { key: 'competencia', label: 'Competencia', icon: 'ti-building-store', color: '#ff5d73', on: false },
 ];
 // acciones de la misma columna (pantalla tactil: zoom y reencuadre con un toque, ademas del pellizco)
 const ACTS = [
@@ -870,7 +871,9 @@ function addLayers(map, data) {
   }
   map.addSource('entidades', { type: 'geojson', data, promoteId: 'id' });
   map.addSource('entidades-labels', { type: 'geojson', data: labelsOf(data) });
-  const before = map.getLayer('unidades-cl-0-r2') ? 'unidades-cl-0-r2' : undefined;
+  // bajo los pines de competencia (si ya existen) y, si no, bajo las unidades
+  const before = map.getLayer('competencia-pins') ? 'competencia-pins'
+    : map.getLayer('unidades-cl-0-r2') ? 'unidades-cl-0-r2' : undefined;
   const filter = ['==', ['get', 'iso'], map.__entIso || 'MX'];
   map.addLayer({
     id: 'ent-fill',

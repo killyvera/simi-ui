@@ -2,6 +2,7 @@
 import { hitArea, isTouch } from './map-touch.js';
 import { use3D } from './ui-mode.js';
 import { addProteccionLayers, setProteccionFocus, setProteccionLive, setProteccionSelected } from './map-proteccion.js';
+import { addCompetenciaLayers, setCompetenciaFocus, setCompetenciaLive } from './map-competencia.js';
 import { getJson, getText } from './assets.js';
 
 const ICON = {
@@ -398,6 +399,8 @@ function applyUnidadesFocus() {
     return true;
   });
   src.setData({ type: 'FeatureCollection', features });
+  // la competencia sigue el mismo foco (antes que protección: el país ya está al día cuando protección avisa de la unidad elegida)
+  setCompetenciaFocus(map, { iso: countryIso, ent: focusEnt, mun: focusMun, grupo: !!focusGrupo });
   setProteccionFocus(map, features);
 }
 
@@ -497,6 +500,7 @@ function onZoomLevel(map) {
 export function hideUnidades(map) {
   map.__simiUnidadesOn = false;
   setProteccionLive(map, false);
+  setCompetenciaLive(map, false);
   map.__simiRevealed = false;
   clearReveal();
   for (let b = 0; b < BAND_COUNT; b++) setBand(map, b, false, false);
@@ -507,6 +511,7 @@ export function hideUnidades(map) {
 export function revealUnidades(map) {
   map.__simiUnidadesOn = true;
   setProteccionLive(map, unidadesView);
+  setCompetenciaLive(map, true);   // la competencia no depende de la vista Unidades
   if (!unidadesView) return;
   if (map.__simiUnidades) runReveal(map, countryCounts(map.__simiUnidades));
   else setStatus('Cargando unidades…');
@@ -615,6 +620,7 @@ export async function loadUnidadesLayer(map) {
     },
   });
   addProteccionLayers(map);
+  addCompetenciaLayers(map);   // sobre los radios y bajo las unidades; sus datos llegan solos (no se espera aquí)
   for (let j = RINGS.length - 1; j >= 0; j--) {
     BANDS.forEach((band, b) => {
       map.addLayer({

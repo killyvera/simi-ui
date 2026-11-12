@@ -195,7 +195,9 @@ export async function ensureMunicipios(map) {
   const geo = await loadData();
   if (!map.getStyle() || map.getSource('municipios')) return;
   map.addSource('municipios', { type: 'geojson', data: geo });
-  const before = map.getLayer('unidades-cl-0-r2') ? 'unidades-cl-0-r2' : undefined;
+  // bajo los pines de competencia (si ya existen) y, si no, bajo las unidades
+  const before = map.getLayer('competencia-pins') ? 'competencia-pins'
+    : map.getLayer('unidades-cl-0-r2') ? 'unidades-cl-0-r2' : undefined;
   const filter = ['==', ['get', 'ent'], map.__munEnt || ''];
   map.addLayer({
     id: 'mun-fill',

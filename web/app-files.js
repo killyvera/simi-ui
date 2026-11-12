@@ -12,7 +12,7 @@ self.SIMI_FILES = {
     '/radial-menu.js', '/stage.js', '/simi-lite.js', '/simi-springs.js', '/helmet.js', '/chat.js', '/chat-data.js', '/deck.js', '/kpi.js', '/kpi-data.js',
     '/summary.js', '/strategies.js', '/report-data.js', '/report-panel.js', '/report-sections.js', '/viz.js', '/voice.js', '/settings.js', '/themes.js', '/ui-mode.js',
     '/simi-input.js', '/simi-interaction-log.js', '/simi-scale.js',
-    '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/report-map.js', '/map-core.js', '/map-entidades.js', '/map-municipios.js', '/map-proteccion.js', '/map-buscador.js', '/map-touch.js',
+    '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/report-map.js', '/map-core.js', '/map-entidades.js', '/map-municipios.js', '/map-proteccion.js', '/map-competencia.js', '/map-buscador.js', '/map-touch.js',
     '/vendor/fuse/fuse.mjs',
   ],
   // librerias de CDN: el motor 3D y sus complementos van antes que la app (home.js los importa); Mapbox se calienta en cache para la seccion Mapa
@@ -36,6 +36,7 @@ self.SIMI_FILES = {
     { url: '/map/outline-co.json', as: 'json', weight: 23100, label: 'Contorno de Colombia' },
     { url: '/map/manifest.json', as: 'json', weight: 100, label: 'Capas extra del mapa' },
     { url: '/map/municipios.geojson', as: 'json', weight: 4960000, label: 'Municipios (mapa)' },
+    { url: '/map/competencia.geojson', as: 'json', weight: 1553057, label: 'Competencia (mapa)' },
     { url: '/map/sentimiento-demo.json', as: 'json', weight: 125000, label: 'Sentiment (demo)' },
   ],
   // iconos Tabler que se vuelven piezas 3D en el inicio Asistente (home.js: items de createAssistantHome, incluidas las caritas de Sentiment)
@@ -44,6 +45,8 @@ self.SIMI_FILES = {
   mapIcons: ['blue', 'blue6', 'blue6n', 'blue1', 'blue2', 'blue3', 'blue4', 'blue5', 'blue1n', 'blue2n', 'blue3n', 'blue4n', 'blue5n', 'blue01', 'blue02', 'blue03', 'blue04', 'blue05',
     'green', 'green6', 'green6n', 'green1', 'green2', 'green3', 'green4', 'green5', 'green1n', 'green2n', 'green3n', 'green4n', 'green5n', 'green01', 'green02', 'green03', 'green04', 'green05']
     .map((n) => '/map/icons/z_Ico_' + n + '.svg'),
+  // logos de las cadenas de la competencia (map-competencia.js: SLUGS, en su orden); se dibujan dentro del pin al cargar el globo
+  compIcons: ['guadalajara', 'ahorro', 'benavides', 'femsa', 'sanpablo', 'cruzverde', 'salcobrand', 'ahumada', 'f'].map((s) => '/map/icons/comp-' + s + '.png'),
   // iconos de la PWA
   icons: ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon.svg'],
   // fuentes que la pantalla espera (con tope de tiempo): los iconos de la interfaz y la tipografia

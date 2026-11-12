@@ -10,6 +10,7 @@ import { bindEntidadHooks, selectEntidadByNombre, clearEntidadSelection, createE
 import { createOutlineGlow } from './map-glow.js';
 import { trackPointer } from './map-touch.js';
 import { setProteccionSelected } from './map-proteccion.js';
+import { setCompetenciaView } from './map-competencia.js';
 import { createCountryPicker } from './map-countries.js';
 import { getJson } from './assets.js';
 
@@ -256,9 +257,9 @@ const GLOBE_COUNTRY_STYLE = {
   ],
 };
 
-// selector de vistas de la ficha (unidades, países, estados): estado vivo; sobrevive a cerrar y reabrir el globo.
-// Países y Estados son interruptores independientes, los dos encendidos de inicio
-const views = { unidades: true, paises: true, estados: true };
+// selector de vistas de la ficha (unidades, países, estados, competencia): estado vivo; sobrevive a cerrar y reabrir el globo.
+// Países y Estados son interruptores independientes, los dos encendidos de inicio. Competencia es independiente y nace apagada
+const views = { unidades: true, paises: true, estados: true, competencia: false };
 
 /** Países: interruptor simple. Apagado, se ocultan solo las capas que integramos sobre el país enfocado (relleno con su
  *  colorimetría, contorno, nombre y brillo SVG). El trazado base del globo (countries-fill, countries-outline, country-labels,
@@ -293,13 +294,14 @@ function applyTerreno(map) {
 function setView(map, kind, on) {
   if (kind === 'unidades') setUnidadesView(map, on);
   else if (kind === 'estados') setEntidadesView(map, on, !views.paises);
+  else if (kind === 'competencia') setCompetenciaView(map, on);
   else {
     setPaisesView(map, on);
     setEntidadesView(map, views.estados, !on);   // sin Países, los estados se ven desde el nivel país
   }
 }
 
-/** Vuelve a aplicar las tres vistas: el estilo nuevo trae sus capas de país sin ocultar. */
+/** Vuelve a aplicar las cuatro vistas: el estilo nuevo trae sus capas de país sin ocultar. */
 function applyViews(map) {
   for (const kind of Object.keys(views)) setView(map, kind, views[kind]);
 }

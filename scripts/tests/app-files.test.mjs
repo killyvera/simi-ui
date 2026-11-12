@@ -10,6 +10,7 @@ const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..
 globalThis.self = globalThis;
 await import(pathToFileURL(path.join(WEB, 'app-files.js')).href);
 const F = globalThis.SIMI_FILES;
+const { SLUGS } = await import(pathToFileURL(path.join(WEB, 'map-competencia.js')).href);
 
 const exists = (u) => fs.existsSync(path.join(WEB, u.replace(/^\//, '')));
 
@@ -24,13 +25,13 @@ function reach(entry, seen = new Set()) {
 }
 
 test('todo lo listado existe en web/', () => {
-  const urls = [...F.styles, ...F.modules, ...F.data.map((d) => d.url), ...F.mapIcons, ...F.icons];
+  const urls = [...F.styles, ...F.modules, ...F.data.map((d) => d.url), ...F.mapIcons, ...F.compIcons, ...F.icons];
   const missing = urls.filter((u) => !exists(u));
   assert.deepEqual(missing, []);
 });
 
 test('sin repetidos', () => {
-  const all = [...F.styles, ...F.modules, ...F.data.map((d) => d.url), ...F.mapIcons, ...F.icons];
+  const all = [...F.styles, ...F.modules, ...F.data.map((d) => d.url), ...F.mapIcons, ...F.compIcons, ...F.icons];
   assert.equal(new Set(all).size, all.length);
 });
 
@@ -51,4 +52,8 @@ test('los pines del mapa de la lista son los de la tabla ICON de map-unidades.js
   const src = fs.readFileSync(path.join(WEB, 'map-unidades.js'), 'utf8');
   const icons = new Set([...src.matchAll(/'(z_Ico_[a-z0-9]+\.svg)'/g)].map((m) => '/map/icons/' + m[1]));
   assert.deepEqual([...icons].sort(), [...F.mapIcons].sort());
+});
+
+test('los logos de competencia son los de SLUGS de map-competencia.js, en su orden', () => {
+  assert.deepEqual(F.compIcons, SLUGS.map((s) => '/map/icons/comp-' + s + '.png'));
 });

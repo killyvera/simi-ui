@@ -4,7 +4,7 @@
 // /api/* y los tiles de Mapbox no se guardan (token y condiciones de uso de Mapbox).
 // Qué se precarga lo dice web/app-files.js (la misma lista que usa la pantalla de carga, boot.js).
 importScripts('/app-files.js');
-const VERSION = 'simi-v98';
+const VERSION = 'simi-v99';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const NET_TIMEOUT = 3500;   // ms que se espera a la red antes de servir la copia guardada
@@ -15,7 +15,7 @@ const PRECACHE = ['/', '/home.html', '/manifest.webmanifest', ...F.styles, ...F.
 // datos, modelo e íconos: caché ASSETS (la que consultan staleWhileRevalidate y cacheFirst) también al instalar, para que la app
 // abra completa sin servidor desde la primera actualización, no desde la segunda visita. Los grandes salen de la caché HTTP si
 // el servidor da validadores (Netlify: 304); en local se vuelven a bajar, que es instantáneo.
-const PRECACHE_DATA = [...F.data.map((d) => d.url), ...F.mapIcons, ...F.icons];
+const PRECACHE_DATA = [...F.data.map((d) => d.url), ...F.mapIcons, ...F.compIcons, ...F.icons];
 
 const CDN = /^https:\/\/(unpkg\.com|cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com|flagcdn\.com)\//;
 

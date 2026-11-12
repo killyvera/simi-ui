@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { focusFilter, inRadius, beatAt, BEAT_MS, SLUGS } = await import(pathToFileURL(path.join(root, 'web', 'map-competencia.js')).href);
+const { focusFilter, inRadius, beatAt, BEAT_MS, SLUGS, pinSize } = await import(pathToFileURL(path.join(root, 'web', 'map-competencia.js')).href);
 
 const pt = (lon, lat, ent = 'A') => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { pais: 'MX', cad: 'ahorro', ent } });
 
@@ -58,6 +58,17 @@ for (let ms = 0; ms < 1800; ms += 7) {
   assert.ok(b.opacity >= 0 && b.opacity <= 0.9, `opacidad ${b.opacity} en ${ms} ms`);
 }
 assert.ok(beatAt(1799).opacity < 0.01 && beatAt(1799).radius > 25.9, 'el segundo golpe termina casi apagado y abierto');
+
+// ── pinSize: logo en modo contain (min(60 / w, 22 / h, 1.5)), etiqueta = logo + 10 con minimo 30, alto 38 ──
+assert.deepEqual(pinSize(80, 18), { w: 70, h: 38, logoW: 60, logoH: 13.5 }, 'Ahumada: limita el ancho');
+assert.deepEqual(pinSize(17, 17), { w: 32, h: 38, logoW: 22, logoH: 22 }, 'cuadrado: limita el alto (22/17)');
+{
+  const p = pinSize(22, 30);
+  assert.equal(p.logoH, 22);
+  assert.ok(Math.abs(p.logoW - 16.13) < 0.01, `logoW ${p.logoW}`);
+  assert.equal(p.w, 30, 'ancho minimo 30');
+  assert.equal(p.h, 38);
+}
 
 // ── datos ──
 const leer = (f) => JSON.parse(fs.readFileSync(path.join(root, 'web', 'map', f), 'utf8'));
