@@ -51,18 +51,20 @@ const RADIO_INI = { cve: '', grown: false, shown: false };
 
 /** Transicion de la competencia dentro del radio. `state`: { cve, grown, shown }; `event`: 'sel' ({ cve, grown } o null),
  *  'grown', 'pulse', 'data' (llegaron los datos) o 'reset' (capas recreadas). Devuelve el estado nuevo, si las dos capas del
- *  radio deben verse (`show`), si se lanza un latido (`beat`) y si hay que recalcular inRadius (`recompute`). Sin unidad
- *  elegida, 'grown', 'pulse' y 'data' no hacen nada. */
+ *  radio deben verse (`show`), si se lanza un latido (`beat`), si hay que recalcular inRadius (`recompute`) y si se corta el
+ *  latido en curso (`cut`: cambio de unidad, salida, reinicio del mismo radio o capas recreadas). Sin unidad elegida,
+ *  'grown', 'pulse' y 'data' no hacen nada. */
 export function radioStep(state, event) {
-  const out = (next, show, beat, recompute) => ({ state: next, show, beat, recompute });
+  const out = (next, show, beat, recompute, cut = false) => ({ state: next, show, beat, recompute, cut });
   switch (event.type) {
     case 'sel': {
       const s = event.sel;
-      if (!s) return out({ ...RADIO_INI }, false, false, false);
+      if (!s) return out({ ...RADIO_INI }, false, false, false, true);
       const grown = !!s.grown;
-      if (s.cve !== state.cve) return out({ cve: s.cve, grown, shown: grown }, grown, false, true);
+      // otra unidad: corta el latido de la anterior aunque la nueva ya este crecida y se muestre de inmediato
+      if (s.cve !== state.cve) return out({ cve: s.cve, grown, shown: grown }, grown, false, true, true);
       // misma unidad: sin crecer, se oculta y espera a 'grown'; crecida, se muestra sin latido
-      return out({ cve: s.cve, grown, shown: grown }, grown, false, false);
+      return out({ cve: s.cve, grown, shown: grown }, grown, false, false, !grown);
     }
     case 'grown':
       if (!state.cve) return out(state, false, false, false);
@@ -73,7 +75,7 @@ export function radioStep(state, event) {
       if (!state.cve) return out(state, false, false, false);
       return out({ ...state, shown: state.grown }, state.grown, false, true);
     case 'reset':
-      return out({ ...RADIO_INI }, false, false, false);
+      return out({ ...RADIO_INI }, false, false, false, true);
     default:
       return out(state, state.shown, false, false);
   }
@@ -246,13 +248,12 @@ function dispatch(event) {
   const still = reduceMotion();   // movimiento reducido: farmacias fijas, sin halo ni latido
   map.setLayoutProperty(RADIO_PINS, 'visibility', show ? 'visible' : 'none');
   map.setLayoutProperty(HALO, 'visibility', show && !still ? 'visible' : 'none');
-  if (!show) {
+  if (!show || r.cut) {   // corta el latido en curso: al ocultar y al cambiar de unidad aunque la nueva se muestre
     beatToken++;
     lastBeat = -Infinity;
     haloRest(map);
-  } else if (r.beat && !still) {
-    beat(map);
   }
+  if (show && r.beat && !still) beat(map);
 }
 
 /** Escucha la unidad elegida, su radio crecido y su pulso (una sola vez, al crear las capas por primera vez). */

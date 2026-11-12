@@ -8,28 +8,30 @@ const INI = { cve: '', grown: false, shown: false };
 const st = (cve, grown, shown) => ({ cve, grown, shown });
 const sel = (cve, grown) => ({ type: 'sel', sel: { cve, grown } });
 
-// [estado previo, evento, show, beat, recompute, estado nuevo]; cada fila parte del estado nuevo de la anterior cuando coincide
+// [estado previo, evento, show, beat, recompute, estado nuevo, cut]; `cut`: el evento corta un latido en curso
 const rows = [
-  ['inicial, sel A sin crecer', INI, sel('A', false), false, false, true, st('A', false, false)],
-  ['grown', st('A', false, false), { type: 'grown' }, true, true, false, st('A', true, true)],
-  ['pulse', st('A', true, true), { type: 'pulse' }, true, true, false, st('A', true, true)],
-  ['sel misma cve sin crecer', st('A', true, true), sel('A', false), false, false, false, st('A', false, false)],
-  ['sel misma cve crecida y visible', st('A', true, true), sel('A', true), true, false, false, st('A', true, true)],
-  ['sel misma cve crecida y oculta', st('A', true, false), sel('A', true), true, false, false, st('A', true, true)],
-  ['sel otra cve', st('A', true, true), sel('B', false), false, false, true, st('B', false, false)],
-  ['inicial, sel A ya crecida', INI, sel('A', true), true, false, true, st('A', true, true)],
-  ['sel null', st('A', true, true), { type: 'sel', sel: null }, false, false, false, INI],
-  ['grown sin unidad', INI, { type: 'grown' }, false, false, false, INI],
-  ['pulse sin unidad', INI, { type: 'pulse' }, false, false, false, INI],
-  ['datos tardios con radio crecido', st('A', true, false), { type: 'data' }, true, false, true, st('A', true, true)],
-  ['datos con radio sin crecer', st('A', false, false), { type: 'data' }, false, false, true, st('A', false, false)],
-  ['reset', st('A', true, true), { type: 'reset' }, false, false, false, INI],
+  ['inicial, sel A sin crecer', INI, sel('A', false), false, false, true, st('A', false, false), true],
+  ['grown', st('A', false, false), { type: 'grown' }, true, true, false, st('A', true, true), false],
+  ['pulse', st('A', true, true), { type: 'pulse' }, true, true, false, st('A', true, true), false],
+  ['sel misma cve sin crecer', st('A', true, true), sel('A', false), false, false, false, st('A', false, false), true],
+  ['sel misma cve crecida y visible', st('A', true, true), sel('A', true), true, false, false, st('A', true, true), false],
+  ['sel misma cve crecida y oculta', st('A', true, false), sel('A', true), true, false, false, st('A', true, true), false],
+  ['sel otra cve', st('A', true, true), sel('B', false), false, false, true, st('B', false, false), true],
+  ['inicial, sel A ya crecida', INI, sel('A', true), true, false, true, st('A', true, true), true],
+  ['sel null', st('A', true, true), { type: 'sel', sel: null }, false, false, false, INI, true],
+  ['grown sin unidad', INI, { type: 'grown' }, false, false, false, INI, false],
+  ['pulse sin unidad', INI, { type: 'pulse' }, false, false, false, INI, false],
+  ['datos tardios con radio crecido', st('A', true, false), { type: 'data' }, true, false, true, st('A', true, true), false],
+  ['datos con radio sin crecer', st('A', false, false), { type: 'data' }, false, false, true, st('A', false, false), false],
+  ['reset', st('A', true, true), { type: 'reset' }, false, false, false, INI, true],
+  // otra unidad ya crecida: se muestra de inmediato, pero el latido de la anterior se corta
+  ['sel otra cve ya crecida', st('A', true, true), sel('B', true), true, false, true, st('B', true, true), true],
 ];
 
-for (const [name, prev, event, show, beat, recompute, next] of rows) {
+for (const [name, prev, event, show, beat, recompute, next, cut] of rows) {
   test('radioStep: ' + name, () => {
     const before = structuredClone(prev);
-    assert.deepEqual(radioStep(prev, event), { state: next, show, beat, recompute });
+    assert.deepEqual(radioStep(prev, event), { state: next, show, beat, recompute, cut });
     assert.deepEqual(prev, before, 'no muta el estado previo');
   });
 }
