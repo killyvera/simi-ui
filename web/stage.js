@@ -93,6 +93,9 @@ const GLOBE_COUNTRY_STYLE = {
     streets: { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' },
     // terreno plano (sin elevación 3D): cobertura vegetal y relieve en polígonos de luz y sombra
     'simi-terreno': { type: 'vector', url: 'mapbox://mapbox.mapbox-terrain-v2' },
+    // satélite por la API de teselas de estilo: la de teselas raster (mapbox://mapbox.satellite) responde 429 con este
+    // token. La URL lleva el token, así que se completa en globeStyle() cuando ya se conoce
+    'simi-satelite': { type: 'raster', tiles: [], tileSize: 512, maxzoom: 20, attribution: '© Mapbox © Maxar' },
   },
   layers: [
     { id: 'background', type: 'background', paint: { 'background-color': '#12182a' } },
@@ -104,8 +107,34 @@ const GLOBE_COUNTRY_STYLE = {
       filter: COUNTRY_WORLDVIEW,
       paint: { 'fill-color': '#1a2438', 'fill-opacity': 0.92 },
     },
-    // Geografía: vegetación y relieve en un tono plano de la paleta, siempre visibles, sobre el relleno de países
-    // y bajo calles, estados y unidades
+    // Fondos del mapa, sobre el relleno de países y bajo calles, estados y unidades. El botón "Terreno" de la ficha
+    // alterna entre ellos (TERRENO_MODES): solo se ven las capas del modo activo.
+    // Satélite: foto real
+    { id: 'terreno-satelite', type: 'raster', source: 'simi-satelite', layout: { visibility: 'none' } },
+    // Colores: cobertura del suelo por tipo, sin relieve
+    {
+      id: 'terreno-colores',
+      type: 'fill',
+      source: 'simi-terreno',
+      'source-layer': 'landcover',
+      layout: { visibility: 'none' },
+      paint: {
+        'fill-color': ['match', ['get', 'class'], 'wood', '#1f5a3c', 'scrub', '#2b5742', 'grass', '#3a6b45', 'crop', '#4a6a3e', 'snow', '#cfd9e6', '#2b5742'],
+        'fill-opacity': 0.7,
+        'fill-antialias': false,
+      },
+    },
+    {
+      id: 'terreno-colores-parques',
+      type: 'fill',
+      source: 'streets',
+      'source-layer': 'landuse',
+      minzoom: 7,
+      filter: ['match', ['get', 'class'], ['park', 'wood', 'grass', 'scrub', 'pitch'], true, false],
+      layout: { visibility: 'none' },
+      paint: { 'fill-color': '#2f6b47', 'fill-opacity': 0.7 },
+    },
+    // Terreno: vegetación y relieve en un tono plano de la paleta
     {
       id: 'terreno-vegetacion',
       type: 'fill',
@@ -228,8 +257,8 @@ const GLOBE_COUNTRY_STYLE = {
 };
 
 // selector de vistas de la ficha (unidades, países, estados): estado vivo; sobrevive a cerrar y reabrir el globo.
-// Países y Estados son excluyentes (la ficha lo garantiza): Países de inicio
-const views = { unidades: true, paises: true, estados: false };
+// Países y Estados son interruptores independientes, los dos encendidos de inicio
+const views = { unidades: true, paises: true, estados: true };
 
 /** Países: interruptor simple. Apagado, se ocultan solo las capas que integramos sobre el país enfocado (relleno con su
  *  colorimetría, contorno, nombre y brillo SVG). El trazado base del globo (countries-fill, countries-outline, country-labels,
@@ -242,10 +271,32 @@ function setPaisesView(map, on) {
   globe?.classList.toggle('paises-off', !on);
 }
 
+// Fondo del mapa: el botón "Terreno" de la ficha pasa al siguiente con cada clic. Estado vivo, como las vistas.
+const TERRENO_MODES = [
+  { key: 'terreno', label: 'Terreno', layers: ['terreno-vegetacion', 'terreno-parques', 'terreno-relieve'] },
+  { key: 'satelite', label: 'Satélite', layers: ['terreno-satelite'] },
+  { key: 'colores', label: 'Colores', layers: ['terreno-colores', 'terreno-colores-parques'] },
+  { key: 'nada', label: 'Sin fondo', layers: [] },
+];
+let terrenoMode = 0;
+
+/** Deja visibles solo las capas del fondo activo y lo refleja en el botón de la ficha. */
+function applyTerreno(map) {
+  const mode = TERRENO_MODES[terrenoMode];
+  for (const m of TERRENO_MODES) {
+    for (const id of m.layers) if (map?.getLayer(id)) map.setLayoutProperty(id, 'visibility', m === mode ? 'visible' : 'none');
+  }
+  // con el estilo satélite antiguo (?mapSatellite=1) no existen estas capas: el botón no tendría efecto y se oculta
+  entCard?.setTerreno({ label: mode.label, on: mode.layers.length > 0, hidden: globeUseSatellite() });
+}
+
 function setView(map, kind, on) {
   if (kind === 'unidades') setUnidadesView(map, on);
-  else if (kind === 'estados') setEntidadesView(map, on);
-  else setPaisesView(map, on);
+  else if (kind === 'estados') setEntidadesView(map, on, !views.paises);
+  else {
+    setPaisesView(map, on);
+    setEntidadesView(map, views.estados, !on);   // sin Países, los estados se ven desde el nivel país
+  }
 }
 
 /** Vuelve a aplicar las tres vistas: el estilo nuevo trae sus capas de país sin ocultar. */
@@ -256,6 +307,7 @@ function applyViews(map) {
 function onGlobeStyleReady(map) {
   map.setFog({ color: 'rgb(186,210,235)', 'high-color': 'rgb(36,92,223)', 'horizon-blend': 0.03, 'space-color': 'rgb(8,10,20)', 'star-intensity': 0.7 });
   applyViews(map);
+  applyTerreno(map);
   applyFocusCountry(map);
   introToCountry(map);
   loadGlobeGeoJson(map);
@@ -264,7 +316,11 @@ function onGlobeStyleReady(map) {
 }
 
 function globeStyle() {
-  return globeUseSatellite() ? 'mapbox://styles/mapbox/satellite-streets-v12' : GLOBE_COUNTRY_STYLE;
+  if (globeUseSatellite()) return 'mapbox://styles/mapbox/satellite-streets-v12';
+  GLOBE_COUNTRY_STYLE.sources['simi-satelite'].tiles = [
+    'https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/{z}/{x}/{y}?access_token=' + encodeURIComponent(mapboxgl.accessToken || ''),
+  ];
+  return GLOBE_COUNTRY_STYLE;
 }
 
 const MAP_PALETTE = ['#5ecbff', '#ffd166', '#06d6a0', '#ef476f', '#b388ff'];
@@ -534,11 +590,18 @@ export async function openGlobe(onClose) {
         mapInstance.stop();
         mapInstance.flyTo({ ...focusCamera(mapInstance), pitch: 0, bearing: 0, duration: reducedMotion() ? 0 : 1200, essential: true });
       },
+      onTerreno() {
+        if (globeUseSatellite()) return;
+        terrenoMode = (terrenoMode + 1) % TERRENO_MODES.length;
+        applyTerreno(mapInstance);
+      },
       onView(kind, on) {
         views[kind] = on;
         if (!mapInstance) return;
         // con Unidades apagadas no puede quedar abierta una ficha de unidad sin su pin
         if (kind === 'unidades' && !on && card.isUnit()) card.leaveUnit();
+        // al apagar Estados no puede quedar un estado elegido (ni su ficha ni sus municipios) sin su polígono
+        if (kind === 'estados' && !on) leaveEntidad(mapInstance);
         setView(mapInstance, kind, on);
       },
       // al volver de un pin: se quita su radio y se vuelve al estado (o al país); al ocultar la ficha solo se quita el radio

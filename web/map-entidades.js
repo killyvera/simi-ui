@@ -41,17 +41,15 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 let cache = null;
 let card = null;
-const hooks = { onLeave() {}, onView() {}, onUnitLeave() {}, onMunicipioLeave() {}, onGrupoLeave() {}, onSearch() {} };
+const hooks = { onLeave() {}, onView() {}, onUnitLeave() {}, onMunicipioLeave() {}, onGrupoLeave() {}, onSearch() {}, onTerreno() {} };
 // nombre de cada campo del buscador que puede filtrar el mapa (la ficha lo usa de encabezado)
 const GRUPO_LABEL = { razon: 'Razón social', contacto: 'Contacto', ciudad: 'Ciudad', direccion: 'Dirección' };
 // selector de vistas a la izquierda de la ficha: encendida = 3D (elevada), apagada = 2D (plana)
 const VIEWS = [
   { key: 'unidades', label: 'Unidades', icon: 'ti-map-pin', color: '#5ecbff' },
   { key: 'paises', label: 'Países', icon: 'ti-world', color: '#06d6a0' },
-  { key: 'estados', label: 'Estados', icon: 'ti-map-2', color: '#ffd166', on: false },
+  { key: 'estados', label: 'Estados', icon: 'ti-map-2', color: '#ffd166' },
 ];
-// Países y Estados son excluyentes (siempre uno encendido): deciden dónde arranca la narrativa del zoom
-const EXCLUSIVE = { paises: 'estados', estados: 'paises' };
 // acciones de la misma columna (pantalla tactil: zoom y reencuadre con un toque, ademas del pellizco)
 const ACTS = [
   { act: 'zoomin', icon: 'zoom-in', label: 'Acercar' },
@@ -185,6 +183,7 @@ export function createEntidadCard() {
     <div class="ent-views" role="group" aria-label="Vistas del mapa">
       ${VIEWS.map((v) => `<button type="button" data-view="${v.key}" data-icon="${v.icon.replace(/^(ti )?ti-/, '')}" class="${v.on === false ? '' : 'on'}" style="--vc:${v.color}" aria-pressed="${v.on !== false}" aria-label="${v.label}" title="${v.label}"><span class="ent-ic" aria-hidden="true"><i class="ti ${v.icon}" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">${v.label}</span></button>`).join('')}
       <button type="button" class="ent-search" data-icon="search" style="--vc:#9fc4ff" aria-label="Buscar" title="Buscar unidad, estado o municipio"><span class="ent-ic" aria-hidden="true"><i class="ti ti-search" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">Buscar</span></button>
+      <button type="button" class="ent-terreno on" data-icon="mountain" style="--vc:#7fd6c2" aria-label="Fondo del mapa: Terreno" title="Cambiar el fondo del mapa"><span class="ent-ic" aria-hidden="true"><i class="ti ti-mountain" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">Terreno</span></button>
       ${ACTS.map((a, i) => `<button type="button" class="ent-act${i === 0 ? ' ent-sep' : ''}" data-act="${a.act}" data-icon="${a.icon}" style="--vc:#9fc4ff" aria-label="${a.label}" title="${a.label}"><span class="ent-ic" aria-hidden="true"><i class="ti ti-${a.icon}" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">${a.label}</span></button>`).join('')}
     </div>
     </div>`;
@@ -200,6 +199,8 @@ export function createEntidadCard() {
   viewsEl.addEventListener('click', (e) => {
     const all = [...viewsEl.children];
     if (e.target.closest('button.ent-search')) { viewIcons?.pulse(all.indexOf(e.target.closest('button'))); hooks.onSearch(); return; }
+    const ter = e.target.closest('button.ent-terreno');
+    if (ter) { viewIcons?.pulse(all.indexOf(ter)); hooks.onTerreno(); return; }   // un clic = el siguiente fondo del ciclo
     const act = e.target.closest('button[data-act]');
     if (act) {   // acercar, alejar y reencuadrar: acciones, no interruptores
       viewIcons?.pulse(all.indexOf(act));
@@ -208,14 +209,6 @@ export function createEntidadCard() {
     }
     const btn = e.target.closest('button[data-view]');
     if (!btn) return;
-    const other = EXCLUSIVE[btn.dataset.view];
-    if (other) {
-      // radio: tocar el encendido no hace nada; encender uno apaga al otro
-      if (btn.classList.contains('on')) return;
-      setView(viewsEl.querySelector(`button[data-view="${other}"]`), false);
-      setView(btn, true);
-      return;
-    }
     setView(btn, !btn.classList.contains('on'));
   });
   function setView(btn, on) {
@@ -399,6 +392,15 @@ export function createEntidadCard() {
       });
     },
     isGrupo() { return !!current?.grupo; },
+    /** Refleja en el botón el fondo activo del mapa (terreno, satélite, colores o ninguno). */
+    setTerreno({ label, on, hidden = false }) {
+      const btn = viewsEl.querySelector('button.ent-terreno');
+      if (!btn) return;
+      btn.hidden = hidden;
+      btn.classList.toggle('on', on);
+      btn.querySelector('.ent-lb').textContent = label;
+      btn.setAttribute('aria-label', 'Fondo del mapa: ' + label);
+    },
     /** Quita el filtro del buscador y vuelve a la ficha del estado o del país. */
     leaveGrupo() {
       if (!current?.grupo) return false;
@@ -471,12 +473,14 @@ function zoomFactor(map) {
   return k <= 0 ? 0 : k >= 1 ? 1 : easeOut(k);
 }
 
-// Vista del selector: con "Países" (predeterminada) la narrativa del zoom arranca en el país: su relleno con su colorimetría,
-// y al acercar nacen los estados, luego los municipios y las unidades. Con "Estados" arranca ya en los estados: se ven desde
-// el nivel país, con su colorimetría, y el país les cede el relleno.
-let estadosView = false;
-// los polígonos reciben el puntero en cuanto se ven: desde el nivel país con "Estados", al acercar con "Países"
-const zoomShown = (map) => (estadosView ? (map.__entReveal || 0) > 0.5 : (map.__entZoom || 0) > 0.12);
+// Vistas del selector: "Países" y "Estados" son interruptores independientes. Con los dos encendidos (predeterminado) la
+// narrativa del zoom arranca en el país: su relleno con su colorimetría, y al acercar nacen los estados, luego los municipios
+// y las unidades. Con solo "Estados" arranca ya en los estados: se ven desde el nivel país y el país les cede el relleno.
+// Con "Estados" apagado la capa de estados no se ve ni recibe el puntero, a ningún zoom.
+let estadosOn = true;       // la capa de estados existe en pantalla
+let estadosView = false;    // los estados se ven desde el nivel país (Estados encendido y Países apagado)
+// los polígonos reciben el puntero en cuanto se ven: desde el nivel país con solo "Estados", al acercar con "Países"
+const zoomShown = (map) => estadosOn && (estadosView ? (map.__entReveal || 0) > 0.5 : (map.__entZoom || 0) > 0.12);
 
 /** Pais con el color de su cumplimiento de meta; se desvanece cuando aparecen las entidades. */
 export function paintCountryFill(map) {
@@ -487,7 +491,8 @@ export function paintCountryFill(map) {
   if (map.__focusColor !== color) { map.__focusColor = color; map.setPaintProperty('focus-fill', 'fill-color', color); map.fire('paiscolor', { color }); }
   const t = map.__focusT || 0;
   // el relleno del país cede su sitio a los estados en cuanto estos se ven: desde el nivel país con "Estados", al acercar con "Países"
-  const yield_ = estadosView ? Math.max(map.__entZoom || 0, map.__entReveal || 0) : (map.__entZoom || 0);
+  // (con la capa de estados apagada no hay quien lo reemplace: el país conserva su relleno a cualquier zoom)
+  const yield_ = !estadosOn ? 0 : estadosView ? Math.max(map.__entZoom || 0, map.__entReveal || 0) : (map.__entZoom || 0);
   map.setPaintProperty('focus-fill', 'fill-opacity', +(0.5 * t * (1 - 0.9 * yield_)).toFixed(3));
 }
 
@@ -514,7 +519,7 @@ function linePaint(reveal, street, zf) {
 
 function applyPaint(map) {
   if (!map.getLayer('ent-fill')) return;
-  const reveal = map.__entReveal || 0;
+  const reveal = estadosOn ? (map.__entReveal || 0) : 0;   // capa de estados apagada: ni polígonos ni etiquetas
   const street = map.__entStreet || 0;
   const dim = !!map.__entSelected;
   const zf = +(map.__entZoom = zoomFactor(map)).toFixed(2);
@@ -968,9 +973,11 @@ export function setEntidadesCountry(map, iso, baseZoom) {
   setFilter(map);
 }
 
-/** Vista "Estados" del selector (excluyente con "Países"): encendida, los estados se ven desde el nivel país; apagada, nacen al acercar. */
-export function setEntidadesView(map, on) {
-  estadosView = !!on;
+/** Vista "Estados" del selector: `on` enciende o apaga la capa; `fromCountry` (Países apagado) la muestra desde el nivel país
+ *  en vez de hacerla nacer al acercar. */
+export function setEntidadesView(map, on, fromCountry = false) {
+  estadosOn = !!on;
+  estadosView = estadosOn && !!fromCountry;
   if (!map) return;
   applyPaint(map);
 }
