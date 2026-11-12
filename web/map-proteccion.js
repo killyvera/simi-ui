@@ -39,6 +39,11 @@ let atSelZoom = null;            // y el del radio elegido (su umbral es SEL_RIN
 let proteccionMap = null;
 let growToken = 0;               // cada elección o salida cancela el crecimiento en curso
 let pulseToken = 0;
+const observers = [];            // quien quiera saber de la unidad elegida, su radio crecido y su pulso (onProteccion)
+
+/** Observador: cb(tipo, datos) con 'sel' ({ cve, c, metres, grown } o null), 'grown' y 'pulse' (sin datos). */
+export function onProteccion(cb) { observers.push(cb); }
+const emit = (tipo, datos) => { for (const cb of observers) cb(tipo, datos); };
 
 /** Radio en píxeles = metros × 2^zoom / (78271.51696 × cos(lat)) × escala. Stops de zoom 2 a 22, interpolación exponencial base 2. */
 function radiusExpr(s = 1) {
@@ -99,12 +104,17 @@ function refresh(map, force = false) {
   map.setFilter(PULSE, selFilter());
   map.setLayoutProperty(HI, 'visibility', showSel ? 'visible' : 'none');
   map.setLayoutProperty(PULSE, 'visibility', showSel ? 'visible' : 'none');
+  if (force) {
+    const sel = live && selectedCve ? current.find((f) => f.properties.cve === selectedCve) : null;
+    emit('sel', sel ? { cve: selectedCve, c: sel.geometry.coordinates, metres: sel.properties.metres, grown: scale >= 1 } : null);
+  }
 }
 
 /** Anillo que se abre desde el radio elegido y se desvanece: discreto, un pulso de PULSE_MS. */
 function pulse(map) {
   if (!map?.getLayer?.(PULSE) || reduceMotion()) return;
   if (map.getLayoutProperty(PULSE, 'visibility') !== 'visible') return;
+  emit('pulse');
   const token = ++pulseToken;
   const t0 = performance.now();
   const frame = (now) => {
@@ -122,13 +132,14 @@ function pulse(map) {
 export function growProteccion(map) {
   if (!map?.getLayer?.(HI) || !selectedCve) return;
   const token = ++growToken;
-  if (reduceMotion()) { setScale(map, 1); return; }
+  if (reduceMotion()) { setScale(map, 1); emit('grown'); return; }
   const t0 = performance.now();
   const frame = (now) => {
     if (token !== growToken || !map.getLayer(HI)) return;
     const k = Math.min(1, (now - t0) / GROW_MS);
     setScale(map, easeOutCubic(k));
     if (k < 1) requestAnimationFrame(frame);
+    else emit('grown');
   };
   requestAnimationFrame(frame);
 }
