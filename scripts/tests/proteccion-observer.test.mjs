@@ -67,4 +67,19 @@ test('sin radio emite null', () => {
   assert.equal(lastSel(), null);
 });
 
+test('un observador que falla no rompe a los demás ni a la capa', () => {
+  const warn = console.warn; const avisos = [];
+  console.warn = (...a) => avisos.push(a);
+  try {
+    const visto = [];
+    onProteccion(() => { throw new Error('observador roto'); });
+    onProteccion((tipo, datos) => visto.push([tipo, datos]));
+    setProteccionLive(map, true);
+    setProteccionFocus(map, [unit('A', 500)]);
+    assert.doesNotThrow(() => setProteccionSelected(map, 'A'));
+    assert.ok(visto.some((e) => e[0] === 'sel'));
+    assert.ok(avisos.length > 0);
+  } finally { console.warn = warn; }
+});
+
 test.after(() => clearInterval(map.__proteccionPulse));

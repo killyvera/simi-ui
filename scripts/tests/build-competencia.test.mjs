@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { normEnt, slugOf, repair, inBox, entOf, build } from '../build-competencia-geojson.mjs';
+import { normEnt, slugOf, repair, inBox, entOf, build, assertNoVacio } from '../build-competencia-geojson.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const entidades = JSON.parse(fs.readFileSync(path.join(root, 'web', 'map', 'entidades.geojson'), 'utf8'));
@@ -51,4 +51,10 @@ test('build: fuera de caja se descarta y entOf asigna por cercania', () => {
 });
 test('normEnt equivale a la segunda mitad de eid en todas las entidades', () => {
   for (const f of entidades.features) assert.equal(f.properties.eid.split('|')[1], normEnt(f.properties.nombre));
+});
+
+test('assertNoVacio aborta con mensaje claro si no hay filas ni features', () => {
+  assert.throws(() => assertNoVacio([], []), /no trae filas/);
+  assert.throws(() => assertNoVacio([{}], []), /ningún punto/);
+  assert.doesNotThrow(() => assertNoVacio([{}], [{}]));
 });

@@ -145,6 +145,12 @@ export function build(rows, entidades) {
   return { features, stats };
 }
 
+/** Aborta si la entrada o el resultado vienen vacíos: así nunca se escribe un archivo vacío. */
+export function assertNoVacio(rows, features) {
+  if (!rows.length) throw new Error('La entrada no trae filas (¿formato distinto de lista o { data: [...] }?). No se escribió nada.');
+  if (!features.length) throw new Error('El build no produjo ningún punto de competencia. No se escribió nada.');
+}
+
 function main() {
   const args = process.argv.slice(2);
   const logos = args.includes('--logos');
@@ -153,6 +159,7 @@ function main() {
   const raw = JSON.parse(fs.readFileSync(input, 'utf8'));
   const rows = Array.isArray(raw) ? raw : (raw.data || []);
   const { features, stats } = build(rows, entidades);
+  try { assertNoVacio(rows, features); } catch (e) { console.error(e.message); process.exit(1); }
 
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify({ type: 'FeatureCollection', features }));

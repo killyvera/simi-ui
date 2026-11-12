@@ -43,7 +43,11 @@ const observers = [];            // quien quiera saber de la unidad elegida, su 
 
 /** Observador: cb(tipo, datos) con 'sel' ({ cve, c, metres, grown } o null), 'grown' y 'pulse' (sin datos). */
 export function onProteccion(cb) { observers.push(cb); }
-const emit = (tipo, datos) => { for (const cb of observers) cb(tipo, datos); };
+const emit = (tipo, datos) => {
+  for (const cb of observers) {
+    try { cb(tipo, datos); } catch (e) { console.warn('[simi] proteccion', e); }   // un observador roto no frena a los demás ni a la unidad
+  }
+};
 
 /** Radio en píxeles = metros × 2^zoom / (78271.51696 × cos(lat)) × escala. Stops de zoom 2 a 22, interpolación exponencial base 2. */
 function radiusExpr(s = 1) {

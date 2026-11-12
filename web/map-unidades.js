@@ -620,7 +620,7 @@ export async function loadUnidadesLayer(map) {
     },
   });
   addProteccionLayers(map);
-  addCompetenciaLayers(map);   // sobre los radios y bajo las unidades; sus datos llegan solos (no se espera aquí)
+  try { addCompetenciaLayers(map); } catch (e) { console.warn('[simi] competencia', e); }   // un fallo de la capa no deja el globo sin unidades; va sobre los radios y bajo las unidades; sus datos llegan solos (no se espera aquí)
   for (let j = RINGS.length - 1; j >= 0; j--) {
     BANDS.forEach((band, b) => {
       map.addLayer({
