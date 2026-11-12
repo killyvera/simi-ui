@@ -4,6 +4,7 @@
 // El estado pedido (boton, foco, vuelo) se guarda aunque aun no existan el mapa, las capas o los datos, y se aplica al llegar.
 
 import { getJson } from './assets.js';
+import { onProteccion } from './map-proteccion.js';
 
 export const BEAT_MS = 1800; // duracion del latido = duracion del pulso del radio de proteccion
 export const SLUGS = ['guadalajara', 'ahorro', 'benavides', 'femsa', 'sanpablo', 'cruzverde', 'salcobrand', 'ahumada', 'f'];
@@ -44,6 +45,38 @@ export function beatAt(ms) {
   else if (ms < 800) return { radius: 6, opacity: 0 };
   else { k = (ms - 800) / 1000; peak = 0.5; }
   return { radius: 6 + 20 * easeOutCubic(k), opacity: peak * (1 - k) };
+}
+
+const RADIO_INI = { cve: '', grown: false, shown: false };
+
+/** Transicion de la competencia dentro del radio. `state`: { cve, grown, shown }; `event`: 'sel' ({ cve, grown } o null),
+ *  'grown', 'pulse', 'data' (llegaron los datos) o 'reset' (capas recreadas). Devuelve el estado nuevo, si las dos capas del
+ *  radio deben verse (`show`), si se lanza un latido (`beat`) y si hay que recalcular inRadius (`recompute`). Sin unidad
+ *  elegida, 'grown', 'pulse' y 'data' no hacen nada. */
+export function radioStep(state, event) {
+  const out = (next, show, beat, recompute) => ({ state: next, show, beat, recompute });
+  switch (event.type) {
+    case 'sel': {
+      const s = event.sel;
+      if (!s) return out({ ...RADIO_INI }, false, false, false);
+      const grown = !!s.grown;
+      if (s.cve !== state.cve) return out({ cve: s.cve, grown, shown: grown }, grown, false, true);
+      // misma unidad: sin crecer, se oculta y espera a 'grown'; crecida, se muestra sin latido
+      return out({ cve: s.cve, grown, shown: grown }, grown, false, false);
+    }
+    case 'grown':
+      if (!state.cve) return out(state, false, false, false);
+      return out({ cve: state.cve, grown: true, shown: true }, true, true, false);
+    case 'pulse':
+      return out(state, state.shown, state.shown, false);
+    case 'data':
+      if (!state.cve) return out(state, false, false, false);
+      return out({ ...state, shown: state.grown }, state.grown, false, true);
+    case 'reset':
+      return out({ ...RADIO_INI }, false, false, false);
+    default:
+      return out(state, state.shown, false, false);
+  }
 }
 
 // ── Pines: una imagen por cadena (comp-<slug>), etiqueta blanca con el logo y una punta abajo ──
@@ -128,6 +161,12 @@ let data = null;                                            // { byCountry, pins
 let compMap = null;
 let pending = null;                                         // promesa de prefetchCompetencia
 let shownKey = null;                                        // lo ultimo que se puso en la fuente: no se repite un setData igual
+let radio = { ...RADIO_INI };                               // estado de radioStep
+let radioSel = null;                                        // ultimo 'sel' no nulo: { c, metres }, para recalcular al llegar datos
+let radioSet = [];                                          // farmacias dentro del radio de la unidad elegida
+let subscribed = false;                                     // onProteccion, una sola vez
+let beatToken = 0;                                          // cada latido nuevo, y cada vez que se ocultan las capas, corta el anterior
+let lastBeat = -Infinity;                                   // inicio del ultimo latido (performance.now)
 
 const collection = (features) => ({ type: 'FeatureCollection', features });
 const hasSource = (map) => { try { return !!map?.getSource(SRC); } catch (e) { return false; } };   // el mapa pudo cerrarse
@@ -166,6 +205,70 @@ function apply() {
   map.getSource(SRC).setData(collection(on ? focusFilter(data.byCountry[focus.iso] || [], focus) : []));
 }
 
+const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Halo en reposo: anillo de 6 px sin opacidad. */
+function haloRest(map) {
+  map.setPaintProperty(HALO, 'circle-radius', 6);
+  map.setPaintProperty(HALO, 'circle-stroke-opacity', 0);
+}
+
+/** Un latido del halo: pinta beatAt cuadro a cuadro y termina en reposo. Uno a menos de BEAT_MS del anterior se ignora. */
+function beat(map) {
+  const t0 = performance.now();
+  if (t0 - lastBeat < BEAT_MS) return;
+  lastBeat = t0;
+  const token = ++beatToken;
+  const frame = (now) => {
+    if (token !== beatToken || !map.getLayer(HALO)) return;
+    const b = beatAt(now - t0);
+    if (!b) { haloRest(map); return; }
+    map.setPaintProperty(HALO, 'circle-radius', b.radius);
+    map.setPaintProperty(HALO, 'circle-stroke-opacity', b.opacity);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+/** Pasa un evento por radioStep y aplica el resultado a la fuente y las capas del radio. */
+function dispatch(event) {
+  const r = radioStep(radio, event);
+  radio = r.state;
+  const map = compMap;
+  const ok = hasSource(map) && !!map.getLayer(HALO);
+  const clear = event.type === 'reset' || (event.type === 'sel' && !event.sel);
+  if (r.recompute || clear) {
+    radioSet = r.recompute && data && radioSel ? inRadius(data.byCountry[focus.iso] || [], radioSel.c, radioSel.metres) : [];
+    if (ok) map.getSource(RADIO_SRC).setData(collection(radioSet));
+  }
+  if (!ok) return;
+  const show = r.show && radioSet.length > 0;
+  const still = reduceMotion();   // movimiento reducido: farmacias fijas, sin halo ni latido
+  map.setLayoutProperty(RADIO_PINS, 'visibility', show ? 'visible' : 'none');
+  map.setLayoutProperty(HALO, 'visibility', show && !still ? 'visible' : 'none');
+  if (!show) {
+    beatToken++;
+    lastBeat = -Infinity;
+    haloRest(map);
+  } else if (r.beat && !still) {
+    beat(map);
+  }
+}
+
+/** Escucha la unidad elegida, su radio crecido y su pulso (una sola vez, al crear las capas por primera vez). */
+function initRadio() {
+  if (subscribed) return;
+  subscribed = true;
+  onProteccion((tipo, datos) => {
+    if (tipo === 'sel') {
+      if (datos) radioSel = { c: datos.c, metres: datos.metres };
+      dispatch({ type: 'sel', sel: datos ? { cve: datos.cve, grown: !!datos.grown } : null });
+    } else if (tipo === 'grown' || tipo === 'pulse') {
+      dispatch({ type: tipo });
+    }
+  });
+}
+
 const pinLayout = () => ({
   visibility: 'none',
   'icon-image': ['match', ['get', 'cad'], ...SLUGS.filter((s) => s !== 'f').flatMap((s) => [s, 'comp-' + s]), 'comp-f'],
@@ -179,6 +282,7 @@ const pinLayout = () => ({
  *  llegan despues y se aplican solos si la fuente sigue en ese mapa. */
 export function addCompetenciaLayers(map) {
   compMap = map;
+  initRadio();
   if (!map.getSource(SRC)) {
     map.addSource(SRC, { type: 'geojson', data: collection([]) });
     map.addSource(RADIO_SRC, { type: 'geojson', data: collection([]) });
@@ -202,6 +306,7 @@ export function addCompetenciaLayers(map) {
     });
     map.addLayer({ id: RADIO_PINS, type: 'symbol', source: RADIO_SRC, minzoom: 10, layout: pinLayout() });
     shownKey = null;   // fuente nueva y vacia: el siguiente apply la llena
+    dispatch({ type: 'reset' });   // capas recreadas: se descarta el conjunto del radio sin esperar un 'sel' nulo
   }
   registerPins(map);
   apply();
@@ -210,6 +315,7 @@ export function addCompetenciaLayers(map) {
     if (!hasSource(map)) return;
     registerPins(map);
     apply();
+    dispatch({ type: 'data' });
   }, () => {});
 }
 
