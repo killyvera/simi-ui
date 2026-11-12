@@ -91,6 +91,8 @@ const GLOBE_COUNTRY_STYLE = {
   sources: {
     countries: { type: 'vector', url: 'mapbox://mapbox.country-boundaries-v1' },
     streets: { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' },
+    // terreno plano (sin elevación 3D): cobertura vegetal y relieve en polígonos de luz y sombra
+    'simi-terreno': { type: 'vector', url: 'mapbox://mapbox.mapbox-terrain-v2' },
   },
   layers: [
     { id: 'background', type: 'background', paint: { 'background-color': '#12182a' } },
@@ -101,6 +103,39 @@ const GLOBE_COUNTRY_STYLE = {
       'source-layer': 'country_boundaries',
       filter: COUNTRY_WORLDVIEW,
       paint: { 'fill-color': '#1a2438', 'fill-opacity': 0.92 },
+    },
+    // Geografía: vegetación y relieve en un tono plano de la paleta, siempre visibles, sobre el relleno de países
+    // y bajo calles, estados y unidades
+    {
+      id: 'terreno-vegetacion',
+      type: 'fill',
+      source: 'simi-terreno',
+      'source-layer': 'landcover',
+      paint: {
+        'fill-color': ['match', ['get', 'class'], 'snow', '#a9bcd8', '#1f4257'],
+        'fill-opacity': 0.6,
+        'fill-antialias': false,   // sin costuras entre polígonos vecinos
+      },
+    },
+    {
+      id: 'terreno-parques',
+      type: 'fill',
+      source: 'streets',
+      'source-layer': 'landuse',
+      minzoom: 7,
+      filter: ['match', ['get', 'class'], ['park', 'wood', 'grass', 'scrub', 'pitch'], true, false],
+      paint: { 'fill-color': '#1f4257', 'fill-opacity': 0.6 },
+    },
+    {
+      id: 'terreno-relieve',
+      type: 'fill',
+      source: 'simi-terreno',
+      'source-layer': 'hillshade',
+      paint: {
+        'fill-color': ['match', ['get', 'class'], 'highlight', '#7f9fd0', '#04070e'],
+        'fill-opacity': 0.3,
+        'fill-antialias': false,
+      },
     },
     {
       id: 'countries-outline',
