@@ -176,7 +176,7 @@ html[data-ui-cards="2d"] .cl-card { transform:none; }
 .ent-rows { position:relative; transform:translateZ(14px); }
 .ent-note { position:relative; transform:translateZ(10px); }
 .ent-panel header { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
-.ent-kicker { display:block; font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; color:color-mix(in srgb, var(--acc, var(--card-accent)) var(--acc-ink-pct, 100%), var(--ink));   /* texto: legible en claro (--acc-ink-pct) */ font-weight:600; }
+.ent-kicker { display:block; font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; font-weight:600; color:color-mix(in srgb, var(--acc, var(--card-accent)) var(--ink-mix-pct, 100%), var(--ink)); }   /* texto: legible en claro */
 .ent-panel h3 { margin:2px 0 0; font-size:1.05rem; line-height:1.2; }
 .ent-periodo { display:block; margin-top:3px; color:var(--card-muted); font-size:.72rem; }
 .ent-x { width:44px; height:44px; margin:-6px -6px -6px 0; flex:none; border-radius:50%; border:1px solid color-mix(in srgb, var(--card-accent) 35%, transparent); background:color-mix(in srgb, var(--fill) 6%, transparent); color:var(--ink); cursor:pointer; display:grid; place-items:center; }
@@ -264,7 +264,7 @@ html[data-ui-cards="2d"] .ent-views button.on i { filter:none; }
 .cty-tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
 .cty-tile { display:grid; gap:1px; min-width:0; padding:10px 11px 11px; border-radius:14px; border:1px solid color-mix(in srgb, var(--t) 36%, transparent);
   background:linear-gradient(160deg, color-mix(in srgb, var(--t) 20%, transparent), color-mix(in srgb, var(--fill) 2%, transparent)); }
-.cty-tile i { font-size:1.05rem; color:color-mix(in srgb, var(--t) var(--acc-ink-pct, 100%), var(--ink)); }
+.cty-tile i { font-size:1.05rem; color:color-mix(in srgb, var(--t) var(--ink-mix-pct, 100%), var(--ink)); }
 .cty-tile span { margin-top:6px; font-size:.66rem; line-height:1.2; color:var(--card-muted); }
 .cty-tile b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1rem; font-weight:700; color:var(--ink-strong); font-variant-numeric:tabular-nums; }
 .cty-list { margin-top:10px; }

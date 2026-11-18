@@ -9,7 +9,7 @@ import { growProteccion, setProteccionSelected, M_PER_PX } from './map-proteccio
 import { applyMunicipios, ensureMunicipios, setMunicipiosEntity } from './map-municipios.js';
 import { getJson } from './assets.js';
 import { overlayPaint } from './map-theme.js';
-import { token } from './theme-tokens.js';
+import { token, onModeChange } from './theme-tokens.js';
 
 // Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
 const minimaps = new Set();
@@ -234,6 +234,13 @@ export function createEntidadCard() {
     viewCanvas?.remove(); viewCanvas = null;
     viewsEl.classList.remove('icons3d');
   };
+  // tinte del icono 3D: el color de dato (--vc) mezclado hacia --ink en claro (--ink-mix-pct), para que se vea sobre el cristal blanco; en oscuro, el color tal cual
+  const hexRgb = (v) => { const m = /^#([0-9a-f]{6})$/i.exec(v); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+  const iconInk = (vc) => {
+    const a = hexRgb(vc), b = hexRgb(token('--ink')), p = parseFloat(token('--ink-mix-pct'));
+    if (!a || !b || !(p < 100)) return vc;
+    return '#' + a.map((v, i) => Math.round(v * p / 100 + b[i] * (1 - p / 100)).toString(16).padStart(2, '0')).join('');
+  };
   const mountViewIcons = () => {
     if (viewIcons || !el.parentElement) return;
     viewCanvas = document.createElement('canvas');
@@ -244,7 +251,7 @@ export function createEntidadCard() {
       const mine = createIcons3D(viewCanvas, [...viewsEl.children].map((b) => {
         const action = b.classList.contains('ent-search') || b.hasAttribute('data-act');
         return {
-          el: b.querySelector('.ent-ic'), name: b.dataset.icon, colors: [getComputedStyle(b).getPropertyValue('--vc').trim() || token('--data-view-action')],
+          el: b.querySelector('.ent-ic'), name: b.dataset.icon, colors: [iconInk(getComputedStyle(b).getPropertyValue('--vc').trim() || token('--data-view-action'))],
           hover: () => (canHover && b.matches(':hover')) || b.matches(':focus-visible'),   // en tactil el :hover se queda pegado: no cuenta
           off: () => !action && !b.classList.contains('on'),   // la lupa, el zoom y el encuadre no son interruptores: nunca se atenúan
         };
@@ -262,6 +269,7 @@ export function createEntidadCard() {
     if (shown) viewIcons.start(); else viewIcons.stop();
   };
   onUiChange(sync);
+  onModeChange(() => { if (viewIcons) { unmountViewIcons(); sync(); } });   // el tinte depende del modo: se vuelven a montar con el nuevo (la ficha es una sola, vive toda la sesion)
   // la ficha y su columna de botones (.ent-tilt) se inclinan juntas hacia el raton, como una sola pieza; con el dedo o con el
   // ajuste de cartas en 2D (ui-mode.js) se quedan planas
   const tilt = el.querySelector('.ent-tilt');
