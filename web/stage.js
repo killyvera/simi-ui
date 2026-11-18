@@ -13,6 +13,8 @@ import { setProteccionSelected } from './map-proteccion.js';
 import { setCompetenciaView } from './map-competencia.js';
 import { createCountryPicker } from './map-countries.js';
 import { getJson } from './assets.js';
+import { mapPaint, fogFor, bindMapTheme } from './map-theme.js';
+import { token as themeToken, tokenList } from './theme-tokens.js';   // alias: openGlobe ya usa "token" (el de Mapbox)
 
 export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -99,14 +101,15 @@ const GLOBE_COUNTRY_STYLE = {
     'simi-satelite': { type: 'raster', tiles: [], tileSize: 512, maxzoom: 20, attribution: '© Mapbox © Maxar' },
   },
   layers: [
-    { id: 'background', type: 'background', paint: { 'background-color': '#12182a' } },
+    // los colores (fondo = mar, tierra, terreno, calles, etiquetas) los pone globeStyle() con mapPaint() de map-theme.js
+    { id: 'background', type: 'background', paint: {} },
     {
       id: 'countries-fill',
       type: 'fill',
       source: 'countries',
       'source-layer': 'country_boundaries',
       filter: COUNTRY_WORLDVIEW,
-      paint: { 'fill-color': '#1a2438', 'fill-opacity': 0.92 },
+      paint: { 'fill-opacity': 0.92 },
     },
     // Fondos del mapa, sobre el relleno de países y bajo calles, estados y unidades. El botón "Terreno" de la ficha
     // alterna entre ellos (TERRENO_MODES): solo se ven las capas del modo activo.
@@ -120,7 +123,6 @@ const GLOBE_COUNTRY_STYLE = {
       'source-layer': 'landcover',
       layout: { visibility: 'none' },
       paint: {
-        'fill-color': ['match', ['get', 'class'], 'wood', '#1f5a3c', 'scrub', '#2b5742', 'grass', '#3a6b45', 'crop', '#4a6a3e', 'snow', '#cfd9e6', '#2b5742'],
         'fill-opacity': 0.7,
         'fill-antialias': false,
       },
@@ -133,7 +135,7 @@ const GLOBE_COUNTRY_STYLE = {
       minzoom: 7,
       filter: ['match', ['get', 'class'], ['park', 'wood', 'grass', 'scrub', 'pitch'], true, false],
       layout: { visibility: 'none' },
-      paint: { 'fill-color': '#2f6b47', 'fill-opacity': 0.7 },
+      paint: { 'fill-opacity': 0.7 },
     },
     // Terreno: vegetación y relieve en un tono plano de la paleta
     {
@@ -142,7 +144,6 @@ const GLOBE_COUNTRY_STYLE = {
       source: 'simi-terreno',
       'source-layer': 'landcover',
       paint: {
-        'fill-color': ['match', ['get', 'class'], 'snow', '#a9bcd8', '#1f4257'],
         'fill-opacity': 0.6,
         'fill-antialias': false,   // sin costuras entre polígonos vecinos
       },
@@ -154,7 +155,7 @@ const GLOBE_COUNTRY_STYLE = {
       'source-layer': 'landuse',
       minzoom: 7,
       filter: ['match', ['get', 'class'], ['park', 'wood', 'grass', 'scrub', 'pitch'], true, false],
-      paint: { 'fill-color': '#1f4257', 'fill-opacity': 0.6 },
+      paint: { 'fill-opacity': 0.6 },
     },
     {
       id: 'terreno-relieve',
@@ -162,7 +163,6 @@ const GLOBE_COUNTRY_STYLE = {
       source: 'simi-terreno',
       'source-layer': 'hillshade',
       paint: {
-        'fill-color': ['match', ['get', 'class'], 'highlight', '#7f9fd0', '#04070e'],
         'fill-opacity': 0.3,
         'fill-antialias': false,
       },
@@ -173,7 +173,7 @@ const GLOBE_COUNTRY_STYLE = {
       source: 'countries',
       'source-layer': 'country_boundaries',
       filter: COUNTRY_WORLDVIEW,
-      paint: { 'line-color': '#5a6a82', 'line-width': 1 },
+      paint: { 'line-width': 1 },
     },
     {
       id: 'roads-main',
@@ -184,7 +184,6 @@ const GLOBE_COUNTRY_STYLE = {
       filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'motorway_link', 'trunk_link', 'primary_link'], true, false],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': '#d5ebff',
         'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.45, 10, 1.7, 14, 3.4],
         'line-opacity': 0,
       },
@@ -198,7 +197,6 @@ const GLOBE_COUNTRY_STYLE = {
       filter: ['match', ['get', 'class'], ['tertiary', 'street', 'tertiary_link', 'street_limited', 'service'], true, false],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': '#a9cbe4',
         'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.35, 14, 1.6, 16, 2.8],
         'line-opacity': 0,
       },
@@ -217,7 +215,7 @@ const GLOBE_COUNTRY_STYLE = {
         'text-size': ['interpolate', ['linear'], ['zoom'], 12, 12.5, 16, 17],
         'text-max-angle': 28,
       },
-      paint: { 'text-color': '#ffffff', 'text-halo-color': '#000000', 'text-halo-width': 2, 'text-halo-blur': 0.3, 'text-opacity': 0 },
+      paint: { 'text-halo-width': 2, 'text-halo-blur': 0.3, 'text-opacity': 0 },
     },
     {
       id: 'focus-fill',
@@ -225,7 +223,8 @@ const GLOBE_COUNTRY_STYLE = {
       source: 'countries',
       'source-layer': 'country_boundaries',
       filter: focusFilter(),
-      paint: { 'fill-color': '#3fa9ff', 'fill-opacity': 0, 'fill-opacity-transition': { duration: 0 } },
+      // fill-color: la colorimetría del país (paintCountryFill); al nacer, el gris "sin dato" que pone globeStyle()
+      paint: { 'fill-opacity': 0, 'fill-opacity-transition': { duration: 0 } },
     },
     {
       id: 'focus-line',
@@ -235,7 +234,7 @@ const GLOBE_COUNTRY_STYLE = {
       filter: focusFilter(),
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
-        'line-color': '#c9efff', 'line-width': 0, 'line-opacity': 0,
+        'line-width': 0, 'line-opacity': 0,
         'line-width-transition': { duration: 0 }, 'line-opacity-transition': { duration: 0 },
       },
     },
@@ -252,7 +251,7 @@ const GLOBE_COUNTRY_STYLE = {
         'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
         'text-size': ['interpolate', ['linear'], ['zoom'], 1, 9, 4, 13],
       },
-      paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(8,14,26,0.85)', 'text-halo-width': 1.4 },
+      paint: { 'text-halo-width': 1.4 },
     },
   ],
 };
@@ -307,7 +306,9 @@ function applyViews(map) {
 }
 
 function onGlobeStyleReady(map) {
-  map.setFog({ color: 'rgb(186,210,235)', 'high-color': 'rgb(36,92,223)', 'horizon-blend': 0.03, 'space-color': 'rgb(8,10,20)', 'star-intensity': 0.7 });
+  map.setFog(fogFor());   // niebla y espacio del modo actual (sin estrellas en claro); también con el estilo satélite
+  // estilo nuevo: el relleno del país nace con el gris "sin dato" y paintCountryFill debe volver a poner su colorimetría
+  map.__focusColor = null;
   applyViews(map);
   applyTerreno(map);
   applyFocusCountry(map);
@@ -322,10 +323,15 @@ function globeStyle() {
   GLOBE_COUNTRY_STYLE.sources['simi-satelite'].tiles = [
     'https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/{z}/{x}/{y}?access_token=' + encodeURIComponent(mapboxgl.accessToken || ''),
   ];
+  // colores del modo actual (cada setStyle arma el estilo de nuevo; los cambios en vivo los repinta map-theme.js)
+  const paint = mapPaint();
+  for (const layer of GLOBE_COUNTRY_STYLE.layers) Object.assign(layer.paint ||= {}, paint[layer.id]);
+  GLOBE_COUNTRY_STYLE.layers.find((l) => l.id === 'focus-fill').paint['fill-color'] = themeToken('--data-band-none');
   return GLOBE_COUNTRY_STYLE;
 }
 
-const MAP_PALETTE = ['#5ecbff', '#ffd166', '#06d6a0', '#ef476f', '#b388ff'];
+// colores de las capas GeoJSON extra (map/manifest.json): datos, iguales en ambos modos
+const MAP_PALETTE = () => tokenList('--data-geo-palette');
 
 function globeUseSatellite() {
   try {
@@ -357,18 +363,19 @@ function addGeoJsonToMap(map, sourceId, data, color) {
     type: 'circle',
     source: sourceId,
     filter: ['in', ['geometry-type'], ['literal', ['Point', 'MultiPoint']]],
-    paint: { 'circle-radius': 5, 'circle-color': color, 'circle-stroke-width': 1, 'circle-stroke-color': '#0a0e18' },
+    paint: { 'circle-radius': 5, 'circle-color': color, 'circle-stroke-width': 1, 'circle-stroke-color': themeToken('--data-geo-edge') },
   });
 }
 
 async function loadGlobeGeoJson(map) {
   let manifest;
   try { manifest = await getJson('/map/manifest.json'); } catch (e) { return; }
+  const palette = MAP_PALETTE();
   const entries = Array.isArray(manifest?.files)
-    ? manifest.files.map((f, i) => (typeof f === 'string' ? { url: f.startsWith('/') ? f : '/map/' + f, color: MAP_PALETTE[i % MAP_PALETTE.length] } : f))
+    ? manifest.files.map((f, i) => (typeof f === 'string' ? { url: f.startsWith('/') ? f : '/map/' + f, color: palette[i % palette.length] } : f))
     : [];
   for (let i = 0; i < entries.length; i++) {
-    const { url, color = MAP_PALETTE[i % MAP_PALETTE.length] } = entries[i];
+    const { url, color = palette[i % palette.length] } = entries[i];
     if (!url) continue;
     try {
       const geo = await getJson(url);
@@ -545,7 +552,7 @@ export async function openGlobe(onClose) {
     entCard?.sync();
     if (mapInstance) {
       if (!globeUseSatellite() && !mapInstance.getSource('countries')) {
-        mapInstance.setStyle(GLOBE_COUNTRY_STYLE);
+        mapInstance.setStyle(globeStyle());
         mapInstance.once('style.load', () => onGlobeStyleReady(mapInstance));
       } else introToCountry(mapInstance);
     }
@@ -636,6 +643,7 @@ export async function openGlobe(onClose) {
       dragRotate: false, touchPitch: false, pitchWithRotate: false,
     });
     mapInstance.touchZoomRotate.disableRotation();
+    bindMapTheme(mapInstance);   // al cambiar de modo o tema: estilo propio, niebla y etiquetas (espera si el estilo aún carga)
     countryGlow = createOutlineGlow(mapInstance, outlineUrl());
     // el brillo del contorno sigue la colorimetría de cumplimiento del país enfocado (paintCountryFill la publica)
     mapInstance.on('paiscolor', (e) => countryGlow?.setColor(e.color));

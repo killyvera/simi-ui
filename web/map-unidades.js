@@ -4,6 +4,7 @@ import { use3D } from './ui-mode.js';
 import { addProteccionLayers, setProteccionFocus, setProteccionLive, setProteccionSelected } from './map-proteccion.js';
 import { addCompetenciaLayers, setCompetenciaFocus, setCompetenciaLive } from './map-competencia.js';
 import { getJson, getText } from './assets.js';
+import { token } from './theme-tokens.js';
 
 const ICON = {
   SNN: 'z_Ico_blue.svg', S1N: 'z_Ico_blue6.svg', S0N: 'z_Ico_blue6n.svg',
@@ -104,8 +105,16 @@ export function bindUnidadHooks(next) { Object.assign(hooks, next || {}); }
 
 /** Color de la banda de cumplimiento (sin meta: gris). */
 export function cumpColor(cump) {
-  if (cump == null || cump === '' || !Number.isFinite(Number(cump))) return '#8fa6c4';
-  return BANDS[bandOf(Number(cump))]?.color || '#8fa6c4';
+  if (cump == null || cump === '' || !Number.isFinite(Number(cump))) return dataColor('--data-band-none');
+  return BANDS[bandOf(Number(cump))]?.color || dataColor('--data-band-none');
+}
+
+// colorimetría de cumplimiento (--data-* de tokens.css): igual en todos los modos, así que se lee una vez y se guarda
+const dataColors = new Map();
+function dataColor(name) {
+  let c = dataColors.get(name);
+  if (!c) { c = token(name); if (c) dataColors.set(name, c); }
+  return c;
 }
 
 function withViewBox(svg) {
@@ -190,12 +199,12 @@ function iconImageExpr() {
 }
 
 export const BANDS = [
-  { min: 1.05, color: '#288950', label: '≥ 105 %', note: 'Supera meta' },
-  { min: 1.03, color: '#5AC084', label: '103 – 104.9 %', note: 'Muy bien' },
-  { min: 1, color: '#D6F5E2', label: '100 – 102.9 %', note: 'En meta' },
-  { min: 0.97, color: '#F5DD74', label: '97 – 99.9 %', note: 'Cerca' },
-  { min: -Infinity, color: '#E75445', label: '< 97 %', note: 'Debajo' },
-];
+  { min: 1.05, label: '≥ 105 %', note: 'Supera meta' },
+  { min: 1.03, label: '103 – 104.9 %', note: 'Muy bien' },
+  { min: 1, label: '100 – 102.9 %', note: 'En meta' },
+  { min: 0.97, label: '97 – 99.9 %', note: 'Cerca' },
+  { min: -Infinity, label: '< 97 %', note: 'Debajo' },
+].map((b, i) => Object.defineProperty(b, 'color', { enumerable: true, get: () => dataColor('--data-band-' + i) }));   // --data-band-0..4
 
 export function unidadIcon(ind) { return '/map/icons/' + (ICON[ind] || ICON.SNN); }
 
@@ -684,7 +693,7 @@ export async function loadUnidadesLayer(map) {
         'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'],
         'text-allow-overlap': true,
       },
-      paint: { 'text-color': LIGHT_BANDS.has(b) ? '#1a1a1a' : '#ffffff', 'text-opacity': 0 },
+      paint: { 'text-color': dataColor(LIGHT_BANDS.has(b) ? '--data-on-light' : '--data-on-dark'), 'text-opacity': 0 },
     });
   });
   if (iconsOk) {

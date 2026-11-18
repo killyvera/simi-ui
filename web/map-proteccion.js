@@ -4,6 +4,7 @@
  *  (scripts/build-unidades-geojson.mjs). No hay archivo de radios aparte.
  *  Los círculos no tienen botón: aparecen solo al entrar al zoom de unidad (RADIUS_ZOOM) y se ocultan al salir.
  *  La unidad elegida crece de 0 a 100 % al llegar a ella (growProteccion) y después pulsa cada PULSE_EVERY ms. */
+import { overlayPaint } from './map-theme.js';
 
 /** Zoom al que el globo centra una unidad al hacer clic en su pin. */
 export const UNIT_ZOOM = 16;
@@ -19,9 +20,6 @@ const HI = 'proteccion-sel';          // radio de la unidad elegida: crece al ll
 const PULSE = 'proteccion-pulso';     // anillo discreto que se abre cada cierto tiempo
 export const M_PER_PX = 78271.51696; // metros por píxel en el ecuador a zoom 0: 40075016.686 m / 512 px (tiles de 512 px en Mapbox GL 3)
 const DEG = Math.PI / 180;
-const FILL = '#5ecbff';
-const STROKE = '#9fdcff';
-const HI_COLOR = '#ffd166';
 const OFF_FILL = 0.07;                // unidades no elegidas: 70 % de la opacidad de relleno (0.1)
 const OFF_STROKE = 0.6;               // y 70 % del trazo (0.85)
 const PULSE_EVERY = 10000;            // ms entre pulsos del radio elegido (entre 7 y 12 s)
@@ -160,9 +158,8 @@ export function addProteccionLayers(map) {
     layout: { visibility: 'none' },
     paint: {
       'circle-radius': radiusExpr(),
-      'circle-color': FILL,
+      ...overlayPaint()[BASE],   // relleno y trazo del modo (map-theme.js)
       'circle-opacity': OFF_FILL,
-      'circle-stroke-color': STROKE,
       'circle-stroke-width': 1,
       'circle-stroke-opacity': OFF_STROKE,
       'circle-pitch-alignment': 'map',
@@ -177,9 +174,8 @@ export function addProteccionLayers(map) {
     layout: { visibility: 'none' },
     paint: {
       'circle-radius': radiusExpr(scale),
-      'circle-color': HI_COLOR,
+      ...overlayPaint()[HI],
       'circle-opacity': 0.16,
-      'circle-stroke-color': HI_COLOR,
       'circle-stroke-width': 2.5,
       'circle-stroke-opacity': 1,
       'circle-pitch-alignment': 'map',
@@ -194,8 +190,8 @@ export function addProteccionLayers(map) {
     layout: { visibility: 'none' },
     paint: {
       'circle-radius': radiusExpr(1),
-      'circle-color': 'rgba(0, 0, 0, 0)',
-      'circle-stroke-color': HI_COLOR,
+      'circle-color': 'transparent',
+      ...overlayPaint()[PULSE],
       'circle-stroke-width': 1.5,
       'circle-stroke-opacity': 0,
       'circle-pitch-alignment': 'map',

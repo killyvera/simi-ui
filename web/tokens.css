@@ -7,7 +7,8 @@
    Texto: --ink, --ink-muted, --ink-faint (placeholder), --ink-on-accent. Bordes: --line, --line-strong, --edge-neon.
    Acentos y estados: --accent, --accent-2, --accent-3, --ok, --bad, --warn.
    Efectos: --glow, --shadow-1 (tarjeta), --shadow-2 (ventana), --halo (halo de texto sobre mapa).
-   Mapa: --map-* (globo Mapbox; --map-stars es un numero 0-1), --tile-filter (filtro CSS de las teselas de Leaflet).
+   Mapa: --map-* (globo Mapbox, los lee map-theme.js; --map-water es el mar = fondo del estilo; --map-stars es un numero 0-1;
+     --map-cover es una lista), --tile-filter (filtro CSS de las teselas de Leaflet).
    Muestras de Configuracion: --sw-bubbles y --sw-space (fondo de cada tema en el modo actual).
    Armazon (al final de cada bloque, seccion "armazon"):
      Tonos para mezclar: --hi (reflejo blanco), --fill (relleno translucido: blanco en oscuro, tinta en claro), --tint (borde
@@ -35,9 +36,15 @@
   --glow: rgba(76, 201, 255, .38);
   --shadow-1: 0 10px 36px rgba(0, 8, 32, .45); --shadow-2: 0 16px 56px rgba(0, 8, 32, .6);
   --halo: rgba(8, 14, 26, .85);
-  --map-bg: #12182a; --map-land: #1a2438; --map-water: #1f4257; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
+  --map-bg: #12182a; --map-land: #1a2438; --map-water: #12182a; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
   --map-fog: rgb(186, 210, 235); --map-fog-high: rgb(36, 92, 223); --map-space: rgb(8, 10, 20); --map-stars: .7;
   --tile-filter: grayscale(1) brightness(.42) contrast(1.25) sepia(1) hue-rotate(175deg) saturate(2.6);
+  /* globo: contorno de paises, terreno (vegetacion, nieve, relieve), cobertura del fondo "Colores" (bosque, matorral, pasto,
+     cultivo, nieve; se lee con tokenList), calles, contorno del pais enfocado, municipios y radios de proteccion */
+  --map-outline: #5a6a82; --map-terrain: #1f4257; --map-terrain-snow: #a9bcd8; --map-relief-hi: #7f9fd0; --map-relief-lo: #04070e;
+  --map-cover: #1f5a3c, #2b5742, #3a6b45, #4a6a3e, #cfd9e6; --map-cover-park: #2f6b47;
+  --map-road: #d5ebff; --map-road-2: #a9cbe4; --map-road-halo: #000000; --map-focus-line: #c9efff; --map-mun-line: #cfe8ff;
+  --map-prot: #5ecbff; --map-prot-line: #9fdcff; --map-prot-hi: #ffd166;
   --sw-bubbles: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #072a6b, #0e56c4 55%, #4cc9ff);
   --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #fff 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #fff 0 1%, transparent 2%), #000;
   /* ---- armazon (Task 5) ---- */
@@ -233,6 +240,12 @@ html[data-theme="bubbles"][data-mode="light"] {
   --map-bg: #e6f1fb; --map-land: #f7f9fc; --map-water: #bfdcf5; --map-label: #1b2f4a; --map-label-halo: rgba(255, 255, 255, .9);
   --map-fog: rgb(233, 243, 255); --map-fog-high: rgb(169, 208, 245); --map-space: rgb(220, 235, 250); --map-stars: 0;
   --tile-filter: none;
+  /* globo: contorno de paises, terreno (vegetacion, nieve, relieve), cobertura del fondo "Colores" (bosque, matorral, pasto,
+     cultivo, nieve; se lee con tokenList), calles, contorno del pais enfocado, municipios y radios de proteccion */
+  --map-outline: #9db2cc; --map-terrain: #d4e8dc; --map-terrain-snow: #ffffff; --map-relief-hi: #ffffff; --map-relief-lo: #4d6585;
+  --map-cover: #9fceae, #b8d6b0, #cde5b8, #e4e5b3, #ffffff; --map-cover-park: #a6d4b4;
+  --map-road: #8fa3bd; --map-road-2: #b4c3d5; --map-road-halo: rgba(255, 255, 255, .9); --map-focus-line: #1d5fa8; --map-mun-line: #5b7ea8;
+  --map-prot: #1c8fd6; --map-prot-line: #2a86c8; --map-prot-hi: #d98e00;
   --sw-bubbles: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #d6eeff, #7cc4ff 55%, #0a6fd6);
   --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #9aa1ad 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #9aa1ad 0 1%, transparent 2%), #e6e8ec;
   /* ---- armazon (Task 5) ---- */
@@ -425,9 +438,15 @@ html[data-theme="space"][data-mode="dark"] {
   --glow: rgba(158, 197, 255, .3);
   --shadow-1: 0 10px 40px rgba(0, 0, 0, .6); --shadow-2: 0 16px 56px rgba(0, 0, 0, .7);
   --halo: rgba(0, 0, 0, .85);
-  --map-bg: #12182a; --map-land: #1a2438; --map-water: #1f4257; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
+  --map-bg: #12182a; --map-land: #1a2438; --map-water: #12182a; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
   --map-fog: rgb(186, 210, 235); --map-fog-high: rgb(36, 92, 223); --map-space: rgb(8, 10, 20); --map-stars: .7;
   --tile-filter: grayscale(1) brightness(.42) contrast(1.25) sepia(1) hue-rotate(175deg) saturate(2.6);
+  /* globo: contorno de paises, terreno (vegetacion, nieve, relieve), cobertura del fondo "Colores" (bosque, matorral, pasto,
+     cultivo, nieve; se lee con tokenList), calles, contorno del pais enfocado, municipios y radios de proteccion */
+  --map-outline: #5a6a82; --map-terrain: #1f4257; --map-terrain-snow: #a9bcd8; --map-relief-hi: #7f9fd0; --map-relief-lo: #04070e;
+  --map-cover: #1f5a3c, #2b5742, #3a6b45, #4a6a3e, #cfd9e6; --map-cover-park: #2f6b47;
+  --map-road: #d5ebff; --map-road-2: #a9cbe4; --map-road-halo: #000000; --map-focus-line: #c9efff; --map-mun-line: #cfe8ff;
+  --map-prot: #5ecbff; --map-prot-line: #9fdcff; --map-prot-hi: #ffd166;
   --sw-bubbles: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #072a6b, #0e56c4 55%, #4cc9ff);
   --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #fff 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #fff 0 1%, transparent 2%), #000;
   /* ---- armazon (Task 5) ---- */
@@ -620,9 +639,15 @@ html[data-theme="space"][data-mode="light"] {
   --glow: rgba(224, 122, 31, .24);
   --shadow-1: 0 6px 24px rgba(30, 32, 40, .12); --shadow-2: 0 16px 48px rgba(30, 32, 40, .16);
   --halo: rgba(255, 255, 255, .9);
-  --map-bg: #eceef1; --map-land: #fafafa; --map-water: #cfd6df; --map-label: #23262d; --map-label-halo: rgba(255, 255, 255, .9);
+  --map-bg: #eceef1; --map-land: #fafafa; --map-water: #cad9e8; --map-label: #23262d; --map-label-halo: rgba(255, 255, 255, .9);
   --map-fog: rgb(240, 241, 244); --map-fog-high: rgb(210, 214, 222); --map-space: rgb(228, 230, 235); --map-stars: 0;
   --tile-filter: none;
+  /* globo: contorno de paises, terreno (vegetacion, nieve, relieve), cobertura del fondo "Colores" (bosque, matorral, pasto,
+     cultivo, nieve; se lee con tokenList), calles, contorno del pais enfocado, municipios y radios de proteccion */
+  --map-outline: #b3b8c1; --map-terrain: #dde5dc; --map-terrain-snow: #ffffff; --map-relief-hi: #ffffff; --map-relief-lo: #5f646d;
+  --map-cover: #9fceae, #b8d6b0, #cde5b8, #e4e5b3, #ffffff; --map-cover-park: #a6d4b4;
+  --map-road: #9aa0aa; --map-road-2: #babec6; --map-road-halo: rgba(255, 255, 255, .9); --map-focus-line: #3b3f47; --map-mun-line: #7a808b;
+  --map-prot: #1c8fd6; --map-prot-line: #2a86c8; --map-prot-hi: #d98e00;
   --sw-bubbles: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #d6eeff, #7cc4ff 55%, #0a6fd6);
   --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #9aa1ad 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #9aa1ad 0 1%, transparent 2%), #e6e8ec;
   /* ---- armazon (Task 5) ---- */
@@ -808,6 +833,8 @@ html[data-theme="space"][data-mode="light"] {
   --data-band-0: #288950; --data-band-1: #5ac084; --data-band-2: #d6f5e2; --data-band-3: #f5dd74; --data-band-4: #e75445;
   --data-up: #2bd988; --data-down: #ff6b6b;
   --data-on-light: #0b1a2c; --data-on-dark: #fff;   /* texto sobre una banda clara u oscura */
+  --data-band-none: #8fa6c4;   /* sin meta o sin dato (cumpColor de map-unidades.js) */
+  --data-geo-palette: #5ecbff, #ffd166, #06d6a0, #ef476f, #b388ff; --data-geo-edge: #0a0e18;   /* capas GeoJSON extra del globo (map/manifest.json) */
   --data-sent-neutral: #9fb3d1;   /* emocion neutral de Sentiment (EMOTIONS.neutral de sentiment-data.js): color inicial del ambiente */
 }
 

@@ -10,7 +10,7 @@ self.SIMI_FILES = {
     '/boot.js', '/boot-progress.js', '/assets.js', '/app-files.js', '/pwa.js', '/home.js',
     '/home-assistant.js', '/home-layouts.js', '/icon3d.js', '/sentiment.js', '/sentiment-phone.js', '/sentiment-feed.js', '/sentiment-data.js', '/sentiment-fx.js', '/simi-gaze.js',
     '/radial-menu.js', '/stage.js', '/simi-lite.js', '/simi-springs.js', '/helmet.js', '/chat.js', '/chat-data.js', '/deck.js', '/kpi.js', '/kpi-data.js',
-    '/summary.js', '/strategies.js', '/report-data.js', '/report-panel.js', '/report-sections.js', '/viz.js', '/voice.js', '/settings.js', '/themes.js', '/theme-tokens.js', '/ui-mode.js',
+    '/summary.js', '/strategies.js', '/report-data.js', '/report-panel.js', '/report-sections.js', '/viz.js', '/voice.js', '/settings.js', '/themes.js', '/theme-tokens.js', '/ui-mode.js', '/map-theme.js',
     '/simi-input.js', '/simi-interaction-log.js', '/simi-scale.js',
     '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/report-map.js', '/map-core.js', '/map-entidades.js', '/map-municipios.js', '/map-proteccion.js', '/map-competencia.js', '/map-buscador.js', '/map-touch.js',
     '/vendor/fuse/fuse.mjs',

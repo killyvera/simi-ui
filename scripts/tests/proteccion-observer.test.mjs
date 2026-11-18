@@ -7,6 +7,9 @@ import {
 
 // movimiento reducido: growProteccion es síncrono
 globalThis.matchMedia = () => ({ matches: true });
+// los colores de las capas salen de los tokens (map-theme.js): aquí no hay hoja de estilos, solo valores vacíos
+globalThis.document = { documentElement: {} };
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
 
 const fakeMap = () => {
   const layers = new Set(), vis = {};

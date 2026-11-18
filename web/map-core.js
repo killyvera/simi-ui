@@ -1,4 +1,4 @@
-import { unidadIcon } from './map-unidades.js';
+import { unidadIcon, cumpColor } from './map-unidades.js';
 import { getJson } from './assets.js';   // datos compartidos con el globo y los reportes: una descarga por URL
 // map-core.js: piezas compartidas del mapa plano (report-map.js): constantes de tamaño y tiempo, carga de Leaflet,
 // caché de datos y encuadre de la masa principal del país. Sin estado de vista: cada mapa guarda el suyo.
@@ -41,7 +41,7 @@ const countryStyle = (ent, unit) => (ent || unit ? { opacity: 0, fillOpacity: 0 
 /** Estilo de un estado: solo el elegido se pinta, con su colorimetría; a nivel unidad se oculta. */
 const entityStyle = (ft, ent, unit) => {
   const on = !unit && ent && ft.properties?.eid === ent.eid;
-  const c = ft.properties?.color || '#7fc8f0';
+  const c = ft.properties?.color || cumpColor();   // sin color en los datos: el gris "sin dato"
   return { opacity: on ? 0.9 : 0, weight: 0.45, color: c, fillColor: c, fillOpacity: on ? 0.6 : 0 };
 };
 

@@ -3,6 +3,7 @@
 // Clic en un municipio: el mapa lo encuadra y solo se ven las unidades que caen dentro de su contorno.
 import { setUnidadesMunicipio, unidadesPointerLayers, unidadesDeGlobo, cumpColor, statsDeUnidades } from './map-unidades.js';
 import { getJson } from './assets.js';
+import { overlayPaint } from './map-theme.js';
 
 const FILE = '/map/municipios.geojson';
 const FONT = ['DIN Pro Medium', 'Arial Unicode MS Regular'];
@@ -213,7 +214,7 @@ export async function ensureMunicipios(map) {
     type: 'fill',
     source: 'municipios',
     filter,
-    paint: { 'fill-color': '#ffffff', 'fill-opacity': 0 },
+    paint: { ...overlayPaint()['mun-fill'], 'fill-opacity': 0 },
   }, before);
   map.addLayer({
     id: 'mun-line',
@@ -221,14 +222,14 @@ export async function ensureMunicipios(map) {
     source: 'municipios',
     filter,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#cfe8ff', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.7, 14, 1.6], 'line-opacity': 0 },
+    paint: { ...overlayPaint()['mun-line'], 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.7, 14, 1.6], 'line-opacity': 0 },
   }, before);
   map.addLayer({
     id: 'mun-sel',   // relleno del municipio elegido, coloreado por el cumplimiento de sus unidades
     type: 'fill',
     source: 'municipios',
     filter: ['==', ['get', 'cve'], selCve],
-    paint: { 'fill-color': '#8fa6c4', 'fill-opacity': 0 },
+    paint: { 'fill-color': cumpColor(), 'fill-opacity': 0 },   // color al elegir: el del cumplimiento
   }, before);
   map.addLayer({
     id: 'mun-hi',
@@ -236,7 +237,7 @@ export async function ensureMunicipios(map) {
     source: 'municipios',
     filter: ['==', ['get', 'cve'], selCve],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#ffffff', 'line-width': 2.6, 'line-opacity': 0 },
+    paint: { 'line-color': cumpColor(), 'line-width': 2.6, 'line-opacity': 0 },   // idem
   }, before);
   map.addLayer({
     id: 'mun-label',
@@ -250,8 +251,7 @@ export async function ensureMunicipios(map) {
       'text-max-width': 8,
     },
     paint: {
-      'text-color': '#ffffff',
-      'text-halo-color': 'rgba(8,14,26,0.85)',
+      ...overlayPaint()['mun-label'],   // color y halo del modo (map-theme.js)
       'text-halo-width': 1.2,
       'text-opacity': 0,
     },

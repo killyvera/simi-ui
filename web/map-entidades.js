@@ -8,6 +8,7 @@ import { use3D, onUiChange } from './ui-mode.js';
 import { growProteccion, setProteccionSelected, M_PER_PX } from './map-proteccion.js';
 import { applyMunicipios, ensureMunicipios, setMunicipiosEntity } from './map-municipios.js';
 import { getJson } from './assets.js';
+import { overlayPaint } from './map-theme.js';
 
 // Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
 const minimaps = new Set();
@@ -960,8 +961,7 @@ function addLayers(map, data) {
       'text-ignore-placement': true,
     },
     paint: {
-      'text-color': '#ffffff',
-      'text-halo-color': 'rgba(8,14,26,0.85)',
+      ...overlayPaint()['ent-label'],   // color y halo del modo (map-theme.js)
       'text-halo-width': 1.4,
       'text-opacity': 0,
       'text-opacity-transition': { duration: 0 },
@@ -995,8 +995,7 @@ async function addPaisLabels(map, paises) {
       'text-ignore-placement': true,
     },
     paint: {
-      'text-color': '#ffffff',
-      'text-halo-color': 'rgba(8,14,26,0.85)',
+      ...overlayPaint()['pais-label'],   // color y halo del modo (map-theme.js)
       'text-halo-width': 1.4,
       'text-opacity': 0,
       'text-opacity-transition': { duration: 0 },

@@ -1,0 +1,107 @@
+// map-theme.js: colores del globo de Mapbox desde los tokens de tokens.css (--map-*). Mapbox necesita colores ya resueltos
+// (no acepta var(--x)), asi que se leen con token() y se vuelven a aplicar al cambiar de modo o de tema.
+// Solo colores: las opacidades y anchos los animan stage.js y los map-*.js. Pines y bandas de cumplimiento (--data-*) no
+// cambian por modo y no pasan por aqui. El estilo satelite conserva su foto; la niebla, el espacio y nuestras etiquetas si
+// siguen al modo.
+import { token, tokenNumber, tokenList, onModeChange } from './theme-tokens.js';
+
+/** Colores de las capas del estilo propio del globo (GLOBE_COUNTRY_STYLE de stage.js), por id de capa. */
+export function mapPaint() {
+  const t = token;
+  // cobertura del suelo del fondo "Colores": bosque, matorral, pasto, cultivo y nieve (el matorral tambien es el color por omision)
+  const [wood, scrub, grass, crop, snow] = tokenList('--map-cover');
+  return {
+    // el fondo del estilo es el mar: todo lo que no es pais
+    background: { 'background-color': t('--map-water') },
+    'countries-fill': { 'fill-color': t('--map-land') },
+    'terreno-colores': { 'fill-color': ['match', ['get', 'class'], 'wood', wood, 'scrub', scrub, 'grass', grass, 'crop', crop, 'snow', snow, scrub] },
+    'terreno-colores-parques': { 'fill-color': t('--map-cover-park') },
+    'terreno-vegetacion': { 'fill-color': ['match', ['get', 'class'], 'snow', t('--map-terrain-snow'), t('--map-terrain')] },
+    'terreno-parques': { 'fill-color': t('--map-terrain') },
+    'terreno-relieve': { 'fill-color': ['match', ['get', 'class'], 'highlight', t('--map-relief-hi'), t('--map-relief-lo')] },
+    'countries-outline': { 'line-color': t('--map-outline') },
+    'roads-main': { 'line-color': t('--map-road') },
+    'roads-street': { 'line-color': t('--map-road-2') },
+    'road-names': { 'text-color': t('--map-label'), 'text-halo-color': t('--map-road-halo') },
+    'focus-line': { 'line-color': t('--map-focus-line') },
+    'country-labels': { 'text-color': t('--map-label'), 'text-halo-color': t('--map-label-halo') },
+  };
+}
+
+/** Colores de las capas que agregan los modulos sobre el estilo (etiquetas de paises, estados y municipios; municipios; radios
+ *  de proteccion). Cada modulo los usa al crear su capa y applyMapTheme los repinta. No incluye colores que salen de los datos
+ *  (relleno del pais, estados, municipio elegido): esos los pinta su modulo con la colorimetria de cumplimiento. */
+export function overlayPaint() {
+  const t = token;
+  const label = { 'text-color': t('--map-label'), 'text-halo-color': t('--map-label-halo') };
+  return {
+    'ent-label': label,
+    'pais-label': label,
+    'mun-label': label,
+    'mun-fill': { 'fill-color': t('--map-label') },
+    'mun-line': { 'line-color': t('--map-mun-line') },
+    'proteccion-circulos': { 'circle-color': t('--map-prot'), 'circle-stroke-color': t('--map-prot-line') },
+    'proteccion-sel': { 'circle-color': t('--map-prot-hi'), 'circle-stroke-color': t('--map-prot-hi') },
+    'proteccion-pulso': { 'circle-stroke-color': t('--map-prot-hi') },
+  };
+}
+
+/** Argumento de map.setFog: halo de la atmosfera, cielo alto y espacio alrededor del globo (sin estrellas en claro). */
+export function fogFor() {
+  const stars = tokenNumber('--map-stars');
+  return {
+    color: token('--map-fog'),
+    'high-color': token('--map-fog-high'),
+    'horizon-blend': 0.03,
+    'space-color': token('--map-space'),
+    'star-intensity': Number.isFinite(stars) ? stars : 0,
+  };
+}
+
+/** Pinta ya, con el estilo cargado: solo capas que existen (el estilo satelite no tiene las del estilo propio). */
+function paintNow(map) {
+  const paints = { ...mapPaint(), ...overlayPaint() };
+  for (const [id, paint] of Object.entries(paints)) {
+    if (!map.getLayer(id)) continue;
+    for (const [k, v] of Object.entries(paint)) map.setPaintProperty(id, k, v);
+  }
+  map.setFog(fogFor());
+}
+
+/** El estilo ya se puede pintar. isStyleLoaded() de Mapbox tambien es false mientras bajan teselas (en pleno vuelo), aunque
+ *  setPaintProperty ya funcione; style._loaded (interno de Mapbox, estable de v1 a v3) dice solo si el estilo termino de
+ *  cargar. Si un dia falta, se cae al camino lento: esperar. */
+const styleReady = (map) => map.isStyleLoaded() || map.style?._loaded === true;
+
+/**
+ * Aplica el modo actual al mapa. Con el estilo aun cargando (al abrir o tras setStyle) no toca nada: devuelve false y pinta
+ * en cuanto llega 'style.load'. Por si el estilo ya cargo pero Mapbox no lo reconoce (ver styleReady), tambien espera a
+ * 'idle', lo que llegue primero. Varias llamadas en espera se juntan en una.
+ */
+export function applyMapTheme(map) {
+  if (!map) return false;
+  if (styleReady(map)) {
+    paintNow(map);
+    return true;
+  }
+  if (!map.__themeWait) {
+    const run = () => {
+      if (map.__themeWait !== run) return;
+      map.__themeWait = null;
+      map.off?.('style.load', run);
+      map.off?.('idle', run);
+      try { paintNow(map); } catch (e) { console.warn('[simi] tema del mapa', e); }
+    };
+    map.__themeWait = run;
+    map.once('style.load', run);
+    map.once('idle', run);
+  }
+  return false;
+}
+
+/** Repinta el mapa en cada cambio de modo o de tema (una sola vez por mapa). */
+export function bindMapTheme(map) {
+  if (!map || map.__themeBound) return;
+  map.__themeBound = true;
+  onModeChange(() => applyMapTheme(map));
+}
