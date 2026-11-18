@@ -167,6 +167,7 @@
 .rp-stats b { display:block; font-size:1.02rem; font-weight:700; color:var(--ink-strong); font-variant-numeric:tabular-nums; }
 .rp-stats span { font-size:.72rem; color:var(--ink-dim); }
 .rm-map { position:absolute; top:0; right:4%; width:64%; height:100%; pointer-events:none; overflow:hidden; background:none; border:0; border-radius:0;
+  /* mascara de alfa: el color (black) no se ve, solo cuenta la opacidad; no es un color de interfaz */
   -webkit-mask-image:linear-gradient(90deg, transparent 0%, black 42%); mask-image:linear-gradient(90deg, transparent 0%, black 42%); }
 .rm-map.leaflet-container { background:none; font:inherit; outline:none; pointer-events:none; }
 .rp-hero { display:grid; gap:calc(var(--u) * .45); padding:calc(var(--u) * 1.2) calc(var(--u) * 1.3); border-radius:18px; border:1px solid color-mix(in srgb, var(--tint) 20%, transparent); background:var(--hero-bg); }

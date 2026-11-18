@@ -344,6 +344,7 @@ html[data-ui-cards="2d"] .ent-views button.on i { filter:none; }
 
 /* nivel unidad: el mapa se ancla arriba a la derecha, como portada; el pin queda en el centro y la opacidad cae desde ahí */
 .cty-mini.is-unit { left:auto; top:0; right:0; bottom:auto; width:74%; height:52%; animation:none; transform:none; will-change:auto;
+  /* mascara de alfa: el color (black) no se ve, solo cuenta la opacidad; no es un color de interfaz */
   -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, black 0%, color-mix(in srgb, black 70%, transparent) 45%, transparent 100%); mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, black 0%, color-mix(in srgb, black 70%, transparent) 45%, transparent 100%); }
 
 /* buscador del globo (map-buscador.js): centrado sobre el mapa. Sigue el contrato de temas (variables --surface, --ink, --ink-muted,

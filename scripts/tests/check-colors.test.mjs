@@ -79,3 +79,18 @@ test('la CLI sale con 1 e imprime archivo:linea si hay hallazgo', () => {
   assert.match(r.stdout, /x\.css:2/);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('MIGRATED y ALLOW cubren todos los CSS y JS que carga la app (app-files.js)', async () => {
+  globalThis.self = globalThis;
+  await import(new URL('../../web/app-files.js', import.meta.url).href);
+  const app = [...self.SIMI_FILES.styles, ...self.SIMI_FILES.modules].map((f) => f.slice(1)).filter((f) => !f.startsWith('vendor/'));
+  const covered = new Set([...MIGRATED, ...ALLOW.map((a) => a.file)]);
+  const missing = app.filter((f) => !covered.has(f));
+  assert.deepEqual(missing, [], 'archivos de la app fuera de MIGRATED/ALLOW');
+});
+
+test('todo lo de MIGRATED existe y nada esta a la vez en MIGRATED y ALLOW', () => {
+  const web = path.resolve(path.dirname(SCRIPT), '..', 'web');
+  for (const f of MIGRATED) assert.ok(fs.existsSync(path.join(web, f)), `no existe web/${f}`);
+  for (const a of ALLOW) assert.ok(!MIGRATED.includes(a.file), `${a.file} esta en MIGRATED y en ALLOW`);
+});

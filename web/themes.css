@@ -31,6 +31,7 @@ html[data-theme="space"] .deck-dot.on span { background: linear-gradient(90deg, 
 html[data-theme="space"] .space-bg .meteor { display: block; position: absolute; left: var(--x); top: -18vh; width: var(--len, 140px); height: 3px; pointer-events: none;
   transform-origin: 100% 50%; rotate: -35deg; opacity: 0;
   background: var(--meteor);
+  /* mascara de alfa: el color (black) no se ve, solo cuenta la opacidad; no es un color de interfaz */
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 18%, black 92%, transparent 100%),
     linear-gradient(180deg, transparent 0%, black 28%, black 72%, transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0%, black 18%, black 92%, transparent 100%),
@@ -75,6 +76,7 @@ html[data-theme="space"] .rmenu-item::before { content: ""; position: absolute; 
     color-mix(in srgb, var(--fire-hot) 95%, transparent) 97%,
     var(--fire-hot) 100%);
   clip-path: polygon(0% 50%, 6% 49.2%, 42% 47.5%, 78% 45.5%, 94% 44%, 100% 50%, 94% 56%, 78% 54.5%, 42% 52.5%, 6% 50.8%);
+  /* mascara de alfa: el color (black) no se ve, solo cuenta la opacidad; no es un color de interfaz */
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 86%, transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 86%, transparent 100%);
   filter: blur(.85px) drop-shadow(0 0 calc(var(--s) * .1) color-mix(in srgb, var(--c) 45%, var(--fire-glow)));
@@ -143,6 +145,7 @@ canvas#stage { view-transition-name: simi-canvas; }
    enmascarado en una banda elíptica que se desvanece en los bordes. Deriva muy lenta. Solo CSS, sin JS. */
 .space-bg .milky { display: none; }
 html[data-theme="space"] .space-bg .milky { display: block; position: absolute; left: 50%; top: 50%; width: 240vmax; height: 64vmax; translate: -50% -50%; rotate: -32deg; pointer-events: none;
+  /* mascara de alfa: el color (black) no se ve, solo cuenta la opacidad; no es un color de interfaz */
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, black 38%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, black 38%, transparent 100%);
   animation: mwDrift 260s ease-in-out infinite alternate; }
 .space-bg .milky i { position: absolute; inset: 0; display: block; }
@@ -151,6 +154,7 @@ html[data-theme="space"] .space-bg .milky { display: block; position: absolute; 
 .mw-noise { mix-blend-mode: screen; opacity: .6;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.007 .022' numOctaves='5' stitchTiles='stitch' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.93 0 0 0 0 0.84 0 0 0 1.9 -0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='5' stitchTiles='stitch' seed='21'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.68 0 0 0 0 1 0 0 0 1.6 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 950px 950px, 1400px 1400px; background-position: 0 0, 300px 200px;
+  /* mascara de alfa: el color (black) no se ve, solo cuenta la opacidad; no es un color de interfaz */
   -webkit-mask-image: linear-gradient(to bottom, transparent 6%, black 36%, black 64%, transparent 94%); mask-image: linear-gradient(to bottom, transparent 6%, black 36%, black 64%, transparent 94%); }
 /* carril de polvo oscuro que parte la banda en dos, como en la Via Lactea real */
 .mw-dust { background:
@@ -164,6 +168,7 @@ html[data-theme="space"] .space-bg .milky { display: block; position: absolute; 
     radial-gradient(.7px .7px at 25px 97px, var(--star), transparent), radial-gradient(.8px .8px at 71px 112px, var(--star), transparent), radial-gradient(.7px .7px at 118px 76px, var(--star), transparent),
     radial-gradient(1.1px 1.1px at 102px 14px, var(--star), transparent), radial-gradient(.7px .7px at 5px 66px, var(--star-2), transparent);
   background-size: 130px 130px;
+  /* mascara de alfa: el color (black) no se ve, solo cuenta la opacidad; no es un color de interfaz */
   -webkit-mask-image: radial-gradient(ellipse 72% 36% at 50% 50%, black 25%, transparent 88%); mask-image: radial-gradient(ellipse 72% 36% at 50% 50%, black 25%, transparent 88%); }
 @keyframes mwDrift { from { translate: -52% -50%; rotate: -33deg; } to { translate: -48% -50%; rotate: -31deg; } }
 @media (prefers-reduced-motion: reduce) {

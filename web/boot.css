@@ -26,6 +26,7 @@
 /* registro: lo mas nuevo abajo; lo viejo se desvanece por arriba */
 .boot-log { list-style:none; margin:0; padding:0; display:grid; gap:5px; font-size:.8rem; line-height:1.35; color:var(--ink-muted);
   max-height:calc(8 * 1.35em + 7 * 5px); overflow:hidden; align-content:end;
+  /* mascara de alfa: el color (black) no se ve, solo cuenta la opacidad; no es un color de interfaz */
   -webkit-mask-image:linear-gradient(180deg, transparent, black 34%); mask-image:linear-gradient(180deg, transparent, black 34%); }
 .boot-log li { display:grid; grid-template-columns:14px 1fr auto; column-gap:10px; align-items:baseline; animation:bootIn .3s ease both; }
 .boot-log li::before { content:""; width:6px; height:6px; border-radius:50%; justify-self:center; align-self:center; background:color-mix(in srgb, var(--tint) 35%, transparent); }

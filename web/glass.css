@@ -141,6 +141,7 @@ html:not([data-theme="space"]) .rmenu-item[data-id="sentiment"] { animation-dela
 /* borde iridiscente */
 html:not([data-theme="space"]) .rmenu-item::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; opacity: .8; mix-blend-mode: var(--fx-blend);
   background: conic-gradient(from 0deg, var(--iri-pink), var(--iri-cyan), var(--iri-mint), var(--iri-gold), var(--iri-orange), var(--iri-pink));
+  /* mascara de alfa: el color (black) no se ve, solo cuenta la opacidad; no es un color de interfaz */
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), black calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), black calc(100% - 2px));
   animation: rimSpin 9s linear infinite; }
 /* reflejo principal */

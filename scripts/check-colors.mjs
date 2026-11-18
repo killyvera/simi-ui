@@ -9,14 +9,23 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 
-// Rutas relativas a web/ que ya no deben tener colores fijos. Crece en cada task de migracion.
+// Rutas relativas a web/ sin colores fijos: todos los CSS y JS que carga la app (lo que lista app-files.js, menos lo exento en ALLOW
+// y la libreria de terceros vendor/fuse) mas el service worker. Si agregas un modulo o un estilo a la app, anotalo aqui
+// (un test lo exige). Las paginas del rig 3D y sus scripts quedan fuera.
 export const MIGRATED = [
-  'ui.css', 'ui2.css', 'glass.css', 'themes.css', 'boot.css',
-  'deck.css', 'summary.css', 'viz.css', 'home-assistant.css', 'sentiment.css', 'sentiment-feed.css', 'sentiment-phone.css',
-  'viz.js', 'radial-menu.js', 'home.js', 'icon3d.js', 'sentiment-fx.js', 'helmet.js', 'voice.js',
-  'theme-tokens.js', 'chat-data.js', 'report-sections.js',
-  // mapa (Task 7 y 8)
-  'map-theme.js', 'stage.js', 'map-municipios.js', 'map-entidades.js', 'map-unidades.js', 'map-glow.js', 'map-proteccion.js', 'map-core.js', 'report-map.js',
+  // estilos
+  'boot.css', 'ui.css', 'ui2.css', 'deck.css', 'summary.css', 'viz.css', 'glass.css', 'themes.css', 'home-assistant.css',
+  'sentiment.css', 'sentiment-phone.css', 'sentiment-feed.css',
+  // arranque y estructura
+  'boot.js', 'boot-progress.js', 'assets.js', 'app-files.js', 'pwa.js', 'sw.js', 'home.js', 'home-layouts.js', 'theme-tokens.js', 'ui-mode.js', 'settings.js',
+  // inicio, chat, escena y personaje
+  'home-assistant.js', 'icon3d.js', 'radial-menu.js', 'stage.js', 'simi-lite.js', 'simi-springs.js', 'simi-gaze.js', 'simi-input.js', 'simi-interaction-log.js', 'simi-scale.js',
+  'helmet.js', 'voice.js', 'chat.js', 'chat-data.js',
+  // paneles: resumen, KPI, estrategias, graficas, reporte, sentiment
+  'deck.js', 'kpi.js', 'kpi-data.js', 'summary.js', 'strategies.js', 'viz.js', 'report-data.js', 'report-panel.js', 'report-sections.js', 'report-map.js',
+  'sentiment.js', 'sentiment-phone.js', 'sentiment-feed.js', 'sentiment-fx.js',
+  // mapa
+  'map-theme.js', 'map-core.js', 'map-countries.js', 'map-entidades.js', 'map-municipios.js', 'map-unidades.js', 'map-glow.js', 'map-proteccion.js', 'map-buscador.js', 'map-touch.js',
 ];
 
 // Archivos exentos (rutas relativas a web/). Los SVG embebidos en data: URLs se exentan por contenido, no por archivo.
@@ -24,6 +33,7 @@ export const ALLOW = [
   { file: 'tokens.css', reason: 'Define las paletas de los temas; es la unica fuente de colores.' },
   { file: 'sentiment-data.js', reason: 'Datos de colorimetria de sentimiento; no cambian por modo.' },
   { file: 'map-competencia.js', reason: 'Datos de colores por cadena competidora; no cambian por modo.' },
+  { file: 'themes.js', reason: 'THEME_COLOR: los dos colores de <meta name="theme-color"> (barra del navegador); una meta no resuelve var(), asi que son literales (azul marino en oscuro, azul palido en claro).' },
   { file: 'index.html', reason: 'Pagina del rig 3D con su propia paleta fija.' },
   { file: 'editor.html', reason: 'Pagina del rig 3D con su propia paleta fija.' },
   { file: 'animador.html', reason: 'Pagina del rig 3D con su propia paleta fija.' },
