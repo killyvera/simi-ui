@@ -5,8 +5,8 @@
 
 /* ---------- tema ESPACIO: negro profundo, meteoritos de fondo y meteoritos como iconos ---------- */
 html[data-theme="space"] {
-  --bg1: #07080e; --bg2: #000; --panel: rgba(12, 14, 22, .68); --ink: #eef2ff; --muted: #8b95ad;
-  --accent: #9ec5ff; --line: rgba(200, 212, 255, .16); --glow: rgba(158, 197, 255, .3); --neon-edge: rgba(196, 208, 255, .26);
+  /* fondo, panel, tinta, acento, linea y brillo de este tema: en tokens.css */
+  --neon-edge: rgba(196, 208, 255, .26);
   --pop-palette: #ffb347, #ff7a3a, #ff4d2e, #ffe08a, #ffffff, #ff9d4d;
 }
 html[data-theme="space"] body, html[data-theme="space"] body.space, html[data-theme="space"] .space-bg { background: #000; }

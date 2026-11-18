@@ -4,13 +4,13 @@
 // Los pesos (bytes sin comprimir) solo ordenan la barra de progreso; cuando la red dice el tamano real, manda el real.
 self.SIMI_FILES = {
   // hojas de estilo que enlaza home.html (se precachean; la pagina las carga por <link>)
-  styles: ['/boot.css', '/ui.css', '/ui2.css', '/deck.css', '/summary.css', '/viz.css', '/glass.css', '/themes.css', '/home-assistant.css', '/sentiment.css', '/sentiment-phone.css', '/sentiment-feed.css'],
+  styles: ['/boot.css', '/tokens.css', '/ui.css', '/ui2.css', '/deck.css', '/summary.css', '/viz.css', '/glass.css', '/themes.css', '/home-assistant.css', '/sentiment.css', '/sentiment-phone.css', '/sentiment-feed.css'],
   // modulos propios de la home (todos los que importa home.js, directa o indirectamente) y los del arranque
   modules: [
     '/boot.js', '/boot-progress.js', '/assets.js', '/app-files.js', '/pwa.js', '/home.js',
     '/home-assistant.js', '/home-layouts.js', '/icon3d.js', '/sentiment.js', '/sentiment-phone.js', '/sentiment-feed.js', '/sentiment-data.js', '/sentiment-fx.js', '/simi-gaze.js',
     '/radial-menu.js', '/stage.js', '/simi-lite.js', '/simi-springs.js', '/helmet.js', '/chat.js', '/chat-data.js', '/deck.js', '/kpi.js', '/kpi-data.js',
-    '/summary.js', '/strategies.js', '/report-data.js', '/report-panel.js', '/report-sections.js', '/viz.js', '/voice.js', '/settings.js', '/themes.js', '/ui-mode.js',
+    '/summary.js', '/strategies.js', '/report-data.js', '/report-panel.js', '/report-sections.js', '/viz.js', '/voice.js', '/settings.js', '/themes.js', '/theme-tokens.js', '/ui-mode.js',
     '/simi-input.js', '/simi-interaction-log.js', '/simi-scale.js',
     '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/report-map.js', '/map-core.js', '/map-entidades.js', '/map-municipios.js', '/map-proteccion.js', '/map-competencia.js', '/map-buscador.js', '/map-touch.js',
     '/vendor/fuse/fuse.mjs',

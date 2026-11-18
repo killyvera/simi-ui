@@ -1,0 +1,84 @@
+/* tokens.css: la UNICA fuente de los colores de interfaz. Un bloque por tema x modo (html[data-theme][data-mode], los pone
+   themes.js) y todos definen el mismo juego de tokens; los componentes solo usan var(--token). Se carga antes que ui.css.
+   Para agregar un tema: un bloque por modo con todos los tokens (scripts/tests/tokens.test.mjs revisa que no falte ninguno
+   y el contraste de texto). Los alias viejos (--panel, --muted, --bg1...) viven en ui.css hasta que se retiren.
+   Superficies: --bg (fondo opaco), --bg-center (centro del degradado), --bg-sky-1..4 (cielo de fondo, de arriba abajo),
+     --surface (ventana/panel), --surface-2 (tarjeta interna), --surface-raised (boton, chip, barra), --glass-blur.
+   Texto: --ink, --ink-muted, --ink-faint (placeholder), --ink-on-accent. Bordes: --line, --line-strong, --edge-neon.
+   Acentos y estados: --accent, --accent-2, --accent-3, --ok, --bad, --warn.
+   Efectos: --glow, --shadow-1 (tarjeta), --shadow-2 (ventana), --halo (halo de texto sobre mapa).
+   Mapa: --map-* (globo Mapbox; --map-stars es un numero 0-1), --tile-filter (filtro CSS de las teselas de Leaflet). */
+
+/* ---------- Burbujas oscuro (y valor por omision si <html> aun no tiene atributos) ---------- */
+:root, html[data-theme="bubbles"][data-mode="dark"] {
+  --bg: #02060f; --bg-center: #0a1d44;
+  --bg-sky-1: #01030a; --bg-sky-2: #072a6b; --bg-sky-3: #1f86e6; --bg-sky-4: #051a44;
+  --surface: rgba(10, 26, 58, .58); --surface-2: rgba(255, 255, 255, .04); --surface-raised: rgba(24, 56, 112, .58);
+  --glass-blur: blur(18px) saturate(150%);
+  --ink: #eaf3ff; --ink-muted: #8ea8d0; --ink-faint: #7f98c2; --ink-on-accent: #fff;
+  --line: rgba(130, 190, 255, .22); --line-strong: rgba(120, 200, 255, .42); --edge-neon: rgba(110, 190, 255, .34);
+  --accent: #4cc9ff; --accent-2: #ffb340; --accent-3: #a98bff; --ok: #2bd988; --bad: #ff6b6b; --warn: #ffb340;
+  --glow: rgba(76, 201, 255, .38);
+  --shadow-1: 0 10px 36px rgba(0, 8, 32, .45); --shadow-2: 0 16px 56px rgba(0, 8, 32, .6);
+  --halo: rgba(8, 14, 26, .85);
+  --map-bg: #12182a; --map-land: #1a2438; --map-water: #1f4257; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
+  --map-fog: rgb(186, 210, 235); --map-fog-high: rgb(36, 92, 223); --map-space: rgb(8, 10, 20); --map-stars: .7;
+  --tile-filter: grayscale(1) brightness(.42) contrast(1.25) sepia(1) hue-rotate(175deg) saturate(2.6);
+}
+
+/* ---------- Burbujas claro: cielo celeste y blanco, vidrio blanco, tinta azul marino ---------- */
+html[data-theme="bubbles"][data-mode="light"] {
+  --bg: #d9eeff; --bg-center: #f2f9ff;
+  --bg-sky-1: #f4fbff; --bg-sky-2: #d6eeff; --bg-sky-3: #a9dcff; --bg-sky-4: #e9f6ff;
+  --surface: rgba(255, 255, 255, .72); --surface-2: rgba(255, 255, 255, .55); --surface-raised: rgba(255, 255, 255, .85);
+  --glass-blur: blur(18px) saturate(140%);
+  --ink: #0b2545; --ink-muted: #3d5a80; --ink-faint: #6b84a3; --ink-on-accent: #fff;
+  --line: rgba(11, 37, 69, .14); --line-strong: rgba(11, 37, 69, .28); --edge-neon: rgba(10, 111, 214, .28);
+  --accent: #0a6fd6; --accent-2: #c76a00; --accent-3: #6a4bd6; --ok: #11885a; --bad: #d43c3c; --warn: #b86e00;
+  --glow: rgba(10, 111, 214, .22);
+  --shadow-1: 0 6px 24px rgba(20, 60, 110, .14); --shadow-2: 0 16px 48px rgba(20, 60, 110, .18);
+  --halo: rgba(255, 255, 255, .9);
+  --map-bg: #e6f1fb; --map-land: #f7f9fc; --map-water: #bfdcf5; --map-label: #1b2f4a; --map-label-halo: rgba(255, 255, 255, .9);
+  --map-fog: rgb(233, 243, 255); --map-fog-high: rgb(169, 208, 245); --map-space: rgb(220, 235, 250); --map-stars: 0;
+  --tile-filter: none;
+}
+
+/* ---------- Espacio oscuro: negro profundo, acento azul hielo ---------- */
+html[data-theme="space"][data-mode="dark"] {
+  --bg: #000000; --bg-center: #07080e;
+  --bg-sky-1: #000000; --bg-sky-2: #05060b; --bg-sky-3: #07080e; --bg-sky-4: #000000;
+  --surface: rgba(12, 14, 22, .68); --surface-2: rgba(255, 255, 255, .04); --surface-raised: rgba(30, 32, 46, .6);
+  --glass-blur: blur(18px) saturate(150%);
+  --ink: #eef2ff; --ink-muted: #8b95ad; --ink-faint: #6b7590; --ink-on-accent: #fff;
+  --line: rgba(200, 212, 255, .16); --line-strong: rgba(200, 212, 255, .32); --edge-neon: rgba(196, 208, 255, .26);
+  --accent: #9ec5ff; --accent-2: #ffb340; --accent-3: #a98bff; --ok: #2bd988; --bad: #ff6b6b; --warn: #ffb340;
+  --glow: rgba(158, 197, 255, .3);
+  --shadow-1: 0 10px 40px rgba(0, 0, 0, .6); --shadow-2: 0 16px 56px rgba(0, 0, 0, .7);
+  --halo: rgba(0, 0, 0, .85);
+  --map-bg: #12182a; --map-land: #1a2438; --map-water: #1f4257; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
+  --map-fog: rgb(186, 210, 235); --map-fog-high: rgb(36, 92, 223); --map-space: rgb(8, 10, 20); --map-stars: .7;
+  --tile-filter: grayscale(1) brightness(.42) contrast(1.25) sepia(1) hue-rotate(175deg) saturate(2.6);
+}
+
+/* ---------- Espacio claro: gris perla con acentos naranja ---------- */
+html[data-theme="space"][data-mode="light"] {
+  --bg: #e6e8ec; --bg-center: #f7f8fa;
+  --bg-sky-1: #f6f7f9; --bg-sky-2: #e8eaee; --bg-sky-3: #dcdfe5; --bg-sky-4: #f1f2f5;
+  --surface: rgba(255, 255, 255, .78); --surface-2: rgba(255, 255, 255, .6); --surface-raised: rgba(255, 255, 255, .9);
+  --glass-blur: blur(18px) saturate(120%);
+  --ink: #1d1f24; --ink-muted: #4e5461; --ink-faint: #80868f; --ink-on-accent: #fff;
+  --line: rgba(29, 31, 36, .13); --line-strong: rgba(29, 31, 36, .26); --edge-neon: rgba(199, 84, 0, .26);
+  --accent: #c75400; --accent-2: #e07a1f; --accent-3: #6a4bd6; --ok: #11885a; --bad: #d43c3c; --warn: #b86e00;
+  --glow: rgba(224, 122, 31, .24);
+  --shadow-1: 0 6px 24px rgba(30, 32, 40, .12); --shadow-2: 0 16px 48px rgba(30, 32, 40, .16);
+  --halo: rgba(255, 255, 255, .9);
+  --map-bg: #eceef1; --map-land: #fafafa; --map-water: #cfd6df; --map-label: #23262d; --map-label-halo: rgba(255, 255, 255, .9);
+  --map-fog: rgb(240, 241, 244); --map-fog-high: rgb(210, 214, 222); --map-space: rgb(228, 230, 235); --map-stars: 0;
+  --tile-filter: none;
+}
+
+/* ---------- colorimetria de datos: igual en todos los temas y modos (bandas de cumplimiento de map-unidades.js) ---------- */
+:root {
+  --data-band-0: #288950; --data-band-1: #5ac084; --data-band-2: #d6f5e2; --data-band-3: #f5dd74; --data-band-4: #e75445;
+  --data-up: #2bd988; --data-down: #ff6b6b;
+}

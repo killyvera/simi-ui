@@ -1,6 +1,6 @@
 /* Tema glass espacial (siempre oscuro): paneles de vidrio azul marino con bordes de neon. Ver glass.css */
-:root { --bg1:#0a1d44; --bg2:#02060f; --panel:rgba(10,26,58,.58); --ink:#eaf3ff; --muted:#8ea8d0; --accent:#4cc9ff; --line:rgba(130,190,255,.22);
-  --accent2:#ffb340; --accent3:#a98bff; --ok:#2bd988; --bad:#ff6b6b; --glow:rgba(76,201,255,.38); }
+/* los colores los define tokens.css por tema y modo; estos son alias de los nombres viejos mientras se migran los componentes */
+:root { --bg1:var(--bg-center); --bg2:var(--bg); --panel:var(--surface); --muted:var(--ink-muted); --accent2:var(--accent-2); --accent3:var(--accent-3); }
 * { box-sizing: border-box; }
 html, body { margin:0; height:100%; overflow:hidden; }
 html { touch-action: manipulation; overscroll-behavior: none; }
