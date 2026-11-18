@@ -1,8 +1,15 @@
-// themes.js: base del sistema de temas. Un tema es un atributo en <html> (data-theme) y un bloque de CSS en glass.css que
-// redefine las variables de color y el aspecto de los elementos del menu. Para agregar uno:
+// themes.js: tema y modo de la interfaz, dos ejes independientes que viven en <html>.
+//   TEMA (data-theme): la identidad visual (Burbujas, Espacio). Se recuerda en localStorage ('simi-theme').
+//   MODO (data-mode-pref = lo elegido: light | dark | auto; data-mode = lo ya resuelto: light | dark). Se recuerda en 'simi-mode'.
+// Un script en el <head> de home.html pone los atributos antes de pintar (sin parpadeo); setTheme y setMode los cambian en vivo y
+// avisan con los eventos 'themechange' y 'modechange' (theme-tokens.js: onModeChange).
+// Los colores NO van aqui: viven en tokens.css, un bloque por tema x modo. Guia completa en docs/temas.md.
+// Para agregar un tema:
 //   1) anade { id, name, desc, icon } a THEMES
-//   2) en glass.css escribe  html[data-theme="<id>"] { ...variables... }  y, si cambia el menu, sus reglas .rmenu-item
-// El tema elegido se recuerda en localStorage; un script en el <head> lo aplica antes de pintar (sin parpadeo).
+//   2) en tokens.css copia los bloques html[data-theme="<id>"][data-mode="dark"] y [data-mode="light"] con TODOS los tokens por modo
+//      (scripts/tests/tokens.test.mjs revisa que no falte ninguno y el contraste de texto)
+//   3) si cambia el menu u otras reglas (no solo colores), escribelas en glass.css bajo html[data-theme="<id>"], con var(--token)
+// Para agregar un modo: una entrada en MODES y un bloque por cada tema en tokens.css.
 export const THEMES = [
   { id: 'bubbles', name: 'Burbujas', desc: 'Cristal azul con burbujas de jabón que explotan', icon: 'ti ti-bubble' },
   { id: 'space', name: 'Espacio', desc: 'Negro profundo con meteoritos como iconos', icon: 'ti ti-meteor' },
