@@ -566,7 +566,7 @@ export async function openGlobe(onClose) {
     bindUnidadHooks({ onSelect(p, c) { if (mapInstance) focusUnidad(mapInstance, p, c); } });
     bindMunicipioHooks({
       onSelect(stats) { card.showMunicipio(stats); },
-      onClear() { card.leaveMunicipio(); },
+      onClear() { if (!card.leaveMunicipio()) card.forgetMunicipio(); },
     });
     bindEntidadHooks({
       onLeave() { if (mapInstance) leaveEntidad(mapInstance); },
@@ -592,7 +592,8 @@ export async function openGlobe(onClose) {
         setLupa(true);
       },
       // botones de zoom y reencuadre (pantalla tactil: el pellizco no es la unica forma de acercar)
-      onZoom(dir) { mapInstance?.[dir > 0 ? 'zoomIn' : 'zoomOut']({ duration: reducedMotion() ? 0 : 450 }); },
+      // simiUser: el botón cuenta como gesto del usuario (alejar desde un municipio hasta el estado lo suelta, como la rueda)
+      onZoom(dir) { mapInstance?.[dir > 0 ? 'zoomIn' : 'zoomOut']({ duration: reducedMotion() ? 0 : 450 }, { simiUser: true }); },
       onFrame() {
         if (!mapInstance) return;
         if (frameGrupo(mapInstance) || frameMunicipio(mapInstance) || frameEntidadSel(mapInstance)) return;

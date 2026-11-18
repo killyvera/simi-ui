@@ -394,6 +394,12 @@ export function createEntidadCard() {
       });
     },
     isMunicipio() { return !!current?.muni; },
+    /** El municipio se soltó mientras se ve una unidad suya (p. ej. al alejar a mano): sale de la ruta y de la flecha. */
+    forgetMunicipio() {
+      if (!unitParent?.muni) return;
+      unitParent = before;
+      if (current) paintCrumbs(current);
+    },
     /** Resultado del buscador (razón social, contacto, ciudad, dirección): la ficha muestra el filtro y los totales de sus
      *  unidades. Es excluyente con municipio y unidad: lo que hubiera elegido se apaga aquí mismo. */
     showGrupo({ field, label, stats }) {
@@ -826,11 +832,15 @@ function bind(map) {
   });
   map.on('click', (e) => {
     if (swallowed) { swallowed = false; return; }
+    if (e.simiHandled) return;   // otra capa ya subió de nivel con este clic: un clic, un nivel
     if (card?.isUnit()) {
       const hit = map.queryRenderedFeatures(hitArea(e.point), { layers: unidadesPointerLayers().filter((id) => map.getLayer(id)) });
-      if (!hit.length) card.leaveUnit();   // leaveUnit ya avisa con onUnitLeave
+      if (!hit.length) { e.simiHandled = true; card.leaveUnit(); }   // leaveUnit ya avisa con onUnitLeave
       return;
     }
+    // con un municipio elegido, el clic fuera de él lo resuelve map-municipios.js (vuelve al estado, no al país): el polígono
+    // del estado está oculto bajo los municipios y aquí parecería un clic fuera del estado
+    if (card?.isMunicipio()) return;
     if (!map.__entSelected) return;
     const layers = ['ent-fill', ...unidadesPointerLayers()].filter((id) => map.getLayer(id));
     if (map.queryRenderedFeatures(hitArea(e.point), { layers }).length) return;

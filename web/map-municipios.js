@@ -142,9 +142,8 @@ function selectMunicipio(map, cve) {
   const color = cumpColor(stats.cump);
   hooks.onSelect(stats);
   setUnidadesMunicipio((u) => pointInGeom(u.geometry.coordinates, f.geometry));
-  // solo el municipio elegido, coloreado por el cumplimiento de sus unidades; el estado se oculta
-  const only = ['all', ['==', ['get', 'ent'], map.__munEnt || ''], ['==', ['get', 'cve'], cve]];
-  for (const id of ['mun-fill', 'mun-line', 'mun-label']) if (map.getLayer(id)) map.setFilter(id, only);
+  // el municipio elegido se colorea por el cumplimiento de sus unidades; los demás del estado siguen a la vista y se pueden
+  // tocar para cambiar de municipio sin volver antes al estado (el polígono del estado se oculta: los municipios lo cubren)
   if (map.getLayer('mun-sel')) {
     map.setFilter('mun-sel', ['==', ['get', 'cve'], cve]);
     map.setPaintProperty('mun-sel', 'fill-color', color);
@@ -179,11 +178,21 @@ function bindMunicipios(map) {
     if (!cve) return;
     if (cve === selCve) clearMunicipio(map); else selectMunicipio(map, cve);
   });
-  // clic fuera de todos los municipios (sobre el estado o el mapa): se quita el municipio elegido
+  // clic fuera de todos los municipios (sobre el estado o el mapa): se quita el municipio elegido y se vuelve al estado.
+  // Si ese clic ya cerró una unidad (simiHandled, ficha de map-entidades.js), se sube un solo nivel: el municipio se queda
   map.on('click', (e) => {
-    if (!selCve) return;
+    if (!selCve || e.simiHandled) return;
     if (map.queryRenderedFeatures(e.point, { layers: ['mun-fill'] }).length) return;
+    e.simiHandled = true;
     clearMunicipio(map);
+  });
+  // alejar a mano (rueda, pellizco o el botón Alejar) hasta el nivel del estado suelta el municipio: vuelven el estado, sus
+  // municipios y sus unidades. Los vuelos del propio mapa (encuadres, buscador) no cuentan: son animaciones (isEasing). La
+  // rueda y el pellizco no lo son y en mapbox v3 llegan sin originalEvent; el botón Alejar sí anima y se marca con simiUser
+  map.on('zoom', (e) => {
+    if (!selCve || !(e.simiUser || !map.isEasing())) return;
+    const sel = map.__entSelected;
+    if (sel?.frameZoom != null && map.getZoom() < sel.frameZoom + 0.25) clearMunicipio(map);
   });
   map.on('mouseenter', 'mun-fill', () => { if (municipioShown(map) >= 0.5) map.getCanvas().style.cursor = 'pointer'; });
   map.on('mouseleave', 'mun-fill', () => { map.getCanvas().style.cursor = ''; });
