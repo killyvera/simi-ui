@@ -1,6 +1,6 @@
 // settings.js: panel de Configuracion en la mitad derecha (mismo patron que Resumen: Simi se hace a un lado).
 // Es una lista de SECCIONES: para agregar otra opcion basta un objeto { id, title, render(host) } en SECTIONS.
-import { THEMES, getTheme, setTheme } from './themes.js';
+import { THEMES, MODES, getTheme, setTheme, getModePref, getMode, setMode } from './themes.js';
 import { HOMES, getHome, setHome } from './home-layouts.js';
 import { getPane } from './stage.js';
 import { canInstall, isInstalled, onInstallChange, promptInstall } from './pwa.js';
@@ -24,6 +24,30 @@ const SECTIONS = [
     const sync = () => list.querySelectorAll('.opt').forEach((b) => { const on = b.dataset.t === getTheme(); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
     sync();
     addEventListener('themechange', sync);
+    host.appendChild(list);
+  } },
+  { id: 'mode', title: 'Modo', icon: 'ti ti-sun-moon', render(host) {
+    const list = document.createElement('div');
+    list.className = 'opts';
+    list.setAttribute('role', 'radiogroup');
+    list.setAttribute('aria-label', 'Modo');
+    for (const m of MODES) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'opt'; b.dataset.m = m.id; b.setAttribute('role', 'radio');
+      b.innerHTML = `<i class="${m.icon} ico" aria-hidden="true"></i><span class="tx"><b></b><small></small></span><i class="ti ti-circle-check ck" aria-hidden="true"></i>`;
+      b.querySelector('b').textContent = m.name;
+      b.querySelector('small').textContent = m.desc;
+      b.addEventListener('click', () => setMode(m.id));
+      list.appendChild(b);
+    }
+    // en Automatico se dice cual modo aplica ahora mismo
+    const sync = () => list.querySelectorAll('.opt').forEach((b) => {
+      const on = b.dataset.m === getModePref();
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
+      if (b.dataset.m === 'auto') b.querySelector('small').textContent = `Sigue al dispositivo: ahora ${getMode() === 'dark' ? 'Oscuro' : 'Claro'}`;
+    });
+    sync();
+    addEventListener('modechange', sync);
     host.appendChild(list);
   } },
   { id: 'home', title: 'Diseño del inicio', icon: 'ti ti-layout-dashboard', render(host) {

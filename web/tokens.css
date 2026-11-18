@@ -7,7 +7,8 @@
    Texto: --ink, --ink-muted, --ink-faint (placeholder), --ink-on-accent. Bordes: --line, --line-strong, --edge-neon.
    Acentos y estados: --accent, --accent-2, --accent-3, --ok, --bad, --warn.
    Efectos: --glow, --shadow-1 (tarjeta), --shadow-2 (ventana), --halo (halo de texto sobre mapa).
-   Mapa: --map-* (globo Mapbox; --map-stars es un numero 0-1), --tile-filter (filtro CSS de las teselas de Leaflet). */
+   Mapa: --map-* (globo Mapbox; --map-stars es un numero 0-1), --tile-filter (filtro CSS de las teselas de Leaflet).
+   Muestras de Configuracion: --sw-bubbles y --sw-space (fondo de cada tema en el modo actual). */
 
 /* ---------- Burbujas oscuro (y valor por omision si <html> aun no tiene atributos) ---------- */
 :root, html[data-theme="bubbles"][data-mode="dark"] {
@@ -24,6 +25,8 @@
   --map-bg: #12182a; --map-land: #1a2438; --map-water: #1f4257; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
   --map-fog: rgb(186, 210, 235); --map-fog-high: rgb(36, 92, 223); --map-space: rgb(8, 10, 20); --map-stars: .7;
   --tile-filter: grayscale(1) brightness(.42) contrast(1.25) sepia(1) hue-rotate(175deg) saturate(2.6);
+  --sw-bubbles: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #072a6b, #0e56c4 55%, #4cc9ff);
+  --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #fff 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #fff 0 1%, transparent 2%), #000;
 }
 
 /* ---------- Burbujas claro: cielo celeste y blanco, vidrio blanco, tinta azul marino ---------- */
@@ -41,6 +44,8 @@ html[data-theme="bubbles"][data-mode="light"] {
   --map-bg: #e6f1fb; --map-land: #f7f9fc; --map-water: #bfdcf5; --map-label: #1b2f4a; --map-label-halo: rgba(255, 255, 255, .9);
   --map-fog: rgb(233, 243, 255); --map-fog-high: rgb(169, 208, 245); --map-space: rgb(220, 235, 250); --map-stars: 0;
   --tile-filter: none;
+  --sw-bubbles: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #d6eeff, #7cc4ff 55%, #0a6fd6);
+  --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #9aa1ad 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #9aa1ad 0 1%, transparent 2%), #e6e8ec;
 }
 
 /* ---------- Espacio oscuro: negro profundo, acento azul hielo ---------- */
@@ -58,6 +63,8 @@ html[data-theme="space"][data-mode="dark"] {
   --map-bg: #12182a; --map-land: #1a2438; --map-water: #1f4257; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
   --map-fog: rgb(186, 210, 235); --map-fog-high: rgb(36, 92, 223); --map-space: rgb(8, 10, 20); --map-stars: .7;
   --tile-filter: grayscale(1) brightness(.42) contrast(1.25) sepia(1) hue-rotate(175deg) saturate(2.6);
+  --sw-bubbles: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #072a6b, #0e56c4 55%, #4cc9ff);
+  --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #fff 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #fff 0 1%, transparent 2%), #000;
 }
 
 /* ---------- Espacio claro: gris perla con acentos naranja ---------- */
@@ -75,6 +82,8 @@ html[data-theme="space"][data-mode="light"] {
   --map-bg: #eceef1; --map-land: #fafafa; --map-water: #cfd6df; --map-label: #23262d; --map-label-halo: rgba(255, 255, 255, .9);
   --map-fog: rgb(240, 241, 244); --map-fog-high: rgb(210, 214, 222); --map-space: rgb(228, 230, 235); --map-stars: 0;
   --tile-filter: none;
+  --sw-bubbles: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #d6eeff, #7cc4ff 55%, #0a6fd6);
+  --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #9aa1ad 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #9aa1ad 0 1%, transparent 2%), #e6e8ec;
 }
 
 /* ---------- colorimetria de datos: igual en todos los temas y modos (bandas de cumplimiento de map-unidades.js) ---------- */

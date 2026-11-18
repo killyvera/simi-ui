@@ -137,8 +137,8 @@ html[data-theme="space"] .rmenu-item .ic i { text-shadow: 0 0 calc(var(--s) * .1
 .seg button.on { background: var(--accent); color: #06122a; }
 .opt.on .ck { opacity: 1; transform: none; }
 .opt .sw { flex: none; width: calc(var(--u) * 9); height: calc(var(--u) * 6.4); min-width: 56px; min-height: 40px; border-radius: calc(var(--u) * 1.4); border: 1px solid var(--line); position: relative; overflow: hidden; }
-.opt[data-t="bubbles"] .sw { background: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #072a6b, #0e56c4 55%, #4cc9ff); }
-.opt[data-t="space"] .sw { background: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #ffffff 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #fff 0 1%, transparent 2%), #000; }
+.opt[data-t="bubbles"] .sw { background: var(--sw-bubbles); }
+.opt[data-t="space"] .sw { background: var(--sw-space); }
 
 /* cambio de tema con fundido (View Transitions): el avatar se excluye para que no se vea doble exposicion */
 canvas#stage { view-transition-name: simi-canvas; }
