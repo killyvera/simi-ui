@@ -385,20 +385,31 @@ function pinAt(map, point) {
   return layers.length > 0 && map.queryRenderedFeatures(hitArea(point), { layers }).length > 0;
 }
 
+/** Unidad dentro del foco actual (país, y estado, municipio o filtro del buscador): lo que se ve en el mapa y lo que cuenta la leyenda. */
+function inFocus(f) {
+  const p = f.properties || {};
+  if (p.pais !== countryIso) return false;
+  if (focusGrupo) return focusGrupo(f);   // un filtro del buscador enseña todas sus unidades del país, estén en el estado que estén
+  if (focusEnt && p.ent !== focusEnt) return false;
+  if (focusMun && !focusMun(f)) return false;
+  return true;
+}
+
 function applyUnidadesFocus() {
   const map = unidadesMap;
   const src = map?.getSource?.('unidades');
   const data = map?.__simiUnidades?.data;
   if (!src || !data) return;
-  const features = (data.features || []).filter((f) => {
-    const p = f.properties || {};
-    if (p.pais !== countryIso) return false;
-    if (focusGrupo) return focusGrupo(f);   // un filtro del buscador enseña todas sus unidades del país, estén en el estado que estén
-    if (focusEnt && p.ent !== focusEnt) return false;
-    if (focusMun && !focusMun(f)) return false;
-    return true;
-  });
+  const features = (data.features || []).filter(inFocus);
   src.setData({ type: 'FeatureCollection', features });
+  // la leyenda cuenta lo mismo que se ve: al elegir estado, municipio o filtro sus números pasan a ser los de ese nivel
+  if (legendEl?.classList.contains('revealed')) {
+    const counts = focusCounts(features);
+    for (let b = 0; b < BAND_COUNT - 1; b++) {
+      const n = legendEl.querySelector(`.cl-bands li[data-band="${b}"] .cl-n`);
+      if (n) countUp(n, counts[b]);
+    }
+  }
   // la competencia sigue el mismo foco (antes que protección: el país ya está al día cuando protección avisa de la unidad elegida)
   setCompetenciaFocus(map, { iso: countryIso, ent: focusEnt, mun: focusMun, grupo: !!focusGrupo });
   setProteccionFocus(map, features);
@@ -591,11 +602,20 @@ export function statsDeUnidades(list) {
   };
 }
 
+/** Unidades por banda de las del foco (todas las del país si no hay estado, municipio ni filtro) y el total en la leyenda. */
+function focusCounts(features) {
+  const counts = [0, 0, 0, 0, 0, 0];
+  for (const f of features) counts[bandOf(f.properties?.cump)]++;
+  const total = features.length;
+  const scope = focusGrupo ? ' en el filtro' : focusMun ? ' en el municipio' : focusEnt ? ' en el estado' : ' listas';
+  setStatus(total.toLocaleString('es-MX') + (total === 1 ? ' unidad' : ' unidades') + scope);
+  return counts;
+}
+
 function countryCounts(pre) {
   const tagged = Object.keys(pre.byCountry || {}).some((k) => k !== 'undefined');   // datos sin país: se cuenta todo
-  const counts = tagged ? pre.byCountry[countryIso] || [0, 0, 0, 0, 0, 0] : pre.counts;
-  setStatus(counts.reduce((a, b) => a + b, 0).toLocaleString('es-MX') + ' unidades listas');
-  return counts;
+  if (!tagged) { setStatus(pre.total.toLocaleString('es-MX') + ' unidades listas'); return pre.counts; }
+  return focusCounts((pre.data.features || []).filter(inFocus));
 }
 
 export async function loadUnidadesLayer(map) {

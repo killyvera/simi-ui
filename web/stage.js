@@ -570,6 +570,14 @@ export async function openGlobe(onClose) {
     });
     bindEntidadHooks({
       onLeave() { if (mapInstance) leaveEntidad(mapInstance); },
+      // ruta de la ficha: "País" vuelve al país desde cualquier nivel en un clic (unidad, municipio, filtro y estado se sueltan)
+      onHome() {
+        if (!mapInstance) return;
+        card.hide();
+        clearEntidadSelection(mapInstance);
+        flyToCountry(mapInstance, FOCUS_COUNTRY);
+      },
+      onFrameEstado() { if (mapInstance) frameEntidadSel(mapInstance); },
       onMunicipioLeave() { if (mapInstance) clearMunicipio(mapInstance); },
       // la flecha de la ficha de grupo (o cerrar la ficha): se quita el filtro y vuelven las unidades del estado o del país
       onGrupoLeave() {

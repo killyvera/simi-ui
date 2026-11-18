@@ -41,7 +41,7 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 let cache = null;
 let card = null;
-const hooks = { onLeave() {}, onView() {}, onUnitLeave() {}, onMunicipioLeave() {}, onGrupoLeave() {}, onSearch() {}, onTerreno() {} };
+const hooks = { onLeave() {}, onView() {}, onUnitLeave() {}, onMunicipioLeave() {}, onGrupoLeave() {}, onSearch() {}, onTerreno() {}, onHome() {}, onFrameEstado() {} };
 // nombre de cada campo del buscador que puede filtrar el mapa (la ficha lo usa de encabezado)
 const GRUPO_LABEL = { razon: 'Razón social', contacto: 'Contacto', ciudad: 'Ciudad', direccion: 'Dirección' };
 // selector de vistas a la izquierda de la ficha: encendida = 3D (elevada), apagada = 2D (plana)
@@ -175,8 +175,8 @@ export function createEntidadCard() {
       <span class="ent-sheen" aria-hidden="true"></span>
       <div class="cty-mini" hidden aria-hidden="true"></div>
       <header>
-        <div><span class="ent-kicker"></span><h3></h3><small class="ent-periodo"></small></div>
-        <button type="button" class="ent-x" hidden aria-label="Volver al país"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
+        <div><nav class="ent-crumbs" aria-label="Ruta" hidden></nav><span class="ent-kicker"></span><h3></h3><small class="ent-periodo"></small></div>
+        <button type="button" class="ent-x" hidden aria-label="Volver un nivel" title="Volver un nivel"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
       </header>
       <div class="ent-rows"></div>
       <p class="ent-note"></p>
@@ -195,6 +195,12 @@ export function createEntidadCard() {
   const note = el.querySelector('.ent-note');
   const back = el.querySelector('.ent-x');
   back.addEventListener('click', () => { if (!card.leaveUnit() && !card.leaveMunicipio() && !card.leaveGrupo()) hooks.onLeave(); });
+  // ruta País › Estado › Municipio (o filtro) › Unidad: cada nivel de arriba es un botón que lleva directo a él, en un solo clic
+  const crumbsEl = el.querySelector('.ent-crumbs');
+  crumbsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-go]');
+    if (b) card.goTo(b.dataset.go);
+  });
   const viewsEl = el.querySelector('.ent-views');
   let viewIcons = null, viewCanvas = null;
   viewsEl.addEventListener('click', (e) => {
@@ -276,11 +282,28 @@ export function createEntidadCard() {
   let current = null;
   let before = null;        // ficha de estado o país a la que volver desde un municipio o una unidad
   let unitParent = null;    // ficha desde la que se abrió la unidad (municipio o estado): a ella vuelve la flecha de la unidad
+  let countryTitle = '';    // nombre del país enfocado: primer paso de la ruta
+  /** Niveles por encima de la ficha `next`, del país hacia abajo: [{ go, label }]. */
+  const crumbsFor = (next) => {
+    if (next.home) return [];
+    const out = [{ go: 'pais', label: countryTitle || 'País' }];
+    if (next.ent) return out;
+    if (before?.ent) out.push({ go: 'estado', label: before.title });
+    if (next.unit && unitParent?.muni) out.push({ go: 'padre', label: unitParent.title });
+    if (next.unit && unitParent?.grupo) out.push({ go: 'padre', label: unitParent.title });
+    return out;
+  };
+  const paintCrumbs = (next) => {
+    const list = crumbsFor(next);
+    crumbsEl.hidden = !list.length;
+    crumbsEl.innerHTML = list.map((c) => `<button type="button" data-go="${c.go}" title="Ir a ${esc(c.label)}">${esc(c.label)}</button>`).join('<i aria-hidden="true">›</i>');
+  };
   const paint = (next) => {
     current = next;
     clearTimeout(swapTimer);   // un intercambio pendiente no puede pintar contenido viejo encima de este
     const apply = () => {
       el.style.setProperty('--acc', next.accent || '#7ec8ff');
+      paintCrumbs(next);
       kicker.textContent = next.kicker;
       title.textContent = next.title;
       when.textContent = next.periodo ? 'Corte ' + next.periodo : '';
@@ -306,7 +329,9 @@ export function createEntidadCard() {
     showCountry(p) {
       if (!p) { clearTimeout(swapTimer); el.classList.remove('on'); sync(); return; }
       before = null;
+      countryTitle = p.name || p.pais || '';
       paint({
+        home: true,
         country: true,
         mini: { iso: p.iso, cumpl: p.CumpMeta },
         accent: cumpColor(p.CumpMeta),
@@ -314,13 +339,14 @@ export function createEntidadCard() {
         title: p.name || p.pais || '',
         periodo: periodo(p.Periodo),
         html: fichaHtml(fichaData('pais', p)),
-        note: 'Acerca el mapa para ver las entidades.',
+        note: 'Toca un estado para ver su detalle.',
         back: false,
       });
     },
     showEntity(p) {
       before = null;
       paint({
+        ent: true,
         country: true,
         mini: p.iso ? { iso: p.iso, cumpl: p.CumpMeta } : null,
         accent: p.hasData === false ? '#8fa6c4' : cumpColor(p.CumpMeta),
@@ -421,6 +447,16 @@ export function createEntidadCard() {
       return true;
     },
     isUnit() { return !!current?.unit; },
+    /** Un paso de la ruta: 'pais' vuelve al país; 'estado' deja unidad, municipio o filtro y encuadra el estado; 'padre' deja
+     *  la unidad y vuelve al municipio o filtro desde el que se abrió. */
+    goTo(level) {
+      if (level === 'pais') { hooks.onHome(); return; }
+      card.leaveUnit();
+      if (level !== 'estado') return;
+      card.leaveMunicipio();
+      card.leaveGrupo();
+      hooks.onFrameEstado();
+    },
     /** Cierra la ficha de unidad y vuelve a la de entidad o pais. */
     leaveUnit() {
       if (!current?.unit) return false;
@@ -480,8 +516,9 @@ function zoomFactor(map) {
 // Con "Estados" apagado la capa de estados no se ve ni recibe el puntero, a ningún zoom.
 let estadosOn = true;       // la capa de estados existe en pantalla
 let estadosView = false;    // los estados se ven desde el nivel país (Estados encendido y Países apagado)
-// los polígonos reciben el puntero en cuanto se ven: desde el nivel país con solo "Estados", al acercar con "Países"
-const zoomShown = (map) => estadosOn && (estadosView ? (map.__entReveal || 0) > 0.5 : (map.__entZoom || 0) > 0.12);
+// los estados reciben el puntero desde el nivel país, aunque con "Países" su relleno aún no se vea: al pasar se ilumina su
+// contorno y un clic lleva directo al estado, sin tener que acercar antes (un paso menos para llegar a la unidad)
+const zoomShown = (map) => estadosOn && (map.__entReveal || 0) > 0.5;
 
 /** Pais con el color de su cumplimiento de meta; se desvanece cuando aparecen las entidades. */
 export function paintCountryFill(map) {
@@ -535,7 +572,7 @@ function applyPaint(map) {
   map.setPaintProperty('ent-line', 'line-opacity', linePaint(reveal, street, zp));
   map.setPaintProperty('ent-hi', 'line-opacity', ['case',
     ['boolean', ['feature-state', 'selected'], false], reveal,
-    ['boolean', ['feature-state', 'hover'], false], reveal * 0.7 * zp,
+    ['boolean', ['feature-state', 'hover'], false], reveal * 0.7,   // también a nivel país: es la pista de que el estado se puede elegir
     0,
   ]);
   // la etiqueta de región llega a opacidad plena apenas el polígono se ve (zf > 0); la del país se apaga
