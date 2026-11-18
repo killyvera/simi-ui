@@ -22,7 +22,8 @@
    Paneles (al final de cada bloque, seccion "paneles"): resumen, KPI, graficas (viz), inicio Asistente (--ah-*, --btn3d-*,
      --pedestal), Sentiment (--sn-*) y la app de su celular (--app-*); numeros para JS: --icon3d-* (luces de icon3d.js) y
      --galaxy-* (visor del casco, helmet.js). Las listas (--galaxy-band, --galaxy-nebula...) se leen con tokenList().
-   Fuera de los bloques: --data-* (colorimetria de datos) y --phone-* (el aparato del celular), iguales en todos los modos. */
+   Fuera de los bloques por modo (:root): las constantes (mismo valor en los 4 bloques: --hi, --lo, --rock-*, --galaxy-bg...), --data-*
+   (colorimetria de datos) y --phone-* (el aparato del celular), iguales en todos los temas y modos. */
 
 /* ---------- Burbujas oscuro (y valor por omision si <html> aun no tiene atributos) ---------- */
 :root, html[data-theme="bubbles"][data-mode="dark"] {
@@ -30,13 +31,13 @@
   --bg-sky-1: #01030a; --bg-sky-2: #072a6b; --bg-sky-3: #1f86e6; --bg-sky-4: #051a44;
   --surface: rgba(10, 26, 58, .58); --surface-2: rgba(255, 255, 255, .04); --surface-raised: rgba(24, 56, 112, .58);
   --glass-blur: blur(18px) saturate(150%);
-  --ink: #eaf3ff; --ink-muted: #8ea8d0; --ink-faint: #7f98c2; --ink-on-accent: #fff;
+  --ink: #eaf3ff; --ink-muted: #8ea8d0; --ink-faint: #7f98c2;
   --line: rgba(130, 190, 255, .22); --line-strong: rgba(120, 200, 255, .42); --edge-neon: rgba(110, 190, 255, .34);
   --accent: #4cc9ff; --accent-2: #ffb340; --accent-3: #a98bff; --ok: #2bd988; --bad: #ff6b6b; --warn: #ffb340;
   --glow: rgba(76, 201, 255, .38);
   --shadow-1: 0 10px 36px rgba(0, 8, 32, .45); --shadow-2: 0 16px 56px rgba(0, 8, 32, .6);
   --halo: rgba(8, 14, 26, .85);
-  --map-bg: #12182a; --map-land: #1a2438; --map-water: #12182a; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
+  --map-land: #1a2438; --map-water: #12182a; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
   --map-fog: rgb(186, 210, 235); --map-fog-high: rgb(36, 92, 223); --map-space: rgb(8, 10, 20); --map-stars: .7;
   --tile-filter: grayscale(1) brightness(.42) contrast(1.25) sepia(1) hue-rotate(175deg) saturate(2.6);
   /* globo: contorno de paises, terreno (vegetacion, nieve, relieve), cobertura del fondo "Colores" (bosque, matorral, pasto,
@@ -49,7 +50,6 @@
   --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #fff 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #fff 0 1%, transparent 2%), #000;
   /* ---- armazon (Task 5) ---- */
   /* tonos para mezclar con color-mix (en claro algunos llevan alfa para atenuar brillos y sombras) */
-  --hi: #fff;
   --fill: #fff;
   --tint: rgb(130, 190, 255);
   --neon: #4cc9ff;
@@ -61,7 +61,6 @@
   --ink-strong: #fff;
   --ink-soft: #cfe6ff;
   --ink-soft-2: #bcd8f5;
-  --ink-on-warm: #1b1000;
   --accent-ink: #04101f;
   --ok-deep: #12a150;
   --up-ink: #4ee6a1;
@@ -139,8 +138,6 @@
   --rock-1: #857b74;
   --rock-2: #4b4541;
   --rock-3: #1e1b19;
-  --rock-shade: #000;
-  --rock-ink: #fff4e6;
   --fire-1: rgb(255, 95, 45);
   --fire-2: rgb(255, 145, 75);
   --fire-3: rgb(255, 185, 120);
@@ -164,7 +161,6 @@
   --map-glow-core: #8fe3ff;
   /* ---- paneles (Task 6): resumen, KPI, graficas, inicio Asistente, Sentiment y su celular ---- */
   /* tonos para mezclar: --lo sombra pura de volumen (esferas, fotos), --tint-hi borde de cristal, --sel fila elegida, --veil velo del pie de tarjeta */
-  --lo: #000;
   --tint-hi: rgb(170, 214, 255);
   --sel: rgb(40, 80, 160);
   --veil: rgb(5, 12, 28);
@@ -207,7 +203,6 @@
   --app-line: rgba(255, 255, 255, .13);
   --app-panel: rgb(16, 24, 52);
   --app-slide: linear-gradient(165deg, rgba(36, 56, 116, .8), rgba(10, 16, 40, .94));
-  --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
   --emo-halo: 0 2px 0 rgba(0, 0, 0, .25);   /* halo del nombre de la emocion (color de datos) para que se lea sobre el fondo */
   --tone-halo: 0 0 transparent;   /* halo del texto pintado con un color de datos (--c) dentro de la app del celular; en oscuro no hace falta */
   --warn-ink: #ffb340;   /* texto chico con el tono de aviso (nivel medio, celdas en aviso); en oscuro es el --accent-2 de hoy */
@@ -216,13 +211,6 @@
   --icon3d-ambient: .25;
   --icon3d-glow: .22;
   /* galaxia que refleja el visor del casco (helmet.js): fondo, banda, nebulosas (listas), polvo, estrellas; --galaxy-k atenua todo (numero) */
-  --galaxy-bg: #01020a;
-  --galaxy-band: rgba(255, 238, 214, .3), rgba(150, 170, 255, .15);
-  --galaxy-nebula: rgba(255, 90, 170, .2), rgba(90, 140, 255, .24), rgba(255, 170, 80, .14), rgba(120, 255, 220, .12), rgba(170, 110, 255, .2);
-  --galaxy-dust: rgba(0, 0, 6, .55);
-  --galaxy-star: rgb(255, 245, 230);
-  --galaxy-star-2: rgb(200, 220, 255);
-  --galaxy-bright: rgba(255, 255, 255, .95), rgba(190, 215, 255, .4);
   --galaxy-k: 1;
 }
 
@@ -232,13 +220,13 @@ html[data-theme="bubbles"][data-mode="light"] {
   --bg-sky-1: #f4fbff; --bg-sky-2: #d6eeff; --bg-sky-3: #a9dcff; --bg-sky-4: #e9f6ff;
   --surface: rgba(255, 255, 255, .72); --surface-2: rgba(255, 255, 255, .55); --surface-raised: rgba(255, 255, 255, .85);
   --glass-blur: blur(18px) saturate(140%);
-  --ink: #0b2545; --ink-muted: #3d5a80; --ink-faint: #58718f; --ink-on-accent: #fff;
+  --ink: #0b2545; --ink-muted: #3d5a80; --ink-faint: #58718f;
   --line: rgba(11, 37, 69, .14); --line-strong: rgba(11, 37, 69, .28); --edge-neon: rgba(10, 111, 214, .28);
   --accent: #0a6fd6; --accent-2: #c76a00; --accent-3: #6a4bd6; --ok: #11885a; --bad: #d43c3c; --warn: #b86e00;
   --glow: rgba(10, 111, 214, .22);
   --shadow-1: 0 6px 24px rgba(20, 60, 110, .14); --shadow-2: 0 16px 48px rgba(20, 60, 110, .18);
   --halo: rgba(255, 255, 255, .9);
-  --map-bg: #e6f1fb; --map-land: #f7f9fc; --map-water: #bfdcf5; --map-label: #1b2f4a; --map-label-halo: rgba(255, 255, 255, .9);
+  --map-land: #f7f9fc; --map-water: #bfdcf5; --map-label: #1b2f4a; --map-label-halo: rgba(255, 255, 255, .9);
   --map-fog: rgb(233, 243, 255); --map-fog-high: rgb(169, 208, 245); --map-space: rgb(220, 235, 250); --map-stars: 0;
   --tile-filter: none;
   /* globo: contorno de paises, terreno (vegetacion, nieve, relieve), cobertura del fondo "Colores" (bosque, matorral, pasto,
@@ -251,7 +239,6 @@ html[data-theme="bubbles"][data-mode="light"] {
   --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #9aa1ad 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #9aa1ad 0 1%, transparent 2%), #e6e8ec;
   /* ---- armazon (Task 5) ---- */
   /* tonos para mezclar con color-mix (en claro algunos llevan alfa para atenuar brillos y sombras) */
-  --hi: #fff;
   --fill: #0b2545;
   --tint: #0b2545;
   --neon: rgba(10, 111, 214, .45);
@@ -263,7 +250,6 @@ html[data-theme="bubbles"][data-mode="light"] {
   --ink-strong: #06182f;
   --ink-soft: #1d3a5f;
   --ink-soft-2: #2a4a72;
-  --ink-on-warm: #1b1000;
   --accent-ink: #fff;
   --ok-deep: #11885a;
   --up-ink: #0e7a50;
@@ -341,8 +327,6 @@ html[data-theme="bubbles"][data-mode="light"] {
   --rock-1: #a39a93;
   --rock-2: #6f6761;
   --rock-3: #3f3a36;
-  --rock-shade: #000;
-  --rock-ink: #fff4e6;
   --fire-1: rgb(200, 90, 40);
   --fire-2: rgb(210, 120, 60);
   --fire-3: rgb(220, 150, 100);
@@ -366,7 +350,6 @@ html[data-theme="bubbles"][data-mode="light"] {
   --map-glow-core: #4cb0ff;
   /* ---- paneles (Task 6): resumen, KPI, graficas, inicio Asistente, Sentiment y su celular ---- */
   /* tonos para mezclar: --lo sombra pura de volumen (esferas, fotos), --tint-hi borde de cristal, --sel fila elegida, --veil velo del pie de tarjeta */
-  --lo: #000;
   --tint-hi: #0b2545;
   --sel: #d3e8ff;
   --veil: rgb(244, 249, 255);
@@ -409,7 +392,6 @@ html[data-theme="bubbles"][data-mode="light"] {
   --app-line: rgba(11, 26, 46, .12);
   --app-panel: rgb(255, 255, 255);
   --app-slide: linear-gradient(165deg, rgba(255, 255, 255, .96), rgba(234, 243, 253, .96));
-  --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
   --emo-halo: 0 0 1px rgba(11, 37, 69, .85), 0 1px 3px rgba(11, 37, 69, .45);   /* halo del nombre de la emocion (color de datos) para que se lea sobre el fondo */
   --tone-halo: 0 0 1px rgba(11, 37, 69, .7), 0 1px 2px rgba(11, 37, 69, .35);   /* halo del texto pintado con un color de datos (--c) dentro de la app del celular; en oscuro no hace falta */
   --warn-ink: #9a5a00;   /* texto chico con el tono de aviso (nivel medio, celdas en aviso); en oscuro es el --accent-2 de hoy */
@@ -418,13 +400,6 @@ html[data-theme="bubbles"][data-mode="light"] {
   --icon3d-ambient: .45;
   --icon3d-glow: .1;
   /* galaxia que refleja el visor del casco (helmet.js): fondo, banda, nebulosas (listas), polvo, estrellas; --galaxy-k atenua todo (numero) */
-  --galaxy-bg: #01020a;
-  --galaxy-band: rgba(255, 238, 214, .3), rgba(150, 170, 255, .15);
-  --galaxy-nebula: rgba(255, 90, 170, .2), rgba(90, 140, 255, .24), rgba(255, 170, 80, .14), rgba(120, 255, 220, .12), rgba(170, 110, 255, .2);
-  --galaxy-dust: rgba(0, 0, 6, .55);
-  --galaxy-star: rgb(255, 245, 230);
-  --galaxy-star-2: rgb(200, 220, 255);
-  --galaxy-bright: rgba(255, 255, 255, .95), rgba(190, 215, 255, .4);
   --galaxy-k: .45;
 }
 
@@ -434,13 +409,13 @@ html[data-theme="space"][data-mode="dark"] {
   --bg-sky-1: #000000; --bg-sky-2: #05060b; --bg-sky-3: #07080e; --bg-sky-4: #000000;
   --surface: rgba(12, 14, 22, .68); --surface-2: rgba(255, 255, 255, .04); --surface-raised: rgba(30, 32, 46, .6);
   --glass-blur: blur(18px) saturate(150%);
-  --ink: #eef2ff; --ink-muted: #8b95ad; --ink-faint: #7f98c2; --ink-on-accent: #fff;
+  --ink: #eef2ff; --ink-muted: #8b95ad; --ink-faint: #7f98c2;
   --line: rgba(200, 212, 255, .16); --line-strong: rgba(200, 212, 255, .32); --edge-neon: rgba(196, 208, 255, .26);
   --accent: #9ec5ff; --accent-2: #ffb340; --accent-3: #a98bff; --ok: #2bd988; --bad: #ff6b6b; --warn: #ffb340;
   --glow: rgba(158, 197, 255, .3);
   --shadow-1: 0 10px 40px rgba(0, 0, 0, .6); --shadow-2: 0 16px 56px rgba(0, 0, 0, .7);
   --halo: rgba(0, 0, 0, .85);
-  --map-bg: #12182a; --map-land: #1a2438; --map-water: #12182a; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
+  --map-land: #1a2438; --map-water: #12182a; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
   --map-fog: rgb(186, 210, 235); --map-fog-high: rgb(36, 92, 223); --map-space: rgb(8, 10, 20); --map-stars: .7;
   --tile-filter: grayscale(1) brightness(.42) contrast(1.25) sepia(1) hue-rotate(175deg) saturate(2.6);
   /* globo: contorno de paises, terreno (vegetacion, nieve, relieve), cobertura del fondo "Colores" (bosque, matorral, pasto,
@@ -453,7 +428,6 @@ html[data-theme="space"][data-mode="dark"] {
   --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #fff 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #fff 0 1%, transparent 2%), #000;
   /* ---- armazon (Task 5) ---- */
   /* tonos para mezclar con color-mix (en claro algunos llevan alfa para atenuar brillos y sombras) */
-  --hi: #fff;
   --fill: #fff;
   --tint: rgb(130, 190, 255);
   --neon: #4cc9ff;
@@ -465,7 +439,6 @@ html[data-theme="space"][data-mode="dark"] {
   --ink-strong: #fff;
   --ink-soft: #cfe6ff;
   --ink-soft-2: #bcd8f5;
-  --ink-on-warm: #1b1000;
   --accent-ink: #04101f;
   --ok-deep: #12a150;
   --up-ink: #4ee6a1;
@@ -543,8 +516,6 @@ html[data-theme="space"][data-mode="dark"] {
   --rock-1: #857b74;
   --rock-2: #4b4541;
   --rock-3: #1e1b19;
-  --rock-shade: #000;
-  --rock-ink: #fff4e6;
   --fire-1: rgb(255, 95, 45);
   --fire-2: rgb(255, 145, 75);
   --fire-3: rgb(255, 185, 120);
@@ -568,7 +539,6 @@ html[data-theme="space"][data-mode="dark"] {
   --map-glow-core: #8fe3ff;
   /* ---- paneles (Task 6): resumen, KPI, graficas, inicio Asistente, Sentiment y su celular ---- */
   /* tonos para mezclar: --lo sombra pura de volumen (esferas, fotos), --tint-hi borde de cristal, --sel fila elegida, --veil velo del pie de tarjeta */
-  --lo: #000;
   --tint-hi: rgb(170, 214, 255);
   --sel: rgb(40, 80, 160);
   --veil: rgb(5, 12, 28);
@@ -611,7 +581,6 @@ html[data-theme="space"][data-mode="dark"] {
   --app-line: rgba(255, 255, 255, .13);
   --app-panel: rgb(16, 24, 52);
   --app-slide: linear-gradient(165deg, rgba(36, 56, 116, .8), rgba(10, 16, 40, .94));
-  --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
   --emo-halo: 0 2px 0 rgba(0, 0, 0, .25);   /* halo del nombre de la emocion (color de datos) para que se lea sobre el fondo */
   --tone-halo: 0 0 transparent;   /* halo del texto pintado con un color de datos (--c) dentro de la app del celular; en oscuro no hace falta */
   --warn-ink: #ffb340;   /* texto chico con el tono de aviso (nivel medio, celdas en aviso); en oscuro es el --accent-2 de hoy */
@@ -620,13 +589,6 @@ html[data-theme="space"][data-mode="dark"] {
   --icon3d-ambient: .25;
   --icon3d-glow: .22;
   /* galaxia que refleja el visor del casco (helmet.js): fondo, banda, nebulosas (listas), polvo, estrellas; --galaxy-k atenua todo (numero) */
-  --galaxy-bg: #01020a;
-  --galaxy-band: rgba(255, 238, 214, .3), rgba(150, 170, 255, .15);
-  --galaxy-nebula: rgba(255, 90, 170, .2), rgba(90, 140, 255, .24), rgba(255, 170, 80, .14), rgba(120, 255, 220, .12), rgba(170, 110, 255, .2);
-  --galaxy-dust: rgba(0, 0, 6, .55);
-  --galaxy-star: rgb(255, 245, 230);
-  --galaxy-star-2: rgb(200, 220, 255);
-  --galaxy-bright: rgba(255, 255, 255, .95), rgba(190, 215, 255, .4);
   --galaxy-k: 1;
 }
 
@@ -636,13 +598,13 @@ html[data-theme="space"][data-mode="light"] {
   --bg-sky-1: #f6f7f9; --bg-sky-2: #e8eaee; --bg-sky-3: #dcdfe5; --bg-sky-4: #f1f2f5;
   --surface: rgba(255, 255, 255, .78); --surface-2: rgba(255, 255, 255, .6); --surface-raised: rgba(255, 255, 255, .9);
   --glass-blur: blur(18px) saturate(120%);
-  --ink: #1d1f24; --ink-muted: #4e5461; --ink-faint: #6a7079; --ink-on-accent: #fff;
+  --ink: #1d1f24; --ink-muted: #4e5461; --ink-faint: #6a7079;
   --line: rgba(29, 31, 36, .13); --line-strong: rgba(29, 31, 36, .26); --edge-neon: rgba(199, 84, 0, .26);
   --accent: #c45300; --accent-2: #e07a1f; --accent-3: #6a4bd6; --ok: #11885a; --bad: #d43c3c; --warn: #b86e00;
   --glow: rgba(224, 122, 31, .24);
   --shadow-1: 0 6px 24px rgba(30, 32, 40, .12); --shadow-2: 0 16px 48px rgba(30, 32, 40, .16);
   --halo: rgba(255, 255, 255, .9);
-  --map-bg: #eceef1; --map-land: #fafafa; --map-water: #cad9e8; --map-label: #23262d; --map-label-halo: rgba(255, 255, 255, .9);
+  --map-land: #fafafa; --map-water: #cad9e8; --map-label: #23262d; --map-label-halo: rgba(255, 255, 255, .9);
   --map-fog: rgb(240, 241, 244); --map-fog-high: rgb(210, 214, 222); --map-space: rgb(228, 230, 235); --map-stars: 0;
   --tile-filter: none;
   /* globo: contorno de paises, terreno (vegetacion, nieve, relieve), cobertura del fondo "Colores" (bosque, matorral, pasto,
@@ -655,7 +617,6 @@ html[data-theme="space"][data-mode="light"] {
   --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #9aa1ad 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #9aa1ad 0 1%, transparent 2%), #e6e8ec;
   /* ---- armazon (Task 5) ---- */
   /* tonos para mezclar con color-mix (en claro algunos llevan alfa para atenuar brillos y sombras) */
-  --hi: #fff;
   --fill: #1d1f24;
   --tint: #1d1f24;
   --neon: rgba(199, 84, 0, .4);
@@ -667,7 +628,6 @@ html[data-theme="space"][data-mode="light"] {
   --ink-strong: #0f1014;
   --ink-soft: #2c3038;
   --ink-soft-2: #3a3f48;
-  --ink-on-warm: #1b1000;
   --accent-ink: #fff;
   --ok-deep: #11885a;
   --up-ink: #0e7a50;
@@ -745,8 +705,6 @@ html[data-theme="space"][data-mode="light"] {
   --rock-1: #a39a93;
   --rock-2: #6f6761;
   --rock-3: #3f3a36;
-  --rock-shade: #000;
-  --rock-ink: #fff4e6;
   --fire-1: rgb(200, 90, 40);
   --fire-2: rgb(210, 120, 60);
   --fire-3: rgb(220, 150, 100);
@@ -770,7 +728,6 @@ html[data-theme="space"][data-mode="light"] {
   --map-glow-core: #e07a1f;
   /* ---- paneles (Task 6): resumen, KPI, graficas, inicio Asistente, Sentiment y su celular ---- */
   /* tonos para mezclar: --lo sombra pura de volumen (esferas, fotos), --tint-hi borde de cristal, --sel fila elegida, --veil velo del pie de tarjeta */
-  --lo: #000;
   --tint-hi: #1d1f24;
   --sel: #f3e3d6;
   --veil: rgb(247, 248, 250);
@@ -813,7 +770,6 @@ html[data-theme="space"][data-mode="light"] {
   --app-line: rgba(22, 24, 29, .12);
   --app-panel: rgb(255, 255, 255);
   --app-slide: linear-gradient(165deg, rgba(255, 255, 255, .96), rgba(240, 241, 244, .96));
-  --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
   --emo-halo: 0 0 1px rgba(29, 31, 36, .85), 0 1px 3px rgba(29, 31, 36, .45);   /* halo del nombre de la emocion (color de datos) para que se lea sobre el fondo */
   --tone-halo: 0 0 1px rgba(29, 31, 36, .7), 0 1px 2px rgba(29, 31, 36, .35);   /* halo del texto pintado con un color de datos (--c) dentro de la app del celular; en oscuro no hace falta */
   --warn-ink: #8a5200;   /* texto chico con el tono de aviso (nivel medio, celdas en aviso); en oscuro es el --accent-2 de hoy */
@@ -822,6 +778,18 @@ html[data-theme="space"][data-mode="light"] {
   --icon3d-ambient: .45;
   --icon3d-glow: .1;
   /* galaxia que refleja el visor del casco (helmet.js): fondo, banda, nebulosas (listas), polvo, estrellas; --galaxy-k atenua todo (numero) */
+  --galaxy-k: .45;
+}
+
+/* ---------- constantes: tokens con el mismo valor en los 4 bloques tema x modo (no cambian por tema ni por modo) ---------- */
+:root {
+  --ink-on-accent: #fff;
+  --hi: #fff;
+  --ink-on-warm: #1b1000;
+  --rock-shade: #000;
+  --rock-ink: #fff4e6;
+  --lo: #000;
+  --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
   --galaxy-bg: #01020a;
   --galaxy-band: rgba(255, 238, 214, .3), rgba(150, 170, 255, .15);
   --galaxy-nebula: rgba(255, 90, 170, .2), rgba(90, 140, 255, .24), rgba(255, 170, 80, .14), rgba(120, 255, 220, .12), rgba(170, 110, 255, .2);
@@ -829,7 +797,6 @@ html[data-theme="space"][data-mode="light"] {
   --galaxy-star: rgb(255, 245, 230);
   --galaxy-star-2: rgb(200, 220, 255);
   --galaxy-bright: rgba(255, 255, 255, .95), rgba(190, 215, 255, .4);
-  --galaxy-k: .45;
 }
 
 /* ---------- colorimetria de datos: igual en todos los temas y modos (bandas de cumplimiento de map-unidades.js) ---------- */

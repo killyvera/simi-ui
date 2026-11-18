@@ -16,7 +16,7 @@ const REQUIRED = [
   '--bg', '--bg-sky-1', '--bg-sky-2', '--bg-sky-3', '--bg-sky-4', '--surface', '--surface-2', '--surface-raised', '--glass-blur',
   '--ink', '--ink-muted', '--ink-faint', '--ink-on-accent', '--line', '--line-strong', '--edge-neon',
   '--accent', '--accent-2', '--accent-3', '--ok', '--bad', '--warn', '--glow', '--shadow-1', '--shadow-2', '--halo',
-  '--map-bg', '--map-land', '--map-water', '--map-label', '--map-label-halo', '--map-fog', '--map-fog-high', '--map-space',
+  '--map-land', '--map-water', '--map-label', '--map-label-halo', '--map-fog', '--map-fog-high', '--map-space',
   '--map-stars', '--tile-filter',
 ];
 
@@ -32,7 +32,16 @@ function blocks(css) {
 let tokensCss = '';
 try { tokensCss = read('tokens.css'); } catch { /* el primer test lo reporta */ }
 const ALL = blocks(tokensCss);
-const block = (t, m) => ALL.find((b) => b.selector.split(',').some((s) => s.includes(`[data-theme="${t}"]`) && s.includes(`[data-mode="${m}"]`)));
+const modeBlock = (t, m) => ALL.find((b) => b.selector.split(',').some((s) => s.includes(`[data-theme="${t}"]`) && s.includes(`[data-mode="${m}"]`)));
+// Constantes: tokens con el mismo valor en todos los temas y modos; viven una sola vez en un bloque `:root` aparte.
+const CONSTANTS = ['--ink-on-accent', '--hi', '--ink-on-warm', '--rock-shade', '--rock-ink', '--lo', '--tag-bg',
+  '--galaxy-bg', '--galaxy-band', '--galaxy-nebula', '--galaxy-dust', '--galaxy-star', '--galaxy-star-2', '--galaxy-bright'];
+const rootVars = new Map(ALL.filter((b) => b.selector === ':root').flatMap((b) => [...b.vars]));
+// Un bloque tema x modo visto como lo ve el navegador: sus tokens propios mas las constantes de :root.
+const block = (t, m) => {
+  const b = modeBlock(t, m);
+  return b && { ...b, own: b.vars, vars: new Map([...rootVars, ...b.vars]) };
+};
 
 // ---- color: #rgb, #rrggbb, #rrggbbaa, rgb()/rgba() ----
 function parseColor(s) {
@@ -73,7 +82,7 @@ test('cada tema define todos los tokens en ambos modos', () => {
     const b = block(t, m);
     assert.ok(b, `falta el bloque ${t} ${m}`);
     for (const name of REQUIRED) assert.ok(b.vars.has(name), `${t} ${m}: falta ${name}`);
-    sets.push([...b.vars.keys()].sort());
+    sets.push([...b.own.keys()].sort());
   }
   for (const s of sets.slice(1)) assert.deepEqual(s, sets[0], 'los 4 bloques deben definir el mismo juego de tokens');
 });
@@ -90,6 +99,13 @@ for (const m of MODES) {
     }
   });
 }
+
+test('las constantes viven una sola vez en :root, no en los bloques por modo', () => {
+  for (const name of CONSTANTS) {
+    assert.ok(rootVars.has(name), `falta la constante ${name} en :root`);
+    for (const t of THEMES) for (const m of MODES) assert.ok(!block(t, m).own.has(name), `${t} ${m} repite la constante ${name}`);
+  }
+});
 
 test('en claro el texto sobre el acento se lee (boton activo, mensaje del usuario)', () => {
   for (const t of THEMES) {
@@ -117,7 +133,7 @@ test('los datos no cambian por modo', () => {
   for (const b of data) assert.ok(!b.selector.includes('data-mode'), `--data-* dentro de "${b.selector}"`);
 });
 
-test('tokens.css es la unica fuente de los tokens (ui.css y themes.css solo dejan alias)', () => {
+test('tokens.css es la unica fuente de los tokens (ui.css, glass.css y themes.css no los redefinen)', () => {
   const owned = new Set(blocks(tokensCss).flatMap((b) => [...b.vars.keys()]));
   for (const f of ['ui.css', 'glass.css', 'themes.css']) {
     for (const b of blocks(read(f))) for (const k of b.vars.keys()) assert.ok(!owned.has(k), `${f} redefine ${k} en "${b.selector}"`);
