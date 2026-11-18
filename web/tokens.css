@@ -8,7 +8,16 @@
    Acentos y estados: --accent, --accent-2, --accent-3, --ok, --bad, --warn.
    Efectos: --glow, --shadow-1 (tarjeta), --shadow-2 (ventana), --halo (halo de texto sobre mapa).
    Mapa: --map-* (globo Mapbox; --map-stars es un numero 0-1), --tile-filter (filtro CSS de las teselas de Leaflet).
-   Muestras de Configuracion: --sw-bubbles y --sw-space (fondo de cada tema en el modo actual). */
+   Muestras de Configuracion: --sw-bubbles y --sw-space (fondo de cada tema en el modo actual).
+   Armazon (al final de cada bloque, seccion "armazon"):
+     Tonos para mezclar: --hi (reflejo blanco), --fill (relleno translucido: blanco en oscuro, tinta en claro), --tint (borde
+       tenue), --neon (brillo), --ember (brillo calido de Espacio), --shade / --shade-k (sombra azulada / negra), --fx-blend
+       (mezcla de brillos: screen en oscuro, normal en claro). Se usan con color-mix(in srgb, var(--x) N%, transparent); en claro
+       --neon, --ember y --shade llevan alfa propio, asi el mismo N% da un brillo o una sombra mas suave.
+     Valores completos por tema y modo (degradados y sombras): --win-*, --bar-*, --deck-bg, --sum-card-*, --sky, --vignette,
+       --boot-bg, --meteor*, --milky-glow, --badge-glow, --toast-shadow, --hint-shadow.
+     Menu radial: --sec-<seccion> y --sec-<seccion>-glow, --pop-palette (lista que lee radial-menu.js); burbujas: --bubble-*,
+       --iri-*; meteoritos: --rock-*, --fire-*. Tarjetas del mapa: --card-*, --map-glow-*. */
 
 /* ---------- Burbujas oscuro (y valor por omision si <html> aun no tiene atributos) ---------- */
 :root, html[data-theme="bubbles"][data-mode="dark"] {
@@ -27,6 +36,120 @@
   --tile-filter: grayscale(1) brightness(.42) contrast(1.25) sepia(1) hue-rotate(175deg) saturate(2.6);
   --sw-bubbles: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #072a6b, #0e56c4 55%, #4cc9ff);
   --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #fff 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #fff 0 1%, transparent 2%), #000;
+  /* ---- armazon (Task 5) ---- */
+  /* tonos para mezclar con color-mix (en claro algunos llevan alfa para atenuar brillos y sombras) */
+  --hi: #fff;
+  --fill: #fff;
+  --tint: rgb(130, 190, 255);
+  --neon: #4cc9ff;
+  --ember: rgb(255, 150, 70);
+  --shade: rgb(0, 8, 32);
+  --shade-k: #000;
+  --fx-blend: screen;
+  /* tinta extra y estados */
+  --ink-strong: #fff;
+  --ink-soft: #cfe6ff;
+  --ink-soft-2: #bcd8f5;
+  --ink-on-warm: #1b1000;
+  --accent-ink: #04101f;
+  --ok-deep: #12a150;
+  --up-ink: #4ee6a1;
+  --down-ink: #ff8a7a;
+  --caution: #e5a000;
+  --rec: #e5484d;
+  --rec-1: #ff5d73;
+  --rec-2: #ff3b5c;
+  --warm-1: #ff9a2e;
+  --listen: #5aa8ff;
+  /* degradados de botones, mensajes, barras de KPI e insignia */
+  --btn-1: #1e90ff;
+  --btn-2: #4cc9ff;
+  --msg-1: #1b7dff;
+  --msg-2: #3cb8ff;
+  --meter-1: #1e6dff;
+  --meter-2: #4cc9ff;
+  --badge-1: #2f7bff;
+  --badge-2: #a98bff;
+  --badge-glow: 0 0 16px rgba(120, 130, 255, .5);
+  /* vidrio del armazon: ventanas, barras, tarjetas, chips, avisos y botones flotantes */
+  --win-bg: linear-gradient(150deg, rgba(22, 52, 104, .52), rgba(6, 16, 40, .66));
+  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 16px 56px rgba(0, 8, 32, .6), 0 0 40px rgba(50, 140, 255, .16);
+  --bar-bg: linear-gradient(150deg, rgba(24, 56, 112, .58), rgba(8, 20, 48, .72));
+  --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 10px 40px rgba(0, 8, 32, .55), 0 0 30px rgba(76, 201, 255, .18);
+  --deck-bg: linear-gradient(160deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015));
+  --sum-card-bg: linear-gradient(158deg, rgba(5, 14, 38, .94), rgba(2, 6, 20, .97));
+  --sum-card-edge: rgba(58, 118, 200, .38);
+  --sum-card-edge-on: rgba(90, 170, 255, .48);
+  --sum-card-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 14px 44px rgba(0, 4, 22, .72), 0 0 24px rgba(20, 80, 180, .12);
+  --sum-card-shadow-on: inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 48px rgba(0, 4, 24, .78), 0 0 32px rgba(76, 201, 255, .18);
+  --chip-bg: rgba(20, 48, 100, .5);
+  --toast-bg: rgba(10, 26, 58, .78);
+  --toast-shadow: 0 0 30px rgba(50, 140, 255, .25);
+  --float-bg: rgba(10, 26, 58, .7);
+  --label-bg: rgba(8, 22, 52, .72);
+  --surface-solid: #0a1a3a;
+  --popup-bg: #1b2433;
+  /* fondo de la app (cielo, resplandores, vineta, estrellas, aviso) y pantalla de carga */
+  --sky: linear-gradient(165deg, #01030a 0%, #041029 18%, #072a6b 36%, #0a46a8 47%, #1f86e6 51%, #0a3c92 58%, #051a44 76%, #01030a 100%);
+  --orb-1: #1f7bff99;
+  --orb-2: #4fe1ff55;
+  --orb-3: #7a4bff55;
+  --vignette: radial-gradient(ellipse at 50% 48%, transparent 40%, #01030ad0 100%);
+  --star: #fff;
+  --star-2: #dbe8ff;
+  --hint-ink: #bcd4f6;
+  --hint-shadow: 0 0 14px #1a6bff88;
+  --boot-bg: radial-gradient(60% 50% at 50% 45%, rgba(10, 40, 110, .55), rgba(2, 6, 15, .92) 100%);
+  /* menu radial: color y brillo por seccion, paleta de la explosion */
+  --sec-map: #4cc9ff;
+  --sec-map-glow: rgba(76, 201, 255, .42);
+  --sec-chat: #3be0a8;
+  --sec-chat-glow: rgba(59, 224, 168, .38);
+  --sec-kpi: #ffb340;
+  --sec-kpi-glow: rgba(255, 179, 64, .4);
+  --sec-summary: #a98bff;
+  --sec-summary-glow: rgba(169, 139, 255, .42);
+  --sec-mic: #4fe1f0;
+  --sec-mic-glow: rgba(79, 225, 240, .4);
+  --sec-sentiment: #ff7ab8;
+  --sec-sentiment-glow: rgba(255, 122, 184, .42);
+  --sec-settings: #a9bde0;
+  --sec-settings-glow: rgba(169, 189, 224, .4);
+  --pop-palette: #ff6ad5, #6ad8ff, #7affc2, #ffe66a, #ffffff, #a98bff;
+  /* burbujas (Burbujas): borde, reflejo e iridiscencia */
+  --bubble-edge: rgba(255, 255, 255, .38);
+  --bubble-edge-on: rgba(255, 255, 255, .8);
+  --iri-pink: #ff6ad5;
+  --iri-cyan: #6ad8ff;
+  --iri-mint: #7affc2;
+  --iri-gold: #ffe66a;
+  --iri-orange: #ff9a6a;
+  /* meteoritos (Espacio): roca, estela, meteoros de fondo y via lactea */
+  --rock-1: #857b74;
+  --rock-2: #4b4541;
+  --rock-3: #1e1b19;
+  --rock-shade: #000;
+  --rock-ink: #fff4e6;
+  --fire-1: rgb(255, 95, 45);
+  --fire-2: rgb(255, 145, 75);
+  --fire-3: rgb(255, 185, 120);
+  --fire-hot: #fff;
+  --fire-glow: #ff7a2e;
+  --meteor: linear-gradient(90deg, transparent 0%, rgba(255, 120, 50, .04) 35%, rgba(255, 170, 90, .18) 62%, rgba(255, 215, 175, .55) 84%, rgba(255, 248, 235, .92) 96%, #fff 100%);
+  --meteor-glow: drop-shadow(0 0 4px rgba(255, 200, 140, .75)) drop-shadow(0 0 14px rgba(255, 110, 50, .35));
+  --milky-glow: radial-gradient(ellipse 62% 17% at 50% 50%, rgba(255, 238, 212, .42), transparent 72%), radial-gradient(ellipse 78% 32% at 40% 52%, rgba(130, 150, 255, .26), transparent 74%), radial-gradient(ellipse 66% 26% at 64% 46%, rgba(255, 150, 190, .18), transparent 72%), radial-gradient(ellipse 92% 44% at 50% 50%, rgba(80, 100, 210, .18), transparent 78%);
+  /* tarjetas del mapa (ficha, leyenda, selector de pais, botones de vista) y brillo del contorno */
+  --card-hi: rgb(24, 44, 86);
+  --card-lo: rgb(6, 12, 30);
+  --card-btn: rgb(12, 20, 40);
+  --card-accent: #7ec8ff;
+  --card-sheen: #a0dcff;
+  --card-muted: #8fb6e0;
+  --card-faint: #8fa6c4;
+  --card-fra: #8ee0a8;
+  --card-deep: #2f7bff;
+  --map-glow-wide: #2fa8ff;
+  --map-glow-core: #8fe3ff;
 }
 
 /* ---------- Burbujas claro: cielo celeste y blanco, vidrio blanco, tinta azul marino ---------- */
@@ -35,7 +158,7 @@ html[data-theme="bubbles"][data-mode="light"] {
   --bg-sky-1: #f4fbff; --bg-sky-2: #d6eeff; --bg-sky-3: #a9dcff; --bg-sky-4: #e9f6ff;
   --surface: rgba(255, 255, 255, .72); --surface-2: rgba(255, 255, 255, .55); --surface-raised: rgba(255, 255, 255, .85);
   --glass-blur: blur(18px) saturate(140%);
-  --ink: #0b2545; --ink-muted: #3d5a80; --ink-faint: #6b84a3; --ink-on-accent: #fff;
+  --ink: #0b2545; --ink-muted: #3d5a80; --ink-faint: #58718f; --ink-on-accent: #fff;
   --line: rgba(11, 37, 69, .14); --line-strong: rgba(11, 37, 69, .28); --edge-neon: rgba(10, 111, 214, .28);
   --accent: #0a6fd6; --accent-2: #c76a00; --accent-3: #6a4bd6; --ok: #11885a; --bad: #d43c3c; --warn: #b86e00;
   --glow: rgba(10, 111, 214, .22);
@@ -46,6 +169,120 @@ html[data-theme="bubbles"][data-mode="light"] {
   --tile-filter: none;
   --sw-bubbles: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #d6eeff, #7cc4ff 55%, #0a6fd6);
   --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #9aa1ad 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #9aa1ad 0 1%, transparent 2%), #e6e8ec;
+  /* ---- armazon (Task 5) ---- */
+  /* tonos para mezclar con color-mix (en claro algunos llevan alfa para atenuar brillos y sombras) */
+  --hi: #fff;
+  --fill: #0b2545;
+  --tint: #0b2545;
+  --neon: rgba(10, 111, 214, .45);
+  --ember: rgba(224, 122, 31, .35);
+  --shade: rgba(20, 60, 110, .3);
+  --shade-k: rgba(20, 40, 70, .28);
+  --fx-blend: normal;
+  /* tinta extra y estados */
+  --ink-strong: #06182f;
+  --ink-soft: #1d3a5f;
+  --ink-soft-2: #2a4a72;
+  --ink-on-warm: #1b1000;
+  --accent-ink: #fff;
+  --ok-deep: #11885a;
+  --up-ink: #0e7a50;
+  --down-ink: #c0392b;
+  --caution: #b86e00;
+  --rec: #d93a40;
+  --rec-1: #f04a62;
+  --rec-2: #e0304f;
+  --warm-1: #e8892a;
+  --listen: #2a7de0;
+  /* degradados de botones, mensajes, barras de KPI e insignia */
+  --btn-1: #0a6fd6;
+  --btn-2: #2b8ff0;
+  --msg-1: #0a5fc0;
+  --msg-2: #0a6fd6;
+  --meter-1: #0a6fd6;
+  --meter-2: #4cb0ff;
+  --badge-1: #0a6fd6;
+  --badge-2: #6a4bd6;
+  --badge-glow: 0 0 10px rgba(10, 111, 214, .18);
+  /* vidrio del armazon: ventanas, barras, tarjetas, chips, avisos y botones flotantes */
+  --win-bg: linear-gradient(150deg, rgba(255, 255, 255, .8), rgba(232, 244, 255, .7));
+  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 16px 48px rgba(20, 60, 110, .18);
+  --bar-bg: linear-gradient(150deg, rgba(255, 255, 255, .88), rgba(236, 246, 255, .8));
+  --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 8px 28px rgba(20, 60, 110, .16);
+  --deck-bg: linear-gradient(160deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .55));
+  --sum-card-bg: linear-gradient(158deg, rgba(255, 255, 255, .94), rgba(240, 247, 255, .96));
+  --sum-card-edge: rgba(10, 111, 214, .22);
+  --sum-card-edge-on: rgba(10, 111, 214, .4);
+  --sum-card-shadow: 0 10px 32px rgba(20, 60, 110, .14);
+  --sum-card-shadow-on: 0 14px 40px rgba(20, 60, 110, .2);
+  --chip-bg: rgba(255, 255, 255, .8);
+  --toast-bg: rgba(255, 255, 255, .9);
+  --toast-shadow: 0 6px 24px rgba(20, 60, 110, .16);
+  --float-bg: rgba(255, 255, 255, .82);
+  --label-bg: rgba(255, 255, 255, .88);
+  --surface-solid: #f4f9ff;
+  --popup-bg: #fff;
+  /* fondo de la app (cielo, resplandores, vineta, estrellas, aviso) y pantalla de carga */
+  --sky: linear-gradient(165deg, #f4fbff 0%, #e6f4ff 18%, #c9e8ff 36%, #addcff 47%, #93d0ff 51%, #b8e2ff 58%, #d9efff 76%, #f4fbff 100%);
+  --orb-1: #ffffffcc;
+  --orb-2: #7cd0ff55;
+  --orb-3: #b9a8ff44;
+  --vignette: radial-gradient(ellipse at 50% 48%, transparent 45%, rgba(120, 170, 225, .28) 100%);
+  --star: #fff;
+  --star-2: #fff;
+  --hint-ink: #3d5a80;
+  --hint-shadow: none;
+  --boot-bg: radial-gradient(60% 50% at 50% 45%, rgba(255, 255, 255, .7), rgba(217, 238, 255, .95) 100%);
+  /* menu radial: color y brillo por seccion, paleta de la explosion */
+  --sec-map: #0a6fd6;
+  --sec-map-glow: rgba(10, 111, 214, .14);
+  --sec-chat: #0e8a62;
+  --sec-chat-glow: rgba(14, 138, 98, .14);
+  --sec-kpi: #b86e00;
+  --sec-kpi-glow: rgba(184, 110, 0, .14);
+  --sec-summary: #6a4bd6;
+  --sec-summary-glow: rgba(106, 75, 214, .14);
+  --sec-mic: #0a8aa0;
+  --sec-mic-glow: rgba(10, 138, 160, .14);
+  --sec-sentiment: #c8327e;
+  --sec-sentiment-glow: rgba(200, 50, 126, .14);
+  --sec-settings: #4a5f84;
+  --sec-settings-glow: rgba(74, 95, 132, .14);
+  --pop-palette: #e04fb8, #2aa6e6, #22c48a, #e0b820, #7cc4ff, #6a4bd6;
+  /* burbujas (Burbujas): borde, reflejo e iridiscencia */
+  --bubble-edge: rgba(11, 37, 69, .3);
+  --bubble-edge-on: rgba(11, 37, 69, .55);
+  --iri-pink: #e04fb8;
+  --iri-cyan: #2aa6e6;
+  --iri-mint: #22c48a;
+  --iri-gold: #e0b820;
+  --iri-orange: #ee7a45;
+  /* meteoritos (Espacio): roca, estela, meteoros de fondo y via lactea */
+  --rock-1: #a39a93;
+  --rock-2: #6f6761;
+  --rock-3: #3f3a36;
+  --rock-shade: #000;
+  --rock-ink: #fff4e6;
+  --fire-1: rgb(200, 90, 40);
+  --fire-2: rgb(210, 120, 60);
+  --fire-3: rgb(220, 150, 100);
+  --fire-hot: #c98b5e;
+  --fire-glow: #e07a1f;
+  --meteor: linear-gradient(90deg, transparent 0%, rgba(150, 120, 95, .05) 35%, rgba(140, 115, 95, .16) 62%, rgba(120, 105, 95, .34) 84%, rgba(105, 98, 95, .55) 96%, rgba(95, 92, 92, .7) 100%);
+  --meteor-glow: drop-shadow(0 0 3px rgba(255, 255, 255, .7));
+  --milky-glow: radial-gradient(ellipse 62% 17% at 50% 50%, rgba(255, 255, 255, .7), transparent 72%), radial-gradient(ellipse 78% 32% at 40% 52%, rgba(150, 160, 205, .14), transparent 74%), radial-gradient(ellipse 66% 26% at 64% 46%, rgba(215, 160, 180, .1), transparent 72%), radial-gradient(ellipse 92% 44% at 50% 50%, rgba(255, 255, 255, .35), transparent 78%);
+  /* tarjetas del mapa (ficha, leyenda, selector de pais, botones de vista) y brillo del contorno */
+  --card-hi: #fff;
+  --card-lo: rgb(234, 244, 255);
+  --card-btn: #fff;
+  --card-accent: #0a6fd6;
+  --card-sheen: #7cc4ff;
+  --card-muted: #3d5a80;
+  --card-faint: #4a6688;
+  --card-fra: #1a7f45;
+  --card-deep: #0a5fc0;
+  --map-glow-wide: #0a6fd6;
+  --map-glow-core: #4cb0ff;
 }
 
 /* ---------- Espacio oscuro: negro profundo, acento azul hielo ---------- */
@@ -54,7 +291,7 @@ html[data-theme="space"][data-mode="dark"] {
   --bg-sky-1: #000000; --bg-sky-2: #05060b; --bg-sky-3: #07080e; --bg-sky-4: #000000;
   --surface: rgba(12, 14, 22, .68); --surface-2: rgba(255, 255, 255, .04); --surface-raised: rgba(30, 32, 46, .6);
   --glass-blur: blur(18px) saturate(150%);
-  --ink: #eef2ff; --ink-muted: #8b95ad; --ink-faint: #6b7590; --ink-on-accent: #fff;
+  --ink: #eef2ff; --ink-muted: #8b95ad; --ink-faint: #7f98c2; --ink-on-accent: #fff;
   --line: rgba(200, 212, 255, .16); --line-strong: rgba(200, 212, 255, .32); --edge-neon: rgba(196, 208, 255, .26);
   --accent: #9ec5ff; --accent-2: #ffb340; --accent-3: #a98bff; --ok: #2bd988; --bad: #ff6b6b; --warn: #ffb340;
   --glow: rgba(158, 197, 255, .3);
@@ -65,6 +302,120 @@ html[data-theme="space"][data-mode="dark"] {
   --tile-filter: grayscale(1) brightness(.42) contrast(1.25) sepia(1) hue-rotate(175deg) saturate(2.6);
   --sw-bubbles: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #072a6b, #0e56c4 55%, #4cc9ff);
   --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #fff 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #fff 0 1%, transparent 2%), #000;
+  /* ---- armazon (Task 5) ---- */
+  /* tonos para mezclar con color-mix (en claro algunos llevan alfa para atenuar brillos y sombras) */
+  --hi: #fff;
+  --fill: #fff;
+  --tint: rgb(130, 190, 255);
+  --neon: #4cc9ff;
+  --ember: rgb(255, 150, 70);
+  --shade: rgb(0, 8, 32);
+  --shade-k: #000;
+  --fx-blend: screen;
+  /* tinta extra y estados */
+  --ink-strong: #fff;
+  --ink-soft: #cfe6ff;
+  --ink-soft-2: #bcd8f5;
+  --ink-on-warm: #1b1000;
+  --accent-ink: #04101f;
+  --ok-deep: #12a150;
+  --up-ink: #4ee6a1;
+  --down-ink: #ff8a7a;
+  --caution: #e5a000;
+  --rec: #e5484d;
+  --rec-1: #ff5d73;
+  --rec-2: #ff3b5c;
+  --warm-1: #ff9a2e;
+  --listen: #5aa8ff;
+  /* degradados de botones, mensajes, barras de KPI e insignia */
+  --btn-1: #3d5bd6;
+  --btn-2: #8fb0ff;
+  --msg-1: #3d5bd6;
+  --msg-2: #7ea3ff;
+  --meter-1: #ff7a3a;
+  --meter-2: #ffc46b;
+  --badge-1: #ff7a3a;
+  --badge-2: #ffb347;
+  --badge-glow: 0 0 16px rgba(255, 150, 70, .45);
+  /* vidrio del armazon: ventanas, barras, tarjetas, chips, avisos y botones flotantes */
+  --win-bg: linear-gradient(150deg, rgba(30, 32, 46, .6), rgba(6, 7, 12, .74));
+  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 56px rgba(0, 0, 0, .7), 0 0 30px rgba(158, 197, 255, .08);
+  --bar-bg: linear-gradient(150deg, rgba(30, 32, 46, .62), rgba(6, 7, 12, .78));
+  --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 40px rgba(0, 0, 0, .7), 0 0 22px rgba(158, 197, 255, .1);
+  --deck-bg: linear-gradient(160deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .01));
+  --sum-card-bg: linear-gradient(158deg, rgba(5, 14, 38, .94), rgba(2, 6, 20, .97));
+  --sum-card-edge: rgba(58, 118, 200, .38);
+  --sum-card-edge-on: rgba(90, 170, 255, .48);
+  --sum-card-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 14px 44px rgba(0, 4, 22, .72), 0 0 24px rgba(20, 80, 180, .12);
+  --sum-card-shadow-on: inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 48px rgba(0, 4, 24, .78), 0 0 32px rgba(76, 201, 255, .18);
+  --chip-bg: rgba(30, 32, 46, .6);
+  --toast-bg: rgba(12, 14, 22, .8);
+  --toast-shadow: 0 0 30px rgba(50, 140, 255, .25);
+  --float-bg: rgba(12, 14, 22, .8);
+  --label-bg: rgba(8, 22, 52, .72);
+  --surface-solid: #0a1a3a;
+  --popup-bg: #1b2433;
+  /* fondo de la app (cielo, resplandores, vineta, estrellas, aviso) y pantalla de carga */
+  --sky: linear-gradient(165deg, #01030a 0%, #041029 18%, #072a6b 36%, #0a46a8 47%, #1f86e6 51%, #0a3c92 58%, #051a44 76%, #01030a 100%);
+  --orb-1: #1f7bff99;
+  --orb-2: #4fe1ff55;
+  --orb-3: #7a4bff55;
+  --vignette: radial-gradient(ellipse at 50% 50%, transparent 60%, #000 100%);
+  --star: #fff;
+  --star-2: #dbe8ff;
+  --hint-ink: #8b95ad;
+  --hint-shadow: none;
+  --boot-bg: radial-gradient(60% 50% at 50% 45%, rgba(10, 40, 110, .55), rgba(2, 6, 15, .92) 100%);
+  /* menu radial: color y brillo por seccion, paleta de la explosion */
+  --sec-map: #4cc9ff;
+  --sec-map-glow: rgba(76, 201, 255, .42);
+  --sec-chat: #3be0a8;
+  --sec-chat-glow: rgba(59, 224, 168, .38);
+  --sec-kpi: #ffb340;
+  --sec-kpi-glow: rgba(255, 179, 64, .4);
+  --sec-summary: #a98bff;
+  --sec-summary-glow: rgba(169, 139, 255, .42);
+  --sec-mic: #4fe1f0;
+  --sec-mic-glow: rgba(79, 225, 240, .4);
+  --sec-sentiment: #ff7ab8;
+  --sec-sentiment-glow: rgba(255, 122, 184, .42);
+  --sec-settings: #a9bde0;
+  --sec-settings-glow: rgba(169, 189, 224, .4);
+  --pop-palette: #ffb347, #ff7a3a, #ff4d2e, #ffe08a, #ffffff, #ff9d4d;
+  /* burbujas (Burbujas): borde, reflejo e iridiscencia */
+  --bubble-edge: rgba(255, 255, 255, .38);
+  --bubble-edge-on: rgba(255, 255, 255, .8);
+  --iri-pink: #ff6ad5;
+  --iri-cyan: #6ad8ff;
+  --iri-mint: #7affc2;
+  --iri-gold: #ffe66a;
+  --iri-orange: #ff9a6a;
+  /* meteoritos (Espacio): roca, estela, meteoros de fondo y via lactea */
+  --rock-1: #857b74;
+  --rock-2: #4b4541;
+  --rock-3: #1e1b19;
+  --rock-shade: #000;
+  --rock-ink: #fff4e6;
+  --fire-1: rgb(255, 95, 45);
+  --fire-2: rgb(255, 145, 75);
+  --fire-3: rgb(255, 185, 120);
+  --fire-hot: #fff;
+  --fire-glow: #ff7a2e;
+  --meteor: linear-gradient(90deg, transparent 0%, rgba(255, 120, 50, .04) 35%, rgba(255, 170, 90, .18) 62%, rgba(255, 215, 175, .55) 84%, rgba(255, 248, 235, .92) 96%, #fff 100%);
+  --meteor-glow: drop-shadow(0 0 4px rgba(255, 200, 140, .75)) drop-shadow(0 0 14px rgba(255, 110, 50, .35));
+  --milky-glow: radial-gradient(ellipse 62% 17% at 50% 50%, rgba(255, 238, 212, .42), transparent 72%), radial-gradient(ellipse 78% 32% at 40% 52%, rgba(130, 150, 255, .26), transparent 74%), radial-gradient(ellipse 66% 26% at 64% 46%, rgba(255, 150, 190, .18), transparent 72%), radial-gradient(ellipse 92% 44% at 50% 50%, rgba(80, 100, 210, .18), transparent 78%);
+  /* tarjetas del mapa (ficha, leyenda, selector de pais, botones de vista) y brillo del contorno */
+  --card-hi: rgb(24, 44, 86);
+  --card-lo: rgb(6, 12, 30);
+  --card-btn: rgb(12, 20, 40);
+  --card-accent: #7ec8ff;
+  --card-sheen: #a0dcff;
+  --card-muted: #8fb6e0;
+  --card-faint: #8fa6c4;
+  --card-fra: #8ee0a8;
+  --card-deep: #2f7bff;
+  --map-glow-wide: #2fa8ff;
+  --map-glow-core: #8fe3ff;
 }
 
 /* ---------- Espacio claro: gris perla con acentos naranja ---------- */
@@ -73,7 +424,7 @@ html[data-theme="space"][data-mode="light"] {
   --bg-sky-1: #f6f7f9; --bg-sky-2: #e8eaee; --bg-sky-3: #dcdfe5; --bg-sky-4: #f1f2f5;
   --surface: rgba(255, 255, 255, .78); --surface-2: rgba(255, 255, 255, .6); --surface-raised: rgba(255, 255, 255, .9);
   --glass-blur: blur(18px) saturate(120%);
-  --ink: #1d1f24; --ink-muted: #4e5461; --ink-faint: #80868f; --ink-on-accent: #fff;
+  --ink: #1d1f24; --ink-muted: #4e5461; --ink-faint: #6a7079; --ink-on-accent: #fff;
   --line: rgba(29, 31, 36, .13); --line-strong: rgba(29, 31, 36, .26); --edge-neon: rgba(199, 84, 0, .26);
   --accent: #c75400; --accent-2: #e07a1f; --accent-3: #6a4bd6; --ok: #11885a; --bad: #d43c3c; --warn: #b86e00;
   --glow: rgba(224, 122, 31, .24);
@@ -84,10 +435,125 @@ html[data-theme="space"][data-mode="light"] {
   --tile-filter: none;
   --sw-bubbles: radial-gradient(circle at 25% 35%, #fff9 0 4%, transparent 9%), radial-gradient(circle at 70% 60%, #fff7 0 6%, #6ad8ff55 7%, transparent 14%), linear-gradient(135deg, #d6eeff, #7cc4ff 55%, #0a6fd6);
   --sw-space: radial-gradient(circle at 70% 30%, #ffb347 0 6%, transparent 10%), radial-gradient(circle at 20% 70%, #9aa1ad 0 1.5%, transparent 3%), radial-gradient(circle at 50% 40%, #9aa1ad 0 1%, transparent 2%), #e6e8ec;
+  /* ---- armazon (Task 5) ---- */
+  /* tonos para mezclar con color-mix (en claro algunos llevan alfa para atenuar brillos y sombras) */
+  --hi: #fff;
+  --fill: #1d1f24;
+  --tint: #1d1f24;
+  --neon: rgba(199, 84, 0, .4);
+  --ember: rgba(224, 122, 31, .35);
+  --shade: rgba(30, 32, 40, .3);
+  --shade-k: rgba(20, 22, 28, .28);
+  --fx-blend: normal;
+  /* tinta extra y estados */
+  --ink-strong: #0f1014;
+  --ink-soft: #2c3038;
+  --ink-soft-2: #3a3f48;
+  --ink-on-warm: #1b1000;
+  --accent-ink: #fff;
+  --ok-deep: #11885a;
+  --up-ink: #0e7a50;
+  --down-ink: #c0392b;
+  --caution: #b86e00;
+  --rec: #d93a40;
+  --rec-1: #f04a62;
+  --rec-2: #e0304f;
+  --warm-1: #f08a35;
+  --listen: #3b6fd6;
+  /* degradados de botones, mensajes, barras de KPI e insignia */
+  --btn-1: #c75400;
+  --btn-2: #e07a1f;
+  --msg-1: #a84600;
+  --msg-2: #c75400;
+  --meter-1: #c75400;
+  --meter-2: #f0a050;
+  --badge-1: #e0661a;
+  --badge-2: #f59a40;
+  --badge-glow: 0 0 10px rgba(224, 122, 31, .2);
+  /* vidrio del armazon: ventanas, barras, tarjetas, chips, avisos y botones flotantes */
+  --win-bg: linear-gradient(150deg, rgba(255, 255, 255, .86), rgba(244, 245, 247, .78));
+  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 16px 48px rgba(30, 32, 40, .16);
+  --bar-bg: linear-gradient(150deg, rgba(255, 255, 255, .9), rgba(244, 245, 247, .84));
+  --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 8px 28px rgba(30, 32, 40, .14);
+  --deck-bg: linear-gradient(160deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .6));
+  --sum-card-bg: linear-gradient(158deg, rgba(255, 255, 255, .95), rgba(246, 247, 249, .96));
+  --sum-card-edge: rgba(29, 31, 36, .16);
+  --sum-card-edge-on: rgba(199, 84, 0, .36);
+  --sum-card-shadow: 0 10px 32px rgba(30, 32, 40, .12);
+  --sum-card-shadow-on: 0 14px 40px rgba(30, 32, 40, .18);
+  --chip-bg: rgba(255, 255, 255, .85);
+  --toast-bg: rgba(255, 255, 255, .92);
+  --toast-shadow: 0 6px 24px rgba(30, 32, 40, .14);
+  --float-bg: rgba(255, 255, 255, .86);
+  --label-bg: rgba(255, 255, 255, .9);
+  --surface-solid: #f7f8fa;
+  --popup-bg: #fff;
+  /* fondo de la app (cielo, resplandores, vineta, estrellas, aviso) y pantalla de carga */
+  --sky: linear-gradient(165deg, #f6f7f9 0%, #eceef1 36%, #dcdfe5 51%, #e8eaee 76%, #f6f7f9 100%);
+  --orb-1: #ffffffcc;
+  --orb-2: #ffffff99;
+  --orb-3: #ffffff66;
+  --vignette: radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(150, 155, 165, .3) 100%);
+  --star: #8a909b;
+  --star-2: #9aa1ad;
+  --hint-ink: #4e5461;
+  --hint-shadow: none;
+  --boot-bg: radial-gradient(60% 50% at 50% 45%, rgba(255, 255, 255, .7), rgba(230, 232, 236, .95) 100%);
+  /* menu radial: color y brillo por seccion, paleta de la explosion */
+  --sec-map: #0a6fd6;
+  --sec-map-glow: rgba(10, 111, 214, .14);
+  --sec-chat: #0e8a62;
+  --sec-chat-glow: rgba(14, 138, 98, .14);
+  --sec-kpi: #b86e00;
+  --sec-kpi-glow: rgba(184, 110, 0, .14);
+  --sec-summary: #6a4bd6;
+  --sec-summary-glow: rgba(106, 75, 214, .14);
+  --sec-mic: #0a8aa0;
+  --sec-mic-glow: rgba(10, 138, 160, .14);
+  --sec-sentiment: #c8327e;
+  --sec-sentiment-glow: rgba(200, 50, 126, .14);
+  --sec-settings: #4a5f84;
+  --sec-settings-glow: rgba(74, 95, 132, .14);
+  --pop-palette: #e07a1f, #c75400, #d9481f, #e0a830, #9aa1ad, #f08a35;
+  /* burbujas (Burbujas): borde, reflejo e iridiscencia */
+  --bubble-edge: rgba(29, 31, 36, .28);
+  --bubble-edge-on: rgba(29, 31, 36, .5);
+  --iri-pink: #e04fb8;
+  --iri-cyan: #2aa6e6;
+  --iri-mint: #22c48a;
+  --iri-gold: #e0b820;
+  --iri-orange: #ee7a45;
+  /* meteoritos (Espacio): roca, estela, meteoros de fondo y via lactea */
+  --rock-1: #a39a93;
+  --rock-2: #6f6761;
+  --rock-3: #3f3a36;
+  --rock-shade: #000;
+  --rock-ink: #fff4e6;
+  --fire-1: rgb(200, 90, 40);
+  --fire-2: rgb(210, 120, 60);
+  --fire-3: rgb(220, 150, 100);
+  --fire-hot: #c98b5e;
+  --fire-glow: #e07a1f;
+  --meteor: linear-gradient(90deg, transparent 0%, rgba(150, 120, 95, .05) 35%, rgba(140, 115, 95, .16) 62%, rgba(120, 105, 95, .34) 84%, rgba(105, 98, 95, .55) 96%, rgba(95, 92, 92, .7) 100%);
+  --meteor-glow: drop-shadow(0 0 3px rgba(255, 255, 255, .7));
+  --milky-glow: radial-gradient(ellipse 62% 17% at 50% 50%, rgba(255, 255, 255, .7), transparent 72%), radial-gradient(ellipse 78% 32% at 40% 52%, rgba(150, 160, 205, .14), transparent 74%), radial-gradient(ellipse 66% 26% at 64% 46%, rgba(215, 160, 180, .1), transparent 72%), radial-gradient(ellipse 92% 44% at 50% 50%, rgba(255, 255, 255, .35), transparent 78%);
+  /* tarjetas del mapa (ficha, leyenda, selector de pais, botones de vista) y brillo del contorno */
+  --card-hi: #fff;
+  --card-lo: rgb(240, 241, 244);
+  --card-btn: #fff;
+  --card-accent: #c75400;
+  --card-sheen: #ffb27a;
+  --card-muted: #4e5461;
+  --card-faint: #5c626d;
+  --card-fra: #1a7f45;
+  --card-deep: #a84600;
+  --map-glow-wide: #c75400;
+  --map-glow-core: #e07a1f;
 }
 
 /* ---------- colorimetria de datos: igual en todos los temas y modos (bandas de cumplimiento de map-unidades.js) ---------- */
 :root {
   --data-band-0: #288950; --data-band-1: #5ac084; --data-band-2: #d6f5e2; --data-band-3: #f5dd74; --data-band-4: #e75445;
   --data-up: #2bd988; --data-down: #ff6b6b;
+  --data-on-light: #0b1a2c; --data-on-dark: #fff;   /* texto sobre una banda clara u oscura */
 }

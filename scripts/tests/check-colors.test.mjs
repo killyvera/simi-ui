@@ -65,7 +65,7 @@ test('ALLOW y MIGRATED tienen la forma esperada', () => {
   }
 });
 
-test('MIGRATED vacio pasa: la CLI sale con 0', () => {
+test('los archivos de MIGRATED pasan: la CLI sale con 0', () => {
   const r = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });

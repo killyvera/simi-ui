@@ -1,68 +1,58 @@
-/* themes.css: temas (ver themes.js). El predeterminado es "bubbles" (glass.css). Cada tema redefine variables y, si hace falta,
-   el aspecto de los elementos del menu. Paleta de la explosion: --pop-palette (la lee radial-menu.js). Se carga despues de glass.css. */
-:root { --pop-palette: #ff6ad5, #6ad8ff, #7affc2, #ffe66a, #ffffff, #a98bff; }
-.rmenu-item[data-id="settings"] { --c: #a9bde0; --cg: rgba(169, 189, 224, .4); }
+/* themes.css: temas (ver themes.js). El predeterminado es "bubbles" (glass.css). Los colores de cada tema y modo son tokens de
+   tokens.css; aqui solo queda el aspecto propio de cada tema (meteoritos, via lactea...). Paleta de la explosion: --pop-palette
+   (token de tokens.css; la lee radial-menu.js). Se carga despues de glass.css. */
+.rmenu-item[data-id="settings"] { --c: var(--sec-settings); --cg: var(--sec-settings-glow); }
 
 /* ---------- tema ESPACIO: negro profundo, meteoritos de fondo y meteoritos como iconos ---------- */
-html[data-theme="space"] {
-  /* fondo, panel, tinta, acento, linea y brillo de este tema: en tokens.css */
-  --neon-edge: rgba(196, 208, 255, .26);
-  --pop-palette: #ffb347, #ff7a3a, #ff4d2e, #ffe08a, #ffffff, #ff9d4d;
-}
-html[data-theme="space"] body, html[data-theme="space"] body.space, html[data-theme="space"] .space-bg { background: #000; }
+/* fondo, panel, tinta, acento, linea, brillo, borde neon y paleta de la explosion de este tema: en tokens.css */
+html[data-theme="space"] body, html[data-theme="space"] body.space, html[data-theme="space"] .space-bg { background: var(--bg); }
 html[data-theme="space"] .space-bg .sky, html[data-theme="space"] .space-bg .glow { display: none; }
-html[data-theme="space"] .space-bg::after { background: radial-gradient(ellipse at 50% 50%, #0000 60%, #000 100%); }
+html[data-theme="space"] .space-bg::after { background: var(--vignette); }
 html[data-theme="space"] .space-bg .stars { opacity: 1; }
-html[data-theme="space"] body.space #hint { color: #8b95ad; text-shadow: none; }
-/* neutralizar el azul del vidrio */
-html[data-theme="space"] .win { background: linear-gradient(150deg, rgba(30, 32, 46, .6), rgba(6, 7, 12, .74)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 56px rgba(0, 0, 0, .7), 0 0 30px rgba(158, 197, 255, .08); }
-html[data-theme="space"] .deck-card { background: linear-gradient(160deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .01)); border-color: rgba(200, 212, 255, .16); }
-html[data-theme="space"] .deck-card.active { border-color: rgba(200, 212, 255, .32); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 10px 40px rgba(0, 0, 0, .6), 0 0 24px rgba(158, 197, 255, .12); }
-html[data-theme="space"] .chatBar, html[data-theme="space"] .voiceBar { background: linear-gradient(150deg, rgba(30, 32, 46, .62), rgba(6, 7, 12, .78)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 40px rgba(0, 0, 0, .7), 0 0 22px rgba(158, 197, 255, .1); }
-html[data-theme="space"] .chip, html[data-theme="space"] .deck-btn, html[data-theme="space"] .deck-body .actions button { background: rgba(30, 32, 46, .6); }
-html[data-theme="space"] .chatBar .send, html[data-theme="space"] .chatWin .send, html[data-theme="space"] .steps li::before { background: linear-gradient(135deg, #3d5bd6, #8fb0ff); box-shadow: 0 0 16px rgba(143, 176, 255, .45); }
-html[data-theme="space"] .msg.user { background: linear-gradient(135deg, #3d5bd6, #7ea3ff); box-shadow: 0 0 18px rgba(126, 163, 255, .3); }
-html[data-theme="space"] .msg.bot { background: rgba(255, 255, 255, .06); }
-html[data-theme="space"] .badge { background: linear-gradient(90deg, #ff7a3a, #ffb347); color: #1b0d00; box-shadow: 0 0 16px rgba(255, 150, 70, .45); }
-html[data-theme="space"] #toast, html[data-theme="space"] #home, html[data-theme="space"] #globe > button { background: rgba(12, 14, 22, .8); }
-html[data-theme="space"] .rg-bar i { background: linear-gradient(90deg, #ff7a3a, #ffc46b); box-shadow: 0 0 14px rgba(255, 150, 70, .5); }
-html[data-theme="space"] .spark .line { stroke: #ffb347; filter: drop-shadow(0 0 5px rgba(255, 150, 70, .8)); }
-html[data-theme="space"] .spark .area, html[data-theme="space"] .spark circle { fill: #ffb347; }
-html[data-theme="space"] .deck-dot.on span { background: linear-gradient(90deg, #ff7a3a, #ffb347); box-shadow: 0 0 14px rgba(255, 150, 70, .8); }
+html[data-theme="space"] body.space #hint { color: var(--hint-ink); text-shadow: var(--hint-shadow); }
+/* neutralizar el azul del vidrio (los valores de Espacio viven en tokens.css) */
+html[data-theme="space"] .win { background: var(--win-bg); box-shadow: var(--win-shadow); }
+html[data-theme="space"] .deck-card { background: var(--deck-bg); border-color: var(--line); }
+html[data-theme="space"] .deck-card.active { border-color: var(--line-strong); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hi) 10%, transparent), 0 10px 40px color-mix(in srgb, var(--shade-k) 60%, transparent), 0 0 24px color-mix(in srgb, var(--accent) 12%, transparent); }
+html[data-theme="space"] .chatBar, html[data-theme="space"] .voiceBar { background: var(--bar-bg); box-shadow: var(--bar-shadow); }
+html[data-theme="space"] .chip, html[data-theme="space"] .deck-btn, html[data-theme="space"] .deck-body .actions button { background: var(--chip-bg); }
+html[data-theme="space"] .chatBar .send, html[data-theme="space"] .chatWin .send, html[data-theme="space"] .steps li::before { background: linear-gradient(135deg, var(--btn-1), var(--btn-2)); box-shadow: 0 0 16px color-mix(in srgb, var(--btn-2) 45%, transparent); }
+html[data-theme="space"] .msg.user { background: linear-gradient(135deg, var(--msg-1), var(--msg-2)); box-shadow: 0 0 18px color-mix(in srgb, var(--msg-2) 30%, transparent); }
+html[data-theme="space"] .msg.bot { background: color-mix(in srgb, var(--fill) 6%, transparent); }
+html[data-theme="space"] .badge { background: linear-gradient(90deg, var(--badge-1), var(--badge-2)); color: var(--ink-on-warm); box-shadow: var(--badge-glow); }
+html[data-theme="space"] #toast, html[data-theme="space"] #home, html[data-theme="space"] #globe > button { background: var(--float-bg); }
+html[data-theme="space"] .rg-bar i { background: linear-gradient(90deg, var(--meter-1), var(--meter-2)); box-shadow: 0 0 14px color-mix(in srgb, var(--ember) 50%, transparent); }
+html[data-theme="space"] .spark .line { stroke: var(--accent-2); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ember) 80%, transparent)); }
+html[data-theme="space"] .spark .area, html[data-theme="space"] .spark circle { fill: var(--accent-2); }
+html[data-theme="space"] .deck-dot.on span { background: linear-gradient(90deg, var(--meter-1), var(--meter-2)); box-shadow: 0 0 14px color-mix(in srgb, var(--ember) 80%, transparent); }
 
-/* meteoritos de fondo (solo en este tema): estelas que cruzan la pantalla en diagonal, a ritmos distintos */
+/* meteoritos de fondo (solo en este tema): estelas que cruzan la pantalla en diagonal, a ritmos distintos. En claro, trazos suaves. */
 .space-bg .meteor { display: none; }
 html[data-theme="space"] .space-bg .meteor { display: block; position: absolute; left: var(--x); top: -18vh; width: var(--len, 140px); height: 3px; pointer-events: none;
   transform-origin: 100% 50%; rotate: -35deg; opacity: 0;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    rgba(255, 120, 50, .04) 35%,
-    rgba(255, 170, 90, .18) 62%,
-    rgba(255, 215, 175, .55) 84%,
-    rgba(255, 248, 235, .92) 96%,
-    #fff 100%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 92%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 92%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 28%, #000 72%, transparent 100%);
+  background: var(--meteor);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 18%, black 92%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, black 28%, black 72%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, black 18%, black 92%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, black 28%, black 72%, transparent 100%);
   -webkit-mask-composite: source-in; mask-composite: intersect;
-  filter: drop-shadow(0 0 4px rgba(255, 200, 140, .75)) drop-shadow(0 0 14px rgba(255, 110, 50, .35));
+  filter: var(--meteor-glow);
   animation: meteorFall var(--d, 8s) var(--delay, 0s) linear infinite; }
 @keyframes meteorFall { 0% { translate: 0 0; opacity: 0; } 4% { opacity: 1; } 22% { translate: 58vh 82vh; opacity: 1; } 28% { translate: 66vh 94vh; opacity: 0; } 100% { translate: 66vh 94vh; opacity: 0; } }
 
 /* iconos como METEORITOS: roca con crateres, borde incandescente del color de la seccion y una estela de fuego detras */
 html[data-theme="space"] .rmenu-item {
   background:
-    radial-gradient(circle at 27% 30%, rgba(255, 255, 255, .17) 0 6%, transparent 7.5%),
-    radial-gradient(circle at 70% 64%, rgba(0, 0, 0, .5) 0 9%, transparent 10.5%),
-    radial-gradient(circle at 42% 78%, rgba(0, 0, 0, .42) 0 6%, transparent 7.5%),
-    radial-gradient(circle at 78% 26%, rgba(0, 0, 0, .35) 0 5%, transparent 6.5%),
-    radial-gradient(circle at 36% 28%, #857b74 0%, #4b4541 46%, #1e1b19 100%);
-  border: 1px solid rgba(255, 255, 255, .16);
+    radial-gradient(circle at 27% 30%, color-mix(in srgb, var(--hi) 17%, transparent) 0 6%, transparent 7.5%),
+    radial-gradient(circle at 70% 64%, color-mix(in srgb, var(--rock-shade) 50%, transparent) 0 9%, transparent 10.5%),
+    radial-gradient(circle at 42% 78%, color-mix(in srgb, var(--rock-shade) 42%, transparent) 0 6%, transparent 7.5%),
+    radial-gradient(circle at 78% 26%, color-mix(in srgb, var(--rock-shade) 35%, transparent) 0 5%, transparent 6.5%),
+    radial-gradient(circle at 36% 28%, var(--rock-1) 0%, var(--rock-2) 46%, var(--rock-3) 100%);
+  border: 1px solid color-mix(in srgb, var(--hi) 16%, transparent);
   border-radius: 46% 54% 51% 49% / 54% 47% 53% 46%;
   box-shadow:
-    inset calc(var(--s) * -.12) calc(var(--s) * -.14) calc(var(--s) * .22) rgba(0, 0, 0, .65),
-    inset calc(var(--s) * .05) calc(var(--s) * .05) calc(var(--s) * .12) rgba(255, 255, 255, .14),
+    inset calc(var(--s) * -.12) calc(var(--s) * -.14) calc(var(--s) * .22) color-mix(in srgb, var(--rock-shade) 65%, transparent),
+    inset calc(var(--s) * .05) calc(var(--s) * .05) calc(var(--s) * .12) color-mix(in srgb, var(--hi) 14%, transparent),
     0 0 calc(var(--s) * .34) color-mix(in srgb, var(--c) 55%, transparent);
   overflow: visible;
   animation: rockMorph 9s ease-in-out infinite, rockFloat 5.2s ease-in-out infinite;
@@ -78,23 +68,23 @@ html[data-theme="space"] .rmenu-item::before { content: ""; position: absolute; 
   transform-origin: 100% 50%; translate: -100% -50%; rotate: -38deg;
   background: linear-gradient(90deg,
     transparent 0%,
-    rgba(255, 95, 45, .05) 30%,
-    rgba(255, 145, 75, .2) 55%,
-    color-mix(in srgb, var(--c) 35%, rgba(255, 185, 120, .65)) 75%,
-    color-mix(in srgb, var(--c) 55%, #fff) 90%,
-    rgba(255, 252, 245, .95) 97%,
-    #fff 100%);
+    color-mix(in srgb, var(--fire-1) 5%, transparent) 30%,
+    color-mix(in srgb, var(--fire-2) 20%, transparent) 55%,
+    color-mix(in srgb, var(--c) 35%, color-mix(in srgb, var(--fire-3) 65%, transparent)) 75%,
+    color-mix(in srgb, var(--c) 55%, var(--fire-hot)) 90%,
+    color-mix(in srgb, var(--fire-hot) 95%, transparent) 97%,
+    var(--fire-hot) 100%);
   clip-path: polygon(0% 50%, 6% 49.2%, 42% 47.5%, 78% 45.5%, 94% 44%, 100% 50%, 94% 56%, 78% 54.5%, 42% 52.5%, 6% 50.8%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 86%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 10%, #000 86%, transparent 100%);
-  filter: blur(.85px) drop-shadow(0 0 calc(var(--s) * .1) color-mix(in srgb, var(--c) 45%, #ff7a2e));
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 86%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 86%, transparent 100%);
+  filter: blur(.85px) drop-shadow(0 0 calc(var(--s) * .1) color-mix(in srgb, var(--c) 45%, var(--fire-glow)));
   animation: tailFlicker 2.4s ease-in-out infinite; }
 /* borde incandescente */
 html[data-theme="space"] .rmenu-item::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  box-shadow: inset 0 0 calc(var(--s) * .14) color-mix(in srgb, var(--c) 80%, transparent); mix-blend-mode: screen; }
-html[data-theme="space"] .rmenu-item:hover, html[data-theme="space"] .rmenu-item:focus-visible { border-color: var(--c); box-shadow: inset calc(var(--s) * -.12) calc(var(--s) * -.14) calc(var(--s) * .22) rgba(0, 0, 0, .6), 0 0 calc(var(--s) * .55) var(--c); }
-html[data-theme="space"] .rmenu-item .ic { position: relative; z-index: 1; color: #fff4e6; }
-html[data-theme="space"] .rmenu-item .ic i { text-shadow: 0 0 calc(var(--s) * .12) var(--c), 0 calc(var(--s) * .04) calc(var(--s) * .06) rgba(0, 0, 0, .7); }
+  box-shadow: inset 0 0 calc(var(--s) * .14) color-mix(in srgb, var(--c) 80%, transparent); mix-blend-mode: var(--fx-blend); }
+html[data-theme="space"] .rmenu-item:hover, html[data-theme="space"] .rmenu-item:focus-visible { border-color: var(--c); box-shadow: inset calc(var(--s) * -.12) calc(var(--s) * -.14) calc(var(--s) * .22) color-mix(in srgb, var(--rock-shade) 60%, transparent), 0 0 calc(var(--s) * .55) var(--c); }
+html[data-theme="space"] .rmenu-item .ic { position: relative; z-index: 1; color: var(--rock-ink); }
+html[data-theme="space"] .rmenu-item .ic i { text-shadow: 0 0 calc(var(--s) * .12) var(--c), 0 calc(var(--s) * .04) calc(var(--s) * .06) color-mix(in srgb, var(--rock-shade) 70%, transparent); }
 @keyframes rockMorph {
   0%, 100% { border-radius: 46% 54% 51% 49% / 54% 47% 53% 46%; }
   33% { border-radius: 52% 48% 46% 54% / 47% 54% 46% 53%; }
@@ -102,7 +92,7 @@ html[data-theme="space"] .rmenu-item .ic i { text-shadow: 0 0 calc(var(--s) * .1
 }
 @keyframes rockFloat { 0%, 100% { translate: 0 0; } 50% { translate: calc(var(--s) * .02) calc(var(--s) * -.045); } }
 @keyframes tailFlicker {
-  0%, 100% { opacity: .92; filter: blur(.85px) drop-shadow(0 0 calc(var(--s) * .1) color-mix(in srgb, var(--c) 45%, #ff7a2e)); scale: 1 1; }
+  0%, 100% { opacity: .92; filter: blur(.85px) drop-shadow(0 0 calc(var(--s) * .1) color-mix(in srgb, var(--c) 45%, var(--fire-glow))); scale: 1 1; }
   35% { opacity: .78; scale: .98 1.04; }
   68% { opacity: .88; scale: 1.02 .96; }
 }
@@ -113,16 +103,16 @@ html[data-theme="space"] .rmenu-item .ic i { text-shadow: 0 0 calc(var(--s) * .1
 .settingsWin .cfg h3 { display: flex; align-items: center; gap: .5em; margin: 0 0 .8em; font-size: .78em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 .opts { display: grid; gap: calc(var(--u) * 1.2); }
 .opt { display: flex; align-items: center; gap: calc(var(--u) * 1.6); width: 100%; min-height: 44px; padding: calc(var(--u) * 1.2) calc(var(--u) * 1.6); text-align: left; font: inherit; color: var(--ink);
-  background: rgba(255, 255, 255, .05); border: 1px solid var(--line); border-radius: calc(var(--u) * 1.8); cursor: pointer; transition: border-color .25s, box-shadow .25s, transform .2s; }
+  background: color-mix(in srgb, var(--fill) 5%, transparent); border: 1px solid var(--line); border-radius: calc(var(--u) * 1.8); cursor: pointer; transition: border-color .25s, box-shadow .25s, transform .2s; }
 .opt:hover { border-color: var(--accent); transform: translateY(-1px); }
-.opt.on { border-color: var(--accent); box-shadow: 0 0 24px var(--glow), inset 0 0 18px rgba(255, 255, 255, .04); }
+.opt.on { border-color: var(--accent); box-shadow: 0 0 24px var(--glow), inset 0 0 18px color-mix(in srgb, var(--fill) 4%, transparent); }
 .opt .tx { flex: 1; display: grid; gap: .15em; } .opt .tx small { color: var(--muted); font-size: .82em; line-height: 1.35; }
 .opt .ck { font-size: 1.5em; color: var(--accent); opacity: 0; transform: scale(.5); transition: opacity .25s, transform .3s cubic-bezier(.2, .9, .3, 1.4); }
 .opt > .ico { flex: none; width: calc(var(--u) * 6.4); min-width: 40px; font-size: 1.7em; text-align: center; color: var(--accent); }
 /* Interfaz 3D: aviso y menu avanzado por pieza (ui-mode.js) */
 .cfg-note { display: flex; gap: .5em; align-items: flex-start; margin: calc(var(--u) * 1.2) 0 0; color: var(--muted); font-size: .84em; line-height: 1.4; }
-.cfg-note i { color: #e5a000; font-size: 1.2em; }
-.cfg-adv { margin-top: calc(var(--u) * 1.4); border: 1px solid var(--line); border-radius: calc(var(--u) * 1.8); background: rgba(255, 255, 255, .03); }
+.cfg-note i { color: var(--caution); font-size: 1.2em; }
+.cfg-adv { margin-top: calc(var(--u) * 1.4); border: 1px solid var(--line); border-radius: calc(var(--u) * 1.8); background: color-mix(in srgb, var(--fill) 3%, transparent); }
 .cfg-adv summary { display: flex; align-items: center; gap: .5em; min-height: 44px; padding: calc(var(--u) * 1) calc(var(--u) * 1.6); cursor: pointer; list-style: none; font-size: .9em; font-weight: 600; color: var(--ink); }
 .cfg-adv summary::-webkit-details-marker { display: none; }
 .cfg-adv summary .cv { margin-left: auto; transition: transform .25s; }
@@ -131,10 +121,10 @@ html[data-theme="space"] .rmenu-item .ic i { text-shadow: 0 0 calc(var(--s) * .1
 .cfg-row { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * .8) calc(var(--u) * 1.2); padding: calc(var(--u) * 1) calc(var(--u) * 1.6); border-top: 1px solid var(--line); }
 .cfg-row > i { flex: none; width: 1.6em; font-size: 1.3em; text-align: center; color: var(--accent); }
 .cfg-row .tx { flex: 1 1 11em; min-width: 0; display: grid; gap: .1em; } .cfg-row .tx b { font-size: .92em; } .cfg-row .tx small { color: var(--muted); font-size: .78em; line-height: 1.3; }
-.seg { flex: none; margin-left: auto; display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, .04); }
+.seg { flex: none; margin-left: auto; display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--fill) 4%, transparent); }
 .seg button { min-height: 36px; padding: 0 .9em; border: 0; background: transparent; font: inherit; font-size: .8em; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; }
 .seg button + button { border-left: 1px solid var(--line); }
-.seg button.on { background: var(--accent); color: #06122a; }
+.seg button.on { background: var(--accent); color: var(--accent-ink); }
 .opt.on .ck { opacity: 1; transform: none; }
 .opt .sw { flex: none; width: calc(var(--u) * 9); height: calc(var(--u) * 6.4); min-width: 56px; min-height: 40px; border-radius: calc(var(--u) * 1.4); border: 1px solid var(--line); position: relative; overflow: hidden; }
 .opt[data-t="bubbles"] .sw { background: var(--sw-bubbles); }
@@ -153,32 +143,28 @@ canvas#stage { view-transition-name: simi-canvas; }
    enmascarado en una banda elíptica que se desvanece en los bordes. Deriva muy lenta. Solo CSS, sin JS. */
 .space-bg .milky { display: none; }
 html[data-theme="space"] .space-bg .milky { display: block; position: absolute; left: 50%; top: 50%; width: 240vmax; height: 64vmax; translate: -50% -50%; rotate: -32deg; pointer-events: none;
-  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 38%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 38%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, black 38%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, black 38%, transparent 100%);
   animation: mwDrift 260s ease-in-out infinite alternate; }
 .space-bg .milky i { position: absolute; inset: 0; display: block; }
-.mw-glow { background:
-    radial-gradient(ellipse 62% 17% at 50% 50%, rgba(255, 238, 212, .42), transparent 72%),
-    radial-gradient(ellipse 78% 32% at 40% 52%, rgba(130, 150, 255, .26), transparent 74%),
-    radial-gradient(ellipse 66% 26% at 64% 46%, rgba(255, 150, 190, .18), transparent 72%),
-    radial-gradient(ellipse 92% 44% at 50% 50%, rgba(80, 100, 210, .18), transparent 78%);
+.mw-glow { background: var(--milky-glow);
   filter: blur(16px); }
 .mw-noise { mix-blend-mode: screen; opacity: .6;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.007 .022' numOctaves='5' stitchTiles='stitch' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.93 0 0 0 0 0.84 0 0 0 1.9 -0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='5' stitchTiles='stitch' seed='21'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.68 0 0 0 0 1 0 0 0 1.6 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 950px 950px, 1400px 1400px; background-position: 0 0, 300px 200px;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 6%, #000 36%, #000 64%, transparent 94%); mask-image: linear-gradient(to bottom, transparent 6%, #000 36%, #000 64%, transparent 94%); }
+  -webkit-mask-image: linear-gradient(to bottom, transparent 6%, black 36%, black 64%, transparent 94%); mask-image: linear-gradient(to bottom, transparent 6%, black 36%, black 64%, transparent 94%); }
 /* carril de polvo oscuro que parte la banda en dos, como en la Via Lactea real */
 .mw-dust { background:
-    radial-gradient(ellipse 46% 7% at 46% 50%, rgba(0, 0, 0, .78), transparent 74%),
-    radial-gradient(ellipse 30% 5% at 68% 53%, rgba(0, 0, 0, .6), transparent 72%),
-    radial-gradient(ellipse 26% 5% at 24% 48%, rgba(0, 0, 0, .55), transparent 72%);
+    radial-gradient(ellipse 46% 7% at 46% 50%, color-mix(in srgb, var(--shade-k) 78%, transparent), transparent 74%),
+    radial-gradient(ellipse 30% 5% at 68% 53%, color-mix(in srgb, var(--shade-k) 60%, transparent), transparent 72%),
+    radial-gradient(ellipse 26% 5% at 24% 48%, color-mix(in srgb, var(--shade-k) 55%, transparent), transparent 72%);
   filter: blur(9px); }
 .mw-stars { opacity: .95; animation: twinkle 6s ease-in-out infinite alternate;
   background-image:
-    radial-gradient(.9px .9px at 12px 20px, #fff, #0000), radial-gradient(.7px .7px at 47px 61px, #ffeede, #0000), radial-gradient(1px 1px at 88px 34px, #dfe8ff, #0000),
-    radial-gradient(.7px .7px at 25px 97px, #fff, #0000), radial-gradient(.8px .8px at 71px 112px, #fff4e0, #0000), radial-gradient(.7px .7px at 118px 76px, #fff, #0000),
-    radial-gradient(1.1px 1.1px at 102px 14px, #fff, #0000), radial-gradient(.7px .7px at 5px 66px, #cfdcff, #0000);
+    radial-gradient(.9px .9px at 12px 20px, var(--star), transparent), radial-gradient(.7px .7px at 47px 61px, var(--star), transparent), radial-gradient(1px 1px at 88px 34px, var(--star-2), transparent),
+    radial-gradient(.7px .7px at 25px 97px, var(--star), transparent), radial-gradient(.8px .8px at 71px 112px, var(--star), transparent), radial-gradient(.7px .7px at 118px 76px, var(--star), transparent),
+    radial-gradient(1.1px 1.1px at 102px 14px, var(--star), transparent), radial-gradient(.7px .7px at 5px 66px, var(--star-2), transparent);
   background-size: 130px 130px;
-  -webkit-mask-image: radial-gradient(ellipse 72% 36% at 50% 50%, #000 25%, transparent 88%); mask-image: radial-gradient(ellipse 72% 36% at 50% 50%, #000 25%, transparent 88%); }
+  -webkit-mask-image: radial-gradient(ellipse 72% 36% at 50% 50%, black 25%, transparent 88%); mask-image: radial-gradient(ellipse 72% 36% at 50% 50%, black 25%, transparent 88%); }
 @keyframes mwDrift { from { translate: -52% -50%; rotate: -33deg; } to { translate: -48% -50%; rotate: -31deg; } }
 @media (prefers-reduced-motion: reduce) {
   html[data-theme="space"] .space-bg .milky, .mw-stars { animation: none; }

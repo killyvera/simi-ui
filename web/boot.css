@@ -1,8 +1,8 @@
 /* boot.css: pantalla de carga (boot.js). Se enlaza la primera para pintarse antes que nada: una columna de vidrio sobre el fondo
-   espacial, una barra fina y el registro de lo que va llegando. Usa las variables del tema (ui.css / themes.css); hasta que esas
-   hojas lleguen, los valores de respaldo de aqui pintan lo mismo. */
+   espacial, una barra fina y el registro de lo que va llegando. Usa los tokens del tema y modo (tokens.css, que home.html enlaza
+   antes que esta hoja). */
 .boot { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:24px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
-  background:radial-gradient(60% 50% at 50% 45%, rgba(10, 40, 110, .55), rgba(2, 6, 15, .92) 100%); color:var(--ink, #eaf3ff);
+  background:var(--boot-bg); color:var(--ink);
   font-family:Inter, system-ui, "Segoe UI", sans-serif; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums;
   transition:opacity .5s ease, visibility 0s .5s; }
 .boot.out { opacity:0; visibility:hidden; pointer-events:none; }
@@ -11,46 +11,46 @@
 .boot-head { display:grid; grid-template-columns:40px 1fr auto; align-items:center; column-gap:14px; }
 .boot-head img { width:40px; height:40px; display:block; }
 .boot-head b { display:block; font-size:1.05rem; font-weight:600; letter-spacing:.01em; line-height:1.2; }
-.boot-now { display:block; margin-top:3px; font-size:.84rem; color:var(--muted, #8ea8d0); line-height:1.3; min-height:1.3em;
+.boot-now { display:block; margin-top:3px; font-size:.84rem; color:var(--ink-muted); line-height:1.3; min-height:1.3em;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.boot-pct { font-size:1.3rem; font-weight:600; letter-spacing:-.01em; color:var(--ink, #eaf3ff); align-self:start; padding-top:2px; }
-.boot-pct small { font-size:.7em; font-weight:500; color:var(--muted, #8ea8d0); margin-left:1px; }
+.boot-pct { font-size:1.3rem; font-weight:600; letter-spacing:-.01em; color:var(--ink); align-self:start; padding-top:2px; }
+.boot-pct small { font-size:.7em; font-weight:500; color:var(--ink-muted); margin-left:1px; }
 
 /* barra: riel tenue y cabeza con el brillo del acento */
-.boot-rail { position:relative; height:3px; border-radius:3px; background:rgba(140, 180, 240, .16); overflow:visible; }
-.boot-rail i { position:absolute; left:0; top:0; bottom:0; width:0; border-radius:inherit; background:var(--accent, #4cc9ff);
-  box-shadow:0 0 14px var(--glow, rgba(76, 201, 255, .38)), 0 0 2px var(--accent, #4cc9ff); transition:width .25s linear; }
+.boot-rail { position:relative; height:3px; border-radius:3px; background:color-mix(in srgb, var(--tint) 16%, transparent); overflow:visible; }
+.boot-rail i { position:absolute; left:0; top:0; bottom:0; width:0; border-radius:inherit; background:var(--accent);
+  box-shadow:0 0 14px var(--glow), 0 0 2px var(--accent); transition:width .25s linear; }
 .boot.stalled .boot-rail i { animation:bootBreathe 1.6s ease-in-out infinite; }
 @keyframes bootBreathe { 50% { opacity:.55; } }
 
 /* registro: lo mas nuevo abajo; lo viejo se desvanece por arriba */
-.boot-log { list-style:none; margin:0; padding:0; display:grid; gap:5px; font-size:.8rem; line-height:1.35; color:var(--muted, #8ea8d0);
+.boot-log { list-style:none; margin:0; padding:0; display:grid; gap:5px; font-size:.8rem; line-height:1.35; color:var(--ink-muted);
   max-height:calc(8 * 1.35em + 7 * 5px); overflow:hidden; align-content:end;
-  -webkit-mask-image:linear-gradient(180deg, transparent, #000 34%); mask-image:linear-gradient(180deg, transparent, #000 34%); }
+  -webkit-mask-image:linear-gradient(180deg, transparent, black 34%); mask-image:linear-gradient(180deg, transparent, black 34%); }
 .boot-log li { display:grid; grid-template-columns:14px 1fr auto; column-gap:10px; align-items:baseline; animation:bootIn .3s ease both; }
-.boot-log li::before { content:""; width:6px; height:6px; border-radius:50%; justify-self:center; align-self:center; background:rgba(140, 180, 240, .35); }
-.boot-log li.pending::before { background:var(--accent, #4cc9ff); box-shadow:0 0 6px var(--glow, rgba(76, 201, 255, .38)); animation:bootBreathe 1.2s ease-in-out infinite; }
-.boot-log li.done { color:var(--ink, #eaf3ff); }
-.boot-log li.done::before { background:var(--ok, #2bd988); }
-.boot-log li.warn::before { background:var(--accent2, #ffb340); }
-.boot-log li.fail { color:var(--bad, #ff6b6b); }
-.boot-log li.fail::before { background:var(--bad, #ff6b6b); }
+.boot-log li::before { content:""; width:6px; height:6px; border-radius:50%; justify-self:center; align-self:center; background:color-mix(in srgb, var(--tint) 35%, transparent); }
+.boot-log li.pending::before { background:var(--accent); box-shadow:0 0 6px var(--glow); animation:bootBreathe 1.2s ease-in-out infinite; }
+.boot-log li.done { color:var(--ink); }
+.boot-log li.done::before { background:var(--ok); }
+.boot-log li.warn::before { background:var(--accent-2); }
+.boot-log li.fail { color:var(--bad); }
+.boot-log li.fail::before { background:var(--bad); }
 .boot-log li .lb { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.boot-log li .lb small { color:var(--muted, #8ea8d0); margin-left:.4em; }
-.boot-log li .mt { color:var(--muted, #8ea8d0); font-size:.74rem; white-space:nowrap; }
+.boot-log li .lb small { color:var(--ink-muted); margin-left:.4em; }
+.boot-log li .mt { color:var(--ink-muted); font-size:.74rem; white-space:nowrap; }
 @keyframes bootIn { from { opacity:0; translate:0 4px; } }
 
 /* algo falló o tarda demasiado: mensaje y qué hacer */
-.boot-err { display:grid; gap:12px; padding:14px 16px; border-radius:14px; border:1px solid var(--line, rgba(130, 190, 255, .22));
-  background:var(--panel, rgba(10, 26, 58, .58)); font-size:.88rem; line-height:1.45; }
+.boot-err { display:grid; gap:12px; padding:14px 16px; border-radius:14px; border:1px solid var(--line);
+  background:var(--surface); font-size:.88rem; line-height:1.45; }
 .boot-err p { margin:0; }
-.boot-err p b { color:var(--bad, #ff6b6b); font-weight:600; }
-.boot-err.slow p b { color:var(--accent2, #ffb340); }
+.boot-err p b { color:var(--bad); font-weight:600; }
+.boot-err.slow p b { color:var(--accent-2); }
 .boot-err div { display:flex; gap:8px; flex-wrap:wrap; }
 .boot-err button { font:inherit; font-size:.86rem; font-weight:500; padding:8px 14px; border-radius:10px; cursor:pointer;
-  border:1px solid var(--line, rgba(130, 190, 255, .22)); background:transparent; color:var(--ink, #eaf3ff); }
-.boot-err button.primary { background:var(--accent, #4cc9ff); color:#04101f; border-color:transparent; }
-.boot-err button:focus-visible { outline:2px solid var(--accent, #4cc9ff); outline-offset:2px; }
+  border:1px solid var(--line); background:transparent; color:var(--ink); }
+.boot-err button.primary { background:var(--accent); color:var(--accent-ink); border-color:transparent; }
+.boot-err button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .boot, .boot-rail i { transition:none; }
