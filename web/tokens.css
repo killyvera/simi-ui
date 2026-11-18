@@ -154,6 +154,7 @@
   --card-lo: rgb(6, 12, 30);
   --card-btn: rgb(12, 20, 40);
   --card-accent: #7ec8ff;
+  --acc-ink-pct: 100%;   /* texto sobre el color de dato de la ficha (--acc): en claro se oscurece hacia --ink */
   --card-sheen: #a0dcff;
   --card-muted: #8fb6e0;
   --card-faint: #8fa6c4;
@@ -355,6 +356,7 @@ html[data-theme="bubbles"][data-mode="light"] {
   --card-lo: rgb(234, 244, 255);
   --card-btn: #fff;
   --card-accent: #0a6fd6;
+  --acc-ink-pct: 30%;   /* texto sobre el color de dato de la ficha (--acc): en claro se oscurece hacia --ink */
   --card-sheen: #7cc4ff;
   --card-muted: #3d5a80;
   --card-faint: #4a6688;
@@ -556,6 +558,7 @@ html[data-theme="space"][data-mode="dark"] {
   --card-lo: rgb(6, 12, 30);
   --card-btn: rgb(12, 20, 40);
   --card-accent: #7ec8ff;
+  --acc-ink-pct: 100%;   /* texto sobre el color de dato de la ficha (--acc): en claro se oscurece hacia --ink */
   --card-sheen: #a0dcff;
   --card-muted: #8fb6e0;
   --card-faint: #8fa6c4;
@@ -757,6 +760,7 @@ html[data-theme="space"][data-mode="light"] {
   --card-lo: rgb(240, 241, 244);
   --card-btn: #fff;
   --card-accent: #c75400;
+  --acc-ink-pct: 30%;   /* texto sobre el color de dato de la ficha (--acc): en claro se oscurece hacia --ink */
   --card-sheen: #ffb27a;
   --card-muted: #4e5461;
   --card-faint: #5c626d;
@@ -836,6 +840,10 @@ html[data-theme="space"][data-mode="light"] {
   --data-band-none: #8fa6c4;   /* sin meta o sin dato (cumpColor de map-unidades.js) */
   --data-geo-palette: #5ecbff, #ffd166, #06d6a0, #ef476f, #b388ff; --data-geo-edge: #0a0e18;   /* capas GeoJSON extra del globo (map/manifest.json) */
   --data-sent-neutral: #9fb3d1;   /* emocion neutral de Sentiment (EMOTIONS.neutral de sentiment-data.js): color inicial del ambiente */
+  --data-acc-default: #7ec8ff;   /* acento de la ficha del mapa mientras no hay banda de cumplimiento */
+  --data-view-unidades: #5ecbff; --data-view-paises: #06d6a0; --data-view-estados: #ffd166; --data-view-competencia: #ff5d73;   /* botones de vistas del mapa */
+  --data-view-action: #9fc4ff; --data-view-terreno: #7fd6c2;   /* lupa, zoom, encuadre y fondo del mapa */
+  --data-tile-farm: #3ddc97; --data-tile-tick: #4aa8ff; --data-tile-pxf: #a98bff; --data-tile-pxn: #ffd54a;   /* mosaicos de la ficha de pais */
 }
 
 /* ---------- objetos fisicos: el celular de Sentiment es un aparato (titanio, bisel negro, isla de camara) y se ve igual en todos los

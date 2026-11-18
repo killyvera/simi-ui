@@ -9,6 +9,7 @@ import { growProteccion, setProteccionSelected, M_PER_PX } from './map-proteccio
 import { applyMunicipios, ensureMunicipios, setMunicipiosEntity } from './map-municipios.js';
 import { getJson } from './assets.js';
 import { overlayPaint } from './map-theme.js';
+import { token } from './theme-tokens.js';
 
 // Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
 const minimaps = new Set();
@@ -47,10 +48,10 @@ const hooks = { onLeave() {}, onView() {}, onUnitLeave() {}, onMunicipioLeave() 
 const GRUPO_LABEL = { razon: 'Razón social', contacto: 'Contacto', ciudad: 'Ciudad', direccion: 'Dirección' };
 // selector de vistas a la izquierda de la ficha: encendida = 3D (elevada), apagada = 2D (plana)
 const VIEWS = [
-  { key: 'unidades', label: 'Unidades', icon: 'ti-map-pin', color: '#5ecbff' },
-  { key: 'paises', label: 'Países', icon: 'ti-world', color: '#06d6a0' },
-  { key: 'estados', label: 'Estados', icon: 'ti-map-2', color: '#ffd166' },
-  { key: 'competencia', label: 'Competencia', icon: 'ti-building-store', color: '#ff5d73', on: false },
+  { key: 'unidades', label: 'Unidades', icon: 'ti-map-pin', color: 'var(--data-view-unidades)' },
+  { key: 'paises', label: 'Países', icon: 'ti-world', color: 'var(--data-view-paises)' },
+  { key: 'estados', label: 'Estados', icon: 'ti-map-2', color: 'var(--data-view-estados)' },
+  { key: 'competencia', label: 'Competencia', icon: 'ti-building-store', color: 'var(--data-view-competencia)', on: false },
 ];
 // acciones de la misma columna (pantalla tactil: zoom y reencuadre con un toque, ademas del pellizco)
 const ACTS = [
@@ -139,10 +140,10 @@ function fichaHtml(d) {
     ? `<span class="cty-delta ${trend}"><i class="ti ti-caret-${trend}-filled" aria-hidden="true"></i>${esc(pr(d.crec))}<em class="cty-vs">vs. mes anterior</em></span>`
     : `<span class="cty-delta">${DASH}<em class="cty-vs">vs. mes anterior</em></span>`;
   const tiles = [
-    ctyTile('#3ddc97', 'building-store', 'Farmacias', t(d.farm)),
-    ctyTile('#4aa8ff', 'shopping-cart', 'Tickets', t(d.tick)),
-    ctyTile('#a98bff', 'file-invoice', 'Promedio por farmacia', m(d.pxf)),
-    ctyTile('#ffd54a', 'receipt', 'Promedio por nota', m(d.pxn, 1)),
+    ctyTile('var(--data-tile-farm)', 'building-store', 'Farmacias', t(d.farm)),
+    ctyTile('var(--data-tile-tick)', 'shopping-cart', 'Tickets', t(d.tick)),
+    ctyTile('var(--data-tile-pxf)', 'file-invoice', 'Promedio por farmacia', m(d.pxf)),
+    ctyTile('var(--data-tile-pxn)', 'receipt', 'Promedio por nota', m(d.pxn, 1)),
   ].join('');
   const list = ctyRow('Crecimiento AvA', pr(d.crec), trend)
     + ctyRow('Excedente', pr(d.exc), 'up')
@@ -184,9 +185,9 @@ export function createEntidadCard() {
     </div>
     <div class="ent-views" role="group" aria-label="Vistas del mapa">
       ${VIEWS.map((v) => `<button type="button" data-view="${v.key}" data-icon="${v.icon.replace(/^(ti )?ti-/, '')}" class="${v.on === false ? '' : 'on'}" style="--vc:${v.color}" aria-pressed="${v.on !== false}" aria-label="${v.label}" title="${v.label}"><span class="ent-ic" aria-hidden="true"><i class="ti ${v.icon}" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">${v.label}</span></button>`).join('')}
-      <button type="button" class="ent-search" data-icon="search" style="--vc:#9fc4ff" aria-label="Buscar" title="Buscar unidad, estado o municipio"><span class="ent-ic" aria-hidden="true"><i class="ti ti-search" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">Buscar</span></button>
-      <button type="button" class="ent-terreno on" data-icon="mountain" style="--vc:#7fd6c2" aria-label="Fondo del mapa: Terreno" title="Cambiar el fondo del mapa"><span class="ent-ic" aria-hidden="true"><i class="ti ti-mountain" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">Terreno</span></button>
-      ${ACTS.map((a, i) => `<button type="button" class="ent-act${i === 0 ? ' ent-sep' : ''}" data-act="${a.act}" data-icon="${a.icon}" style="--vc:#9fc4ff" aria-label="${a.label}" title="${a.label}"><span class="ent-ic" aria-hidden="true"><i class="ti ti-${a.icon}" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">${a.label}</span></button>`).join('')}
+      <button type="button" class="ent-search" data-icon="search" style="--vc:var(--data-view-action)" aria-label="Buscar" title="Buscar unidad, estado o municipio"><span class="ent-ic" aria-hidden="true"><i class="ti ti-search" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">Buscar</span></button>
+      <button type="button" class="ent-terreno on" data-icon="mountain" style="--vc:var(--data-view-terreno)" aria-label="Fondo del mapa: Terreno" title="Cambiar el fondo del mapa"><span class="ent-ic" aria-hidden="true"><i class="ti ti-mountain" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">Terreno</span></button>
+      ${ACTS.map((a, i) => `<button type="button" class="ent-act${i === 0 ? ' ent-sep' : ''}" data-act="${a.act}" data-icon="${a.icon}" style="--vc:var(--data-view-action)" aria-label="${a.label}" title="${a.label}"><span class="ent-ic" aria-hidden="true"><i class="ti ti-${a.icon}" aria-hidden="true"></i></span><span class="ent-lb" aria-hidden="true">${a.label}</span></button>`).join('')}
     </div>
     </div>`;
   const kicker = el.querySelector('.ent-kicker');
@@ -243,7 +244,7 @@ export function createEntidadCard() {
       const mine = createIcons3D(viewCanvas, [...viewsEl.children].map((b) => {
         const action = b.classList.contains('ent-search') || b.hasAttribute('data-act');
         return {
-          el: b.querySelector('.ent-ic'), name: b.dataset.icon, colors: [getComputedStyle(b).getPropertyValue('--vc').trim() || '#9fc4ff'],
+          el: b.querySelector('.ent-ic'), name: b.dataset.icon, colors: [getComputedStyle(b).getPropertyValue('--vc').trim() || token('--data-view-action')],
           hover: () => (canHover && b.matches(':hover')) || b.matches(':focus-visible'),   // en tactil el :hover se queda pegado: no cuenta
           off: () => !action && !b.classList.contains('on'),   // la lupa, el zoom y el encuadre no son interruptores: nunca se atenúan
         };
@@ -303,7 +304,7 @@ export function createEntidadCard() {
     current = next;
     clearTimeout(swapTimer);   // un intercambio pendiente no puede pintar contenido viejo encima de este
     const apply = () => {
-      el.style.setProperty('--acc', next.accent || '#7ec8ff');
+      el.style.setProperty('--acc', next.accent || 'var(--data-acc-default)');
       paintCrumbs(next);
       kicker.textContent = next.kicker;
       title.textContent = next.title;
@@ -350,7 +351,7 @@ export function createEntidadCard() {
         ent: true,
         country: true,
         mini: p.iso ? { iso: p.iso, cumpl: p.CumpMeta } : null,
-        accent: p.hasData === false ? '#8fa6c4' : cumpColor(p.CumpMeta),
+        accent: p.hasData === false ? 'var(--data-band-none)' : cumpColor(p.CumpMeta),
         kicker: LEVEL[p.iso] || 'Entidad',
         title: p.nombre || '',
         periodo: periodo(p.Periodo),

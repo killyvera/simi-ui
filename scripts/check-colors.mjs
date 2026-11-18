@@ -15,8 +15,8 @@ export const MIGRATED = [
   'deck.css', 'summary.css', 'viz.css', 'home-assistant.css', 'sentiment.css', 'sentiment-feed.css', 'sentiment-phone.css',
   'viz.js', 'radial-menu.js', 'home.js', 'icon3d.js', 'sentiment-fx.js', 'helmet.js', 'voice.js',
   'theme-tokens.js', 'chat-data.js', 'report-sections.js',
-  // mapa (Task 7). map-entidades.js entra con la ficha (Task 8): sus etiquetas ya usan tokens, sus estilos en linea aun no
-  'map-theme.js', 'stage.js', 'map-municipios.js', 'map-unidades.js', 'map-glow.js', 'map-proteccion.js', 'map-core.js', 'report-map.js',
+  // mapa (Task 7 y 8)
+  'map-theme.js', 'stage.js', 'map-municipios.js', 'map-entidades.js', 'map-unidades.js', 'map-glow.js', 'map-proteccion.js', 'map-core.js', 'report-map.js',
 ];
 
 // Archivos exentos (rutas relativas a web/). Los SVG embebidos en data: URLs se exentan por contenido, no por archivo.
