@@ -34,3 +34,70 @@ export function initTheme() {
   if (!THEMES.some((x) => x.id === id)) id = DEFAULT_THEME;
   document.documentElement.dataset.theme = id;
 }
+
+// ---- Modo claro / oscuro / automatico: eje independiente del tema. <html data-mode-pref="light|dark|auto"> guarda lo elegido y
+// <html data-mode="light|dark"> lo ya resuelto (el que usa el CSS). Se recuerda en localStorage ('simi-mode').
+export const MODES = [
+  { id: 'light', name: 'Claro', desc: 'Fondo claro, ideal con luz de día', icon: 'ti ti-sun' },
+  { id: 'dark', name: 'Oscuro', desc: 'El aspecto de siempre', icon: 'ti ti-moon' },
+  { id: 'auto', name: 'Automático', desc: 'Sigue al modo del dispositivo', icon: 'ti ti-device-desktop' },
+];
+export const DEFAULT_MODE = 'dark';
+const MODE_KEY = 'simi-mode';
+const THEME_COLOR = { dark: '#0b1f4d', light: '#eaf3ff' };
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+let modeListening = false;
+
+/** Resuelve la preferencia ('light' | 'dark' | 'auto') al modo real, segun el sistema cuando es auto. */
+export function resolveMode(pref, prefersDark) {
+  if (pref === 'light' || pref === 'dark') return pref;
+  return prefersDark ? 'dark' : 'light';
+}
+
+const validPref = (p) => (MODES.some((x) => x.id === p) ? p : DEFAULT_MODE);
+const systemDark = () => { try { return !!matchMedia(DARK_QUERY).matches; } catch (e) { return true; } };
+
+export function getModePref() { return validPref(document.documentElement.dataset.modePref); }
+export function getMode() { return document.documentElement.dataset.mode === 'light' ? 'light' : 'dark'; }
+
+/** Pone los atributos de <html> y las metas del navegador (barra de estado y controles nativos). */
+function applyMode(pref) {
+  const mode = resolveMode(pref, systemDark());
+  const el = document.documentElement;
+  el.dataset.modePref = pref;
+  el.dataset.mode = mode;
+  if (el.style) el.style.colorScheme = mode;
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.content = THEME_COLOR[mode];
+  const cs = document.querySelector('meta[name="color-scheme"]');
+  if (cs) cs.content = mode;
+  return mode;
+}
+
+/** Cambia el modo (con fundido suave si se puede), lo guarda y avisa con 'modechange'. */
+export function setMode(pref) {
+  pref = validPref(pref);
+  const apply = () => {
+    const mode = applyMode(pref);
+    try { localStorage.setItem(MODE_KEY, pref); } catch (e) { /* almacenamiento no disponible */ }
+    dispatchEvent(new CustomEvent('modechange', { detail: { pref, mode } }));
+  };
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);
+  else apply();
+}
+
+/** Lee el modo guardado y lo aplica; en auto sigue los cambios del sistema mientras la pagina siga abierta. */
+export function initMode() {
+  let pref = DEFAULT_MODE;
+  try { pref = validPref(localStorage.getItem(MODE_KEY)); } catch (e) { /* sin almacenamiento */ }
+  applyMode(pref);
+  if (modeListening) return;
+  try {
+    matchMedia(DARK_QUERY).addEventListener('change', () => {
+      if (getModePref() !== 'auto') return;
+      const mode = applyMode('auto');
+      dispatchEvent(new CustomEvent('modechange', { detail: { pref: 'auto', mode } }));
+    });
+    modeListening = true;
+  } catch (e) { /* matchMedia no disponible */ }
+}

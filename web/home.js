@@ -14,7 +14,7 @@ import { createReportPanel } from './report-panel.js';
 import { CHAT_SECTIONS, CHAT_CHIPS, chatRespond, setChatLog } from './chat-data.js';
 import { createVoice } from './voice.js';
 import { createSettings } from './settings.js';
-import { initTheme } from './themes.js';
+import { initTheme, initMode } from './themes.js';
 import { initHome, getHome } from './home-layouts.js';
 import { initUiMode } from './ui-mode.js';
 import { createAssistantHome } from './home-assistant.js';
@@ -24,6 +24,7 @@ import { createSimiInteractionLog } from './simi-interaction-log.js';
 import { createGaze } from './simi-gaze.js';
 boot.step('Montando la escena');
 initTheme();
+initMode();
 initHome();
 initUiMode();   // 2D o 3D por pieza (Configuracion): los componentes lo consultan con use3D() al montarse
 exposeAvatarScaleGlobal();
