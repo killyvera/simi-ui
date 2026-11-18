@@ -15,7 +15,7 @@
 .sum-slot.on { opacity:1; }
 .sum-ic { width:52px; height:46px; display:grid; place-items:center; font-size:26px; filter:drop-shadow(0 8px 8px color-mix(in srgb, var(--shade-k) 40%, transparent)); }
 .sum-rail.icons3d .sum-ic > i { visibility:hidden; }
-.sum-lb { font-size:.58rem; letter-spacing:.12em; text-transform:uppercase; font-weight:600; color:var(--muted); }
+.sum-lb { font-size:.58rem; letter-spacing:.12em; text-transform:uppercase; font-weight:600; color:var(--ink-muted); }
 .sum-slot.on .sum-lb { color:var(--ink); }
 .sumPanel.is-3d .deck-dots { opacity:0; pointer-events:none; }
 
@@ -41,7 +41,7 @@
 .sumPanel .deck-body { display:flex; flex-direction:column; justify-content:center; gap:calc(var(--u) * 1.1); }
 .sumPanel .ex-sub, .sumPanel .ex-lead { margin:0; color:var(--ink-soft); }
 .sumPanel .ex-lead { font-size:1.12rem; line-height:1.45; max-width:36em; }
-.sumPanel .ex-note { grid-column:1 / -1; margin:0; color:var(--muted); font-size:.86rem; }
+.sumPanel .ex-note { grid-column:1 / -1; margin:0; color:var(--ink-muted); font-size:.86rem; }
 
 .sumPanel .ex-kpis { grid-template-columns:1fr 1fr; gap:calc(var(--u) * .8); margin:0; align-content:center; }
 .sumPanel .kpi { padding:calc(var(--u) * .9) calc(var(--u) * 1.1); gap:.15em; }
@@ -53,7 +53,7 @@
 .mix-pie { position:relative; width:148px; height:148px; display:grid; place-items:center; margin-top:.2em; }
 .mix-pie .donut { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
 .mix-pie b { position:relative; font-size:1.35rem; letter-spacing:-.03em; }
-.mix-pie small { position:absolute; top:62%; font-size:.62rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.mix-pie small { position:absolute; top:62%; font-size:.62rem; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-muted); }
 .sumPanel .mix-bars .rg { padding:.15em 0; }
 .sumPanel .finds { grid-template-columns:1fr 1fr; }
 .sumPanel .finds b, .sumPanel .risks b { font-size:.92rem; }

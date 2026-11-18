@@ -21,7 +21,7 @@ body.space #hint { color: var(--hint-ink); text-shadow: var(--hint-shadow); }
 .win { background: var(--win-bg); border: 1px solid var(--edge-neon);
   box-shadow: var(--win-shadow); }
 .win header { border-bottom-color: color-mix(in srgb, var(--tint) 16%, transparent); }
-.win header .x, .deck-close, #globe > button { color: var(--muted); transition: color .2s, transform .2s; }
+.win header .x, .deck-close, #globe > button { color: var(--ink-muted); transition: color .2s, transform .2s; }
 .win header .x:hover, .deck-close:hover { color: var(--ink); transform: scale(1.12); }
 .deck-card { background: var(--deck-bg); border: 1px solid var(--line);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hi) 8%, transparent), 0 10px 36px color-mix(in srgb, var(--shade) 45%, transparent); }

@@ -1,7 +1,7 @@
 /* tokens.css: la UNICA fuente de los colores de interfaz. Un bloque por tema x modo (html[data-theme][data-mode], los pone
    themes.js) y todos definen el mismo juego de tokens; los componentes solo usan var(--token). Se carga antes que ui.css.
    Para agregar un tema: un bloque por modo con todos los tokens (scripts/tests/tokens.test.mjs revisa que no falte ninguno
-   y el contraste de texto). Los alias viejos (--panel, --muted, --bg1...) viven en ui.css hasta que se retiren.
+   y el contraste de texto).
    Superficies: --bg (fondo opaco), --bg-center (centro del degradado), --bg-sky-1..4 (cielo de fondo, de arriba abajo),
      --surface (ventana/panel), --surface-2 (tarjeta interna), --surface-raised (boton, chip, barra), --glass-blur.
    Texto: --ink, --ink-muted, --ink-faint (placeholder), --ink-on-accent. Bordes: --line, --line-strong, --edge-neon.

@@ -5,7 +5,7 @@
 .deck-vp.dragging { cursor:grabbing; }
 .deck-vp:focus-visible { box-shadow:inset 0 0 0 2px var(--accent); border-radius:calc(var(--u) * 2); }
 .deck-track { display:flex; height:100%; will-change:transform; transform-style:preserve-3d; }
-.deck-card { flex:none; display:flex; flex-direction:column; min-height:0; height:100%; background:linear-gradient(165deg, var(--panel), var(--bg1)); border:1px solid var(--line); border-radius:calc(var(--u) * 2.2); box-shadow:0 calc(var(--u) * 1) calc(var(--u) * 3.5) color-mix(in srgb, var(--shade-k) 33.3%, transparent); overflow:hidden; will-change:transform, opacity; transform:translateZ(0); }
+.deck-card { flex:none; display:flex; flex-direction:column; min-height:0; height:100%; background:linear-gradient(165deg, var(--surface), var(--bg-center)); border:1px solid var(--line); border-radius:calc(var(--u) * 2.2); box-shadow:0 calc(var(--u) * 1) calc(var(--u) * 3.5) color-mix(in srgb, var(--shade-k) 33.3%, transparent); overflow:hidden; will-change:transform, opacity; transform:translateZ(0); }
 .deck-card:not(.active) .deck-body { pointer-events:none; }   /* las vecinas solo se tocan para traerlas al frente (lo gestiona el visor) */
 .deck-card > header { padding:calc(var(--u) * 1.6) calc(var(--u) * 2.4) 0; }
 .deck-card h3 { margin:0; font-size:.78em; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
@@ -19,17 +19,17 @@
 
 /* navegacion fija bajo las tarjetas */
 .deck-nav { flex:none; display:flex; align-items:center; justify-content:space-between; gap:calc(var(--u) * 1); padding:calc(var(--u) * 1) calc(var(--u) * 1.6) calc(var(--u) * .6); }
-.deck-btn { flex:none; width:max(44px, calc(var(--u) * 6.2)); height:max(44px, calc(var(--u) * 6.2)); border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--ink); font-size:calc(var(--fs) * 1.5); line-height:1; cursor:pointer; display:grid; place-items:center; padding:0 0 .12em; transition:transform .2s, border-color .2s, opacity .3s; }
+.deck-btn { flex:none; width:max(44px, calc(var(--u) * 6.2)); height:max(44px, calc(var(--u) * 6.2)); border-radius:50%; border:1px solid var(--line); background:var(--surface); color:var(--ink); font-size:calc(var(--fs) * 1.5); line-height:1; cursor:pointer; display:grid; place-items:center; padding:0 0 .12em; transition:transform .2s, border-color .2s, opacity .3s; }
 .deck-btn:hover:not(:disabled) { border-color:var(--accent); transform:scale(1.06); }
 .deck-btn:active:not(:disabled) { transform:scale(.94); }
 .deck-btn:disabled { opacity:.3; cursor:default; }
 .deck-mid { display:flex; flex-direction:column; align-items:center; gap:0; }
 .deck-dots { display:flex; align-items:center; }
 .deck-dot { width:max(44px, calc(var(--u) * 5)); height:max(44px, calc(var(--u) * 5)); margin:0 -6px; border:0; background:transparent; display:grid; place-items:center; cursor:pointer; padding:0; }
-.deck-dot span { display:block; width:calc(var(--u) * 1.1); height:calc(var(--u) * 1.1); min-width:8px; min-height:8px; border-radius:999px; background:var(--muted); opacity:.45; transition:width .35s cubic-bezier(.2,.9,.3,1), opacity .3s, background .3s; }
+.deck-dot span { display:block; width:calc(var(--u) * 1.1); height:calc(var(--u) * 1.1); min-width:8px; min-height:8px; border-radius:999px; background:var(--ink-muted); opacity:.45; transition:width .35s cubic-bezier(.2,.9,.3,1), opacity .3s, background .3s; }
 .deck-dot.on span { width:calc(var(--u) * 3.2); min-width:22px; background:var(--accent); opacity:1; }
 .deck-dot:hover span { opacity:.9; }
-.deck-count { font-size:calc(var(--fs) * .8); color:var(--muted); font-variant-numeric:tabular-nums; margin-top:calc(var(--u) * -.8); }
+.deck-count { font-size:calc(var(--fs) * .8); color:var(--ink-muted); font-variant-numeric:tabular-nums; margin-top:calc(var(--u) * -.8); }
 .deck.single .deck-nav { display:none; }
 
 /* etiqueta de descubrimiento (solo la primera vez) */
@@ -58,9 +58,9 @@
 .steps { counter-reset:s; }
 .steps li { display:flex; gap:calc(var(--u) * 1.6); align-items:center; counter-increment:s; }
 .steps li::before { content:counter(s); flex:none; width:2.1em; height:2.1em; border-radius:50%; display:grid; place-items:center; font-weight:700; color:var(--ink-on-accent); background:linear-gradient(135deg, var(--btn-1), var(--btn-2)); }
-.nexttbl { width:100%; border-collapse:collapse; font-size:.95em; } .nexttbl th { text-align:left; color:var(--muted); font-weight:600; padding:.5em; border-bottom:1px solid var(--line); }
+.nexttbl { width:100%; border-collapse:collapse; font-size:.95em; } .nexttbl th { text-align:left; color:var(--ink-muted); font-weight:600; padding:.5em; border-bottom:1px solid var(--line); }
 .nexttbl td { padding:.55em .5em; border-bottom:1px solid var(--line); }
-.report-card footer { color:var(--muted); font-size:.8em; border-top:1px dashed var(--line); padding-top:.8em; }
+.report-card footer { color:var(--ink-muted); font-size:.8em; border-top:1px dashed var(--line); padding-top:.8em; }
 .deck-body .actions { display:flex; flex-wrap:wrap; gap:calc(var(--u) * 1); }
 .deck-body .actions button { min-height:44px; font:inherit; font-size:.92em; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:999px; padding:.4em 1.2em; cursor:pointer; }
 .deck-body .actions button:hover { border-color:var(--accent); color:var(--accent); }

@@ -106,11 +106,11 @@ html[data-theme="space"] .rmenu-item .ic i { text-shadow: 0 0 calc(var(--s) * .1
   background: color-mix(in srgb, var(--fill) 5%, transparent); border: 1px solid var(--line); border-radius: calc(var(--u) * 1.8); cursor: pointer; transition: border-color .25s, box-shadow .25s, transform .2s; }
 .opt:hover { border-color: var(--accent); transform: translateY(-1px); }
 .opt.on { border-color: var(--accent); box-shadow: 0 0 24px var(--glow), inset 0 0 18px color-mix(in srgb, var(--fill) 4%, transparent); }
-.opt .tx { flex: 1; display: grid; gap: .15em; } .opt .tx small { color: var(--muted); font-size: .82em; line-height: 1.35; }
+.opt .tx { flex: 1; display: grid; gap: .15em; } .opt .tx small { color: var(--ink-muted); font-size: .82em; line-height: 1.35; }
 .opt .ck { font-size: 1.5em; color: var(--accent); opacity: 0; transform: scale(.5); transition: opacity .25s, transform .3s cubic-bezier(.2, .9, .3, 1.4); }
 .opt > .ico { flex: none; width: calc(var(--u) * 6.4); min-width: 40px; font-size: 1.7em; text-align: center; color: var(--accent); }
 /* Interfaz 3D: aviso y menu avanzado por pieza (ui-mode.js) */
-.cfg-note { display: flex; gap: .5em; align-items: flex-start; margin: calc(var(--u) * 1.2) 0 0; color: var(--muted); font-size: .84em; line-height: 1.4; }
+.cfg-note { display: flex; gap: .5em; align-items: flex-start; margin: calc(var(--u) * 1.2) 0 0; color: var(--ink-muted); font-size: .84em; line-height: 1.4; }
 .cfg-note i { color: var(--caution); font-size: 1.2em; }
 .cfg-adv { margin-top: calc(var(--u) * 1.4); border: 1px solid var(--line); border-radius: calc(var(--u) * 1.8); background: color-mix(in srgb, var(--fill) 3%, transparent); }
 .cfg-adv summary { display: flex; align-items: center; gap: .5em; min-height: 44px; padding: calc(var(--u) * 1) calc(var(--u) * 1.6); cursor: pointer; list-style: none; font-size: .9em; font-weight: 600; color: var(--ink); }
@@ -120,9 +120,9 @@ html[data-theme="space"] .rmenu-item .ic i { text-shadow: 0 0 calc(var(--s) * .1
 /* fila: icono, nombre y descripcion; el selector va a la derecha y, si no cabe, baja a su propia linea */
 .cfg-row { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * .8) calc(var(--u) * 1.2); padding: calc(var(--u) * 1) calc(var(--u) * 1.6); border-top: 1px solid var(--line); }
 .cfg-row > i { flex: none; width: 1.6em; font-size: 1.3em; text-align: center; color: var(--accent); }
-.cfg-row .tx { flex: 1 1 11em; min-width: 0; display: grid; gap: .1em; } .cfg-row .tx b { font-size: .92em; } .cfg-row .tx small { color: var(--muted); font-size: .78em; line-height: 1.3; }
+.cfg-row .tx { flex: 1 1 11em; min-width: 0; display: grid; gap: .1em; } .cfg-row .tx b { font-size: .92em; } .cfg-row .tx small { color: var(--ink-muted); font-size: .78em; line-height: 1.3; }
 .seg { flex: none; margin-left: auto; display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--fill) 4%, transparent); }
-.seg button { min-height: 36px; padding: 0 .9em; border: 0; background: transparent; font: inherit; font-size: .8em; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; }
+.seg button { min-height: 36px; padding: 0 .9em; border: 0; background: transparent; font: inherit; font-size: .8em; font-weight: 600; color: var(--ink-muted); cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--accent); color: var(--accent-ink); }
 .opt.on .ck { opacity: 1; transform: none; }
