@@ -6,6 +6,10 @@
 //   fx.setEmotion('confetti', '#ffd24a');  fx.setOrigin(x, y, r);  fx.burst();  fx.start(); fx.stop(); fx.dispose();
 // El primer argumento es el clima (confetti, ring, spark, drop, flicker, ember, bubble o dust); cada emocion trae el suyo en EMOTIONS[id].fx.
 // Con prefers-reduced-motion no dibuja nada.
+// Colores: el de cada emocion llega con setEmotion (colorimetria de datos, no cambia con el modo); los propios del clima (confeti, chispa
+// clara, brasa, reflejo de burbuja) salen de tokens y se vuelven a leer al cambiar de tema o de modo (onModeChange; dispose() lo suelta).
+import { token, onModeChange } from './theme-tokens.js';
+import { EMOTIONS } from './sentiment-data.js';
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -16,7 +20,15 @@ export function createMoodFx(canvas) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!ctx || reduced) return { setEmotion() {}, setOrigin() {}, burst() {}, start() {}, stop() {}, resize() {}, dispose() {} };
 
-  let W = 0, H = 0, raf = 0, last = 0, acc = 0, type = 'dust', color = '#9fb3d1', t = 0;
+  let W = 0, H = 0, raf = 0, last = 0, acc = 0, type = 'dust', color = EMOTIONS.neutral.color, t = 0;
+  // tonos propios: confeti (tres emociones + rosa y claro del tema), chispa clara, brasa y reflejo
+  let tones = null;
+  const readTones = () => {
+    const light = token('--ink-strong');
+    tones = { confetti: [EMOTIONS.alegria.color, EMOTIONS.confianza.color, EMOTIONS.sorpresa.color, token('--iri-pink'), light], spark: light, ember: token('--accent-2'), hi: token('--hi') };
+  };
+  readTones();
+  const offMode = onModeChange(readTones);
   let origin = { x: 0, y: 0, r: 120 };
   let vig = 0;   // viñeta de miedo / enojo (0..1), se acerca a su objetivo
   const parts = [];
@@ -33,7 +45,7 @@ export function createMoodFx(canvas) {
   const kinds = {
     confetti: {
       rate: 16,
-      spawn: (o) => ({ x: o ? o.x : rnd(0, W), y: o ? o.y : -10, vx: o ? rnd(-260, 260) : rnd(-18, 18), vy: o ? rnd(-420, -80) : rnd(40, 110), w: rnd(6, 12), h: rnd(3, 6), a: rnd(0, TAU), va: rnd(-6, 6), life: o ? rnd(1.6, 2.6) : rnd(6, 9), age: 0, c: ['#ffd24a', '#4ee6a1', '#5ad7ff', '#ff8ad0', '#ffffff'][(Math.random() * 5) | 0], g: o ? 380 : 0 }),
+      spawn: (o) => ({ x: o ? o.x : rnd(0, W), y: o ? o.y : -10, vx: o ? rnd(-260, 260) : rnd(-18, 18), vy: o ? rnd(-420, -80) : rnd(40, 110), w: rnd(6, 12), h: rnd(3, 6), a: rnd(0, TAU), va: rnd(-6, 6), life: o ? rnd(1.6, 2.6) : rnd(6, 9), age: 0, c: tones.confetti[(Math.random() * 5) | 0], g: o ? 380 : 0 }),
       step: (p, dt) => { p.vy += p.g * dt; p.vx *= o99(dt); p.x += (p.vx + Math.sin(p.age * 2 + p.a) * 24) * dt; p.y += p.vy * dt; p.a += p.va * dt; },
       draw: (p, al) => { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.scale(1, Math.cos(p.a * 1.3)); ctx.globalAlpha = al; ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); },
     },
@@ -45,7 +57,7 @@ export function createMoodFx(canvas) {
     },
     spark: {
       rate: 3,
-      spawn: (o) => { const a = rnd(0, TAU), s = o ? rnd(280, 720) : 0; return { x: o ? o.x : rnd(0, W), y: o ? o.y : rnd(0, H), vx: Math.cos(a) * s, vy: Math.sin(a) * s, a, len: o ? rnd(18, 46) : rnd(8, 16), life: o ? rnd(.5, .9) : rnd(.9, 1.5), age: 0, c: Math.random() < .4 ? '#ffffff' : color }; },
+      spawn: (o) => { const a = rnd(0, TAU), s = o ? rnd(280, 720) : 0; return { x: o ? o.x : rnd(0, W), y: o ? o.y : rnd(0, H), vx: Math.cos(a) * s, vy: Math.sin(a) * s, a, len: o ? rnd(18, 46) : rnd(8, 16), life: o ? rnd(.5, .9) : rnd(.9, 1.5), age: 0, c: Math.random() < .4 ? tones.spark : color }; },
       step: (p, dt) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= o99(dt, 3); p.vy *= o99(dt, 3); },
       draw: (p, al) => { ctx.globalAlpha = al; ctx.strokeStyle = p.c; ctx.lineWidth = 3; ctx.lineCap = 'round'; const k = p.vx || p.vy ? 1 : 0; ctx.beginPath();
         if (k) { const m = Math.hypot(p.vx, p.vy) || 1; ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx / m * p.len, p.y - p.vy / m * p.len); }
@@ -66,7 +78,7 @@ export function createMoodFx(canvas) {
     },
     ember: {
       rate: 34,
-      spawn: (o) => ({ x: o ? o.x + rnd(-origin.r, origin.r) : rnd(0, W), y: o ? o.y + origin.r * .6 : H + 10, vx: rnd(-40, 40), vy: o ? rnd(-520, -200) : rnd(-260, -90), r: rnd(2, 5), life: rnd(1.2, 2.4), age: 0, c: Math.random() < .5 ? color : '#ffb347', ph: rnd(0, TAU) }),
+      spawn: (o) => ({ x: o ? o.x + rnd(-origin.r, origin.r) : rnd(0, W), y: o ? o.y + origin.r * .6 : H + 10, vx: rnd(-40, 40), vy: o ? rnd(-520, -200) : rnd(-260, -90), r: rnd(2, 5), life: rnd(1.2, 2.4), age: 0, c: Math.random() < .5 ? color : tones.ember, ph: rnd(0, TAU) }),
       step: (p, dt) => { p.x += (p.vx + Math.sin(p.age * 7 + p.ph) * 50) * dt; p.y += p.vy * dt; },
       draw: (p, al) => { ctx.globalAlpha = al; ctx.fillStyle = p.c; ctx.shadowColor = p.c; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill(); ctx.shadowBlur = 0; },
     },
@@ -75,7 +87,7 @@ export function createMoodFx(canvas) {
       spawn: (o) => ({ x: o ? o.x + rnd(-origin.r, origin.r) : rnd(0, W), y: o ? o.y + origin.r * .5 : H + 20, vx: rnd(-12, 12), vy: rnd(-90, -40), r: rnd(6, 20), life: rnd(3, 5.5), age: 0, c: color, ph: rnd(0, TAU) }),
       step: (p, dt) => { p.x += (p.vx + Math.sin(p.age * 2.4 + p.ph) * 22) * dt; p.y += p.vy * dt; },
       draw: (p, al) => { ctx.globalAlpha = al * .8; ctx.strokeStyle = p.c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.stroke();
-        ctx.globalAlpha = al * .5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x - p.r * .35, p.y - p.r * .35, p.r * .18, 0, TAU); ctx.fill(); },
+        ctx.globalAlpha = al * .5; ctx.fillStyle = tones.hi; ctx.beginPath(); ctx.arc(p.x - p.r * .35, p.y - p.r * .35, p.r * .18, 0, TAU); ctx.fill(); },
     },
     dust: {
       rate: 5,
@@ -102,7 +114,7 @@ export function createMoodFx(canvas) {
     vig += (vigTarget - vig) * Math.min(1, dt * 4);
     if (vig > 0.02) {
       const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.hypot(W, H) * .6);
-      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, color);
+      g.addColorStop(0, 'transparent'); g.addColorStop(1, color);
       ctx.globalAlpha = vig * 0.22; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
     }
     acc += dt * kinds[type].rate;
@@ -129,6 +141,6 @@ export function createMoodFx(canvas) {
     burst() { const n = type === 'confetti' ? 70 : type === 'spark' ? 46 : type === 'ring' ? 3 : 26; for (let i = 0; i < n; i++) spawn({ x: origin.x, y: origin.y }); },
     start() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } },
     stop() { cancelAnimationFrame(raf); raf = 0; parts.length = 0; ctx.clearRect(0, 0, W, H); },
-    dispose() { this.stop(); ro.disconnect(); },
+    dispose() { this.stop(); ro.disconnect(); offMode(); },
   };
 }

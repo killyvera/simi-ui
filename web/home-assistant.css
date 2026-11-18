@@ -3,24 +3,24 @@
 /* --edge: mismo margen arriba y abajo (la cabecera flota en el margen de arriba), asi el bloque queda centrado en vertical */
 .ahome { --edge:clamp(84px, 11vh, 120px); position:fixed; inset:0; z-index:29; display:flex; flex-direction:column; align-items:center; justify-content:center;
   gap:clamp(14px, 2.4vh, 30px); padding:var(--edge) max(28px, env(safe-area-inset-right)) var(--edge) max(28px, env(safe-area-inset-left));
-  pointer-events:none; opacity:0; visibility:hidden; transition:opacity .45s ease, visibility 0s .45s; font-family:Inter, system-ui, sans-serif; color:#e8f1ff; }
+  pointer-events:none; opacity:0; visibility:hidden; transition:opacity .45s ease, visibility 0s .45s; font-family:Inter, system-ui, sans-serif; color:var(--ink); }
 .ahome.on { opacity:1; visibility:visible; transition:opacity .45s ease; }
 .ahome::before { content:""; position:absolute; inset:0; pointer-events:none;
-  background:radial-gradient(42% 38% at 50% 42%, rgba(76, 140, 255, .2), transparent 70%), radial-gradient(30% 26% at 78% 72%, rgba(150, 90, 255, .14), transparent 70%), radial-gradient(26% 24% at 18% 28%, rgba(60, 200, 255, .1), transparent 70%); }
+  background:var(--ah-ambient); }
 
 /* la perspectiva vive en el padre de cada pieza: si estuviera en la pantalla entera, las de los bordes se deformarian */
 .ah-tilt { perspective:900px; }
 
-.ah-3d { position:relative; pointer-events:auto; border-radius:22px; border:1px solid rgba(170, 214, 255, .38); color:#e8f1ff;
-  box-shadow:0 1px 0 rgba(255, 255, 255, .4) inset, 0 -16px 28px rgba(0, 0, 0, .32) inset, 0 28px 50px -18px rgba(0, 0, 0, .72), 0 0 36px rgba(76, 160, 255, .18);
+.ah-3d { position:relative; pointer-events:auto; border-radius:22px; border:1px solid color-mix(in srgb, var(--tint-hi) 38%, transparent); color:var(--ink);
+  box-shadow:var(--ah-shadow);
   transform:rotateX(var(--rx, 7deg)) rotateY(var(--ry, 0deg)); transform-style:preserve-3d;
   transition:transform .4s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
 .ah-3d::before { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-  background:linear-gradient(168deg, rgba(62, 118, 214, .62), rgba(10, 22, 58, .78) 58%);
+  background:var(--ah-glass);
   -webkit-backdrop-filter:blur(16px) saturate(150%); backdrop-filter:blur(16px) saturate(150%); }
 .ah-3d::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-  background:radial-gradient(120% 80% at var(--mx, 22%) -12%, rgba(160, 220, 255, .24), transparent 58%); transition:background .3s; }
-.ah-3d:hover { box-shadow:0 1px 0 rgba(255, 255, 255, .22) inset, 0 -10px 22px rgba(0, 0, 0, .28) inset, 0 32px 58px -16px rgba(0, 0, 0, .78), 0 0 42px rgba(76, 201, 255, .3); }
+  background:radial-gradient(120% 80% at var(--mx, 22%) -12%, color-mix(in srgb, var(--card-sheen) 24%, transparent), transparent 58%); transition:background .3s; }
+.ah-3d:hover { box-shadow:var(--ah-shadow-hover); }
 /* ---- entrada (home-assistant.js reveal): hasta que Simi y los iconos 3D cargan no se ve nada mas que el fondo;
    despues cada pieza entra en su turno (--t-*): Simi, saludo, texto, consulta, iconos con su nombre y al final la cabecera ---- */
 .ahome:not(.ready) :is(.ah-top, .ah-pedestal, .ah-stage h1, .ah-sub, .ah-ask, .ah-lb, .ah-ic) { opacity:0; }
@@ -47,49 +47,49 @@
 .ah-brand { gap:12px; }
 .ah-brand img { width:28px; height:28px; flex:none; }
 .ah-brand b { display:block; font-size:1.15rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
-.ah-brand small { display:block; margin-top:1px; font-size:.68rem; letter-spacing:.22em; text-transform:uppercase; color:#9fd4ff; font-weight:600; }
-.ah-status { gap:16px; font-size:.95rem; color:#e7f3ff; }
-.ah-dot { width:8px; height:8px; border-radius:50%; background:#3ddc84; box-shadow:0 0 8px #3ddc84; animation:ahPulse 2.4s ease-in-out infinite; }
-@keyframes ahPulse { 50% { box-shadow:0 0 2px #3ddc84; opacity:.7; } }
+.ah-brand small { display:block; margin-top:1px; font-size:.68rem; letter-spacing:.22em; text-transform:uppercase; color:var(--ink-accent); font-weight:600; }
+.ah-status { gap:16px; font-size:.95rem; color:var(--ink); }
+.ah-dot { width:8px; height:8px; border-radius:50%; background:var(--ok); box-shadow:0 0 8px var(--ok); animation:ahPulse 2.4s ease-in-out infinite; }
+@keyframes ahPulse { 50% { box-shadow:0 0 2px var(--ok); opacity:.7; } }
 .ah-gear { border:0; padding:0; background:none; color:inherit; font-size:22px; line-height:1; cursor:pointer; }
-.ah-gear:hover { color:#fff; }
+.ah-gear:hover { color:var(--ink-strong); }
 
 /* Simi ocupa el centro de la pantalla; el texto va debajo, sin caja */
 .ah-stage { display:flex; flex-direction:column; align-items:center; text-align:center; flex:0 1 auto; min-height:0; }
 .ah-avatar { position:relative; width:min(46vw, 460px); height:min(30vh, 380px); flex:0 1 auto; min-height:120px; }
 .ah-pedestal { position:absolute; left:50%; bottom:6%; width:78%; height:16%; transform:translateX(-50%); border-radius:50%;
-  background:radial-gradient(closest-side, rgba(140, 220, 255, .5), rgba(76, 140, 255, .18) 55%, transparent);
-  box-shadow:0 0 40px rgba(76, 201, 255, .22); animation:ahGlow 4s ease-in-out infinite; }
-.ah-pedestal::before { content:""; position:absolute; inset:24% 16%; border-radius:50%; border:1px solid rgba(200, 240, 255, .45); }
+  background:var(--pedestal);
+  box-shadow:0 0 40px color-mix(in srgb, var(--neon) 22%, transparent); animation:ahGlow 4s ease-in-out infinite; }
+.ah-pedestal::before { content:""; position:absolute; inset:24% 16%; border-radius:50%; border:1px solid color-mix(in srgb, var(--tint-hi) 45%, transparent); }
 @keyframes ahGlow { 50% { opacity:.6; } }
 .ah-stage h1 { margin:clamp(4px, 1vh, 12px) 0 0; font-size:clamp(1.8rem, 4.6vh, 3rem); font-weight:700; letter-spacing:.01em; }
-.ah-sub { max-width:520px; margin:8px 0 0; font-size:clamp(1rem, 2.2vh, 1.2rem); line-height:1.45; color:#c5d8ef; }
+.ah-sub { max-width:520px; margin:8px 0 0; font-size:clamp(1rem, 2.2vh, 1.2rem); line-height:1.45; color:var(--ink-soft-2); }
 
 .ah-ask-tilt { width:min(860px, 92%); }
 .ah-ask { display:flex; align-items:center; gap:12px; padding:10px; border-radius:999px; --rx:9deg; --ry:0deg; }
-.ah-ask:focus-within { border-color:rgba(126, 200, 255, .65); box-shadow:0 1px 0 rgba(255, 255, 255, .2) inset, 0 -10px 22px rgba(0, 0, 0, .28) inset, 0 26px 48px -16px rgba(0, 0, 0, .7), 0 0 36px rgba(76, 201, 255, .4); }
-.ah-ask input { position:relative; flex:1; min-width:0; height:58px; border:0; outline:0; background:none; color:#e8f1ff; font:inherit; font-size:1.15rem; }
-.ah-ask input::placeholder { color:#8fa6c4; }
-.ah-mic, .ah-send { position:relative; width:60px; height:60px; flex:none; border-radius:50%; border:1px solid rgba(190, 230, 255, .6); color:#fff; font-size:24px; cursor:pointer; display:grid; place-items:center;
-  background:linear-gradient(145deg, #4aa8ff, #2154d8); box-shadow:0 1px 0 rgba(255, 255, 255, .45) inset, 0 -3px 6px rgba(0, 0, 0, .25) inset, 0 8px 16px rgba(20, 60, 180, .55);
+.ah-ask:focus-within { border-color:color-mix(in srgb, var(--card-accent) 65%, transparent); box-shadow:var(--ah-shadow-focus); }
+.ah-ask input { position:relative; flex:1; min-width:0; height:58px; border:0; outline:0; background:none; color:var(--ink); font:inherit; font-size:1.15rem; }
+.ah-ask input::placeholder { color:var(--card-faint); }
+.ah-mic, .ah-send { position:relative; width:60px; height:60px; flex:none; border-radius:50%; border:1px solid color-mix(in srgb, var(--tint-hi) 60%, transparent); color:var(--ink-on-accent); font-size:24px; cursor:pointer; display:grid; place-items:center;
+  background:var(--btn3d-bg); box-shadow:var(--btn3d-shadow);
   transition:transform .2s, box-shadow .2s; }
-.ah-send { background:linear-gradient(145deg, rgba(126, 200, 255, .35), rgba(40, 80, 180, .5)); }
-.ah-mic:hover, .ah-send:hover { transform:translateY(-2px) scale(1.06); box-shadow:0 1px 0 rgba(255, 255, 255, .45) inset, 0 -3px 6px rgba(0, 0, 0, .25) inset, 0 10px 22px rgba(40, 120, 255, .65); }
+.ah-send { background:var(--btn3d-bg-soft); }
+.ah-mic:hover, .ah-send:hover { transform:translateY(-2px) scale(1.06); box-shadow:var(--btn3d-shadow-hover); }
 
 /* accesos: el icono es una pieza 3D (icon3d.js, dibujada en .ah-icons3d sobre el hueco .ah-ic) y el nombre va debajo, plano */
 .ah-icons3d { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }
 .ah-tiles { position:relative; display:flex; justify-content:center; gap:clamp(18px, 4vw, 64px); margin-top:clamp(4px, 1vh, 12px); }
-.ah-tile { position:relative; display:flex; flex-direction:column; align-items:center; gap:clamp(6px, 1vh, 12px); padding:0; border:0; background:none; font:inherit; color:#eaf3ff; cursor:pointer; pointer-events:auto;
+.ah-tile { position:relative; display:flex; flex-direction:column; align-items:center; gap:clamp(6px, 1vh, 12px); padding:0; border:0; background:none; font:inherit; color:var(--ink); cursor:pointer; pointer-events:auto;
   -webkit-tap-highlight-color:transparent; }
 .ah-ic { position:relative; width:clamp(92px, 13vh, 150px); aspect-ratio:1; display:grid; place-items:center; font-size:clamp(40px, 6vh, 64px); color:var(--accent);
-  filter:drop-shadow(0 10px 10px rgba(0, 0, 0, .45)) drop-shadow(0 0 14px var(--accent)); }
+  filter:drop-shadow(0 10px 10px color-mix(in srgb, var(--shade-k) 45%, transparent)) drop-shadow(0 0 14px var(--accent)); }
 .ahome:not(.icons-flat) .ah-ic > i { visibility:hidden; }   /* los iconos planos solo si el 3D no pudo cargar */
 .ahome.intro.icons-flat .ah-ic > i { animation:ahRise .7s cubic-bezier(.16, 1, .3, 1) calc(var(--t-icons) + var(--i) * .11s) both; }
 .ah-ic::after { content:""; position:absolute; left:50%; bottom:2%; width:58%; height:10%; transform:translateX(-50%); border-radius:50%; pointer-events:none;
   background:radial-gradient(closest-side, color-mix(in srgb, var(--accent) 55%, transparent), transparent); opacity:.6; transition:opacity .3s, width .3s; }
 .ah-tile:hover .ah-ic::after, .ah-tile:focus-visible .ah-ic::after { opacity:1; width:72%; }
 .ah-lb { position:relative; font-size:clamp(.82rem, 1.7vh, 1.02rem); font-weight:600; letter-spacing:.14em; text-transform:uppercase;
-  background:linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--accent) 55%, #dfeaff)); -webkit-background-clip:text; background-clip:text; color:transparent;
+  background:linear-gradient(180deg, var(--ink-strong), color-mix(in srgb, var(--accent) 55%, var(--ink-pale))); -webkit-background-clip:text; background-clip:text; color:transparent;
   text-shadow:0 0 18px color-mix(in srgb, var(--accent) 35%, transparent); }
 .ah-lb::after { content:""; position:absolute; left:50%; bottom:-7px; width:16px; height:2px; border-radius:2px; transform:translateX(-50%); background:var(--accent);
   box-shadow:0 0 8px var(--accent); opacity:.55; transition:width .3s cubic-bezier(.2, .9, .3, 1.3), opacity .3s; }
@@ -97,8 +97,8 @@
 .ah-tile:focus-visible { outline:none; }
 
 /* swatches del selector de inicio en Configuracion */
-.opt[data-h="orbital"] .sw { background:radial-gradient(circle at 50% 50%, #ffd9b3 0 14%, transparent 15%), radial-gradient(circle at 50% 50%, transparent 0 30%, #6ad8ff99 31% 33%, transparent 34%), radial-gradient(circle at 22% 50%, #6ad8ff 0 6%, transparent 7%), radial-gradient(circle at 78% 50%, #6ad8ff 0 6%, transparent 7%), radial-gradient(circle at 50% 16%, #6ad8ff 0 6%, transparent 7%), linear-gradient(135deg, #072a6b, #0e2f7a); }
-.opt[data-h="assistant"] .sw { background:radial-gradient(circle at 50% 42%, #ffd9b3 0 9%, transparent 10%), linear-gradient(#0000 74%, #6ad8ff55 74% 80%, #0000 80%), linear-gradient(90deg, #4aa8ff 0 14%, #0000 14% 30%, #4aa8ff 30% 44%, #0000 44% 58%, #4aa8ff 58% 72%, #0000 72% 86%, #4aa8ff 86% 100%) 0 88% / 100% 10% no-repeat, linear-gradient(180deg, #10244f, #07101f 40%, #0a1836); }
+.opt[data-h="orbital"] .sw { background:var(--sw-orbital); }
+.opt[data-h="assistant"] .sw { background:var(--sw-assistant); }
 
 @media (max-width:720px) {
   .ahome { --edge:max(78px, calc(env(safe-area-inset-top) + 64px)); gap:14px; padding-left:14px; padding-right:14px; }

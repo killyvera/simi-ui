@@ -121,7 +121,7 @@ export function createVoice(simi, { onLayout = () => {}, respond = serverRespond
       level[i] += (target - level[i]) * (target > level[i] ? 0.5 : 0.18);
       const bw = w / BARS, bh = Math.max(3, level[i] * h * 0.95);
       const x = i * bw + bw * 0.2;
-      g.fillStyle = state === 'speaking' ? css('--accent') || '#d9692e' : state === 'listening' ? '#6ea0ff' : css('--muted') || '#888';
+      g.fillStyle = css(state === 'speaking' ? '--accent' : state === 'listening' ? '--listen' : '--ink-muted');   // tokens: se leen en cada cuadro, siguen al modo
       g.beginPath();
       g.roundRect(x, (h - bh) / 2, bw * 0.6, bh, bw * 0.3);
       g.fill();

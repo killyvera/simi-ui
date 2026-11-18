@@ -1,7 +1,7 @@
 // report-sections.js: contenido de Resumen y Estrategias, armado SOLO con el contrato de datos (report-data.js) y los componentes de viz.js.
 // "Dato" = cifra del contrato con su base; "Sugerencia" = lectura de reglas simples sobre esas cifras (se rotula aparte).
 import { fmt, NA, BANDS, COUNTRIES, periodoText, setScopeIso } from './report-data.js';
-import { tile, gauge, donut, bars, pareto, quad, table, callout, list, TONE } from './viz.js';
+import { tile, gauge, donut, bars, pareto, quad, table, callout, list, tone as vizTone } from './viz.js';
 import { mountCountryMap } from './report-map.js';
 
 const SMALL = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y', 'e']);
@@ -9,7 +9,7 @@ const SMALL = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y', 'e']);
 export function tc(s) {
   return String(s || '').toLowerCase().split(' ').map((w, i) => (/^[ivx]+$/.test(w) ? w.toUpperCase() : i && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
 }
-const bandColor = (r) => (r == null ? TONE.mute : BANDS[r >= 1.05 ? 0 : r >= 1.03 ? 1 : r >= 1 ? 2 : r >= 0.97 ? 3 : 4].color);
+const bandColor = (r) => (r == null ? vizTone().mute : BANDS[r >= 1.05 ? 0 : r >= 1.03 ? 1 : r >= 1 ? 2 : r >= 0.97 ? 3 : 4].color);
 const tone = (r) => (r == null ? 'mute' : r >= 1 ? 'good' : r >= 0.97 ? 'warn' : 'bad');
 const per = (a, b) => (b > 0 ? a / b : null);
 const src = (text) => { const p = document.createElement('p'); p.className = 'rp-src'; p.textContent = text; return p; };
@@ -63,7 +63,7 @@ export const RESUMEN = [
       head.prepend(map);
       const legend = document.createElement('ul');
       legend.className = 'rm-legend';
-      legend.innerHTML = [...S.units.bands.map((b) => ({ label: b.label, n: b.n, color: b.color })), { label: 'Sin meta', n: S.units.nSinMeta, color: TONE.mute }]
+      legend.innerHTML = [...S.units.bands.map((b) => ({ label: b.label, n: b.n, color: b.color })), { label: 'Sin meta', n: S.units.nSinMeta, color: vizTone().mute }]
         .map((b) => `<li><i style="--c:${b.color}"></i>${b.label} <b>${fmt.int(b.n)}</b></li>`).join('');
       const g = document.createElement('div');
       g.className = 'vz-grid6';
@@ -103,7 +103,7 @@ export const RESUMEN = [
     build(host, S) {
       const u = S.units;
       const segs = u.bands.map((b) => ({ label: b.label, n: b.n, text: fmt.int(b.n), share: fmt.pct(b.share), color: b.color }));
-      segs.push({ label: 'Sin meta', n: u.nSinMeta, text: fmt.int(u.nSinMeta), share: '', color: TONE.mute });
+      segs.push({ label: 'Sin meta', n: u.nSinMeta, text: fmt.int(u.nSinMeta), share: '', color: vizTone().mute });
       host.append(
         donut({ segments: segs, center: { text: fmt.pct(per(u.enMeta, u.nMeta)), label: 'en meta (≥ 100 %)' } }),
         src(`Base: unidades con meta, que juntas cumplen ${fmt.pct(u.cumpl)}. El oficial del país (${fmt.pct(S.official.cumpl)}) incluye también unidades sin meta y farmacias fuera del mapa. Toca una banda para resaltarla.`),

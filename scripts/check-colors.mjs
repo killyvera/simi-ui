@@ -10,7 +10,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 
 // Rutas relativas a web/ que ya no deben tener colores fijos. Crece en cada task de migracion.
-export const MIGRATED = ['ui.css', 'ui2.css', 'glass.css', 'themes.css', 'boot.css'];
+export const MIGRATED = [
+  'ui.css', 'ui2.css', 'glass.css', 'themes.css', 'boot.css',
+  'deck.css', 'summary.css', 'viz.css', 'home-assistant.css', 'sentiment.css', 'sentiment-feed.css', 'sentiment-phone.css',
+  'viz.js', 'radial-menu.js', 'home.js', 'icon3d.js', 'sentiment-fx.js', 'helmet.js', 'voice.js',
+  'theme-tokens.js', 'chat-data.js', 'report-sections.js',
+];
 
 // Archivos exentos (rutas relativas a web/). Los SVG embebidos en data: URLs se exentan por contenido, no por archivo.
 export const ALLOW = [

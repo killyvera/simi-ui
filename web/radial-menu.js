@@ -15,6 +15,7 @@
 //   menu.open() / close() / toggle() / add(item) / remove(id) / setItems(list) / setLabel(id, label, icon)
 //   menu.busy  true mientras se despliega o repliega: en ese lapso open/close/toggle y los clics no tienen efecto
 //   menu.phase 'closed' | 'opening' | 'open' | 'closing'
+import { token, tokenList } from './theme-tokens.js';
 
 // Todo es relativo a u = lado menor de la ventana (como vmin), asi el menu se ve igual en movil, tablet y PC.
 const RADIUS = 0.36;   // radio del anillo, en u
@@ -31,10 +32,10 @@ const TURNS = 1.1;                       // vueltas que giran mientras se alejan
 const setIcon = (el, icon) => { el.textContent = ''; if (/^ti\b/.test(icon || '')) { const i = document.createElement('i'); i.className = icon; i.setAttribute('aria-hidden', 'true'); el.appendChild(i); } else el.textContent = icon || ''; };
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const POP_DELAY = 230;   // ms entre la explosion y la apertura de la funcion
-const DROP_COLORS = ['#ff6ad5', '#6ad8ff', '#7affc2', '#ffe66a', '#ffffff', '#a98bff'];   // por defecto; cada tema define --pop-palette
+// colores de las gotitas: cada tema y modo define --pop-palette en tokens.css; se lee en cada explosion, asi sigue al modo sin repintar
 const dropPalette = () => {
-  const p = getComputedStyle(document.documentElement).getPropertyValue('--pop-palette').split(',').map((s) => s.trim()).filter(Boolean);
-  return p.length ? p : DROP_COLORS;
+  const p = tokenList('--pop-palette');
+  return p.length ? p : [token('--accent')];
 };
 const READY = 0.85;   // progreso minimo para que un elemento reciba clicks (antes esta en camino, detras de la carita)
 const ORBIT_DEG_PER_SEC = 3.2;   // giro horario muy suave con el menu abierto (los iconos siguen siendo tocables)

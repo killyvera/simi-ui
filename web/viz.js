@@ -7,7 +7,11 @@ const NS = 'http://www.w3.org/2000/svg';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-export const TONE = { good: '#2bd988', warn: '#ffb340', bad: '#ff6b6b', info: '#4cc9ff', mute: '#8ea8d0' };
+// Tonos de las graficas desde tokens.css. Son referencias var(--x), no valores: el estilo en linea que las usa (--tone, stroke,
+// background) se repinta solo al cambiar de tema o de modo. Solo sirven en CSS (no en canvas ni en calculos de color).
+export function tone() {
+  return { good: 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)', info: 'var(--info)', mute: 'var(--ink-muted)' };
+}
 
 function node(tag, cls, html) {
   const n = document.createElement(tag);
@@ -39,10 +43,10 @@ export function countTo(target, v, format, { ms = 1000, delay = 0 } = {}) {
 }
 
 /** Cifra: etiqueta, valor que cuenta, nota y barra opcional de avance. */
-export function tile({ label, icon, v, format, text, sub, tone = 'info', bar = null, delay = 0 }) {
+export function tile({ label, icon, v, format, text, sub, tone: toneName = 'info', bar = null, delay = 0 }) {
   const t = node('article', 'vz-tile beat');
   t.style.setProperty('--d', delay + 'ms');
-  t.style.setProperty('--tone', TONE[tone] || tone);
+  t.style.setProperty('--tone', tone()[toneName] || toneName);
   t.innerHTML = `<div class="vz-top">${icon ? `<i class="ti ti-${icon}" aria-hidden="true"></i>` : ''}<span>${esc(label)}</span></div>
     <div class="vz-val" aria-label="${esc(label)}: ${esc(text)}">${esc(v == null ? NA : '')}</div>
     <div class="vz-sub">${esc(sub || '')}</div>${bar ? '<span class="vz-meter" aria-hidden="true"><i></i><b></b></span>' : ''}`;
@@ -59,7 +63,7 @@ export function tile({ label, icon, v, format, text, sub, tone = 'info', bar = n
 }
 
 /** Medidor semicircular: avance contra una referencia (por defecto 100 %). */
-export function gauge({ ratio, text, format, label, color = TONE.info, max = 1.2, delay = 0 }) {
+export function gauge({ ratio, text, format, label, color = tone().info, max = 1.2, delay = 0 }) {
   const g = node('div', 'vz-gauge beat');
   g.style.setProperty('--d', delay + 'ms');
   const R = 42, cx = 50, cy = 50;
@@ -131,7 +135,7 @@ export function bars({ rows, scaleMax = 1.1, mark = null, delay = 0, gap = false
     row.style.setProperty('--d', delay + i * 110 + 'ms');
     const fill = row.querySelector('.vz-track i');
     fill.style.setProperty('--w', clamp((r.ratio ?? 0) / scaleMax, 0, 1) * 100 + '%');
-    fill.style.background = r.color || TONE.info;
+    fill.style.background = r.color || tone().info;
     if (mark != null) row.querySelector('.vz-track u').style.left = clamp(mark / scaleMax, 0, 1) * 100 + '%';
     w.appendChild(row);
   });
@@ -183,7 +187,7 @@ export function quad({ cells, xLabel, yLabel, delay = 0 }) {
   cells.forEach((c, i) => {
     const cell = node('div', 'vz-qc beat', `<b></b><span>${esc(c.label)}</span><small>${esc(c.sub || '')}</small>`);
     cell.style.setProperty('--d', delay + i * 160 + 'ms');
-    cell.style.setProperty('--tone', TONE[c.tone] || c.tone || TONE.info);
+    cell.style.setProperty('--tone', tone()[c.tone] || c.tone || tone().info);
     countTo(cell.querySelector('b'), c.v, c.format, { delay: delay + i * 160 + 200 });
     g.appendChild(cell);
   });

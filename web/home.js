@@ -22,6 +22,7 @@ import { getAvatarScale, bindAvatarPinch, exposeAvatarScaleGlobal, effectiveAvat
 import { createAvatarInput, installPageTouchGuards } from './simi-input.js';
 import { createSimiInteractionLog } from './simi-interaction-log.js';
 import { createGaze } from './simi-gaze.js';
+import { EMOTIONS } from './sentiment-data.js';
 boot.step('Montando la escena');
 initTheme();
 initMode();
@@ -63,10 +64,11 @@ const assistant = createAssistantHome({
     { id: 'summary', label: 'Resumen', icon: 'ti ti-report-analytics' },
     { id: 'strategies', label: 'Estrategias', icon: 'ti ti-target-arrow' },
     { id: 'map', label: 'Mapa', icon: 'ti ti-map-2' },
-    // su icono 3D cambia de carita (icon3d.js, names + colors): feliz, sorprendida, triste, enojada, guiño y corazón
+    // su icono 3D cambia de carita (icon3d.js, names + colors): feliz, sorprendida, triste, enojada, guiño y corazón. Las caritas
+    // llevan el color de su emocion (colorimetria de datos); el corazon, el de la seccion (token: icon3d.js lo relee al cambiar de modo)
     { id: 'sentiment', label: 'Sentiment', icon: 'ti ti-mood-heart',
       faces: ['mood-happy', 'mood-surprised', 'mood-sad', 'mood-angry', 'mood-smile-beam', 'mood-heart'],
-      faceColors: ['#ffd24a', '#5ad7ff', '#6c8cff', '#ff5d6c', '#4ee6a1', '#ff7ab8'] },
+      faceColors: [...['alegria', 'sorpresa', 'tristeza', 'enojo', 'confianza'].map((id) => EMOTIONS[id].color), '--sec-sentiment'] },
     { id: 'chat', label: 'Chat', icon: 'ti ti-message-chatbot' },
   ],
   onSelect: (id) => {

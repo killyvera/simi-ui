@@ -6,11 +6,14 @@
 //   icons.ready (Promise: cargaron los SVG)   icons.start(intro?) / icons.stop() / icons.pulse(i)
 // Un hueco puede ser un icono que cambia de forma: { el, names: ['mood-happy', 'mood-sad'], colors: ['#ffd24a', '#6c8cff'], every: 2.4 }
 // (cada `every` segundos se aplasta, cambia de pieza y de color). icons.setFace(i, k) lo lleva a la k-esima forma; con `every: 0` solo cambia asi.
+// Colores: sin `color(s)` el icono toma --accent; un color puede ser un valor ('#ffd24a', datos) o el nombre de un token ('--sec-sentiment').
+// Los tokens (acento, luces --icon3d-*) se vuelven a leer al cambiar de tema o de modo (onModeChange); dispose() suelta el aviso.
 import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getText } from './assets.js';
+import { token, tokenNumber, onModeChange } from './theme-tokens.js';
 
 const SRC = (name) => `https://cdn.jsdelivr.net/npm/@tabler/icons@3.49.0/icons/outline/${name}.svg`;
 const RADIUS = 1.55;   // medio grosor del trazo (el SVG usa stroke-width 2 en un lienzo de 24)
@@ -53,30 +56,43 @@ export function createIcons3D(canvas, slots) {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  // luces: la intensidad sale de tokens (en claro, mas luz ambiente y menos brillo propio para que no se vean neon sobre fondo claro)
   const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-6, 10, 14); scene.add(key);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+  const ambient = new THREE.AmbientLight(0xffffff, 0.25); scene.add(ambient);
+  let glow = 0.22;
+  const lights = () => {
+    const k = tokenNumber('--icon3d-key'), a = tokenNumber('--icon3d-ambient'), g = tokenNumber('--icon3d-glow');
+    if (Number.isFinite(k)) key.intensity = k;
+    if (Number.isFinite(a)) ambient.intensity = a;
+    if (Number.isFinite(g)) glow = g;
+  };
+  lights();
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 200);
   camera.position.set(0, 0, 64);
 
-  const accent = () => {
-    const c = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-    return new THREE.Color(c || '#4cc9ff');
-  };
+  // un color de hueco: valor directo o nombre de token ('--x'), resuelto con el tema y el modo actuales
+  const paint = (c) => new THREE.Color(String(c).startsWith('--') ? token(c) || token('--accent') : c);
+  const accent = () => paint('--accent');
   const icons = slots.map((s, i) => {
     const group = new THREE.Group();
     group.visible = false;
     scene.add(group);
     const c = accent();
-    const mat = new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.22, roughness: 0.28, metalness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.7 });
-    const tints = s.colors ? s.colors.map((x) => new THREE.Color(x)) : null;
+    const mat = new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: glow, roughness: 0.28, metalness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 0.7 });
+    const tints = s.colors ? s.colors.map(paint) : null;
     if (tints) { mat.color.copy(tints[0]); mat.emissive.copy(tints[0]); }
     return { ...s, i, group, mat, pulse: 0, tilt: new THREE.Vector2(), hoverK: 0, faces: [], face: 0, want: 0, morph: 1, tints, nextAt: 0, every: s.every ?? 2.4 };
   });
-  const onTheme = () => {
+  // cambio de tema o de modo: luces, acento de los iconos de un color y los tonos que vienen de tokens (los de datos no cambian)
+  const offMode = onModeChange(() => {
+    lights();
     const c = accent();
-    for (const ic of icons) if (!ic.tints) { ic.mat.color.copy(c); ic.mat.emissive.copy(c); }   // los que cambian de color llevan el de su emocion
-  };
-  addEventListener('themechange', onTheme);
+    for (const ic of icons) {
+      if (!ic.tints) { ic.mat.color.copy(c); ic.mat.emissive.copy(c); continue; }
+      ic.colors.forEach((x, k) => { if (String(x).startsWith('--')) ic.tints[k].copy(paint(x)); });
+      ic.mat.color.copy(ic.tints[ic.want % ic.tints.length]); ic.mat.emissive.copy(ic.mat.color);
+    }
+  });
   const ready = Promise.all(icons.map(async (ic) => {
     ic.faces = await Promise.all((ic.names || [ic.name]).map(async (n, k) => {
       const mesh = new THREE.Mesh(await iconGeometry(n), ic.mat);
@@ -147,7 +163,7 @@ export function createIcons3D(canvas, slots) {
       g.position.y = (reduced ? 0 : Math.sin(t * 0.55 + ic.i * 0.8) * 0.28) + ic.hoverK * 0.35 - (1 - ease) * 4;
       const sc = Math.max(0.001, pop * (1 + ic.hoverK * 0.04 + Math.sin(ic.pulse * Math.PI) * 0.05));
       g.scale.set(sc * sx, sc * sy, sc);
-      ic.mat.emissiveIntensity = 0.22 + ic.hoverK * 0.12;
+      ic.mat.emissiveIntensity = glow + ic.hoverK * 0.12;
       const x = r.left, y = innerHeight - r.bottom;
       renderer.setScissor(x, y, r.width, r.height);
       renderer.setViewport(x, y, r.width, r.height);
@@ -180,7 +196,7 @@ export function createIcons3D(canvas, slots) {
     /** Para quien crea el lienzo y lo quita despues: suelta los oyentes y el contexto WebGL. */
     dispose() {
       cancelAnimationFrame(raf); raf = 0;
-      removeEventListener('themechange', onTheme); removeEventListener('resize', size); removeEventListener('pointermove', onMove);
+      offMode(); removeEventListener('resize', size); removeEventListener('pointermove', onMove);
       pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss();
     },
     /** Lleva el hueco i a su k-esima forma (con el aplastamiento de siempre). */

@@ -17,7 +17,11 @@
      Valores completos por tema y modo (degradados y sombras): --win-*, --bar-*, --deck-bg, --sum-card-*, --sky, --vignette,
        --boot-bg, --meteor*, --milky-glow, --badge-glow, --toast-shadow, --hint-shadow.
      Menu radial: --sec-<seccion> y --sec-<seccion>-glow, --pop-palette (lista que lee radial-menu.js); burbujas: --bubble-*,
-       --iri-*; meteoritos: --rock-*, --fire-*. Tarjetas del mapa: --card-*, --map-glow-*. */
+       --iri-*; meteoritos: --rock-*, --fire-*. Tarjetas del mapa: --card-*, --map-glow-*.
+   Paneles (al final de cada bloque, seccion "paneles"): resumen, KPI, graficas (viz), inicio Asistente (--ah-*, --btn3d-*,
+     --pedestal), Sentiment (--sn-*) y la app de su celular (--app-*); numeros para JS: --icon3d-* (luces de icon3d.js) y
+     --galaxy-* (visor del casco, helmet.js). Las listas (--galaxy-band, --galaxy-nebula...) se leen con tokenList().
+   Fuera de los bloques: --data-* (colorimetria de datos) y --phone-* (el aparato del celular), iguales en todos los modos. */
 
 /* ---------- Burbujas oscuro (y valor por omision si <html> aun no tiene atributos) ---------- */
 :root, html[data-theme="bubbles"][data-mode="dark"] {
@@ -150,6 +154,67 @@
   --card-deep: #2f7bff;
   --map-glow-wide: #2fa8ff;
   --map-glow-core: #8fe3ff;
+  /* ---- paneles (Task 6): resumen, KPI, graficas, inicio Asistente, Sentiment y su celular ---- */
+  /* tonos para mezclar: --lo sombra pura de volumen (esferas, fotos), --tint-hi borde de cristal, --sel fila elegida, --veil velo del pie de tarjeta */
+  --lo: #000;
+  --tint-hi: rgb(170, 214, 255);
+  --sel: rgb(40, 80, 160);
+  --veil: rgb(5, 12, 28);
+  /* tinta: --info (tono "info" de las graficas), --ink-dim (texto secundario de paneles), --ink-accent (rotulo azul), --ink-pale
+     (fin del degradado de los rotulos del inicio), --ice (foco y flechas), --pos/neg/neu-ink (pastillas de sentimiento) */
+  --info: #4cc9ff;
+  --ink-dim: #a9c6e8;
+  --ink-accent: #9fd4ff;
+  --ink-pale: #dfeaff;
+  --ice: #8fe3ff;
+  --pos-ink: #7dffc4;
+  --neg-ink: #ffa0a8;
+  --neu-ink: #cbd9ef;
+  /* fondos y sombras completos */
+  --hero-bg: linear-gradient(170deg, rgba(14, 34, 74, .75), rgba(5, 13, 32, .8));
+  --card-3d-bg: linear-gradient(168deg, #14315c 0%, #0b1830 40%, #070e1c 100%);
+  --sn-card-bg: linear-gradient(160deg, rgba(20, 44, 92, .62), rgba(6, 16, 40, .6));
+  --ah-ambient: radial-gradient(42% 38% at 50% 42%, rgba(76, 140, 255, .2), transparent 70%), radial-gradient(30% 26% at 78% 72%, rgba(150, 90, 255, .14), transparent 70%), radial-gradient(26% 24% at 18% 28%, rgba(60, 200, 255, .1), transparent 70%);
+  --ah-glass: linear-gradient(168deg, rgba(62, 118, 214, .62), rgba(10, 22, 58, .78) 58%);
+  --ah-shadow: 0 1px 0 rgba(255, 255, 255, .4) inset, 0 -16px 28px rgba(0, 0, 0, .32) inset, 0 28px 50px -18px rgba(0, 0, 0, .72), 0 0 36px rgba(76, 160, 255, .18);
+  --ah-shadow-hover: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 -10px 22px rgba(0, 0, 0, .28) inset, 0 32px 58px -16px rgba(0, 0, 0, .78), 0 0 42px rgba(76, 201, 255, .3);
+  --ah-shadow-focus: 0 1px 0 rgba(255, 255, 255, .2) inset, 0 -10px 22px rgba(0, 0, 0, .28) inset, 0 26px 48px -16px rgba(0, 0, 0, .7), 0 0 36px rgba(76, 201, 255, .4);
+  --pedestal: radial-gradient(closest-side, rgba(140, 220, 255, .5), rgba(76, 140, 255, .18) 55%, transparent);
+  /* botones redondos con relieve (inicio Asistente y Sentiment) */
+  --btn3d-bg: linear-gradient(145deg, #4aa8ff, #2154d8);
+  --btn3d-bg-soft: linear-gradient(145deg, rgba(126, 200, 255, .35), rgba(40, 80, 180, .5));
+  --btn3d-bg-warm: linear-gradient(145deg, rgba(255, 190, 110, .45), rgba(190, 90, 30, .6));
+  --btn3d-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 -3px 6px rgba(0, 0, 0, .25) inset, 0 8px 16px rgba(20, 60, 180, .55);
+  --btn3d-shadow-hover: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 -3px 6px rgba(0, 0, 0, .25) inset, 0 10px 22px rgba(40, 120, 255, .65);
+  /* muestras del selector de inicio en Configuracion */
+  --sw-orbital: radial-gradient(circle at 50% 50%, #ffd9b3 0 14%, transparent 15%), radial-gradient(circle at 50% 50%, transparent 0 30%, #6ad8ff99 31% 33%, transparent 34%), radial-gradient(circle at 22% 50%, #6ad8ff 0 6%, transparent 7%), radial-gradient(circle at 78% 50%, #6ad8ff 0 6%, transparent 7%), radial-gradient(circle at 50% 16%, #6ad8ff 0 6%, transparent 7%), linear-gradient(135deg, #072a6b, #0e2f7a);
+  --sw-assistant: radial-gradient(circle at 50% 42%, #ffd9b3 0 9%, transparent 10%), linear-gradient(#0000 74%, #6ad8ff55 74% 80%, #0000 80%), linear-gradient(90deg, #4aa8ff 0 14%, #0000 14% 30%, #4aa8ff 30% 44%, #0000 44% 58%, #4aa8ff 58% 72%, #0000 72% 86%, #4aa8ff 86% 100%) 0 88% / 100% 10% no-repeat, linear-gradient(180deg, #10244f, #07101f 40%, #0a1836);
+  /* app de la red social dentro del celular de Sentiment (sentiment-feed.css) */
+  --app-bg: #070b1a;
+  --app-bg-top: #0b1230;
+  --app-ink: #f4f7ff;
+  --app-ink2: rgba(238, 244, 255, .8);
+  --app-ink3: rgba(220, 232, 255, .64);
+  --app-glass: rgba(255, 255, 255, .07);
+  --app-line: rgba(255, 255, 255, .13);
+  --app-panel: rgb(16, 24, 52);
+  --app-slide: linear-gradient(165deg, rgba(36, 56, 116, .8), rgba(10, 16, 40, .94));
+  --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
+  --emo-halo: 0 2px 0 rgba(0, 0, 0, .25);   /* halo del nombre de la emocion (color de datos) para que se lea sobre el fondo */
+  --tone-halo: 0 0 transparent;   /* halo del texto pintado con un color de datos (--c) dentro de la app del celular; en oscuro no hace falta */
+  /* iconos 3D (icon3d.js): intensidad de la luz principal, de la ambiente y brillo propio del material (numeros) */
+  --icon3d-key: 1.6;
+  --icon3d-ambient: .25;
+  --icon3d-glow: .22;
+  /* galaxia que refleja el visor del casco (helmet.js): fondo, banda, nebulosas (listas), polvo, estrellas; --galaxy-k atenua todo (numero) */
+  --galaxy-bg: #01020a;
+  --galaxy-band: rgba(255, 238, 214, .3), rgba(150, 170, 255, .15);
+  --galaxy-nebula: rgba(255, 90, 170, .2), rgba(90, 140, 255, .24), rgba(255, 170, 80, .14), rgba(120, 255, 220, .12), rgba(170, 110, 255, .2);
+  --galaxy-dust: rgba(0, 0, 6, .55);
+  --galaxy-star: rgb(255, 245, 230);
+  --galaxy-star-2: rgb(200, 220, 255);
+  --galaxy-bright: rgba(255, 255, 255, .95), rgba(190, 215, 255, .4);
+  --galaxy-k: 1;
 }
 
 /* ---------- Burbujas claro: cielo celeste y blanco, vidrio blanco, tinta azul marino ---------- */
@@ -283,6 +348,67 @@ html[data-theme="bubbles"][data-mode="light"] {
   --card-deep: #0a5fc0;
   --map-glow-wide: #0a6fd6;
   --map-glow-core: #4cb0ff;
+  /* ---- paneles (Task 6): resumen, KPI, graficas, inicio Asistente, Sentiment y su celular ---- */
+  /* tonos para mezclar: --lo sombra pura de volumen (esferas, fotos), --tint-hi borde de cristal, --sel fila elegida, --veil velo del pie de tarjeta */
+  --lo: #000;
+  --tint-hi: #0b2545;
+  --sel: #d3e8ff;
+  --veil: rgb(244, 249, 255);
+  /* tinta: --info (tono "info" de las graficas), --ink-dim (texto secundario de paneles), --ink-accent (rotulo azul), --ink-pale
+     (fin del degradado de los rotulos del inicio), --ice (foco y flechas), --pos/neg/neu-ink (pastillas de sentimiento) */
+  --info: #0a6fd6;
+  --ink-dim: #33507a;
+  --ink-accent: #0a5fc0;
+  --ink-pale: #0b2545;
+  --ice: #0a6fd6;
+  --pos-ink: #0e7a50;
+  --neg-ink: #c0392b;
+  --neu-ink: #3d5a80;
+  /* fondos y sombras completos */
+  --hero-bg: linear-gradient(170deg, rgba(255, 255, 255, .82), rgba(236, 245, 255, .86));
+  --card-3d-bg: linear-gradient(168deg, #ffffff 0%, #f3f8ff 40%, #e6f1fc 100%);
+  --sn-card-bg: linear-gradient(160deg, rgba(255, 255, 255, .82), rgba(232, 244, 255, .72));
+  --ah-ambient: radial-gradient(42% 38% at 50% 42%, rgba(76, 160, 255, .14), transparent 70%), radial-gradient(30% 26% at 78% 72%, rgba(150, 110, 255, .08), transparent 70%), radial-gradient(26% 24% at 18% 28%, rgba(60, 200, 255, .1), transparent 70%);
+  --ah-glass: linear-gradient(168deg, rgba(255, 255, 255, .86), rgba(225, 240, 255, .74) 58%);
+  --ah-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 -10px 22px rgba(20, 60, 110, .06) inset, 0 24px 44px -18px rgba(20, 60, 110, .32), 0 0 28px rgba(10, 111, 214, .08);
+  --ah-shadow-hover: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 -8px 18px rgba(20, 60, 110, .06) inset, 0 28px 50px -16px rgba(20, 60, 110, .36), 0 0 32px rgba(10, 111, 214, .14);
+  --ah-shadow-focus: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 -8px 18px rgba(20, 60, 110, .06) inset, 0 22px 42px -16px rgba(20, 60, 110, .32), 0 0 0 3px rgba(10, 111, 214, .22);
+  --pedestal: radial-gradient(closest-side, rgba(10, 111, 214, .22), rgba(10, 111, 214, .08) 55%, transparent);
+  /* botones redondos con relieve (inicio Asistente y Sentiment) */
+  --btn3d-bg: linear-gradient(145deg, #2b8ff0, #0a5fc0);
+  --btn3d-bg-soft: linear-gradient(145deg, rgba(10, 111, 214, .72), rgba(10, 95, 192, .9));
+  --btn3d-bg-warm: linear-gradient(145deg, rgba(232, 137, 42, .9), rgba(168, 70, 0, .95));
+  --btn3d-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 -3px 6px rgba(0, 0, 0, .12) inset, 0 6px 14px rgba(10, 80, 170, .28);
+  --btn3d-shadow-hover: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 -3px 6px rgba(0, 0, 0, .12) inset, 0 8px 18px rgba(10, 80, 170, .36);
+  /* muestras del selector de inicio en Configuracion */
+  --sw-orbital: radial-gradient(circle at 50% 50%, #ffd9b3 0 14%, transparent 15%), radial-gradient(circle at 50% 50%, transparent 0 30%, #2aa6e699 31% 33%, transparent 34%), radial-gradient(circle at 22% 50%, #2aa6e6 0 6%, transparent 7%), radial-gradient(circle at 78% 50%, #2aa6e6 0 6%, transparent 7%), radial-gradient(circle at 50% 16%, #2aa6e6 0 6%, transparent 7%), linear-gradient(135deg, #d6eeff, #a9dcff);
+  --sw-assistant: radial-gradient(circle at 50% 42%, #ffd9b3 0 9%, transparent 10%), linear-gradient(#0000 74%, #2aa6e655 74% 80%, #0000 80%), linear-gradient(90deg, #0a6fd6 0 14%, #0000 14% 30%, #0a6fd6 30% 44%, #0000 44% 58%, #0a6fd6 58% 72%, #0000 72% 86%, #0a6fd6 86% 100%) 0 88% / 100% 10% no-repeat, linear-gradient(180deg, #f4fbff, #d6eeff 40%, #e9f6ff);
+  /* app de la red social dentro del celular de Sentiment (sentiment-feed.css) */
+  --app-bg: #f3f7fc;
+  --app-bg-top: #e1edfb;
+  --app-ink: #0b1a2e;
+  --app-ink2: rgba(11, 26, 46, .8);
+  --app-ink3: rgba(11, 26, 46, .66);
+  --app-glass: rgba(255, 255, 255, .78);
+  --app-line: rgba(11, 26, 46, .12);
+  --app-panel: rgb(255, 255, 255);
+  --app-slide: linear-gradient(165deg, rgba(255, 255, 255, .96), rgba(234, 243, 253, .96));
+  --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
+  --emo-halo: 0 0 1px rgba(11, 37, 69, .85), 0 1px 3px rgba(11, 37, 69, .45);   /* halo del nombre de la emocion (color de datos) para que se lea sobre el fondo */
+  --tone-halo: 0 0 1px rgba(11, 37, 69, .7), 0 1px 2px rgba(11, 37, 69, .35);   /* halo del texto pintado con un color de datos (--c) dentro de la app del celular; en oscuro no hace falta */
+  /* iconos 3D (icon3d.js): intensidad de la luz principal, de la ambiente y brillo propio del material (numeros) */
+  --icon3d-key: 1.5;
+  --icon3d-ambient: .45;
+  --icon3d-glow: .1;
+  /* galaxia que refleja el visor del casco (helmet.js): fondo, banda, nebulosas (listas), polvo, estrellas; --galaxy-k atenua todo (numero) */
+  --galaxy-bg: #01020a;
+  --galaxy-band: rgba(255, 238, 214, .3), rgba(150, 170, 255, .15);
+  --galaxy-nebula: rgba(255, 90, 170, .2), rgba(90, 140, 255, .24), rgba(255, 170, 80, .14), rgba(120, 255, 220, .12), rgba(170, 110, 255, .2);
+  --galaxy-dust: rgba(0, 0, 6, .55);
+  --galaxy-star: rgb(255, 245, 230);
+  --galaxy-star-2: rgb(200, 220, 255);
+  --galaxy-bright: rgba(255, 255, 255, .95), rgba(190, 215, 255, .4);
+  --galaxy-k: .45;
 }
 
 /* ---------- Espacio oscuro: negro profundo, acento azul hielo ---------- */
@@ -416,6 +542,67 @@ html[data-theme="space"][data-mode="dark"] {
   --card-deep: #2f7bff;
   --map-glow-wide: #2fa8ff;
   --map-glow-core: #8fe3ff;
+  /* ---- paneles (Task 6): resumen, KPI, graficas, inicio Asistente, Sentiment y su celular ---- */
+  /* tonos para mezclar: --lo sombra pura de volumen (esferas, fotos), --tint-hi borde de cristal, --sel fila elegida, --veil velo del pie de tarjeta */
+  --lo: #000;
+  --tint-hi: rgb(170, 214, 255);
+  --sel: rgb(40, 80, 160);
+  --veil: rgb(5, 12, 28);
+  /* tinta: --info (tono "info" de las graficas), --ink-dim (texto secundario de paneles), --ink-accent (rotulo azul), --ink-pale
+     (fin del degradado de los rotulos del inicio), --ice (foco y flechas), --pos/neg/neu-ink (pastillas de sentimiento) */
+  --info: #4cc9ff;
+  --ink-dim: #a9c6e8;
+  --ink-accent: #9fd4ff;
+  --ink-pale: #dfeaff;
+  --ice: #8fe3ff;
+  --pos-ink: #7dffc4;
+  --neg-ink: #ffa0a8;
+  --neu-ink: #cbd9ef;
+  /* fondos y sombras completos */
+  --hero-bg: linear-gradient(170deg, rgba(14, 34, 74, .75), rgba(5, 13, 32, .8));
+  --card-3d-bg: linear-gradient(168deg, #14315c 0%, #0b1830 40%, #070e1c 100%);
+  --sn-card-bg: linear-gradient(160deg, rgba(20, 44, 92, .62), rgba(6, 16, 40, .6));
+  --ah-ambient: radial-gradient(42% 38% at 50% 42%, rgba(76, 140, 255, .2), transparent 70%), radial-gradient(30% 26% at 78% 72%, rgba(150, 90, 255, .14), transparent 70%), radial-gradient(26% 24% at 18% 28%, rgba(60, 200, 255, .1), transparent 70%);
+  --ah-glass: linear-gradient(168deg, rgba(62, 118, 214, .62), rgba(10, 22, 58, .78) 58%);
+  --ah-shadow: 0 1px 0 rgba(255, 255, 255, .4) inset, 0 -16px 28px rgba(0, 0, 0, .32) inset, 0 28px 50px -18px rgba(0, 0, 0, .72), 0 0 36px rgba(76, 160, 255, .18);
+  --ah-shadow-hover: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 -10px 22px rgba(0, 0, 0, .28) inset, 0 32px 58px -16px rgba(0, 0, 0, .78), 0 0 42px rgba(76, 201, 255, .3);
+  --ah-shadow-focus: 0 1px 0 rgba(255, 255, 255, .2) inset, 0 -10px 22px rgba(0, 0, 0, .28) inset, 0 26px 48px -16px rgba(0, 0, 0, .7), 0 0 36px rgba(76, 201, 255, .4);
+  --pedestal: radial-gradient(closest-side, rgba(140, 220, 255, .5), rgba(76, 140, 255, .18) 55%, transparent);
+  /* botones redondos con relieve (inicio Asistente y Sentiment) */
+  --btn3d-bg: linear-gradient(145deg, #4aa8ff, #2154d8);
+  --btn3d-bg-soft: linear-gradient(145deg, rgba(126, 200, 255, .35), rgba(40, 80, 180, .5));
+  --btn3d-bg-warm: linear-gradient(145deg, rgba(255, 190, 110, .45), rgba(190, 90, 30, .6));
+  --btn3d-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 -3px 6px rgba(0, 0, 0, .25) inset, 0 8px 16px rgba(20, 60, 180, .55);
+  --btn3d-shadow-hover: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 -3px 6px rgba(0, 0, 0, .25) inset, 0 10px 22px rgba(40, 120, 255, .65);
+  /* muestras del selector de inicio en Configuracion */
+  --sw-orbital: radial-gradient(circle at 50% 50%, #ffd9b3 0 14%, transparent 15%), radial-gradient(circle at 50% 50%, transparent 0 30%, #6ad8ff99 31% 33%, transparent 34%), radial-gradient(circle at 22% 50%, #6ad8ff 0 6%, transparent 7%), radial-gradient(circle at 78% 50%, #6ad8ff 0 6%, transparent 7%), radial-gradient(circle at 50% 16%, #6ad8ff 0 6%, transparent 7%), linear-gradient(135deg, #072a6b, #0e2f7a);
+  --sw-assistant: radial-gradient(circle at 50% 42%, #ffd9b3 0 9%, transparent 10%), linear-gradient(#0000 74%, #6ad8ff55 74% 80%, #0000 80%), linear-gradient(90deg, #4aa8ff 0 14%, #0000 14% 30%, #4aa8ff 30% 44%, #0000 44% 58%, #4aa8ff 58% 72%, #0000 72% 86%, #4aa8ff 86% 100%) 0 88% / 100% 10% no-repeat, linear-gradient(180deg, #10244f, #07101f 40%, #0a1836);
+  /* app de la red social dentro del celular de Sentiment (sentiment-feed.css) */
+  --app-bg: #070b1a;
+  --app-bg-top: #0b1230;
+  --app-ink: #f4f7ff;
+  --app-ink2: rgba(238, 244, 255, .8);
+  --app-ink3: rgba(220, 232, 255, .64);
+  --app-glass: rgba(255, 255, 255, .07);
+  --app-line: rgba(255, 255, 255, .13);
+  --app-panel: rgb(16, 24, 52);
+  --app-slide: linear-gradient(165deg, rgba(36, 56, 116, .8), rgba(10, 16, 40, .94));
+  --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
+  --emo-halo: 0 2px 0 rgba(0, 0, 0, .25);   /* halo del nombre de la emocion (color de datos) para que se lea sobre el fondo */
+  --tone-halo: 0 0 transparent;   /* halo del texto pintado con un color de datos (--c) dentro de la app del celular; en oscuro no hace falta */
+  /* iconos 3D (icon3d.js): intensidad de la luz principal, de la ambiente y brillo propio del material (numeros) */
+  --icon3d-key: 1.6;
+  --icon3d-ambient: .25;
+  --icon3d-glow: .22;
+  /* galaxia que refleja el visor del casco (helmet.js): fondo, banda, nebulosas (listas), polvo, estrellas; --galaxy-k atenua todo (numero) */
+  --galaxy-bg: #01020a;
+  --galaxy-band: rgba(255, 238, 214, .3), rgba(150, 170, 255, .15);
+  --galaxy-nebula: rgba(255, 90, 170, .2), rgba(90, 140, 255, .24), rgba(255, 170, 80, .14), rgba(120, 255, 220, .12), rgba(170, 110, 255, .2);
+  --galaxy-dust: rgba(0, 0, 6, .55);
+  --galaxy-star: rgb(255, 245, 230);
+  --galaxy-star-2: rgb(200, 220, 255);
+  --galaxy-bright: rgba(255, 255, 255, .95), rgba(190, 215, 255, .4);
+  --galaxy-k: 1;
 }
 
 /* ---------- Espacio claro: gris perla con acentos naranja ---------- */
@@ -426,7 +613,7 @@ html[data-theme="space"][data-mode="light"] {
   --glass-blur: blur(18px) saturate(120%);
   --ink: #1d1f24; --ink-muted: #4e5461; --ink-faint: #6a7079; --ink-on-accent: #fff;
   --line: rgba(29, 31, 36, .13); --line-strong: rgba(29, 31, 36, .26); --edge-neon: rgba(199, 84, 0, .26);
-  --accent: #c75400; --accent-2: #e07a1f; --accent-3: #6a4bd6; --ok: #11885a; --bad: #d43c3c; --warn: #b86e00;
+  --accent: #c45300; --accent-2: #e07a1f; --accent-3: #6a4bd6; --ok: #11885a; --bad: #d43c3c; --warn: #b86e00;
   --glow: rgba(224, 122, 31, .24);
   --shadow-1: 0 6px 24px rgba(30, 32, 40, .12); --shadow-2: 0 16px 48px rgba(30, 32, 40, .16);
   --halo: rgba(255, 255, 255, .9);
@@ -464,7 +651,7 @@ html[data-theme="space"][data-mode="light"] {
   --btn-1: #c75400;
   --btn-2: #e07a1f;
   --msg-1: #a84600;
-  --msg-2: #c75400;
+  --msg-2: #c45300;
   --meter-1: #c75400;
   --meter-2: #f0a050;
   --badge-1: #e0661a;
@@ -549,6 +736,67 @@ html[data-theme="space"][data-mode="light"] {
   --card-deep: #a84600;
   --map-glow-wide: #c75400;
   --map-glow-core: #e07a1f;
+  /* ---- paneles (Task 6): resumen, KPI, graficas, inicio Asistente, Sentiment y su celular ---- */
+  /* tonos para mezclar: --lo sombra pura de volumen (esferas, fotos), --tint-hi borde de cristal, --sel fila elegida, --veil velo del pie de tarjeta */
+  --lo: #000;
+  --tint-hi: #1d1f24;
+  --sel: #f3e3d6;
+  --veil: rgb(247, 248, 250);
+  /* tinta: --info (tono "info" de las graficas), --ink-dim (texto secundario de paneles), --ink-accent (rotulo azul), --ink-pale
+     (fin del degradado de los rotulos del inicio), --ice (foco y flechas), --pos/neg/neu-ink (pastillas de sentimiento) */
+  --info: #c45300;
+  --ink-dim: #474d59;
+  --ink-accent: #a84600;
+  --ink-pale: #1d1f24;
+  --ice: #a84600;
+  --pos-ink: #0e7a50;
+  --neg-ink: #c0392b;
+  --neu-ink: #4e5461;
+  /* fondos y sombras completos */
+  --hero-bg: linear-gradient(170deg, rgba(255, 255, 255, .82), rgba(244, 245, 247, .88));
+  --card-3d-bg: linear-gradient(168deg, #ffffff 0%, #f6f7f9 40%, #eceef1 100%);
+  --sn-card-bg: linear-gradient(160deg, rgba(255, 255, 255, .82), rgba(244, 245, 247, .76));
+  --ah-ambient: radial-gradient(42% 38% at 50% 42%, rgba(224, 122, 31, .1), transparent 70%), radial-gradient(30% 26% at 78% 72%, rgba(150, 155, 165, .1), transparent 70%), radial-gradient(26% 24% at 18% 28%, rgba(255, 255, 255, .4), transparent 70%);
+  --ah-glass: linear-gradient(168deg, rgba(255, 255, 255, .86), rgba(240, 241, 244, .78) 58%);
+  --ah-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 -10px 22px rgba(30, 32, 40, .06) inset, 0 24px 44px -18px rgba(30, 32, 40, .32), 0 0 28px rgba(199, 84, 0, .08);
+  --ah-shadow-hover: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 -8px 18px rgba(30, 32, 40, .06) inset, 0 28px 50px -16px rgba(30, 32, 40, .36), 0 0 32px rgba(199, 84, 0, .14);
+  --ah-shadow-focus: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 -8px 18px rgba(30, 32, 40, .06) inset, 0 22px 42px -16px rgba(30, 32, 40, .32), 0 0 0 3px rgba(199, 84, 0, .22);
+  --pedestal: radial-gradient(closest-side, rgba(199, 84, 0, .22), rgba(199, 84, 0, .08) 55%, transparent);
+  /* botones redondos con relieve (inicio Asistente y Sentiment) */
+  --btn3d-bg: linear-gradient(145deg, #e0661a, #a84600);
+  --btn3d-bg-soft: linear-gradient(145deg, rgba(199, 84, 0, .72), rgba(168, 70, 0, .9));
+  --btn3d-bg-warm: linear-gradient(145deg, rgba(232, 137, 42, .9), rgba(168, 70, 0, .95));
+  --btn3d-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 -3px 6px rgba(0, 0, 0, .12) inset, 0 6px 14px rgba(120, 50, 0, .28);
+  --btn3d-shadow-hover: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 -3px 6px rgba(0, 0, 0, .12) inset, 0 8px 18px rgba(120, 50, 0, .36);
+  /* muestras del selector de inicio en Configuracion */
+  --sw-orbital: radial-gradient(circle at 50% 50%, #ffd9b3 0 14%, transparent 15%), radial-gradient(circle at 50% 50%, transparent 0 30%, #e07a1f99 31% 33%, transparent 34%), radial-gradient(circle at 22% 50%, #e07a1f 0 6%, transparent 7%), radial-gradient(circle at 78% 50%, #e07a1f 0 6%, transparent 7%), radial-gradient(circle at 50% 16%, #e07a1f 0 6%, transparent 7%), linear-gradient(135deg, #f1f2f5, #dcdfe5);
+  --sw-assistant: radial-gradient(circle at 50% 42%, #ffd9b3 0 9%, transparent 10%), linear-gradient(#0000 74%, #e07a1f55 74% 80%, #0000 80%), linear-gradient(90deg, #c45300 0 14%, #0000 14% 30%, #c45300 30% 44%, #0000 44% 58%, #c45300 58% 72%, #0000 72% 86%, #c45300 86% 100%) 0 88% / 100% 10% no-repeat, linear-gradient(180deg, #f6f7f9, #e6e8ec 40%, #f1f2f5);
+  /* app de la red social dentro del celular de Sentiment (sentiment-feed.css) */
+  --app-bg: #f4f5f7;
+  --app-bg-top: #e7e9ed;
+  --app-ink: #16181d;
+  --app-ink2: rgba(22, 24, 29, .8);
+  --app-ink3: rgba(22, 24, 29, .66);
+  --app-glass: rgba(255, 255, 255, .8);
+  --app-line: rgba(22, 24, 29, .12);
+  --app-panel: rgb(255, 255, 255);
+  --app-slide: linear-gradient(165deg, rgba(255, 255, 255, .96), rgba(240, 241, 244, .96));
+  --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
+  --emo-halo: 0 0 1px rgba(29, 31, 36, .85), 0 1px 3px rgba(29, 31, 36, .45);   /* halo del nombre de la emocion (color de datos) para que se lea sobre el fondo */
+  --tone-halo: 0 0 1px rgba(29, 31, 36, .7), 0 1px 2px rgba(29, 31, 36, .35);   /* halo del texto pintado con un color de datos (--c) dentro de la app del celular; en oscuro no hace falta */
+  /* iconos 3D (icon3d.js): intensidad de la luz principal, de la ambiente y brillo propio del material (numeros) */
+  --icon3d-key: 1.5;
+  --icon3d-ambient: .45;
+  --icon3d-glow: .1;
+  /* galaxia que refleja el visor del casco (helmet.js): fondo, banda, nebulosas (listas), polvo, estrellas; --galaxy-k atenua todo (numero) */
+  --galaxy-bg: #01020a;
+  --galaxy-band: rgba(255, 238, 214, .3), rgba(150, 170, 255, .15);
+  --galaxy-nebula: rgba(255, 90, 170, .2), rgba(90, 140, 255, .24), rgba(255, 170, 80, .14), rgba(120, 255, 220, .12), rgba(170, 110, 255, .2);
+  --galaxy-dust: rgba(0, 0, 6, .55);
+  --galaxy-star: rgb(255, 245, 230);
+  --galaxy-star-2: rgb(200, 220, 255);
+  --galaxy-bright: rgba(255, 255, 255, .95), rgba(190, 215, 255, .4);
+  --galaxy-k: .45;
 }
 
 /* ---------- colorimetria de datos: igual en todos los temas y modos (bandas de cumplimiento de map-unidades.js) ---------- */
@@ -556,4 +804,15 @@ html[data-theme="space"][data-mode="light"] {
   --data-band-0: #288950; --data-band-1: #5ac084; --data-band-2: #d6f5e2; --data-band-3: #f5dd74; --data-band-4: #e75445;
   --data-up: #2bd988; --data-down: #ff6b6b;
   --data-on-light: #0b1a2c; --data-on-dark: #fff;   /* texto sobre una banda clara u oscura */
+  --data-sent-neutral: #9fb3d1;   /* emocion neutral de Sentiment (EMOTIONS.neutral de sentiment-data.js): color inicial del ambiente */
+}
+
+/* ---------- objetos fisicos: el celular de Sentiment es un aparato (titanio, bisel negro, isla de camara) y se ve igual en todos los
+   temas y modos; su pantalla (la app) si sigue al modo con --app-* ---------- */
+:root {
+  --phone-metal: conic-gradient(from 200deg at 50% 50%, #f1f5fb, #8e99ab 11%, #39414f 27%, #c3ccd9 41%, #6d788b 56%, #2a313d 72%, #b7c1d0 86%, #f1f5fb);
+  --phone-bevel: rgb(20, 26, 36);
+  --phone-edge: rgb(4, 8, 16);
+  --phone-bezel: #04070d;
+  --phone-cam: radial-gradient(circle at 76% 50%, #24386a 0 11%, #05080f 17% 100%);
 }

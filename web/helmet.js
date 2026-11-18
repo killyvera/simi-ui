@@ -6,7 +6,10 @@
 // El casco cuelga de un ancla que solo sigue posición y escala de Simi (simi-lite.js). La cúpula y el visor siguen la
 // rotación de la cabeza con un ligero retardo; el collar y los botones quedan fijos (no giran con la cara).
 // setAmount(0..1) lo hace aparecer / desaparecer con una animación suave.
+// Colores: el casco es parte del disfraz de Simi y no cambia con el modo; la galaxia que refleja el visor sale de los tokens --galaxy-*
+// (en claro, mas tenue) y se vuelve a dibujar al cambiar de tema o de modo (onModeChange). El casco vive lo que la pagina: no se suelta.
 import * as THREE from 'three';
+import { token, tokenNumber, tokenList, tokenAlpha, onModeChange } from './theme-tokens.js';
 
 const GLASS_VERT = `
   varying vec3 vWN; varying vec3 vWP;
@@ -40,13 +43,17 @@ const GLASS_FRAG = `
 
 const easeOutBack = (t) => { const c = 1.5; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 
-/** Textura equirectangular de una galaxia: banda con polvo, nebulosas de color y estrellas (se dibuja una vez, en un canvas). */
-function makeGalaxyTexture() {
-  const W = 2048, H = 1024, c = document.createElement('canvas');
-  c.width = W; c.height = H;
+/** Dibuja la galaxia en el canvas `c` con los tokens --galaxy-* del tema y modo actuales. */
+function drawGalaxy(c) {
+  const W = c.width, H = c.height;
   const g = c.getContext('2d');
   const rnd = (a, b) => a + Math.random() * (b - a);
-  g.fillStyle = '#01020a'; g.fillRect(0, 0, W, H);
+  const k = Number.isFinite(tokenNumber('--galaxy-k')) ? tokenNumber('--galaxy-k') : 1;   // atenuacion de todo lo que brilla
+  const [band1, band2] = tokenList('--galaxy-band'), neb = tokenList('--galaxy-nebula'), [bright1, bright2] = tokenList('--galaxy-bright');
+  const dust = token('--galaxy-dust'), star = token('--galaxy-star'), star2 = token('--galaxy-star-2');
+  g.globalAlpha = 1; g.filter = 'none';
+  g.fillStyle = token('--galaxy-bg'); g.fillRect(0, 0, W, H);
+  g.globalAlpha = k;
   const bandY = (x) => H * (0.5 + 0.17 * Math.sin((x / W) * Math.PI * 2 + 0.6));   // la banda sube y baja y cierra en el borde (sin costura)
   const blob = (x, y, r, stops) => {
     for (const dx of [-W, 0, W]) {     // se repite a izquierda y derecha para que no haya costura
@@ -56,23 +63,32 @@ function makeGalaxyTexture() {
     }
   };
   g.filter = 'blur(26px)';
-  for (let i = 0; i < 60; i++) { const x = (i / 60) * W, r = rnd(110, 250); blob(x, bandY(x) + rnd(-40, 40), r, [[0, 'rgba(255,238,214,.30)'], [0.5, 'rgba(150,170,255,.15)'], [1, 'rgba(0,0,0,0)']]); }
-  const neb = ['rgba(255,90,170,.20)', 'rgba(90,140,255,.24)', 'rgba(255,170,80,.14)', 'rgba(120,255,220,.12)', 'rgba(170,110,255,.2)'];
-  for (let i = 0; i < 22; i++) { const x = rnd(0, W); blob(x, bandY(x) + rnd(-170, 170), rnd(80, 220), [[0, neb[i % neb.length]], [1, 'rgba(0,0,0,0)']]); }
+  for (let i = 0; i < 60; i++) { const x = (i / 60) * W, r = rnd(110, 250); blob(x, bandY(x) + rnd(-40, 40), r, [[0, band1], [0.5, band2], [1, 'transparent']]); }
+  for (let i = 0; i < 22; i++) { const x = rnd(0, W); blob(x, bandY(x) + rnd(-170, 170), rnd(80, 220), [[0, neb[i % neb.length]], [1, 'transparent']]); }
   g.filter = 'blur(14px)';                                           // carril de polvo oscuro
-  for (let i = 0; i < 26; i++) { const x = (i / 26) * W + rnd(-30, 30); blob(x, bandY(x) + rnd(-12, 12), rnd(40, 90), [[0, 'rgba(0,0,6,.55)'], [1, 'rgba(0,0,6,0)']]); }
+  for (let i = 0; i < 26; i++) { const x = (i / 26) * W + rnd(-30, 30); blob(x, bandY(x) + rnd(-12, 12), rnd(40, 90), [[0, dust], [1, 'transparent']]); }
   g.filter = 'none';
   for (let i = 0; i < 3600; i++) {                                    // estrellas, mas densas cerca de la banda
     const x = rnd(0, W), nearBand = i % 2 === 0;
     const y = nearBand ? Math.min(H - 1, Math.max(0, bandY(x) + rnd(-150, 150))) : rnd(0, H);
-    g.fillStyle = `rgba(${Math.random() < 0.2 ? '200,220,255' : '255,245,230'},${rnd(0.25, 1)})`;
+    g.globalAlpha = k * rnd(0.25, 1); g.fillStyle = Math.random() < 0.2 ? star2 : star;
     const s = rnd(0.5, 1.7); g.fillRect(x, y, s, s);
   }
-  for (let i = 0; i < 40; i++) { const x = rnd(0, W), y = rnd(0, H); blob(x, y, rnd(6, 16), [[0, 'rgba(255,255,255,.95)'], [0.3, 'rgba(190,215,255,.4)'], [1, 'rgba(0,0,0,0)']]); }   // estrellas brillantes
+  g.globalAlpha = k;
+  for (let i = 0; i < 40; i++) { const x = rnd(0, W), y = rnd(0, H); blob(x, y, rnd(6, 16), [[0, bright1], [0.3, bright2], [1, 'transparent']]); }   // estrellas brillantes
+  g.globalAlpha = 1;
+}
+
+/** Textura equirectangular de una galaxia: banda con polvo, nebulosas de color y estrellas (en un canvas; redraw() la repinta). */
+function makeGalaxyTexture() {
+  const c = document.createElement('canvas');
+  c.width = 2048; c.height = 1024;
+  drawGalaxy(c);
   const tex = new THREE.CanvasTexture(c);
   tex.mapping = THREE.EquirectangularReflectionMapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
+  tex.userData.redraw = () => { drawGalaxy(c); tex.needsUpdate = true; };
   return tex;
 }
 
@@ -80,7 +96,7 @@ function makeGalaxyTexture() {
 function makeGlowTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  gr.addColorStop(0, tokenAlpha('--hi', 1)); gr.addColorStop(0.25, tokenAlpha('--hi', 0.55)); gr.addColorStop(1, tokenAlpha('--hi', 0));   // mascara blanca: la tine el sprite
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 }
@@ -189,6 +205,7 @@ export function createHelmet(fit, { margin = 1.0, lower = 0.02, tilt = 25 } = {}
   for (const m of fadeMats) m.transparent = true;
   group.visible = false;
   let target = 0, t = 0, time = 0, galaxy = null;
+  onModeChange(() => galaxy?.userData.redraw());   // la galaxia sigue al modo (si ya se dibujo)
   const headQ = new THREE.Quaternion();
   return {
     group, radius: R, headCenter: center,

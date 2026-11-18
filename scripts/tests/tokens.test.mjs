@@ -91,6 +91,17 @@ for (const m of MODES) {
   });
 }
 
+test('en claro el texto sobre el acento se lee (boton activo, mensaje del usuario)', () => {
+  for (const t of THEMES) {
+    const b = block(t, 'light');
+    assert.ok(b, `falta el bloque ${t} light`);
+    for (const [fg, bg] of [['--ink-on-accent', '--accent'], ['--accent-ink', '--accent'], ['--ink-on-accent', '--msg-2']]) {
+      const c = ratio(parseColor(b.vars.get(fg)), parseColor(b.vars.get(bg)));
+      assert.ok(c >= 4.5, `${t} light: ${fg} sobre ${bg} = ${c.toFixed(2)} (< 4.5)`);
+    }
+  }
+});
+
 test('en claro no hay estrellas ni filtro de teselas', () => {
   for (const t of THEMES) {
     const b = block(t, 'light');
@@ -123,14 +134,20 @@ test('home.html carga tokens.css antes que ui.css, y la lista de archivos lo inc
 
 // ---- utilidad JS (fakes en globalThis) ----
 test('theme-tokens.js: token, tokenNumber y onModeChange', async () => {
-  const vals = { '--map-land': '  #1a2438 ', '--map-stars': ' 0.7' };
+  const vals = { '--map-land': '  #1a2438 ', '--map-stars': ' 0.7', '--hi': '#fff', '--tint': 'rgb(130, 190, 255)',
+    '--pal': ' #ff6ad5, rgba(1, 2, 3, .5) ,#fff' };
   globalThis.document = { documentElement: {} };
   globalThis.getComputedStyle = () => ({ getPropertyValue: (n) => vals[n] ?? '' });
   const bus = new EventTarget();
   globalThis.addEventListener = bus.addEventListener.bind(bus);
   globalThis.removeEventListener = bus.removeEventListener.bind(bus);
-  const { token, tokenNumber, onModeChange } = await import(pathToFileURL(path.join(WEB, 'theme-tokens.js')).href);
+  const { token, tokenNumber, tokenList, tokenAlpha, onModeChange } = await import(pathToFileURL(path.join(WEB, 'theme-tokens.js')).href);
   assert.equal(token('--map-land'), '#1a2438');
+  assert.deepEqual(tokenList('--pal'), ['#ff6ad5', 'rgba(1, 2, 3, .5)', '#fff']);
+  assert.deepEqual(tokenList('--nada'), []);
+  assert.equal(tokenAlpha('--hi', 0.5), '#ffffff80');
+  assert.equal(tokenAlpha('--tint', 1), '#82beffff');
+  assert.equal(tokenAlpha('--map-land', 0), '#1a243800');
   assert.equal(tokenNumber('--map-stars'), 0.7);
   assert.ok(Number.isNaN(tokenNumber('--nada')));
   let n = 0;

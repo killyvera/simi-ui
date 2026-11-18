@@ -3,27 +3,28 @@
    Composicion de la propuesta (horizontal): cabecera arriba a la izquierda y pastilla en vivo arriba a la derecha; cifras a la izquierda;
    celular al centro (arrastrable por el marco); Simi a la derecha con su burbuja; tarjeta de explorar abajo a la derecha (por ahora sin barra para preguntarle a Simi).
    Todo se mide en --u (lado menor de la ventana / 100) para verse igual de grande en una pantalla de 55" que en una laptop.
-   El color del ambiente es --emo (lo cambia sentiment.js al ritmo de la emocion de Simi) y se anima porque esta registrado como <color>. */
+   El color del ambiente es --emo (lo cambia sentiment.js al ritmo de la emocion de Simi) y se anima porque esta registrado como <color>.
+   --emo es colorimetria de datos (paleta de sentimiento): no cambia con el modo; arranca en --data-sent-neutral. */
 @import url("sentiment-phone.css");
 @import url("sentiment-feed.css");
 
-@property --emo { syntax: '<color>'; inherits: true; initial-value: #9fb3d1; }
+@property --emo { syntax: '<color>'; inherits: true; initial-value: transparent; }   /* el valor real lo pone .sentiment */
 
 /* Horizontal: el celular y Simi van juntos, como un grupo centrado en la pantalla (celular | hueco | Simi); Simi mira al celular desde la
    derecha y su hueco se mide en CSS (sentiment.js lo lee con slot()). Si la pantalla es angosta, el grupo se corre a la derecha para no pisar
    la columna de cifras y el celular se achica para que Simi siga cabiendo. Vertical o angosto (.is-stack): la franja de Simi arriba y la app
    debajo, sin marco. Las medidas se derivan de --u; las de ancho usan vw porque la capa ocupa toda la ventana. */
-.sentiment { --emo:#9fb3d1; --sn-d:min(calc(var(--u) * 47), 46vh);
+.sentiment { --emo:var(--data-sent-neutral); --sn-d:min(calc(var(--u) * 47), 46vh);
   --sn-ph:min(calc(var(--u) * 84.5), calc((100vw - var(--u) * 88) * 2.0249));   /* alto del celular (ancho = alto * ASPECT de sentiment-phone.js) */
   --sn-pw:calc(var(--sn-ph) * .4938); --sn-gap:calc(var(--u) * 3); --sn-pad:calc(var(--u) * 6);   /* --sn-pad: aire a cada lado de la zona para el canto en perspectiva y la sombra */
   --sn-group:calc(var(--sn-pw) + var(--sn-gap) + var(--sn-d));
   --sn-x0:max(calc(var(--u) * 36), calc(50vw - var(--sn-group) / 2));          /* borde izquierdo del grupo */
   --sn-cx:calc(var(--sn-x0) + var(--sn-pw) + var(--sn-gap) + var(--sn-d) / 2);   /* centro de Simi */
-  position:fixed; inset:0; z-index:29; pointer-events:none; overflow:hidden; color:#e8f1ff; font-family:Inter, system-ui, sans-serif; opacity:0;
+  position:fixed; inset:0; z-index:29; pointer-events:none; overflow:hidden; color:var(--ink); font-family:Inter, system-ui, sans-serif; opacity:0;
   transition:opacity .5s ease, --emo 1.2s ease; }
 .sentiment.on { opacity:1; }
 :where(.sentiment) button { font:inherit; }   /* sin especificidad: no pisa el tamano de .sn-btn */
-.sentiment :focus-visible { outline:2px solid #8fe3ff; outline-offset:3px; }
+.sentiment :focus-visible { outline:2px solid var(--ice); outline-offset:3px; }
 
 /* ambiente: el color de la emocion se desborda desde donde esta Simi */
 .sn-aura { position:absolute; inset:0; pointer-events:none;
@@ -40,24 +41,24 @@
 .sn-head { position:absolute; z-index:2; left:calc(var(--u) * 2.4); right:calc(var(--u) * 2.4); top:max(calc(var(--u) * 2.2), env(safe-area-inset-top));
   display:flex; align-items:center; gap:calc(var(--u) * 1.3); }
 .sn-mark { position:relative; flex:none; width:max(40px, calc(var(--u) * 6.4)); height:max(40px, calc(var(--u) * 6.4)); display:grid; place-items:center; font-size:max(24px, calc(var(--u) * 3.8)); color:var(--emo);
-  filter:drop-shadow(0 8px 10px rgba(0, 0, 0, .45)) drop-shadow(0 0 14px var(--emo)); }
+  filter:drop-shadow(0 8px 10px color-mix(in srgb, var(--shade-k) 45%, transparent)) drop-shadow(0 0 14px var(--emo)); }
 .sentiment.icons3d .sn-mark > i { visibility:hidden; }
 .sn-title { flex:0 1 auto; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:calc(var(--u) * .3); }
 .sn-title h2 { margin:0; font-size:max(20px, calc(var(--u) * 3.4)); font-weight:800; letter-spacing:-.025em; line-height:1.05;
-  background:linear-gradient(90deg, #fff, color-mix(in srgb, var(--emo) 55%, #fff)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-.sn-sub { margin:0; font-size:max(12px, calc(var(--u) * 1.5)); line-height:1.2; color:#9fb6d6; letter-spacing:.01em; }
+  background:linear-gradient(90deg, var(--ink-strong), color-mix(in srgb, var(--emo) 55%, var(--ink-strong))); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.sn-sub { margin:0; font-size:max(12px, calc(var(--u) * 1.5)); line-height:1.2; color:var(--ink-dim); letter-spacing:.01em; }
 .sn-tools { flex:none; margin-left:auto; display:flex; align-items:center; gap:calc(var(--u) * .9); pointer-events:auto; }
-.sn-live { display:inline-flex; align-items:center; gap:.55em; max-width:100%; padding:.4em 1em; border-radius:999px; border:1px solid rgba(170, 214, 255, .3); background:rgba(10, 26, 58, .55);
+.sn-live { display:inline-flex; align-items:center; gap:.55em; max-width:100%; padding:.4em 1em; border-radius:999px; border:1px solid color-mix(in srgb, var(--tint-hi) 30%, transparent); background:color-mix(in srgb, var(--surface-solid) 55%, transparent);
   -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); font-size:max(12px, calc(var(--u) * 1.5)); white-space:nowrap; }
-.sn-live i { flex:none; width:.62em; height:.62em; border-radius:50%; background:#3ddc84; box-shadow:0 0 10px #3ddc84; animation:snPulse 2.4s ease-in-out infinite; }
-.sn-live[data-live="false"] i { background:#ffb340; box-shadow:0 0 10px #ffb340; }
+.sn-live i { flex:none; width:.62em; height:.62em; border-radius:50%; background:var(--ok); box-shadow:0 0 10px var(--ok); animation:snPulse 2.4s ease-in-out infinite; }
+.sn-live[data-live="false"] i { background:var(--warn); box-shadow:0 0 10px var(--warn); }
 .sn-live b { font-weight:700; overflow:hidden; text-overflow:ellipsis; }
-.sn-live small { color:#9fb6d6; font-size:.92em; overflow:hidden; text-overflow:ellipsis; }
-.sn-btn { flex:none; width:max(44px, calc(var(--u) * 4.6)); height:max(44px, calc(var(--u) * 4.6)); border-radius:50%; border:1px solid rgba(190, 230, 255, .5); color:#fff; display:grid; place-items:center;
-  font-size:max(16px, calc(var(--u) * 2.2)); cursor:pointer; background:linear-gradient(145deg, rgba(126, 200, 255, .34), rgba(40, 80, 180, .55));
-  box-shadow:0 1px 0 rgba(255, 255, 255, .42) inset, 0 -3px 6px rgba(0, 0, 0, .25) inset, 0 8px 16px rgba(10, 30, 120, .5); transition:transform .2s, box-shadow .2s; }
-.sn-btn:hover { transform:translateY(-2px) scale(1.06); box-shadow:0 1px 0 rgba(255, 255, 255, .42) inset, 0 -3px 6px rgba(0, 0, 0, .25) inset, 0 10px 22px rgba(40, 120, 255, .6); }
-.sn-btn.paused { background:linear-gradient(145deg, rgba(255, 190, 110, .45), rgba(190, 90, 30, .6)); }
+.sn-live small { color:var(--ink-dim); font-size:.92em; overflow:hidden; text-overflow:ellipsis; }
+.sn-btn { flex:none; width:max(44px, calc(var(--u) * 4.6)); height:max(44px, calc(var(--u) * 4.6)); border-radius:50%; border:1px solid color-mix(in srgb, var(--tint-hi) 50%, transparent); color:var(--ink-on-accent); display:grid; place-items:center;
+  font-size:max(16px, calc(var(--u) * 2.2)); cursor:pointer; background:var(--btn3d-bg-soft);
+  box-shadow:var(--btn3d-shadow); transition:transform .2s, box-shadow .2s; }
+.sn-btn:hover { transform:translateY(-2px) scale(1.06); box-shadow:var(--btn3d-shadow-hover); }
+.sn-btn.paused { background:var(--btn3d-bg-warm); }
 .sn-btn.spin i { animation:snSpin 1s linear infinite; }
 .sn-btn[hidden] { display:none; }
 /* cabecera estrecha: la hora de los datos se quita para que la pastilla no se corte */
@@ -65,62 +66,62 @@
 
 /* ---------- cifras (izquierda): dos tarjetas de cristal, como las de la propuesta ---------- */
 .sn-stats { position:absolute; z-index:2; left:calc(var(--u) * 2.4); top:20%; width:calc(var(--u) * 30); display:flex; flex-direction:column; gap:calc(var(--u) * 2.2); pointer-events:auto; }
-.sn-stat { display:flex; align-items:center; gap:calc(var(--u) * 2); padding:calc(var(--u) * 2) calc(var(--u) * 2.4); border-radius:calc(var(--u) * 2.4); border:1px solid rgba(126, 200, 255, .28);
-  background:linear-gradient(160deg, rgba(20, 44, 92, .62), rgba(6, 16, 40, .6)); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
-  box-shadow:0 1px 0 rgba(255, 255, 255, .12) inset, 0 16px 32px rgba(0, 0, 0, .35); animation:snRise .9s cubic-bezier(.16, 1, .3, 1) .35s backwards; }
+.sn-stat { display:flex; align-items:center; gap:calc(var(--u) * 2); padding:calc(var(--u) * 2) calc(var(--u) * 2.4); border-radius:calc(var(--u) * 2.4); border:1px solid color-mix(in srgb, var(--card-accent) 28%, transparent);
+  background:var(--sn-card-bg); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  box-shadow:0 1px 0 color-mix(in srgb, var(--hi) 12%, transparent) inset, 0 16px 32px color-mix(in srgb, var(--shade-k) 35%, transparent); animation:snRise .9s cubic-bezier(.16, 1, .3, 1) .35s backwards; }
 .sn-stat-men { animation-delay:.45s; }
 .sn-ring-box { position:relative; flex:none; width:calc(var(--u) * 9.5); height:calc(var(--u) * 9.5); display:grid; place-items:center; }
 .sn-ring { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); overflow:visible; }
 .sn-ring-bg, .sn-ring-fg { fill:none; stroke-width:3.2; }
-.sn-ring-bg { stroke:rgba(126, 200, 255, .16); }
-.sn-ring-fg { stroke:#4ee6a1; stroke-linecap:round; stroke-dasharray:0 100; filter:drop-shadow(0 0 4px rgba(78, 230, 161, .6)); transition:stroke-dasharray 1s cubic-bezier(.2, .8, .2, 1); }
-.sn-ring-box > i { font-size:calc(var(--u) * 3.8); color:#4ee6a1; filter:drop-shadow(0 0 8px rgba(78, 230, 161, .55)); }
-.sn-stat-ic { flex:none; width:calc(var(--u) * 9.5); height:calc(var(--u) * 9.5); border-radius:50%; display:grid; place-items:center; font-size:calc(var(--u) * 3.6); color:#8fc6ff;
-  background:rgba(60, 120, 230, .3); border:1px solid rgba(170, 214, 255, .35); }
+.sn-ring-bg { stroke:color-mix(in srgb, var(--card-accent) 16%, transparent); }
+.sn-ring-fg { stroke:var(--up-ink); stroke-linecap:round; stroke-dasharray:0 100; filter:drop-shadow(0 0 4px color-mix(in srgb, var(--up-ink) 60%, transparent)); transition:stroke-dasharray 1s cubic-bezier(.2, .8, .2, 1); }
+.sn-ring-box > i { font-size:calc(var(--u) * 3.8); color:var(--up-ink); filter:drop-shadow(0 0 8px color-mix(in srgb, var(--up-ink) 55%, transparent)); }
+.sn-stat-ic { flex:none; width:calc(var(--u) * 9.5); height:calc(var(--u) * 9.5); border-radius:50%; display:grid; place-items:center; font-size:calc(var(--u) * 3.6); color:var(--ink-accent);
+  background:color-mix(in srgb, var(--card-deep) 30%, transparent); border:1px solid color-mix(in srgb, var(--tint-hi) 35%, transparent); }
 .sn-stat-txt { min-width:0; display:flex; flex-direction:column; }
-.sn-stat-v { font-size:max(22px, calc(var(--u) * 4.6)); font-weight:800; letter-spacing:-.02em; line-height:1; color:#fff; }
-.sn-stat-txt > span { margin-top:.15em; font-size:max(13px, calc(var(--u) * 1.7)); color:#d7e6ff; }
-.sn-stat-txt > small { margin-top:.2em; font-size:max(11px, calc(var(--u) * 1.25)); color:#8fa9cc; }
+.sn-stat-v { font-size:max(22px, calc(var(--u) * 4.6)); font-weight:800; letter-spacing:-.02em; line-height:1; color:var(--ink-strong); }
+.sn-stat-txt > span { margin-top:.15em; font-size:max(13px, calc(var(--u) * 1.7)); color:var(--ink-soft); }
+.sn-stat-txt > small { margin-top:.2em; font-size:max(11px, calc(var(--u) * 1.25)); color:var(--card-faint); }
 
 /* ---------- Simi: el hueco se deja vacio (su canvas, por encima, la dibuja ahi) y debajo va la placa con lo que siente ---------- */
 .sn-avatar { position:absolute; z-index:1; left:calc(var(--sn-x0) + var(--sn-pw) + var(--sn-gap)); top:42%; translate:0 -50%; width:var(--sn-d); height:var(--sn-d); }
 .sn-pedestal { position:absolute; left:50%; bottom:-7%; width:78%; height:10%; transform:translateX(-50%); border-radius:50%;
   background:radial-gradient(closest-side, color-mix(in srgb, var(--emo) 58%, transparent), transparent);
   box-shadow:0 0 calc(var(--u) * 4) color-mix(in srgb, var(--emo) 35%, transparent); animation:snGlow 4s ease-in-out infinite; }
-.sn-pedestal::before { content:""; position:absolute; inset:24% 14%; border-radius:50%; border:1px solid color-mix(in srgb, var(--emo) 60%, #fff); opacity:.7; }
+.sn-pedestal::before { content:""; position:absolute; inset:24% 14%; border-radius:50%; border:1px solid color-mix(in srgb, var(--emo) 60%, var(--ink-strong)); opacity:.7; }
 
 /* la placa: la burbuja de la propuesta, bajo la barbilla de Simi y hacia la izquierda. Su borde derecho cae en el centro de Simi:
    asi no toca el celular (que termina 2u antes de su hueco) ni la tarjeta de explorar (que empieza a la derecha del centro) */
 .sn-plaque { position:absolute; z-index:2; top:calc(42% + var(--sn-d) * .5 + var(--u)); left:calc(var(--sn-cx) - var(--u) * 24); width:calc(var(--u) * 24); padding:0 calc(var(--u) * .6); text-align:center; }
-.sn-pl-k { display:block; font-size:max(11px, calc(var(--u) * 1.3)); letter-spacing:.14em; text-transform:uppercase; color:#a9c6e8; }
+.sn-pl-k { display:block; font-size:max(11px, calc(var(--u) * 1.3)); letter-spacing:.14em; text-transform:uppercase; color:var(--ink-dim); }
 .sn-pl-emo { display:block; margin-top:.05em; font-size:max(22px, calc(var(--u) * 4)); font-weight:800; line-height:1.04; letter-spacing:-.03em; color:var(--emo);
-  text-shadow:0 0 calc(var(--u) * 3.2) color-mix(in srgb, var(--emo) 55%, transparent), 0 2px 0 rgba(0, 0, 0, .25); }
-.sn-pl-meter { display:block; width:46%; height:calc(var(--u) * .7); min-height:5px; margin:max(5px, calc(var(--u) * .6)) auto 0; border-radius:99px; background:rgba(126, 200, 255, .15); overflow:hidden; }
+  text-shadow:0 0 calc(var(--u) * 3.2) color-mix(in srgb, var(--emo) 55%, transparent), var(--emo-halo); }
+.sn-pl-meter { display:block; width:46%; height:calc(var(--u) * .7); min-height:5px; margin:max(5px, calc(var(--u) * .6)) auto 0; border-radius:99px; background:color-mix(in srgb, var(--card-accent) 15%, transparent); overflow:hidden; }
 .sn-pl-meter i { display:block; height:100%; width:calc(var(--v, .5) * 100%); border-radius:inherit; background:var(--emo); box-shadow:0 0 14px var(--emo); transition:width .9s cubic-bezier(.2, .8, .2, 1); }
 /* la frase de Simi, como burbuja de chat con su colita hacia la cara */
-.sn-pl-say { position:relative; margin:calc(var(--u) * 1.3) auto 0; max-width:30em; min-height:2.6em; padding:.55em 1em; border-radius:calc(var(--u) * 1.8); font-size:max(13px, calc(var(--u) * 1.75)); line-height:1.35; color:#fff;
-  border:1px solid color-mix(in srgb, var(--emo) 50%, rgba(170, 214, 255, .3)); background:color-mix(in srgb, var(--emo) 14%, rgba(10, 26, 58, .72));
+.sn-pl-say { position:relative; margin:calc(var(--u) * 1.3) auto 0; max-width:30em; min-height:2.6em; padding:.55em 1em; border-radius:calc(var(--u) * 1.8); font-size:max(13px, calc(var(--u) * 1.75)); line-height:1.35; color:var(--ink-strong);
+  border:1px solid color-mix(in srgb, var(--emo) 50%, color-mix(in srgb, var(--tint-hi) 30%, transparent)); background:color-mix(in srgb, var(--emo) 14%, color-mix(in srgb, var(--surface-solid) 72%, transparent));
   -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; }
 .sn-pl-say::before { content:""; position:absolute; left:50%; top:calc(var(--u) * -.7); width:calc(var(--u) * 1.3); height:calc(var(--u) * 1.3); min-width:9px; min-height:9px; transform:translateX(-50%) rotate(45deg);
-  border-left:1px solid color-mix(in srgb, var(--emo) 50%, rgba(170, 214, 255, .3)); border-top:1px solid color-mix(in srgb, var(--emo) 50%, rgba(170, 214, 255, .3)); background:color-mix(in srgb, var(--emo) 14%, #0a1a3a); }
+  border-left:1px solid color-mix(in srgb, var(--emo) 50%, color-mix(in srgb, var(--tint-hi) 30%, transparent)); border-top:1px solid color-mix(in srgb, var(--emo) 50%, color-mix(in srgb, var(--tint-hi) 30%, transparent)); background:color-mix(in srgb, var(--emo) 14%, var(--surface-solid)); }
 .sn-pl-say:empty { visibility:hidden; }
-.sn-pl-why { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin:calc(var(--u) * .7) auto 0; max-width:34em; font-size:max(12px, calc(var(--u) * 1.4)); line-height:1.35; color:#a9c6e8; }
+.sn-pl-why { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin:calc(var(--u) * .7) auto 0; max-width:34em; font-size:max(12px, calc(var(--u) * 1.4)); line-height:1.35; color:var(--ink-dim); }
 /* horizontal: la burbuja queda sola, como en la propuesta (el detalle de la fuente lo da la tarjeta de explorar) */
 .sentiment.is-dock .sn-pl-why { display:none; }
 .sn-plaque.is-new .sn-pl-emo, .sn-plaque.is-new .sn-pl-say { animation:snPop .55s cubic-bezier(.2, 1.3, .3, 1) both; }
 
 /* ---------- explorar la nota (abajo a la derecha): fuente, relacionadas ---------- */
 .sn-explore { position:absolute; z-index:2; right:calc(var(--u) * 2.4); bottom:calc(var(--u) * 13); width:calc(var(--u) * 30); padding:calc(var(--u) * 2) calc(var(--u) * 2.2); border-radius:calc(var(--u) * 2.4);
-  border:1px solid rgba(126, 200, 255, .28); background:linear-gradient(160deg, rgba(20, 44, 92, .7), rgba(6, 16, 40, .66)); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
-  box-shadow:0 1px 0 rgba(255, 255, 255, .12) inset, 0 16px 32px rgba(0, 0, 0, .35); pointer-events:auto; transition:opacity .4s ease; animation:snRise .9s cubic-bezier(.16, 1, .3, 1) .5s backwards; }
+  border:1px solid color-mix(in srgb, var(--card-accent) 28%, transparent); background:var(--sn-card-bg); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  box-shadow:0 1px 0 color-mix(in srgb, var(--hi) 12%, transparent) inset, 0 16px 32px color-mix(in srgb, var(--shade-k) 35%, transparent); pointer-events:auto; transition:opacity .4s ease; animation:snRise .9s cubic-bezier(.16, 1, .3, 1) .5s backwards; }
 .sn-explore.is-idle { opacity:.5; }
-.sn-explore h3 { margin:0; display:flex; align-items:center; gap:.5em; font-size:max(14px, calc(var(--u) * 1.9)); font-weight:700; color:#fff; }
-.sn-explore h3 i { color:#8fe3ff; font-size:1.25em; }
+.sn-explore h3 { margin:0; display:flex; align-items:center; gap:.5em; font-size:max(14px, calc(var(--u) * 1.9)); font-weight:700; color:var(--ink-strong); }
+.sn-explore h3 i { color:var(--ice); font-size:1.25em; }
 .sn-ex { width:100%; display:flex; align-items:center; justify-content:space-between; gap:.6em; margin-top:calc(var(--u) * 1.2); padding:calc(var(--u) * 1.3) calc(var(--u) * 1.6); border-radius:calc(var(--u) * 1.4);
-  border:1px solid rgba(170, 214, 255, .3); background:rgba(10, 26, 58, .6); color:#eaf3ff; font-size:max(13px, calc(var(--u) * 1.7)); text-align:left; cursor:pointer; transition:background .2s, border-color .2s; }
-.sn-ex:hover:not(:disabled) { background:rgba(40, 80, 160, .7); border-color:rgba(170, 214, 255, .55); }
+  border:1px solid color-mix(in srgb, var(--tint-hi) 30%, transparent); background:color-mix(in srgb, var(--surface-solid) 60%, transparent); color:var(--ink); font-size:max(13px, calc(var(--u) * 1.7)); text-align:left; cursor:pointer; transition:background .2s, border-color .2s; }
+.sn-ex:hover:not(:disabled) { background:color-mix(in srgb, var(--sel) 70%, transparent); border-color:color-mix(in srgb, var(--tint-hi) 55%, transparent); }
 .sn-ex:disabled { cursor:default; opacity:.45; }
-.sn-ex i { flex:none; color:#8fc6ff; }
+.sn-ex i { flex:none; color:var(--ink-accent); }
 
 /* reacciones flotantes: suben desde el canto del celular hacia Simi, como en un directo */
 .sn-reacts { position:absolute; inset:0; z-index:4; pointer-events:none; overflow:hidden; }
@@ -170,5 +171,5 @@
 @media (pointer:coarse) { .sn-btn { width:44px; height:44px; } }
 @media (prefers-reduced-transparency: reduce) {
   .sn-live, .sn-pl-say, .sn-stat, .sn-explore { -webkit-backdrop-filter:none; backdrop-filter:none; }
-  .sn-live, .sn-pl-say { background:#0a1a3a; }
+  .sn-live, .sn-pl-say { background:var(--surface-solid); }
 }

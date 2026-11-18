@@ -1,13 +1,13 @@
 // chat-data.js: el Chat con datos. Una pregunta sobre unidades, entidades o brechas se contesta con cifras del contrato (report-data.js)
 // y abre su carta en el panel de cartas apiladas; lo demas lo contesta la IA, con un resumen de los datos como contexto.
 import { fmt, NA, normName, COUNTRIES, getScopeIso, setScopeIso, loadReport, BANDS } from './report-data.js';
-import { tile, gauge, donut, table, callout, TONE } from './viz.js';
+import { tile, gauge, donut, table, callout, tone } from './viz.js';
 import { RESUMEN, ESTRATEGIAS, tc } from './report-sections.js';
 import { serverRespond } from './chat.js';
 
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const per = (a, b) => (b > 0 ? a / b : null);
-const bandColor = (r) => (r == null ? TONE.mute : BANDS[r >= 1.05 ? 0 : r >= 1.03 ? 1 : r >= 1 ? 2 : r >= 0.97 ? 3 : 4].color);
+const bandColor = (r) => (r == null ? tone().mute : BANDS[r >= 1.05 ? 0 : r >= 1.03 ? 1 : r >= 1 ? 2 : r >= 0.97 ? 3 : 4].color);
 const src = (text) => { const p = document.createElement('p'); p.className = 'rp-src'; p.textContent = text; return p; };
 
 // ---- cartas del panel de datos del chat (cada una acepta params del chat) ----
