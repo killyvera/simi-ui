@@ -100,7 +100,7 @@ body.space #hint { color: var(--hint-ink); text-shadow: var(--hint-shadow); }
 .rg-v small { color: var(--ok); }
 .finds li { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 6%, transparent); }
 .risks li { border-left-color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 6%, transparent); }
-.lvl.alto { color: var(--bad); background: color-mix(in srgb, var(--bad) 16%, transparent); } .lvl.medio { color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 16%, transparent); } .lvl.bajo { color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.lvl.alto { color: var(--bad); background: color-mix(in srgb, var(--bad) 16%, transparent); } .lvl.medio { color: var(--warn-ink); background: color-mix(in srgb, var(--accent-2) 16%, transparent); } .lvl.bajo { color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
 .steps li::before { background: linear-gradient(135deg, var(--btn-1), var(--btn-2)); box-shadow: 0 0 14px color-mix(in srgb, var(--neon) 50%, transparent); }
 .finds li, .risks li, .steps li { border-color: color-mix(in srgb, var(--tint) 18%, transparent); }
 .deck-body .actions button { background: var(--chip-bg); border-color: var(--edge-neon); }

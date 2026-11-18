@@ -83,7 +83,7 @@ for (const m of MODES) {
     for (const t of THEMES) {
       const b = block(t, m);
       assert.ok(b, `falta el bloque ${t} ${m}`);
-      for (const [fg, min] of [['--ink', 4.5], ['--ink-muted', 4.5], ['--accent', 3], ...(m === 'light' ? [['--ink-faint', 4.5]] : [])]) {
+      for (const [fg, min] of [['--ink', 4.5], ['--ink-muted', 4.5], ['--accent', 3], ...(m === 'light' ? [['--ink-faint', 4.5], ['--warn-ink', 4.5]] : [])]) {
         const c = contrast(b.vars, fg);
         assert.ok(c >= min, `${t} ${m}: ${fg} sobre --surface = ${c.toFixed(2)} (< ${min})`);
       }

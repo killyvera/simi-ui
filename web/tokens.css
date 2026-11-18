@@ -202,6 +202,7 @@
   --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
   --emo-halo: 0 2px 0 rgba(0, 0, 0, .25);   /* halo del nombre de la emocion (color de datos) para que se lea sobre el fondo */
   --tone-halo: 0 0 transparent;   /* halo del texto pintado con un color de datos (--c) dentro de la app del celular; en oscuro no hace falta */
+  --warn-ink: #ffb340;   /* texto chico con el tono de aviso (nivel medio, celdas en aviso); en oscuro es el --accent-2 de hoy */
   /* iconos 3D (icon3d.js): intensidad de la luz principal, de la ambiente y brillo propio del material (numeros) */
   --icon3d-key: 1.6;
   --icon3d-ambient: .25;
@@ -396,6 +397,7 @@ html[data-theme="bubbles"][data-mode="light"] {
   --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
   --emo-halo: 0 0 1px rgba(11, 37, 69, .85), 0 1px 3px rgba(11, 37, 69, .45);   /* halo del nombre de la emocion (color de datos) para que se lea sobre el fondo */
   --tone-halo: 0 0 1px rgba(11, 37, 69, .7), 0 1px 2px rgba(11, 37, 69, .35);   /* halo del texto pintado con un color de datos (--c) dentro de la app del celular; en oscuro no hace falta */
+  --warn-ink: #9a5a00;   /* texto chico con el tono de aviso (nivel medio, celdas en aviso); en oscuro es el --accent-2 de hoy */
   /* iconos 3D (icon3d.js): intensidad de la luz principal, de la ambiente y brillo propio del material (numeros) */
   --icon3d-key: 1.5;
   --icon3d-ambient: .45;
@@ -590,6 +592,7 @@ html[data-theme="space"][data-mode="dark"] {
   --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
   --emo-halo: 0 2px 0 rgba(0, 0, 0, .25);   /* halo del nombre de la emocion (color de datos) para que se lea sobre el fondo */
   --tone-halo: 0 0 transparent;   /* halo del texto pintado con un color de datos (--c) dentro de la app del celular; en oscuro no hace falta */
+  --warn-ink: #ffb340;   /* texto chico con el tono de aviso (nivel medio, celdas en aviso); en oscuro es el --accent-2 de hoy */
   /* iconos 3D (icon3d.js): intensidad de la luz principal, de la ambiente y brillo propio del material (numeros) */
   --icon3d-key: 1.6;
   --icon3d-ambient: .25;
@@ -784,6 +787,7 @@ html[data-theme="space"][data-mode="light"] {
   --tag-bg: linear-gradient(135deg, #7affc2, #4cc9ff);
   --emo-halo: 0 0 1px rgba(29, 31, 36, .85), 0 1px 3px rgba(29, 31, 36, .45);   /* halo del nombre de la emocion (color de datos) para que se lea sobre el fondo */
   --tone-halo: 0 0 1px rgba(29, 31, 36, .7), 0 1px 2px rgba(29, 31, 36, .35);   /* halo del texto pintado con un color de datos (--c) dentro de la app del celular; en oscuro no hace falta */
+  --warn-ink: #8a5200;   /* texto chico con el tono de aviso (nivel medio, celdas en aviso); en oscuro es el --accent-2 de hoy */
   /* iconos 3D (icon3d.js): intensidad de la luz principal, de la ambiente y brillo propio del material (numeros) */
   --icon3d-key: 1.5;
   --icon3d-ambient: .45;

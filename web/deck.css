@@ -54,7 +54,7 @@
 .finds li { border-left:3px solid var(--ok-deep); } .risks li { border-left:3px solid var(--caution); }
 .finds b, .risks b { display:block; margin-bottom:.15em; }
 .risks li .lvl { float:right; font-size:.72em; font-weight:700; letter-spacing:.05em; text-transform:uppercase; padding:.1em .7em; border-radius:999px; }
-.lvl.alto { color:var(--rec); background:color-mix(in srgb, var(--rec) 13.3%, transparent); } .lvl.medio { color:var(--caution); background:color-mix(in srgb, var(--caution) 13.3%, transparent); } .lvl.bajo { color:var(--ok-deep); background:color-mix(in srgb, var(--ok-deep) 13.3%, transparent); }
+.lvl.alto { color:var(--rec); background:color-mix(in srgb, var(--rec) 13.3%, transparent); } .lvl.medio { color:var(--warn-ink); background:color-mix(in srgb, var(--caution) 13.3%, transparent); } .lvl.bajo { color:var(--ok-deep); background:color-mix(in srgb, var(--ok-deep) 13.3%, transparent); }
 .steps { counter-reset:s; }
 .steps li { display:flex; gap:calc(var(--u) * 1.6); align-items:center; counter-increment:s; }
 .steps li::before { content:counter(s); flex:none; width:2.1em; height:2.1em; border-radius:50%; display:grid; place-items:center; font-weight:700; color:var(--ink-on-accent); background:linear-gradient(135deg, var(--btn-1), var(--btn-2)); }
