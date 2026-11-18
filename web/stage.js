@@ -602,8 +602,8 @@ export async function openGlobe(onClose) {
         if (!mapInstance) return;
         // con Unidades apagadas no puede quedar abierta una ficha de unidad sin su pin
         if (kind === 'unidades' && !on && card.isUnit()) card.leaveUnit();
-        // al apagar Estados no puede quedar un estado elegido (ni su ficha ni sus municipios) sin su polígono
-        if (kind === 'estados' && !on) leaveEntidad(mapInstance);
+        // Estados es solo visibilidad: apagarlo oculta polígonos, contorno y etiquetas (applyPaint con estadosOn en false) pero
+        // no quita el estado elegido ni mueve la cámara; quien está a nivel de unidad o municipio se queda donde está
         setView(mapInstance, kind, on);
       },
       // al volver de un pin: se quita su radio y se vuelve al estado (o al país); al ocultar la ficha solo se quita el radio
