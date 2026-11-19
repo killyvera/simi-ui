@@ -4,7 +4,7 @@
 // Los pesos (bytes sin comprimir) solo ordenan la barra de progreso; cuando la red dice el tamano real, manda el real.
 self.SIMI_FILES = {
   // hojas de estilo que enlaza home.html (se precachean; la pagina las carga por <link>)
-  styles: ['/boot.css', '/tokens.css', '/ui.css', '/ui2.css', '/deck.css', '/summary.css', '/viz.css', '/glass.css', '/themes.css', '/home-assistant.css', '/sentiment.css', '/sentiment-phone.css', '/sentiment-feed.css'],
+  styles: ['/boot.css', '/tokens.css', '/ui.css', '/ui2.css', '/deck.css', '/summary.css', '/viz.css', '/glass.css', '/themes.css', '/home-assistant.css', '/sentiment.css', '/sentiment-phone.css', '/sentiment-feed.css', '/exe.css'],
   // modulos propios de la home (todos los que importa home.js, directa o indirectamente) y los del arranque
   modules: [
     '/boot.js', '/boot-progress.js', '/assets.js', '/app-files.js', '/pwa.js', '/home.js',
@@ -13,6 +13,7 @@ self.SIMI_FILES = {
     '/summary.js', '/strategies.js', '/report-data.js', '/report-panel.js', '/report-sections.js', '/viz.js', '/voice.js', '/settings.js', '/themes.js', '/theme-tokens.js', '/ui-mode.js', '/map-theme.js',
     '/simi-input.js', '/simi-interaction-log.js', '/simi-scale.js',
     '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/report-map.js', '/map-core.js', '/map-entidades.js', '/map-municipios.js', '/map-proteccion.js', '/map-competencia.js', '/map-buscador.js', '/map-touch.js',
+    '/exe-mode.js', '/exe-api.js', '/exe-state.js', '/exe-virality.js', '/exe-layers.js', '/exe-card.js', '/exe-legend.js',
     '/vendor/fuse/fuse.mjs',
   ],
   // librerias de CDN: el motor 3D y sus complementos van antes que la app (home.js los importa); Mapbox se calienta en cache para la seccion Mapa

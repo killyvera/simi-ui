@@ -825,6 +825,9 @@ html[data-theme="space"][data-mode="light"] {
   --data-view-unidades: #5ecbff; --data-view-paises: #06d6a0; --data-view-estados: #ffd166; --data-view-competencia: #ff5d73;   /* botones de vistas del mapa */
   --data-view-action: #9fc4ff; --data-view-terreno: #7fd6c2;   /* lupa, zoom, encuadre y fondo del mapa */
   --data-tile-farm: #3ddc97; --data-tile-tick: #4aa8ff; --data-tile-pxf: #a98bff; --data-tile-pxn: #ffd54a;   /* mosaicos de la ficha de pais */
+  /* ExE diagnosticos: matriz de viralidad (exe-virality.js, los 4 colores de exeVirality.js de Digital Room) y acento del modo */
+  --data-exe-risk-0: #8ebf5a; --data-exe-risk-1: #f1c232; --data-exe-risk-2: #e69138; --data-exe-risk-3: #cc2d3d;
+  --data-exe-accent: #ff8a65;
 }
 
 /* ---------- objetos fisicos: el celular de Sentiment es un aparato (titanio, bisel negro, isla de camara) y se ve igual en todos los

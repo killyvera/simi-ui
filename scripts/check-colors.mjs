@@ -31,6 +31,8 @@ export const MIGRATED = [
   'sentiment.js', 'sentiment-phone.js', 'sentiment-feed.js', 'sentiment-fx.js',
   // mapa
   'map-theme.js', 'map-core.js', 'map-countries.js', 'map-entidades.js', 'map-municipios.js', 'map-unidades.js', 'map-glow.js', 'map-proteccion.js', 'map-buscador.js', 'map-touch.js',
+  // modo ExE diagnosticos
+  'exe.css', 'exe-mode.js', 'exe-api.js', 'exe-state.js', 'exe-virality.js', 'exe-layers.js', 'exe-card.js', 'exe-legend.js',
 ];
 
 // Archivos exentos (rutas relativas a web/). Los SVG embebidos en data: URLs se exentan por contenido, no por archivo.

@@ -904,7 +904,7 @@ function labelPoint(geometry) {
 }
 
 /** Una etiqueta por entidad con su nombre, en un punto dentro del polígono. */
-function labelsOf(geo) {
+export function labelsOf(geo) {
   const features = [];
   for (const f of geo.features || []) {
     const pt = labelPoint(f.geometry);

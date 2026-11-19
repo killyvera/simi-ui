@@ -1,0 +1,61 @@
+/* exe.css: modo ExE diagnósticos sobre el globo (exe-mode.js). Reusa las piezas del mapa (ent-card, cl-card, cty-*);
+   aquí solo va lo propio: la pestaña, lo que se oculta al entrar, el diagnóstico con su buscador, los filtros y la matriz. */
+
+/* pestaña de entrada / salida: debajo del botón de cerrar el mapa */
+#globe .exe-tab { position:absolute; top:76px; right:16px; z-index:6; zoom:var(--mz); display:flex; align-items:center; gap:6px; height:40px; padding:0 14px 0 12px;
+  border-radius:20px; border:1px solid color-mix(in srgb, var(--data-exe-accent) 55%, transparent); background:var(--surface); color:var(--ink);
+  font:600 .78rem/1 Inter, system-ui, sans-serif; letter-spacing:.06em; cursor:pointer;
+  box-shadow:0 10px 26px -10px color-mix(in srgb, var(--shade-k) 60%, transparent); transition:background .25s, box-shadow .25s, color .25s; }
+#globe .exe-tab i { font-size:1.05rem; color:color-mix(in srgb, var(--data-exe-accent) var(--ink-mix-pct, 100%), var(--ink)); }
+#globe .exe-tab:hover { background:color-mix(in srgb, var(--data-exe-accent) 14%, var(--surface)); }
+#globe .exe-tab.on { background:var(--data-exe-accent); color:var(--data-on-light); box-shadow:0 0 26px color-mix(in srgb, var(--data-exe-accent) 55%, transparent); }
+#globe .exe-tab.on i { color:var(--data-on-light); }
+#globe .exe-tab.busy { cursor:progress; opacity:.7; }
+
+/* dentro de ExE: fuera la ficha, la leyenda, el buscador y el selector de país del mapa normal */
+#globe.exe-on .ent-card:not(.exe-card), #globe.exe-on .cump-legend:not(.exe-legend), #globe.exe-on .buscador, #globe.exe-on .country-picker { display:none; }
+
+/* ficha ExE: misma pieza que la ficha normal; un poco más ancha por el nombre del diagnóstico */
+#globe .exe-card { width:min(340px, calc(100% - 36px)); zoom:var(--mz); top:128px; transform:translateX(22px); }
+#globe .exe-card.on { transform:none; }
+/* la ficha arranca bajo la pestaña y nunca pasa del borde de abajo: lo que no cabe se desplaza dentro del panel */
+.exe-card .ent-panel { max-height:calc(100dvh / var(--mz) - 150px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.exe-card .ent-views { top:6px; }
+.exe-card.exe-busy .ent-rows { opacity:.45; }
+.exe-card .ent-note.exe-err { color:var(--down-ink); }
+.exe-diag { position:relative; display:grid; grid-template-columns:36px 1fr 36px; gap:6px; margin-top:12px; transform:translateZ(18px); }
+.exe-step, .exe-diag-name { min-height:44px; border-radius:12px; border:1px solid color-mix(in srgb, var(--acc, var(--card-accent)) 35%, transparent);
+  background:color-mix(in srgb, var(--card-btn) 80%, transparent); color:var(--ink); cursor:pointer; font:inherit; }
+.exe-step { display:grid; place-items:center; padding:0; }
+.exe-step:hover, .exe-diag-name:hover { background:color-mix(in srgb, var(--acc, var(--card-accent)) 16%, var(--card-btn)); }
+.exe-diag-name { display:grid; gap:2px; padding:5px 10px; text-align:left; min-width:0; }
+.exe-diag-name span { font-size:.58rem; letter-spacing:.14em; text-transform:uppercase; color:var(--card-muted); font-weight:600; }
+.exe-diag-name b { font-size:.8rem; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.exe-diag-pop { position:relative; margin-top:6px; padding:8px; border-radius:12px; background:color-mix(in srgb, var(--card-lo) 92%, transparent);
+  border:1px solid color-mix(in srgb, var(--acc, var(--card-accent)) 30%, transparent); transform:translateZ(22px); }
+.exe-diag-pop[hidden] { display:none; }
+.exe-diag-pop input { width:100%; box-sizing:border-box; min-height:40px; padding:0 10px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:.8rem; }
+.exe-diag-pop ul { list-style:none; margin:6px 0 0; padding:0; max-height:240px; overflow:auto; overscroll-behavior:contain; }
+.exe-diag-pop li { display:flex; justify-content:space-between; gap:10px; padding:8px; border-radius:8px; font-size:.75rem; cursor:pointer; }
+.exe-diag-pop li:hover, .exe-diag-pop li:focus-visible { background:color-mix(in srgb, var(--acc, var(--card-accent)) 16%, transparent); }
+.exe-diag-pop li b { font-variant-numeric:tabular-nums; color:var(--card-muted); font-weight:600; }
+.exe-diag-pop li.exe-empty { cursor:default; color:var(--card-faint); }
+.exe-filtros { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:8px; transform:translateZ(16px); }
+.exe-filtros select { min-width:0; min-height:36px; padding:0 6px; border-radius:10px; border:1px solid color-mix(in srgb, var(--acc, var(--card-accent)) 30%, transparent);
+  background:color-mix(in srgb, var(--card-btn) 80%, transparent); color:var(--ink); font:inherit; font-size:.7rem; cursor:pointer; }
+.exe-chip { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:3px; vertical-align:-1px; background:var(--c);
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); }
+.exe-top p { align-items:center; }
+.exe-top button { display:flex; align-items:center; min-height:32px; padding:0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+.exe-top button:hover { text-decoration:underline; text-underline-offset:3px; }
+
+/* leyenda ExE: la pieza de la leyenda de cumplimiento con la matriz de viralidad */
+#globe .exe-legend { display:none; }
+#globe .exe-legend.on { display:block; opacity:1; animation:clIn .7s cubic-bezier(.2,.9,.25,1.12) both; }
+.exe-mx { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; gap:4px 8px; margin-top:10px; transform:translateZ(14px); }
+.exe-mx-y { writing-mode:vertical-rl; transform:rotate(180deg); font-size:.6rem; letter-spacing:.1em; text-transform:uppercase; color:var(--card-muted); text-align:center; }
+.exe-mx-grid { display:grid; grid-template-columns:repeat(5, 1fr); gap:3px; }
+.exe-mx-grid i { aspect-ratio:1.6; border-radius:4px; background:var(--c); box-shadow:inset 0 1px 0 color-mix(in srgb, var(--hi) 30%, transparent); }
+.exe-mx-x { grid-column:2; font-size:.6rem; letter-spacing:.1em; text-transform:uppercase; color:var(--card-muted); text-align:center; }
+.exe-mx-levels { display:flex; flex-wrap:wrap; gap:4px 12px; list-style:none; margin:10px 0 0; padding:0; font-size:.72rem; transform:translateZ(14px); }
+.exe-mx-levels i { display:inline-block; width:12px; height:12px; margin-right:5px; border-radius:4px; vertical-align:-2px; background:var(--c); }

@@ -532,6 +532,55 @@ function introToCountry(map) {
   map.once('moveend', () => { if (globeActive) lightCountry(map); });
 }
 
+// ---- modo ExE diagnósticos (exe-mode.js): otro "mapa" sobre el mismo globo. Al entrar se apagan las vistas normales (y se
+// recuerdan), se oculta su ficha, leyenda, buscador y selector de país; al salir todo vuelve como estaba. exe-mode.js se carga
+// al primer clic en la pestaña, así el arranque normal no cambia.
+const MX = { iso: 'MX', name: 'México', bounds: [[-117.2, 14.4], [-86.6, 32.8]] };
+let exeSaved = null;   // vistas de antes de entrar a ExE (null: fuera de ExE)
+let exeMod = null;
+const exeHost = () => ({
+  map: mapInstance,
+  globe,
+  inExe: () => !!exeSaved,
+  enter() {
+    if (exeSaved || !mapInstance) return;
+    exeSaved = { ...views };
+    if (buscadorAbierto(globe)) { closeBuscador(globe); setLupa(false); }
+    entCard?.hide();
+    clearEntidadSelection(mapInstance);
+    for (const k of Object.keys(views)) { views[k] = false; setView(mapInstance, k, false); }
+    globe.classList.add('exe-on');
+    if (FOCUS_COUNTRY.iso !== 'MX') flyToCountry(mapInstance, MX);
+  },
+  exit() {
+    if (!exeSaved || !mapInstance) return;
+    Object.assign(views, exeSaved);
+    exeSaved = null;
+    globe.classList.remove('exe-on');
+    applyViews(mapInstance);
+    flyToCountry(mapInstance, FOCUS_COUNTRY);   // vuelve a encuadrar el país y enciende su ficha, estados y unidades
+  },
+  /** Encuadre del país (ExE vuelve aquí desde un estado). */
+  frameCountry(opts = {}) {
+    if (!mapInstance) return;
+    mapInstance.flyTo({ ...focusCamera(mapInstance), pitch: 0, bearing: 0, duration: reducedMotion() || opts.instant ? 0 : 1300, essential: true });
+  },
+  toast,
+});
+
+async function toggleExe(tab) {
+  if (!mapInstance) return;
+  tab.classList.add('busy');
+  try {
+    exeMod = exeMod || await import('./exe-mode.js');
+    await exeMod.toggleExeMode(exeHost());
+  } catch (e) {
+    toast('ExE: ' + (e.message || e), 8000);
+  } finally {
+    tab.classList.remove('busy');
+  }
+}
+
 /** Cierra el globo con fundido (el mapa queda cargado para reabrirlo al instante). */
 export function closeGlobe() {
   if (!globeActive) return;
@@ -567,6 +616,15 @@ export async function openGlobe(onClose) {
     globe.id = 'globe';
     globe.innerHTML = '<div id="globeMap"></div><button type="button" aria-label="Cerrar mapa"><i class="ti ti-x" aria-hidden="true"></i></button>';
     globe.appendChild(createCumpLegend());
+    // pestaña del borde derecho: entra y sale del modo ExE diagnósticos
+    const exeTab = document.createElement('button');
+    exeTab.type = 'button';
+    exeTab.className = 'exe-tab';
+    exeTab.setAttribute('aria-pressed', 'false');
+    exeTab.title = 'ExE diagnósticos';
+    exeTab.innerHTML = '<i class="ti ti-stethoscope" aria-hidden="true"></i><span>ExE</span>';
+    exeTab.addEventListener('click', () => toggleExe(exeTab));
+    globe.appendChild(exeTab);
     const card = createEntidadCard();
     entCard = card;
     globe.appendChild(card.el);
@@ -634,7 +692,11 @@ export async function openGlobe(onClose) {
     trackPointer(globe);   // dedo o raton: las consultas al mapa y las inclinaciones lo miran (map-touch.js)
     if (globeActive) requestAnimationFrame(() => { if (globe) { globe.classList.add('on'); entCard?.sync(); } });
     globe.querySelector('button').addEventListener('click', closeGlobe);
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && globeActive && !leaveEntidad(mapInstance)) closeGlobe(); });
+    addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !globeActive) return;
+      if (exeSaved) { exeMod?.exeEscape(); return; }   // en ExE, Escape sube un nivel (estado → país) y no cierra el globo
+      if (!leaveEntidad(mapInstance)) closeGlobe();
+    });
     mapboxgl.accessToken = token;
     mapInstance = new mapboxgl.Map({
       container: 'globeMap', style: globeStyle(), projection: 'globe',

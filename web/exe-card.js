@@ -1,0 +1,192 @@
+// exe-card.js: ficha del modo ExE a la derecha del globo, con la misma pieza visual que la ficha normal (ent-card, cty-*):
+// panel con inclinación, rótulo, título y corte, y debajo el contenido. Arriba del contenido van el diagnóstico (con anterior /
+// siguiente y buscador) y los filtros; abajo, el nivel elegido: país (casos y estados principales) o estado (su escala).
+import { use3D } from './ui-mode.js';
+import { mouseOnly } from './map-touch.js';
+import { RISK_LABELS, riskColor, formatScaleLine } from './exe-virality.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const int = (v) => (v == null || !Number.isFinite(Number(v)) ? '—' : Math.round(Number(v)).toLocaleString('es-MX'));
+const pct = (v) => (v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('es-MX', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%');
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+export const periodoLabel = (p) => { const s = String(p || ''); return /^\d{6}$/.test(s) ? `${MONTHS[Number(s.slice(4)) - 1]} ${s.slice(0, 4)}` : s; };
+const SEXOS = [['', 'Sexo: todos'], ['MUJER', 'Mujer'], ['HOMBRE', 'Hombre'], ['INTERSEXUAL', 'Intersexual']];
+const EDADES = [['', 'Edad: todas'], ['0-17', '0 a 17'], ['18-25', '18 a 25'], ['26-35', '26 a 35'], ['36-50', '36 a 50'], ['50+', '50 o más']];
+
+const tile = (color, icon, label, value) =>
+  `<div class="cty-tile" style="--t:${color}"><i class="ti ti-${icon}" aria-hidden="true"></i><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
+const row = (label, value, chip) =>
+  `<p><span>${esc(label)}</span><b>${chip ? `<i class="exe-chip" style="--c:${chip}" aria-hidden="true"></i>` : ''}${esc(value)}</b></p>`;
+
+/**
+ * hooks: onDiag(nombre), onDiagStep(±1), onSearch(term) → Promise<rows>, onFiltro({ periodo|sexo|rangoEdad }), onEstado(nombre),
+ * onBack(), onZoom(±1), onFrame().
+ */
+export function createExeCard(hooks) {
+  const el = document.createElement('aside');
+  el.className = 'ent-card exe-card';
+  el.setAttribute('role', 'region');
+  el.setAttribute('aria-label', 'ExE diagnósticos');
+  el.innerHTML = `
+    <div class="ent-tilt">
+    <div class="ent-panel">
+      <span class="ent-sheen" aria-hidden="true"></span>
+      <header>
+        <div><nav class="ent-crumbs" aria-label="Ruta" hidden></nav><span class="ent-kicker"></span><h3></h3><small class="ent-periodo"></small></div>
+        <button type="button" class="ent-x" hidden aria-label="Volver al país" title="Volver al país"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
+      </header>
+      <div class="exe-diag">
+        <button type="button" class="exe-step" data-step="-1" aria-label="Diagnóstico anterior" title="Diagnóstico anterior"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+        <button type="button" class="exe-diag-name" aria-expanded="false" aria-controls="exeDiagPop"><span>Diagnóstico</span><b>—</b></button>
+        <button type="button" class="exe-step" data-step="1" aria-label="Diagnóstico siguiente" title="Diagnóstico siguiente"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <div class="exe-diag-pop" id="exeDiagPop" hidden>
+        <input type="search" placeholder="Buscar diagnóstico…" aria-label="Buscar diagnóstico" autocomplete="off" spellcheck="false">
+        <ul role="listbox" aria-label="Diagnósticos"></ul>
+      </div>
+      <div class="exe-filtros">
+        <select data-f="periodo" aria-label="Periodo"></select>
+        <select data-f="sexo" aria-label="Sexo">${SEXOS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
+        <select data-f="rangoEdad" aria-label="Rango de edad">${EDADES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
+      </div>
+      <div class="ent-rows"></div>
+      <p class="ent-note"></p>
+    </div>
+    <div class="ent-views" role="group" aria-label="Controles del mapa">
+      <button type="button" class="ent-act" data-act="zoomin" style="--vc:var(--data-view-action)" aria-label="Acercar" title="Acercar"><span class="ent-ic" aria-hidden="true"><i class="ti ti-zoom-in"></i></span><span class="ent-lb" aria-hidden="true">Acercar</span></button>
+      <button type="button" class="ent-act" data-act="zoomout" style="--vc:var(--data-view-action)" aria-label="Alejar" title="Alejar"><span class="ent-ic" aria-hidden="true"><i class="ti ti-zoom-out"></i></span><span class="ent-lb" aria-hidden="true">Alejar</span></button>
+      <button type="button" class="ent-act" data-act="frame" style="--vc:var(--data-view-action)" aria-label="Encuadrar" title="Encuadrar"><span class="ent-ic" aria-hidden="true"><i class="ti ti-focus-centered"></i></span><span class="ent-lb" aria-hidden="true">Encuadrar</span></button>
+    </div>
+    </div>`;
+  const $ = (s) => el.querySelector(s);
+  const kicker = $('.ent-kicker'), title = $('h3'), when = $('.ent-periodo'), rows = $('.ent-rows'), note = $('.ent-note');
+  const back = $('.ent-x'), crumbs = $('.ent-crumbs');
+  const diagName = $('.exe-diag-name b'), diagBtn = $('.exe-diag-name'), pop = $('.exe-diag-pop');
+  const search = pop.querySelector('input'), list = pop.querySelector('ul');
+  const perSel = $('select[data-f="periodo"]');
+
+  back.addEventListener('click', () => hooks.onBack());
+  crumbs.addEventListener('click', (e) => { if (e.target.closest('button[data-go]')) hooks.onBack(); });
+  el.querySelectorAll('.exe-step').forEach((b) => b.addEventListener('click', () => hooks.onDiagStep(Number(b.dataset.step))));
+  $('.ent-views').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    if (b.dataset.act === 'frame') hooks.onFrame(); else hooks.onZoom(b.dataset.act === 'zoomin' ? 1 : -1);
+  });
+  el.querySelectorAll('.exe-filtros select').forEach((s) => s.addEventListener('change', () => {
+    const v = s.value || null;
+    hooks.onFiltro({ [s.dataset.f]: s.dataset.f === 'periodo' && v ? Number(v) : v });
+  }));
+  // lista del buscador: sin texto, el top del alcance; con 2 letras o más, la búsqueda en la base
+  let top = [], searchSeq = 0, searchTimer = 0;
+  const paintList = (items, empty) => {
+    list.innerHTML = items.length
+      ? items.map((d) => `<li role="option" tabindex="-1" data-d="${esc(d.diagnostico)}"><span>${esc(d.diagnostico)}</span><b>${int(d.casos)}</b></li>`).join('')
+      : `<li class="exe-empty">${esc(empty)}</li>`;
+  };
+  const openPop = (on) => {
+    pop.hidden = !on;
+    diagBtn.setAttribute('aria-expanded', String(on));
+    if (on) { search.value = ''; paintList(top, 'Sin diagnósticos en este corte.'); search.focus(); }
+  };
+  diagBtn.addEventListener('click', () => openPop(pop.hidden));
+  list.addEventListener('click', (e) => {
+    const li = e.target.closest('li[data-d]');
+    if (!li) return;
+    openPop(false);
+    hooks.onDiag(li.dataset.d);
+  });
+  search.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); openPop(false); diagBtn.focus(); } });
+  search.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    const term = search.value.trim();
+    if (term.length < 2) { paintList(top, 'Sin diagnósticos en este corte.'); return; }
+    const seq = ++searchSeq;
+    list.innerHTML = '<li class="exe-empty">Buscando…</li>';
+    searchTimer = setTimeout(() => {
+      hooks.onSearch(term).then((r) => { if (seq === searchSeq) paintList(r, 'Ningún diagnóstico coincide.'); },
+        () => { if (seq === searchSeq) paintList([], 'No se pudo buscar.'); });
+    }, 300);
+  });
+
+  // la ficha se inclina hacia el ratón como la normal (cartas en 3D)
+  const tilt = $('.ent-tilt'), panel = $('.ent-panel');
+  tilt.addEventListener('pointermove', (e) => {
+    if (!mouseOnly(e) || !use3D('cards') || e.target.closest('.exe-diag-pop, select')) return;
+    const r = panel.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    tilt.style.setProperty('--ry', (x * 10).toFixed(2) + 'deg');
+    tilt.style.setProperty('--rx', (-y * 8).toFixed(2) + 'deg');
+    tilt.style.setProperty('--mx', ((x + 0.5) * 100).toFixed(1) + '%');
+  });
+  tilt.addEventListener('pointerleave', () => { for (const v of ['--ry', '--rx', '--mx']) tilt.style.removeProperty(v); });
+
+  const head = ({ accent, kick, name, periodo, estado }) => {
+    el.style.setProperty('--acc', accent);
+    kicker.textContent = kick;
+    title.textContent = name;
+    when.textContent = periodo ? 'Corte ' + periodoLabel(periodo) : '';
+    back.hidden = !estado;
+    crumbs.hidden = !estado;
+    crumbs.innerHTML = estado ? '<button type="button" data-go="pais" title="Ir a México">México</button>' : '';
+  };
+
+  return {
+    el,
+    show(on) { el.classList.toggle('on', on); if (!on) openPop(false); },
+    setDiagnostico(nombre) { diagName.textContent = nombre || '—'; diagBtn.title = nombre || ''; },
+    setTop(items) { top = items || []; if (!pop.hidden && search.value.trim().length < 2) paintList(top, 'Sin diagnósticos en este corte.'); },
+    setPeriodos(periodos, actual) {
+      perSel.innerHTML = periodos.map((p) => `<option value="${p}"${Number(p) === Number(actual) ? ' selected' : ''}>${esc(periodoLabel(p))}</option>`).join('');
+    },
+    setFiltros({ sexo, rangoEdad }) {
+      $('select[data-f="sexo"]').value = sexo || '';
+      $('select[data-f="rangoEdad"]').value = rangoEdad || '';
+    },
+    /** Cargando o error: el contenido se atenúa y la nota lo dice. */
+    status(text, kind = '') {
+      el.classList.toggle('exe-busy', kind === 'busy');
+      note.textContent = text || '';
+      note.classList.toggle('exe-err', kind === 'error');
+    },
+    /** Nivel país: total de casos, mosaicos y los estados con más casos (cada fila lleva a su estado). */
+    showPais({ periodo, annotated }) {
+      const total = annotated.reduce((s, r) => s + r._viralidad.casos, 0);
+      const sorted = [...annotated].sort((a, b) => b._viralidad.casos - a._viralidad.casos);
+      const altos = annotated.filter((r) => r._viralidad.risk >= 2).length;
+      const first = sorted[0]?._viralidad;
+      head({ accent: 'var(--data-exe-accent)', kick: 'ExE · Diagnósticos', name: 'México', periodo, estado: false });
+      rows.innerHTML = `
+        <div class="cty-hero"><span class="cty-label">Casos del diagnóstico</span><strong class="cty-big">${int(total)}</strong>
+          <span class="cty-delta">${esc(formatScaleLine(annotated[0]?._viralidad.scale))}</span></div>
+        <div class="cty-tiles">
+          ${tile('var(--data-exe-risk-0)', 'map-2', 'Estados con casos', int(annotated.filter((r) => r._viralidad.casos > 0).length))}
+          ${tile('var(--data-exe-risk-3)', 'alert-triangle', 'Viralidad alta o muy alta', int(altos))}
+          ${tile('var(--data-exe-accent)', 'trophy', 'Más casos', first ? first.nombre : '—')}
+          ${tile('var(--data-exe-risk-1)', 'percentage', 'Su parte del total', first ? pct(first.pctDelTotal) : '—')}
+        </div>
+        <div class="cty-list exe-top">${sorted.slice(0, 8).map((r) => `<p><button type="button" data-ent="${esc(r.estadoinegi)}"><i class="exe-chip" style="--c:${riskColor(r._viralidad.risk)}" aria-hidden="true"></i>${esc(r._viralidad.nombre)}</button><b>${int(r._viralidad.casos)}</b></p>`).join('')}</div>`;
+      rows.querySelectorAll('button[data-ent]').forEach((b) => b.addEventListener('click', () => hooks.onEstado(b.dataset.ent)));
+      note.textContent = annotated.length ? 'Toca un estado para ver su detalle.' : 'Sin casos de este diagnóstico en el corte.';
+      el.classList.add('on');
+    },
+    /** Nivel estado: sus casos, su escala de viralidad (color de la matriz) y su lugar en el país. */
+    showEstado({ periodo, nombre, row: r, rank, of }) {
+      const v = r?._viralidad;
+      head({ accent: v ? riskColor(v.risk) : 'var(--data-band-none)', kick: 'Estado · ExE', name: nombre, periodo, estado: true });
+      rows.innerHTML = v ? `
+        <div class="cty-hero"><span class="cty-label">Casos del diagnóstico</span><strong class="cty-big">${int(v.casos)}</strong>
+          <span class="cty-delta"><i class="exe-chip" style="--c:${riskColor(v.risk)}" aria-hidden="true"></i>Viralidad ${esc(RISK_LABELS[v.risk].toLowerCase())}</span></div>
+        <div class="cty-tiles">
+          ${tile(riskColor(v.risk), 'flame', 'Escala', `${v.probLabel} · ${v.impLabel}`)}
+          ${tile('var(--data-exe-accent)', 'percentage', 'Parte del total nacional', pct(v.pctDelTotal))}
+          ${tile('var(--data-exe-risk-1)', 'list-numbers', 'Lugar nacional', `${rank} de ${of}`)}
+          ${tile('var(--data-exe-risk-0)', 'chart-bar', 'Promedio por estado', int(v.scale.avg))}
+        </div>
+        <div class="cty-list">${row('Probabilidad', v.probLabel, riskColor(v.risk))}${row('Importancia', v.impLabel)}${row('Percentil entre estados', pct(v.pctProb))}</div>`
+        : '<div class="cty-hero"><span class="cty-label">Casos del diagnóstico</span><strong class="cty-big">0</strong></div>';
+      note.textContent = v ? '' : 'Este estado no tiene casos del diagnóstico en el corte.';
+      el.classList.add('on');
+    },
+  };
+}
