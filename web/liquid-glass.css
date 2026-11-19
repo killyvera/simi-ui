@@ -14,6 +14,12 @@ html[data-theme="glass"] {
   --lg-press: color-mix(in srgb, var(--hi) 48%, transparent);    /* luz al tocar */
   --lg-shadow: color-mix(in srgb, var(--shade-k) 42%, transparent);
   --lg-spring: cubic-bezier(.34, 1.56, .64, 1);                   /* resorte con sobrepaso (gel) */
+  /* mapa: el fondo puede ser claro (Clasico, Terreno) u oscuro (Satelite). Los controles chicos llevan un tinte con cuerpo
+     (vidrio Regular: legible sobre cualquier fondo) y las fichas un vidrio grueso; ambos se quedan en el modo del tema */
+  --lg-map-tint: color-mix(in srgb, var(--surface-solid) 64%, transparent);
+  --lg-card-tint: color-mix(in srgb, var(--surface-solid) 60%, transparent);
+  --lg-map-shadow: color-mix(in srgb, var(--shade-k) 55%, transparent);
+  --lg-hairline: color-mix(in srgb, var(--shade-k) 35%, transparent);
 }
 html[data-theme="glass"][data-mode="light"] {
   --lg-rim-hi: color-mix(in srgb, var(--hi) 96%, transparent);
@@ -22,6 +28,10 @@ html[data-theme="glass"][data-mode="light"] {
   --lg-spec: color-mix(in srgb, var(--hi) 70%, transparent);
   --lg-press: color-mix(in srgb, var(--hi) 95%, transparent);
   --lg-shadow: color-mix(in srgb, var(--shade) 45%, transparent);
+  --lg-map-tint: color-mix(in srgb, var(--hi) 74%, transparent);
+  --lg-card-tint: color-mix(in srgb, var(--hi) 66%, transparent);
+  --lg-map-shadow: color-mix(in srgb, var(--shade) 80%, transparent);
+  --lg-hairline: color-mix(in srgb, var(--shade) 55%, transparent);
 }
 
 /* ---------- material Regular: controles flotantes ---------- */
@@ -120,14 +130,64 @@ html[data-theme="glass"] :is(.win, .ent-panel, .cl-card) {
   -webkit-backdrop-filter: blur(22px) saturate(175%); backdrop-filter: blur(22px) saturate(175%);
 }
 
+/* ---------- mapa: controles flotantes legibles sobre cualquier fondo del globo ----------
+   Sobre un mapa claro el tinte blanco de 13 % y los iconos blancos desaparecian. En el mapa los controles chicos usan un tinte
+   con cuerpo (oscuro en modo oscuro, blanco en claro), sombra mas marcada y un filo exterior fino que los recorta del fondo. */
+html[data-theme="glass"] :is(#globe > button, #globe > .exe-tab, .ent-views button, .cp-card) {
+  background:
+    radial-gradient(120% 90% at var(--lx, 28%) var(--ly, 0%), var(--lg-spec), transparent 58%),
+    var(--lg-map-tint);
+  color: var(--ink);
+  border-color: var(--edge-neon);
+  box-shadow:
+    inset 1px 1px 0 var(--lg-rim-hi),
+    inset -1px -1px 0 var(--lg-rim-lo),
+    0 0 0 .5px var(--lg-hairline),
+    0 6px 20px var(--lg-map-shadow);
+}
+html[data-theme="glass"] .ent-views button .ent-lb { opacity: 1; }
+/* vista encendida: el color de la vista tiñe el vidrio (mezclado, no opaco); apagada queda neutra y algo atenuada */
+html[data-theme="glass"] .ent-views button.on {
+  background:
+    radial-gradient(120% 90% at var(--lx, 28%) var(--ly, 0%), var(--lg-spec), transparent 58%),
+    color-mix(in srgb, var(--vc) 24%, var(--lg-map-tint));
+  border-color: color-mix(in srgb, var(--vc) 60%, var(--edge-neon));
+}
+html[data-theme="glass"] .ent-views button:not(.on):not(.ent-act):not(.ent-search) .ent-ic { opacity: .7; }
+html[data-theme="glass"] .cp-card.on { background: radial-gradient(120% 90% at 30% 0%, var(--lg-spec), transparent 58%), var(--lg-card-tint); }
+
+/* ---------- mapa: fichas, leyenda y buscador de vidrio grueso (paneles grandes: mas blur, sombra profunda, sin cambiar de
+   modo segun el fondo). El color del dato (--acc) ya no rellena la ficha: queda como un reflejo tenue arriba. ---------- */
+html[data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel) {
+  background:
+    radial-gradient(120% 55% at var(--mx, 70%) -12%, color-mix(in srgb, var(--acc, var(--card-accent)) 16%, transparent), transparent 62%),
+    linear-gradient(160deg, color-mix(in srgb, var(--hi) 10%, transparent), transparent 42%),
+    var(--lg-card-tint);
+  border: 1px solid var(--edge-neon);
+  -webkit-backdrop-filter: blur(26px) saturate(185%); backdrop-filter: blur(26px) saturate(185%);
+  box-shadow:
+    inset 1px 1px 0 var(--lg-rim-hi),
+    inset -1px -1px 0 var(--lg-rim-lo),
+    inset 0 0 32px var(--lg-inner),
+    0 0 0 .5px var(--lg-hairline),
+    0 30px 64px -20px var(--lg-map-shadow);
+}
+html[data-theme="glass"] :is(.ent-panel, .cl-card):hover {
+  box-shadow: inset 1px 1px 0 var(--lg-rim-hi), inset -1px -1px 0 var(--lg-rim-lo), inset 0 0 36px var(--lg-inner),
+    0 0 0 .5px var(--lg-hairline), 0 34px 70px -18px var(--lg-map-shadow);
+}
+html[data-theme="glass"] :is(.ent-sheen, .cl-sheen) { opacity: .4; }
+/* dentro del vidrio no hay otro vidrio: los mosaicos, la barra de meta y los botones internos son rellenos translucidos */
+html[data-theme="glass"] .ent-panel :is(.cty-tile, .exe-step, .exe-diag-name, .exe-filtros select, .exe-viz) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
 /* ---------- accesibilidad ---------- */
 @media (prefers-reduced-transparency: reduce) {
-  html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .rmenu-item, .win, .ent-panel, .cl-card, .ah-ask, .ah-mic, .ah-send) {
+  html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .rmenu-item, .win, .ent-panel, .cl-card, .bus-panel, .cp-card, .ah-ask, .ah-mic, .ah-send) {
     background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none;
   }
 }
 @media (prefers-contrast: more) {
-  html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .rmenu-item) {
+  html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .rmenu-item, .cp-card, .ent-panel, .cl-card) {
     background: var(--surface-solid); border: 1.5px solid var(--ink); box-shadow: none;
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }
