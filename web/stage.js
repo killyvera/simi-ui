@@ -13,7 +13,7 @@ import { setProteccionSelected } from './map-proteccion.js';
 import { setCompetenciaView } from './map-competencia.js';
 import { createCountryPicker } from './map-countries.js';
 import { getJson } from './assets.js';
-import { mapPaint, fogFor, bindMapTheme } from './map-theme.js';
+import { mapPaint, fogFor, bindMapTheme, applyMapTheme, setClassicBase } from './map-theme.js';
 import { token as themeToken, tokenList } from './theme-tokens.js';   // alias: openGlobe ya usa "token" (el de Mapbox)
 
 export function createStage(canvas) {
@@ -88,9 +88,30 @@ const COUNTRY_WORLDVIEW = [
   ['any', ['==', 'all', ['get', 'worldview']], ['in', 'US', ['get', 'worldview']]],
 ];
 
+// clases de via de mapbox-streets-v8 por jerarquia (colores: roads-* en map-theme.js)
+const HIGHWAY_CLASSES = ['motorway', 'trunk', 'motorway_link', 'trunk_link'];
+const MAIN_CLASSES = ['primary', 'secondary', 'primary_link', 'secondary_link'];
+const STREET_CLASSES = ['tertiary', 'tertiary_link', 'street', 'street_limited', 'service'];
+const ROAD_CLASSES = [...HIGHWAY_CLASSES, ...MAIN_CLASSES, ...STREET_CLASSES];
+// grosor (px) por clase en cada zoom, creciendo como en un mapa de calles: delgadas lejos, anchas al llegar a la unidad
+const ROAD_WIDTHS = {
+  5: { highway: 0.7, main: 0.4, street: 0.2 },
+  10: { highway: 2, main: 1.3, street: 0.4 },
+  13: { highway: 5, main: 3.6, street: 1.9 },
+  16: { highway: 12, main: 10, street: 6.5 },
+  18: { highway: 24, main: 19, street: 13 },
+};
+/** line-width por zoom y clase; extra suma px a todas (el borde de las vias es la via mas ancha). */
+function roadWidth(extra) {
+  const byClass = (w) => ['match', ['get', 'class'], HIGHWAY_CLASSES, w.highway + extra, MAIN_CLASSES, w.main + extra, w.street + extra];
+  return ['interpolate', ['exponential', 1.5], ['zoom'], ...Object.entries(ROAD_WIDTHS).flatMap(([z, w]) => [Number(z), byClass(w)])];
+}
+
 const GLOBE_COUNTRY_STYLE = {
   version: 8,
   glyphs: 'mapbox://fonts/mapbox/{fontstack}/{range}.pbf',
+  // iconos de los lugares de interes (poi-labels)
+  sprite: 'mapbox://sprites/mapbox/streets-v12',
   sources: {
     countries: { type: 'vector', url: 'mapbox://mapbox.country-boundaries-v1' },
     streets: { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' },
@@ -137,6 +158,25 @@ const GLOBE_COUNTRY_STYLE = {
       layout: { visibility: 'none' },
       paint: { 'fill-opacity': 0.7 },
     },
+    // Clásico: los colores de un mapa de calles clásico (mar celeste, tierra crema y vegetación verde clara), sin relieve
+    {
+      id: 'classic-cover',
+      type: 'fill',
+      source: 'simi-terreno',
+      'source-layer': 'landcover',
+      layout: { visibility: 'none' },
+      paint: { 'fill-opacity': 1, 'fill-antialias': false },
+    },
+    {
+      id: 'classic-parques',
+      type: 'fill',
+      source: 'streets',
+      'source-layer': 'landuse',
+      minzoom: 7,
+      filter: ['match', ['get', 'class'], ['park', 'wood', 'grass', 'scrub', 'pitch'], true, false],
+      layout: { visibility: 'none' },
+      paint: { 'fill-opacity': 1 },
+    },
     // Terreno: vegetación y relieve en un tono plano de la paleta
     {
       id: 'terreno-vegetacion',
@@ -175,18 +215,48 @@ const GLOBE_COUNTRY_STYLE = {
       filter: COUNTRY_WORLDVIEW,
       paint: { 'line-width': 1 },
     },
+    // Calles al estilo de un mapa de calles: agua local, edificios, borde de las vias y vias por jerarquia (autopistas,
+    // avenidas, calles), cada una con su grosor por zoom. Nacen invisibles: setStreet() de map-entidades.js las revela al acercarse.
     {
-      id: 'roads-main',
+      id: 'water-local',
+      type: 'fill',
+      source: 'streets',
+      'source-layer': 'water',
+      minzoom: 8,
+      paint: { 'fill-opacity': 0 },
+    },
+    {
+      id: 'buildings',
+      type: 'fill',
+      source: 'streets',
+      'source-layer': 'building',
+      minzoom: 13,
+      filter: ['all', ['!=', ['get', 'type'], 'building:part'], ['==', ['get', 'underground'], 'false']],
+      paint: { 'fill-opacity': 0 },
+    },
+    // vias de tren, tren ligero y metro en superficie: linea delgada bajo las calles
+    {
+      id: 'rail-lines',
       type: 'line',
       source: 'streets',
       'source-layer': 'road',
-      minzoom: 4,
-      filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'motorway_link', 'trunk_link', 'primary_link'], true, false],
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      minzoom: 11,
+      filter: ['match', ['get', 'class'], ['major_rail', 'minor_rail'], true, false],
       paint: {
-        'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.45, 10, 1.7, 14, 3.4],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 16, 2],
+        'line-dasharray': [3, 2],
         'line-opacity': 0,
       },
+    },
+    {
+      id: 'roads-casing',
+      type: 'line',
+      source: 'streets',
+      'source-layer': 'road',
+      minzoom: 12,
+      filter: ['match', ['get', 'class'], ROAD_CLASSES, true, false],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-width': roadWidth(2.4), 'line-opacity': 0 },
     },
     {
       id: 'roads-street',
@@ -194,12 +264,29 @@ const GLOBE_COUNTRY_STYLE = {
       source: 'streets',
       'source-layer': 'road',
       minzoom: 9,
-      filter: ['match', ['get', 'class'], ['tertiary', 'street', 'tertiary_link', 'street_limited', 'service'], true, false],
+      filter: ['match', ['get', 'class'], STREET_CLASSES, true, false],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.35, 14, 1.6, 16, 2.8],
-        'line-opacity': 0,
-      },
+      paint: { 'line-width': roadWidth(0), 'line-opacity': 0 },
+    },
+    {
+      id: 'roads-main',
+      type: 'line',
+      source: 'streets',
+      'source-layer': 'road',
+      minzoom: 4,
+      filter: ['match', ['get', 'class'], MAIN_CLASSES, true, false],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-width': roadWidth(0), 'line-opacity': 0 },
+    },
+    {
+      id: 'roads-highway',
+      type: 'line',
+      source: 'streets',
+      'source-layer': 'road',
+      minzoom: 4,
+      filter: ['match', ['get', 'class'], HIGHWAY_CLASSES, true, false],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-width': roadWidth(0), 'line-opacity': 0 },
     },
     {
       id: 'road-names',
@@ -216,6 +303,59 @@ const GLOBE_COUNTRY_STYLE = {
         'text-max-angle': 28,
       },
       paint: { 'text-halo-width': 2, 'text-halo-blur': 0.3, 'text-opacity': 0 },
+    },
+    // transporte: estaciones de metro, tren, tren ligero, teleferico y transbordador con el logo de su red cuando el sprite lo
+    // tiene (mexico-city-metro...); paradas de autobus solo muy de cerca. Sin accesos (entrance) ni bicicletas
+    {
+      id: 'transit-stops',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'transit_stop_label',
+      minzoom: 12,
+      filter: ['all',
+        ['!=', ['get', 'stop_type'], 'entrance'],
+        ['match', ['get', 'mode'],
+          ['metro_rail', 'light_rail', 'rail', 'tram', 'monorail', 'funicular', 'cable_car', 'ferry'], true,
+          'bus', ['>=', ['zoom'], 16],
+          false],
+      ],
+      layout: {
+        'icon-image': ['coalesce', ['image', ['get', 'network']], ['image', ['get', 'maki']], ['image', 'rail']],
+        'icon-size': ['match', ['get', 'mode'], 'bus', 0.8, 1],
+        // las capas de pines y etiquetas de encima se colocan primero y las taparian: el icono de estacion siempre se ve
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'text-field': ['step', ['zoom'], '', 13, ['coalesce', ['get', 'name_es'], ['get', 'name']]],
+        'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10.5, 18, 13],
+        'text-anchor': 'top',
+        'text-offset': [0, 0.9],
+        'text-max-width': 8,
+        'text-optional': true,
+        'symbol-sort-key': ['match', ['get', 'mode'], 'bus', 10, 0],
+      },
+      paint: { 'text-halo-width': 1.4, 'icon-opacity': 0, 'text-opacity': 0 },
+    },
+    // lugares de interes: icono del sprite de Mapbox y nombre del color de su categoria (POI_GROUPS); los mas relevantes primero
+    {
+      id: 'poi-labels',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'poi_label',
+      minzoom: 13,
+      filter: ['<=', ['get', 'filterrank'], ['step', ['zoom'], 1, 14, 2, 15, 3, 16, 4, 17, 5]],
+      layout: {
+        'icon-image': ['coalesce', ['image', ['get', 'maki']], ['image', 'marker']],
+        'icon-size': 0.9,
+        'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10.5, 18, 13],
+        'text-anchor': 'top',
+        'text-offset': [0, 0.85],
+        'text-max-width': 8,
+        'symbol-sort-key': ['get', 'filterrank'],
+      },
+      paint: { 'text-halo-width': 1.4, 'icon-opacity': 0, 'text-opacity': 0 },
     },
     {
       id: 'focus-fill',
@@ -253,6 +393,97 @@ const GLOBE_COUNTRY_STYLE = {
       },
       paint: { 'text-halo-width': 1.4 },
     },
+    // Fondo "Clásico" sin vistas encima: fronteras (país continua, estado punteada), nombres de países, estados, ciudades y mares,
+    // como un mapa de calles clásico. Nacen ocultas; applyClassicLabels() las muestra según el fondo y las vistas
+    {
+      id: 'classic-admin-states',
+      type: 'line',
+      source: 'streets',
+      'source-layer': 'admin',
+      minzoom: 3,
+      filter: ['all', ['==', ['get', 'admin_level'], 1], ['==', ['get', 'maritime'], 'false']],
+      layout: { visibility: 'none', 'line-join': 'round' },
+      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.5, 8, 1.2], 'line-dasharray': [2, 2] },
+    },
+    {
+      id: 'classic-admin-countries',
+      type: 'line',
+      source: 'streets',
+      'source-layer': 'admin',
+      filter: ['all', ['==', ['get', 'admin_level'], 0], ['==', ['get', 'maritime'], 'false'], ['==', ['get', 'disputed'], 'false']],
+      layout: { visibility: 'none', 'line-join': 'round' },
+      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.8, 8, 1.8] },
+    },
+    {
+      id: 'classic-water-labels',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'natural_label',
+      filter: ['match', ['get', 'class'], ['ocean', 'sea', 'bay'], true, false],
+      layout: {
+        visibility: 'none',
+        'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-font': ['DIN Pro Italic', 'Arial Unicode MS Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 3, 10, 8, 13],
+        'text-max-width': 7,
+      },
+      paint: {},
+    },
+    {
+      id: 'classic-city-labels',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'place_label',
+      filter: ['all', ['==', ['get', 'class'], 'settlement'], ['<=', ['get', 'symbolrank'], ['step', ['zoom'], 9, 5, 11, 6, 13, 8, 16]]],
+      layout: {
+        visibility: 'none',
+        'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 3, ['step', ['get', 'symbolrank'], 13, 7, 11, 10, 10], 10, ['step', ['get', 'symbolrank'], 17, 7, 15, 10, 13]],
+        'icon-image': ['step', ['zoom'], 'dot-11', 9, ''],
+        'icon-size': 0.7,
+        'text-anchor': ['step', ['zoom'], 'left', 9, 'center'],
+        'text-offset': ['step', ['zoom'], ['literal', [0.5, 0]], 9, ['literal', [0, 0]]],
+        'text-max-width': 8,
+        'symbol-sort-key': ['get', 'symbolrank'],
+      },
+      paint: { 'text-halo-width': 1.3 },
+    },
+    {
+      id: 'classic-state-labels',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'place_label',
+      minzoom: 3.5,
+      maxzoom: 9,
+      filter: ['==', ['get', 'class'], 'state'],
+      layout: {
+        visibility: 'none',
+        'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-transform': 'uppercase',
+        'text-letter-spacing': 0.15,
+        'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 8, 13],
+        'text-max-width': 7,
+      },
+      paint: { 'text-halo-width': 1.2 },
+    },
+    {
+      id: 'classic-country-labels',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'place_label',
+      maxzoom: 8,
+      filter: ['==', ['get', 'class'], 'country'],
+      layout: {
+        visibility: 'none',
+        'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 2, 12, 5, 22],
+        'text-max-width': 6,
+      },
+      paint: { 'text-halo-width': 1.6 },
+    },
   ],
 };
 
@@ -276,18 +507,46 @@ const TERRENO_MODES = [
   { key: 'terreno', label: 'Terreno', layers: ['terreno-vegetacion', 'terreno-parques', 'terreno-relieve'] },
   { key: 'satelite', label: 'Satélite', layers: ['terreno-satelite'] },
   { key: 'colores', label: 'Colores', layers: ['terreno-colores', 'terreno-colores-parques'] },
+  // colores de un mapa de calles clásico en mar, tierra, calles y textos (setClassicBase de map-theme.js)
+  { key: 'clasico', label: 'Clásico', layers: ['classic-cover', 'classic-parques'], classic: true },
   { key: 'nada', label: 'Sin fondo', layers: [] },
 ];
 let terrenoMode = 0;
+let classicOn = false;   // paleta del fondo "Clásico" activa
 
 /** Deja visibles solo las capas del fondo activo y lo refleja en el botón de la ficha. */
 function applyTerreno(map) {
   const mode = TERRENO_MODES[terrenoMode];
+  // la paleta del fondo "Clásico" cambia mar, tierra y calles: se repinta solo si cambió
+  if (!!mode.classic !== classicOn) {
+    classicOn = !!mode.classic;
+    setClassicBase(classicOn);
+    if (map) applyMapTheme(map);
+  }
   for (const m of TERRENO_MODES) {
     for (const id of m.layers) if (map?.getLayer(id)) map.setLayoutProperty(id, 'visibility', m === mode ? 'visible' : 'none');
   }
   // con el estilo satélite antiguo (?mapSatellite=1) no existen estas capas: el botón no tendría efecto y se oculta
+  applyClassicLabels(map);
   entCard?.setTerreno({ label: mode.label, on: mode.layers.length > 0, hidden: globeUseSatellite() });
+}
+
+// capas del fondo "Clásico" sin vistas: [id, se ven cuando...]. Fronteras y nombres de estados solo con Estados apagado y los
+// de países solo con Países apagado (con la vista encendida ya los dibujan sus capas); ciudades, mares y fronteras de país siempre
+const CLASSIC_LABELS = [
+  ['classic-admin-countries', () => true],
+  ['classic-admin-states', () => !views.estados],
+  ['classic-water-labels', () => true],
+  ['classic-city-labels', () => true],
+  ['classic-state-labels', () => !views.estados],
+  ['classic-country-labels', () => !views.paises],
+];
+
+/** Muestra las capas de nombres y fronteras del fondo "Clásico" que tocan con el fondo y las vistas actuales. */
+function applyClassicLabels(map) {
+  for (const [id, show] of CLASSIC_LABELS) {
+    if (map?.getLayer(id)) map.setLayoutProperty(id, 'visibility', classicOn && show() ? 'visible' : 'none');
+  }
 }
 
 function setView(map, kind, on) {
@@ -298,6 +557,7 @@ function setView(map, kind, on) {
     setPaisesView(map, on);
     setEntidadesView(map, views.estados, !on);   // sin Países, los estados se ven desde el nivel país
   }
+  applyClassicLabels(map);
 }
 
 /** Vuelve a aplicar las cuatro vistas: el estilo nuevo trae sus capas de país sin ocultar. */

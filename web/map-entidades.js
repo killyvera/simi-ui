@@ -31,10 +31,28 @@ export function setMinimapFocus(focus) {
 
 const LEVEL = { MX: 'Estado', CL: 'Región', CO: 'Departamento' };
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+// capas de calles que se revelan al acercarse: [id, propiedad de opacidad, opacidad al estar del todo visibles]
 const STREET_LAYERS = [
-  ['roads-main', 'line-opacity'],
-  ['roads-street', 'line-opacity'],
-  ['road-names', 'text-opacity'],
+  ['water-local', 'fill-opacity', 1],
+  ['buildings', 'fill-opacity', 0.85],
+  ['roads-casing', 'line-opacity', 1],
+  ['roads-street', 'line-opacity', 1],
+  ['roads-main', 'line-opacity', 1],
+  ['roads-highway', 'line-opacity', 1],
+  ['road-names', 'text-opacity', 1],
+  ['rail-lines', 'line-opacity', 0.9],
+  ['transit-stops', 'icon-opacity', 1],
+  ['transit-stops', 'text-opacity', 1],
+  ['poi-labels', 'icon-opacity', 1],
+  ['poi-labels', 'text-opacity', 1],
+];
+
+// fondo bajo las calles: [id, opacidad lejos, opacidad a nivel calle]
+const GROUND_LAYERS = [
+  ['countries-fill', 0.92, 1],
+  ['terreno-vegetacion', 0.6, 0.06],
+  ['terreno-relieve', 0.3, 0.05],
+  ['classic-cover', 1, 0.35],
 ];
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -548,8 +566,9 @@ export function paintCountryFill(map) {
 
 function fillPaint(reveal, street, dim, zf) {
   const calm = (0.2 * reveal * zf * (1 - 0.7 * street)).toFixed(3);
-  const hot = (0.46 * reveal).toFixed(3);
-  const over = (0.34 * reveal * zf).toFixed(3);
+  // el estado elegido tine todo el mapa: a nivel calle queda apenas una pista, para que se lean calles y edificios
+  const hot = (0.46 * reveal * (1 - 0.85 * street)).toFixed(3);
+  const over = (0.34 * reveal * zf * (1 - 0.7 * street)).toFixed(3);
   const low = (0.07 * reveal * zf).toFixed(3);
   return ['case',
     ['boolean', ['feature-state', 'selected'], false], Number(hot),
@@ -624,14 +643,17 @@ function setStreet(map, t) {
   if (Math.abs(next - (map.__entStreet || 0)) < 0.035 && next !== 0 && next !== 1) return;
   map.__entStreet = next;
   const dur = reducedMotion() ? 0 : 700;
-  for (const [id, prop] of STREET_LAYERS) {
+  for (const [id, prop, max] of STREET_LAYERS) {
     if (!map.getLayer(id)) continue;
     map.setPaintProperty(id, prop + '-transition', { duration: dur });
-    map.setPaintProperty(id, prop, id === 'road-names' ? next : Math.min(1, next * 0.92));
+    map.setPaintProperty(id, prop, next * max);
   }
-  if (map.getLayer('countries-fill')) {
-    map.setPaintProperty('countries-fill', 'fill-opacity-transition', { duration: dur });
-    map.setPaintProperty('countries-fill', 'fill-opacity', 0.92 - 0.5 * next);
+  // a nivel calle el fondo es como el de un mapa de calles: tierra solida y la vegetacion y el relieve del modo "Terreno"
+  // muy tenues (si no, tinen de verde calles y edificios). Satelite y "Colores" van encima y no cambian.
+  for (const [id, base, keep] of GROUND_LAYERS) {
+    if (!map.getLayer(id)) continue;
+    map.setPaintProperty(id, 'fill-opacity-transition', { duration: dur });
+    map.setPaintProperty(id, 'fill-opacity', base + (keep - base) * next);
   }
   applyPaint(map);
 }

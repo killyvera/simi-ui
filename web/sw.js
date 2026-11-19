@@ -4,7 +4,7 @@
 // /api/* y los tiles de Mapbox no se guardan (token y condiciones de uso de Mapbox).
 // Qué se precarga lo dice web/app-files.js (la misma lista que usa la pantalla de carga, boot.js).
 importScripts('/app-files.js');
-const VERSION = 'simi-v107';
+const VERSION = 'simi-v108';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const NET_TIMEOUT = 3500;   // ms que se espera a la red antes de servir la copia guardada
@@ -59,7 +59,9 @@ async function networkFirst(req, event) {
 async function cacheFirst(req) {
   const cache = await caches.open(ASSETS);
   const hit = await cache.match(req);
-  if (hit) return hit;
+  // una copia opaca (guardada de un <script>/<link> sin CORS) no sirve a fetch() en modo cors: el navegador la rechaza
+  // ("an opaque response was used for a request whose type is not no-cors"). Se pide de nuevo y se guarda la legible.
+  if (hit && !(hit.type === 'opaque' && req.mode !== 'no-cors')) return hit;
   const res = await fetch(req);
   if (res.ok || res.type === 'opaque') cache.put(req, res.clone());
   return res;

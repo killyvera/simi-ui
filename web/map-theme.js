@@ -6,7 +6,67 @@
 import { token, tokenNumber, tokenList, onModeChange } from './theme-tokens.js';
 
 /** Colores de las capas del estilo propio del globo (GLOBE_COUNTRY_STYLE de stage.js), por id de capa. */
+// categorias de lugares de interes (clase de poi_label en mapbox-streets-v8), en el orden de la lista --map-poi
+const POI_GROUPS = [
+  ['food_and_drink', 'food_and_drink_stores'],
+  ['store_like', 'commercial_services', 'lodging'],
+  ['medical'],
+  ['education', 'religion', 'arts_and_entertainment', 'historic'],
+  ['park_like', 'sport_and_leisure'],
+];
+
+/** text-color de poi-labels: el color de la categoria del lugar; el ultimo de --map-poi para las demas. */
+function poiColor() {
+  const colors = tokenList('--map-poi');
+  const other = colors[POI_GROUPS.length];
+  return ['match', ['get', 'class'], ...POI_GROUPS.flatMap((g, i) => [g, colors[i]]), other];
+}
+
+// fondo "Clasico" del boton Terreno (stage.js): mientras esta activo, mar, tierra, calles y textos usan los --gm-* de tokens.css
+let classicBase = false;
+/** Activa o quita la paleta del fondo "Clasico"; quien la cambie repinta con applyMapTheme. */
+export function setClassicBase(on) { classicBase = !!on; }
+
+/** Colores del fondo "Clasico": los mismos en claro y oscuro. */
+function classicPaint() {
+  const t = token;
+  const [wood, scrub, grass, crop, snow] = tokenList('--gm-cover');
+  const label = { 'text-color': t('--gm-label'), 'text-halo-color': t('--gm-label-halo') };
+  return {
+    background: { 'background-color': t('--gm-water') },
+    'countries-fill': { 'fill-color': t('--gm-land') },
+    'classic-cover': { 'fill-color': ['match', ['get', 'class'], 'wood', wood, 'scrub', scrub, 'grass', grass, 'crop', crop, 'snow', snow, scrub] },
+    'classic-parques': { 'fill-color': t('--gm-park') },
+    'water-local': { 'fill-color': t('--gm-water') },
+    buildings: { 'fill-color': t('--gm-building') },
+    'rail-lines': { 'line-color': t('--gm-rail') },
+    'roads-casing': { 'line-color': t('--gm-road-casing') },
+    'roads-highway': { 'line-color': t('--gm-road-hwy') },
+    'roads-main': { 'line-color': t('--gm-road') },
+    'roads-street': { 'line-color': t('--gm-road') },
+    'road-names': label,
+    'transit-stops': { 'text-color': t('--gm-transit'), 'text-halo-color': t('--gm-label-halo') },
+    'poi-labels': { 'text-halo-color': t('--gm-label-halo') },
+    'country-labels': label,
+    'countries-outline': { 'line-color': t('--gm-coast') },
+    'classic-admin-countries': { 'line-color': t('--gm-border') },
+    'classic-admin-states': { 'line-color': t('--gm-admin') },
+    'classic-water-labels': { 'text-color': t('--gm-water-label') },
+    'classic-city-labels': { 'text-color': t('--gm-city'), 'text-halo-color': t('--gm-label-halo') },
+    'classic-state-labels': { 'text-color': t('--gm-state'), 'text-halo-color': t('--gm-label-halo') },
+    'classic-country-labels': { 'text-color': t('--gm-label'), 'text-halo-color': t('--gm-label-halo') },
+  };
+}
+
 export function mapPaint() {
+  const base = themePaint();
+  if (!classicBase) return base;
+  const classic = classicPaint();
+  for (const [id, paint] of Object.entries(classic)) base[id] = { ...base[id], ...paint };
+  return base;
+}
+
+function themePaint() {
   const t = token;
   // cobertura del suelo del fondo "Colores": bosque, matorral, pasto, cultivo y nieve (el matorral tambien es el color por omision)
   const [wood, scrub, grass, crop, snow] = tokenList('--map-cover');
@@ -20,8 +80,15 @@ export function mapPaint() {
     'terreno-parques': { 'fill-color': t('--map-terrain') },
     'terreno-relieve': { 'fill-color': ['match', ['get', 'class'], 'highlight', t('--map-relief-hi'), t('--map-relief-lo')] },
     'countries-outline': { 'line-color': t('--map-outline') },
+    'water-local': { 'fill-color': t('--map-water-local') },
+    buildings: { 'fill-color': t('--map-building') },
+    'roads-casing': { 'line-color': t('--map-road-casing') },
+    'roads-highway': { 'line-color': t('--map-road-hwy') },
     'roads-main': { 'line-color': t('--map-road') },
     'roads-street': { 'line-color': t('--map-road-2') },
+    'rail-lines': { 'line-color': t('--map-rail') },
+    'transit-stops': { 'text-color': t('--map-transit'), 'text-halo-color': t('--map-road-halo') },
+    'poi-labels': { 'text-color': poiColor(), 'text-halo-color': t('--map-road-halo') },
     'road-names': { 'text-color': t('--map-label'), 'text-halo-color': t('--map-road-halo') },
     'focus-line': { 'line-color': t('--map-focus-line') },
     'country-labels': { 'text-color': t('--map-label'), 'text-halo-color': t('--map-label-halo') },
