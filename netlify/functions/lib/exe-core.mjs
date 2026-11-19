@@ -1597,6 +1597,10 @@ async function discoverMvPeriodos(transport, c) {
 // ejecución
 // ---------------------------------------------------------------------------------------------------------------
 
+/** Webhook n8n de ExE: el de N8N_EXE_URL o, sin ella, el contenedor de desarrollo (el mismo que usa Digital Room). */
+export const EXE_WEBHOOK_DEFAULT = 'https://containern8nappdev.ashysky-b62e797e.southcentralus.azurecontainerapps.io/webhook/exe';
+export const exeWebhookUrl = (env = process.env) => (env.N8N_EXE_URL || '').trim() || EXE_WEBHOOK_DEFAULT;
+
 /**
  * Valida, arma el SQL, lo manda al webhook y aplica los respaldos MV → raw del legado.
  * Devuelve { rows, source: 'mv' | 'raw' | null, fallback: boolean }; si la consulta no aplica (build → null),

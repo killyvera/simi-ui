@@ -20,7 +20,7 @@ estilo del mapa de simi-ui. Rama `modo-exe`. Plan y fases: `docs/superpowers/pla
 - El navegador nunca manda SQL: pide consultas por nombre (`POST /api/exe` con `{ q, params }`, `web/exe-api.js`). El servidor
   valida cada parámetro con lista blanca y arma el SQL en `netlify/functions/lib/exe-core.mjs`, el mismo texto que los constructores
   de Digital Room (`node scripts/check-exe-parity.mjs` lo compara contra el original). Lo manda al webhook n8n de `N8N_EXE_URL`
-  (en `.env` local o en el panel de Netlify) y aplica el mismo respaldo vista materializada → `consultas_exe`.
+  (en `.env` local o en el panel de Netlify; sin ella, el contenedor n8n de desarrollo, `EXE_WEBHOOK_DEFAULT`) y aplica el mismo respaldo vista materializada → `consultas_exe`.
 - Único desvío intencional del SQL: la búsqueda de diagnósticos compara sin acentos de los dos lados (`likeTerm`).
 - La base no trae coordenadas: la unidad se ubica con `/map/unidades.geojson` (clave con ceros a la izquierda) y el CP en el centro
   de sus farmacias ponderado por casos (`web/exe-points.js`).

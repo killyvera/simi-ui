@@ -279,3 +279,11 @@ test('runExeQuery: respuesta {success:true} sola cuenta como vacía', async () =
     const r = await runExeQuery('maxPeriodo', {}, { url: URL_EXE, fetchImpl: f.impl, config: MV_CFG });
     assert.deepEqual(r.rows, []);
 });
+
+test('webhook: N8N_EXE_URL manda; vacío o sin definir, el contenedor de desarrollo', async () => {
+    const { exeWebhookUrl, EXE_WEBHOOK_DEFAULT } = await import('../../netlify/functions/lib/exe-core.mjs');
+    assert.equal(exeWebhookUrl({ N8N_EXE_URL: 'https://n8n.example.test/webhook/exe' }), 'https://n8n.example.test/webhook/exe');
+    assert.equal(exeWebhookUrl({ N8N_EXE_URL: '  ' }), EXE_WEBHOOK_DEFAULT);
+    assert.equal(exeWebhookUrl({}), EXE_WEBHOOK_DEFAULT);
+    assert.match(EXE_WEBHOOK_DEFAULT, /^https:\/\/containern8nappdev\..*\/webhook\/exe$/);
+});

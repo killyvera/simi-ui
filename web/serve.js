@@ -250,13 +250,12 @@ function exe(req, res) {
   });
   req.on('end', async () => {
     if (tooBig) return;
-    if (!process.env.N8N_EXE_URL) return sendJson(res, 503, { error: 'ExE sin configurar (falta N8N_EXE_URL)' });
     let body;
     try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return sendJson(res, 400, { error: 'el cuerpo no es JSON' }); }
     if (!body || typeof body.q !== 'string') return sendJson(res, 400, { error: 'falta q' });
     try {
       exeCore = exeCore || await import(pathToFileURL(path.join(root, '..', 'netlify', 'functions', 'lib', 'exe-core.mjs')).href);
-      const { rows } = await exeCore.runExeQuery(body.q, body.params || {}, { url: process.env.N8N_EXE_URL });
+      const { rows } = await exeCore.runExeQuery(body.q, body.params || {}, { url: exeCore.exeWebhookUrl() });   // N8N_EXE_URL o el de desarrollo
       sendJson(res, 200, { rows }, { 'Cache-Control': 'no-store' });
     } catch (e) {
       const status = e && (e.status === 400 || e.status === 504) ? e.status : 502;
