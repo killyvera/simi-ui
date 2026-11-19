@@ -88,9 +88,30 @@ const COUNTRY_WORLDVIEW = [
   ['any', ['==', 'all', ['get', 'worldview']], ['in', 'US', ['get', 'worldview']]],
 ];
 
+// clases de via de mapbox-streets-v8 por jerarquia (colores: roads-* en map-theme.js)
+const HIGHWAY_CLASSES = ['motorway', 'trunk', 'motorway_link', 'trunk_link'];
+const MAIN_CLASSES = ['primary', 'secondary', 'primary_link', 'secondary_link'];
+const STREET_CLASSES = ['tertiary', 'tertiary_link', 'street', 'street_limited', 'service'];
+const ROAD_CLASSES = [...HIGHWAY_CLASSES, ...MAIN_CLASSES, ...STREET_CLASSES];
+// grosor (px) por clase en cada zoom, creciendo como en un mapa de calles: delgadas lejos, anchas al llegar a la unidad
+const ROAD_WIDTHS = {
+  5: { highway: 0.7, main: 0.4, street: 0.2 },
+  10: { highway: 2, main: 1.3, street: 0.4 },
+  13: { highway: 5, main: 3.6, street: 1.9 },
+  16: { highway: 12, main: 10, street: 6.5 },
+  18: { highway: 24, main: 19, street: 13 },
+};
+/** line-width por zoom y clase; extra suma px a todas (el borde de las vias es la via mas ancha). */
+function roadWidth(extra) {
+  const byClass = (w) => ['match', ['get', 'class'], HIGHWAY_CLASSES, w.highway + extra, MAIN_CLASSES, w.main + extra, w.street + extra];
+  return ['interpolate', ['exponential', 1.5], ['zoom'], ...Object.entries(ROAD_WIDTHS).flatMap(([z, w]) => [Number(z), byClass(w)])];
+}
+
 const GLOBE_COUNTRY_STYLE = {
   version: 8,
   glyphs: 'mapbox://fonts/mapbox/{fontstack}/{range}.pbf',
+  // iconos de los lugares de interes (poi-labels)
+  sprite: 'mapbox://sprites/mapbox/streets-v12',
   sources: {
     countries: { type: 'vector', url: 'mapbox://mapbox.country-boundaries-v1' },
     streets: { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' },
@@ -175,18 +196,34 @@ const GLOBE_COUNTRY_STYLE = {
       filter: COUNTRY_WORLDVIEW,
       paint: { 'line-width': 1 },
     },
+    // Calles al estilo de un mapa de calles: agua local, edificios, borde de las vias y vias por jerarquia (autopistas,
+    // avenidas, calles), cada una con su grosor por zoom. Nacen invisibles: setStreet() de map-entidades.js las revela al acercarse.
     {
-      id: 'roads-main',
+      id: 'water-local',
+      type: 'fill',
+      source: 'streets',
+      'source-layer': 'water',
+      minzoom: 8,
+      paint: { 'fill-opacity': 0 },
+    },
+    {
+      id: 'buildings',
+      type: 'fill',
+      source: 'streets',
+      'source-layer': 'building',
+      minzoom: 13,
+      filter: ['all', ['!=', ['get', 'type'], 'building:part'], ['==', ['get', 'underground'], 'false']],
+      paint: { 'fill-opacity': 0 },
+    },
+    {
+      id: 'roads-casing',
       type: 'line',
       source: 'streets',
       'source-layer': 'road',
-      minzoom: 4,
-      filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'motorway_link', 'trunk_link', 'primary_link'], true, false],
+      minzoom: 12,
+      filter: ['match', ['get', 'class'], ROAD_CLASSES, true, false],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.45, 10, 1.7, 14, 3.4],
-        'line-opacity': 0,
-      },
+      paint: { 'line-width': roadWidth(2.4), 'line-opacity': 0 },
     },
     {
       id: 'roads-street',
@@ -194,12 +231,29 @@ const GLOBE_COUNTRY_STYLE = {
       source: 'streets',
       'source-layer': 'road',
       minzoom: 9,
-      filter: ['match', ['get', 'class'], ['tertiary', 'street', 'tertiary_link', 'street_limited', 'service'], true, false],
+      filter: ['match', ['get', 'class'], STREET_CLASSES, true, false],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.35, 14, 1.6, 16, 2.8],
-        'line-opacity': 0,
-      },
+      paint: { 'line-width': roadWidth(0), 'line-opacity': 0 },
+    },
+    {
+      id: 'roads-main',
+      type: 'line',
+      source: 'streets',
+      'source-layer': 'road',
+      minzoom: 4,
+      filter: ['match', ['get', 'class'], MAIN_CLASSES, true, false],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-width': roadWidth(0), 'line-opacity': 0 },
+    },
+    {
+      id: 'roads-highway',
+      type: 'line',
+      source: 'streets',
+      'source-layer': 'road',
+      minzoom: 4,
+      filter: ['match', ['get', 'class'], HIGHWAY_CLASSES, true, false],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-width': roadWidth(0), 'line-opacity': 0 },
     },
     {
       id: 'road-names',
@@ -216,6 +270,27 @@ const GLOBE_COUNTRY_STYLE = {
         'text-max-angle': 28,
       },
       paint: { 'text-halo-width': 2, 'text-halo-blur': 0.3, 'text-opacity': 0 },
+    },
+    // lugares de interes: icono del sprite de Mapbox y nombre del color de su categoria (POI_GROUPS); los mas relevantes primero
+    {
+      id: 'poi-labels',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'poi_label',
+      minzoom: 13,
+      filter: ['<=', ['get', 'filterrank'], ['step', ['zoom'], 1, 14, 2, 15, 3, 16, 4, 17, 5]],
+      layout: {
+        'icon-image': ['coalesce', ['image', ['get', 'maki']], ['image', 'marker']],
+        'icon-size': 0.9,
+        'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10.5, 18, 13],
+        'text-anchor': 'top',
+        'text-offset': [0, 0.85],
+        'text-max-width': 8,
+        'symbol-sort-key': ['get', 'filterrank'],
+      },
+      paint: { 'text-halo-width': 1.4, 'icon-opacity': 0, 'text-opacity': 0 },
     },
     {
       id: 'focus-fill',

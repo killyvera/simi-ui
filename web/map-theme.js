@@ -6,6 +6,22 @@
 import { token, tokenNumber, tokenList, onModeChange } from './theme-tokens.js';
 
 /** Colores de las capas del estilo propio del globo (GLOBE_COUNTRY_STYLE de stage.js), por id de capa. */
+// categorias de lugares de interes (clase de poi_label en mapbox-streets-v8), en el orden de la lista --map-poi
+const POI_GROUPS = [
+  ['food_and_drink', 'food_and_drink_stores'],
+  ['store_like', 'commercial_services', 'lodging'],
+  ['medical'],
+  ['education', 'religion', 'arts_and_entertainment', 'historic'],
+  ['park_like', 'sport_and_leisure'],
+];
+
+/** text-color de poi-labels: el color de la categoria del lugar; el ultimo de --map-poi para las demas. */
+function poiColor() {
+  const colors = tokenList('--map-poi');
+  const other = colors[POI_GROUPS.length];
+  return ['match', ['get', 'class'], ...POI_GROUPS.flatMap((g, i) => [g, colors[i]]), other];
+}
+
 export function mapPaint() {
   const t = token;
   // cobertura del suelo del fondo "Colores": bosque, matorral, pasto, cultivo y nieve (el matorral tambien es el color por omision)
@@ -20,8 +36,13 @@ export function mapPaint() {
     'terreno-parques': { 'fill-color': t('--map-terrain') },
     'terreno-relieve': { 'fill-color': ['match', ['get', 'class'], 'highlight', t('--map-relief-hi'), t('--map-relief-lo')] },
     'countries-outline': { 'line-color': t('--map-outline') },
+    'water-local': { 'fill-color': t('--map-water-local') },
+    buildings: { 'fill-color': t('--map-building') },
+    'roads-casing': { 'line-color': t('--map-road-casing') },
+    'roads-highway': { 'line-color': t('--map-road-hwy') },
     'roads-main': { 'line-color': t('--map-road') },
     'roads-street': { 'line-color': t('--map-road-2') },
+    'poi-labels': { 'text-color': poiColor(), 'text-halo-color': t('--map-road-halo') },
     'road-names': { 'text-color': t('--map-label'), 'text-halo-color': t('--map-road-halo') },
     'focus-line': { 'line-color': t('--map-focus-line') },
     'country-labels': { 'text-color': t('--map-label'), 'text-halo-color': t('--map-label-halo') },
