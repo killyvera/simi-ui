@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
     EXE_QUERIES, ESTADOS_MX, buildExeSql, sanitizeExeParams, unwrapExeRows, runExeQuery, resetExeCoreState,
-    escapeSqlLiteral
+    escapeSqlLiteral, likeTerm
 } from '../../netlify/functions/lib/exe-core.mjs';
 
 const SNAPSHOT = JSON.parse(fs.readFileSync(new URL('./fixtures/exe-core-legacy-sql.json', import.meta.url), 'utf8'));
@@ -27,9 +27,20 @@ for (const [i, cs] of SNAPSHOT.entries()) {
     test('paridad legado #' + i + ' ' + cs.name + ' ' + JSON.stringify(cs.params), () => {
         const checked = sanitizeExeParams(cs.name, cs.params);
         assert.ok(checked.ok, checked.error);
-        assert.equal(buildExeSql(cs.name, checked.params, cs.config), cs.sql);
+        // único desvío intencional: la búsqueda ignora acentos (likeTerm); el resto del SQL es idéntico al legado
+        const expected = cs.params.term != null
+            ? cs.sql.replace(/ AND diagnostico ILIKE '%(?:[^']|'')*%'/, likeTerm(cs.params.term))
+            : cs.sql;
+        assert.equal(buildExeSql(cs.name, checked.params, cs.config), expected);
     });
 }
+
+test('búsqueda sin acentos: el término y la columna se comparan sin tildes y en mayúsculas', () => {
+    assert.equal(likeTerm('  infección '), " AND translate(UPPER(diagnostico), 'ÁÉÍÓÚÀÈÌÒÙÄËÏÖÜÑÂÊÎÔÛÃÕÇ', 'AEIOUAEIOUAEIOUNAEIOUAOC') LIKE '%INFECCION%'");
+    assert.match(likeTerm('niño'), /LIKE '%NINO%'/);
+    assert.match(likeTerm("o'brien"), /LIKE '%O''BRIEN%'/);
+    assert.equal(likeTerm('  '), '');
+});
 
 test('MV vs raw: el periodo materializado va a la vista, uno histórico a consultas_exe', () => {
     const mv = buildExeSql('diagnosticosList', { estado: 'PUEBLA', periodo: 202606 }, MV_CFG);
@@ -96,7 +107,7 @@ test('literales con comillas, ; y -- quedan escapados dentro de la cadena', () =
     assert.ok(sql.includes("diagnostico = 'GRIPE''); DROP TABLE consultas_exe; --'"));
     const search = buildExeSql('diagnosticosSearch',
         sanitizeExeParams('diagnosticosSearch', { term: "x' OR 1=1 --" }).params, MV_CFG);
-    assert.ok(search.includes("ILIKE '%x'' OR 1=1 --%'"));
+    assert.ok(search.includes("LIKE '%X'' OR 1=1 --%'"));
     // sin comillas sueltas: cada ' de los literales viene en pareja
     const muni = buildExeSql('incidenciasUnidad', sanitizeExeParams('incidenciasUnidad',
         { estado: 'PUEBLA', diagnostico: DIAG, municipio: "San Juan d'Arco" }).params, MV_CFG);

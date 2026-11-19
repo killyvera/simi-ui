@@ -10,7 +10,8 @@ const state = {
   rangoEdad: null,      // 0-17 | 18-25 | 26-35 | 36-50 | 50+ | null
   estado: null,         // nombre canónico ('PUEBLA') o null = todo el país
   municipio: null,      // { cve, nombre } o null
-  geoViz: 'municipios', // municipios | cp | unidad | calor (fases 3 y 4)
+  paisViz: 'estados',   // vista en el país: estados | calor (countryVizMode del legado)
+  geoViz: 'municipios', // vista en un estado o municipio: municipios | cp | unidad | calor (geoVizMode del legado)
 };
 const subs = new Set();
 

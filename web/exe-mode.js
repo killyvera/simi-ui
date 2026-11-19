@@ -1,24 +1,36 @@
 // exe-mode.js: modo ExE diagnósticos sobre el globo. Lo carga stage.js al primer clic en la pestaña ExE.
 // Entrar: stage.js apaga las vistas normales (host.enter) y aquí se encienden las capas, la ficha y la leyenda de ExE.
 // Salir: se quitan y stage.js restaura lo de antes (host.exit). Los datos vienen de /api/exe (exe-api.js).
-// Niveles: país (coropleta de estados) → estado (sus municipios coloreados) → municipio.
+// Niveles: país → estado → municipio. Vistas: en el país, estados o calor; en un estado o municipio, municipios, CP,
+// unidad o calor (como los botones "Por municipios / Por CP / Por Unidad / Mapa de calor" de Digital Room).
 import { exeQuery } from './exe-api.js';
 import { getExe, setExe, onExe, exeFiltros } from './exe-state.js';
 import { annotateEntities } from './exe-virality.js';
-import { matchMunicipios } from './exe-muni-match.js';
+import { matchMunicipios, normalizeMunicipioKey } from './exe-muni-match.js';
+import { buildUnidadIndex, unidadPoints, cpPoints, circleScale, circleSize, heatPoints, nearestPoint, pointInGeometry, HEAT_MAX_POINTS } from './exe-points.js';
+import { getJson } from './assets.js';
 import { showExeLayers, hideExeLayers, setExeEstados, selectExeEstado, bindExeLayerHooks, exeEstadoNombre,
-  setExeMunicipios, selectExeMunicipio, exeMunFeatures } from './exe-layers.js';
+  setExeMunicipios, selectExeMunicipio, exeMunFeatures, setExeViz, selectExePoint } from './exe-layers.js';
 import { createExeCard } from './exe-card.js';
 import { createExeLegend } from './exe-legend.js';
+
+const VIZ_PAIS = [['estados', 'Estados', 'map-2'], ['calor', 'Calor', 'flame']];
+const VIZ_ESTADO = [['municipios', 'Municipios', 'map-2'], ['cp', 'CP', 'mail'], ['unidad', 'Unidad', 'building-store'], ['calor', 'Calor', 'flame']];
+const LEGEND = { estados: 'Casos por estado', municipios: 'Casos por municipio', cp: 'Casos por código postal', unidad: 'Casos por unidad', calor: 'Mapa de calor' };
 
 let host = null, card = null, legend = null;
 let annotated = [];   // casos por estado del diagnóstico, anotados con viralidad
 let munis = { estado: null, rows: [], byCve: new Map(), cveOf: new Map(), status: '' };   // municipios del estado elegido
-let seq = 0, munSeq = 0;   // la respuesta de una consulta vieja no pisa la de una nueva
+let points = { viz: null, list: [] };   // puntos de la vista actual (CP, unidad o calor)
+let punto = null;                        // punto elegido (su ficha)
+let unidadIdx = null;
+let seq = 0, munSeq = 0, ptSeq = 0;      // la respuesta de una consulta vieja no pisa la de una nueva
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const padding = () => (innerWidth < 760 ? { top: 112, bottom: 160, left: 24, right: 24 } : { top: 72, bottom: 120, left: 340, right: 380 });
 const tab = () => host?.globe?.querySelector('.exe-tab');
 const byCasos = (a, b) => b._viralidad.casos - a._viralidad.casos;
+const vizNow = (s = getExe()) => (s.estado ? s.geoViz : s.paisViz);
+const isChoro = (v) => v === 'estados' || v === 'municipios';
 
 function errText(e) {
   if (e && e.status === 503) return 'ExE no está configurado en el servidor (N8N_EXE_URL).';
@@ -26,12 +38,19 @@ function errText(e) {
   return 'No se pudieron cargar los datos de ExE.';
 }
 
-/** Sube un nivel: municipio → estado → país. Devuelve false si ya está en el país. */
+/** Sube un nivel: punto → municipio → estado → país. Devuelve false si ya está en el país. */
 function up() {
   const s = getExe();
+  if (punto) { setPunto(null); return true; }
   if (s.municipio) { setExe({ municipio: null }); return true; }
   if (s.estado) { setExe({ estado: null }); return true; }
   return false;
+}
+
+function setPunto(p) {
+  punto = p;
+  selectExePoint(host.map, p ? p.key : null);
+  paintCard();
 }
 
 function build() {
@@ -49,8 +68,13 @@ function build() {
     onFiltro: (patch) => setExe(patch),
     onEstado: (nombre) => setExe({ estado: nombre }),
     onMunicipio: (cve) => pickMunicipio(cve),
+    onViz: (v) => setExe(getExe().estado ? { geoViz: v } : { paisViz: v }),
     onBack: () => up(),
-    onGo: (level) => { if (level === 'pais') setExe({ estado: null }); else setExe({ municipio: null }); },
+    onGo(level) {
+      if (level === 'pais') { punto = null; setExe({ estado: null }); }
+      else if (level === 'estado') { punto = null; if (getExe().municipio) setExe({ municipio: null }); else setPunto(null); }
+      else setPunto(null);
+    },
     onZoom: (dir) => host.map[dir > 0 ? 'zoomIn' : 'zoomOut']({ duration: reducedMotion() ? 0 : 450 }),
     onFrame: () => frame(),
   });
@@ -59,25 +83,43 @@ function build() {
   bindExeLayerHooks({
     onPick: (nombre) => {
       const s = getExe();
+      if (punto) { setPunto(null); return; }
       if (s.estado && s.estado === nombre) { if (s.municipio) setExe({ municipio: null }); return; }
       setExe({ estado: nombre });
     },
-    onPickMunicipio: (cve) => pickMunicipio(cve),
+    onPickMunicipio: (cve) => { if (punto) { setPunto(null); return; } pickMunicipio(cve); },
+    onPickPoint: (key) => { const p = points.list.find((x) => x.key === key); if (p) setPunto(p); },
+    onHeatClick: (lngLat) => {
+      const p = nearestPoint(points.list, lngLat.lng, lngLat.lat);
+      if (p) setPunto(p);
+      return !!p;
+    },
     onEmpty: () => up(),
   });
   onExe((s, changed) => {
     if (!host?.inExe()) return;
     const datos = changed.some((k) => ['diagnostico', 'periodo', 'sexo', 'rangoEdad'].includes(k));
+    const nivel = changed.includes('estado') || changed.includes('municipio');
+    const vizCambio = changed.includes(s.estado ? 'geoViz' : 'paisViz');
+    if (datos || nivel || vizCambio) punto = null;
     if (changed.includes('estado') && s.municipio) { setExe({ municipio: null }); }   // otro estado: el municipio se suelta
     if (changed.includes('periodo') || changed.includes('estado')) loadDiagnosticos();
     if (datos) loadEstados();
-    else if (changed.includes('estado')) { focus(); paintCard(); }
+    else if (nivel) { focus(); paintCard(); }
     if (changed.includes('estado') || (datos && s.estado)) loadMunicipios();
-    if (changed.includes('municipio') && !changed.includes('estado')) { focus(); paintCard(); }
+    if (datos || nivel || vizCambio) loadPoints();
     if (changed.includes('diagnostico')) card.setDiagnostico(s.diagnostico);
     if (changed.includes('sexo') || changed.includes('rangoEdad')) card.setFiltros(s);
-    legend.setTitle(s.estado ? 'Casos por municipio' : 'Casos por estado');
+    if (nivel || vizCambio) paintViz();
   });
+}
+
+function paintViz() {
+  const s = getExe();
+  const v = vizNow(s);
+  card.setViz(s.estado ? VIZ_ESTADO : VIZ_PAIS, v);
+  legend.setTitle(LEGEND[v]);
+  legend.setMode(v === 'calor' ? 'calor' : 'matriz');
 }
 
 function pickMunicipio(cve) {
@@ -102,14 +144,28 @@ function focus() {
 }
 
 function paintCard() {
-  const { estado, municipio, periodo } = getExe();
-  if (!estado) { card.showPais({ periodo, annotated }); legend.setScale(annotated[0]?._viralidad.scale); return; }
+  const s = getExe();
+  const { estado, municipio, periodo } = s;
+  const v = vizNow(s);
+  const estadoNombre = estado ? exeEstadoNombre(estado) : '';
+  if (punto) {
+    const sorted = [...points.list].sort((a, b) => b.total - a.total);
+    const path = [{ go: 'pais', label: 'México' }];
+    if (estado) path.push({ go: 'estado', label: estadoNombre });
+    if (municipio) path.push({ go: 'municipio', label: municipio.nombre });
+    card.showPunto({ periodo, punto, path, rank: sorted.indexOf(punto) + 1, of: sorted.length, diagnostico: s.diagnostico });
+    return;
+  }
+  if (!estado) {
+    card.showPais({ periodo, annotated });
+    if (isChoro(v)) legend.setScale(annotated[0]?._viralidad.scale);
+    return;
+  }
   const sorted = [...annotated].sort(byCasos);
   const i = sorted.findIndex((r) => r.estadoinegi === estado);
-  const estadoNombre = exeEstadoNombre(estado);
   const ready = munis.estado === estado;
   const munRows = ready ? [...munis.rows].sort(byCasos) : [];
-  if (ready && munRows.length) legend.setScale(munRows[0]._viralidad.scale);
+  if (ready && munRows.length && isChoro(v)) legend.setScale(munRows[0]._viralidad.scale);
   if (municipio) {
     const r = munis.byCve.get(municipio.cve);
     const k = r ? munRows.indexOf(r) : -1;
@@ -193,11 +249,65 @@ async function loadMunicipios() {
       status: sinPoligono ? `${sinPoligono} municipio${sinPoligono > 1 ? 's' : ''} de la base sin polígono en el mapa.` : '' };
     await setExeMunicipios(host.map, s.estado, byCve);
     if (getExe().municipio) selectExeMunicipio(host.map, getExe().municipio.cve);
-    paintCard();
+    if (!punto) paintCard();
   } catch (e) {
     if (my !== munSeq) return;
     munis = { estado: s.estado, rows: [], byCve: new Map(), cveOf: new Map(), status: errText(e) };
-    paintCard();
+    if (!punto) paintCard();
+  }
+}
+
+async function unidades() {
+  if (!unidadIdx) unidadIdx = buildUnidadIndex((await getJson('/map/unidades.geojson')).features);
+  return unidadIdx;
+}
+
+/**
+ * Puntos de la vista: por CP o por unidad (círculos con la matriz de viralidad entre los puntos) o calor (CP ubicados por sus
+ * farmacias). Con municipio elegido el servidor filtra por municipio; si el municipio se llama como su estado, el filtro SQL no
+ * aplica y los puntos se recortan aquí con su polígono (como el legado).
+ */
+async function loadPoints() {
+  const s = getExe();
+  const v = vizNow(s);
+  const my = ++ptSeq;
+  if (isChoro(v) || !s.diagnostico) { points = { viz: v, list: [] }; setExeViz(host.map, 'choro'); return; }
+  legend.setStatus('Cargando…');
+  try {
+    const idx = await unidades();
+    const base = { estado: s.estado, diagnostico: s.diagnostico, municipio: s.municipio?.sql, ...exeFiltros() };
+    const rows = v === 'unidad'
+      ? await exeQuery('incidenciasUnidad', base)
+      : await exeQuery('incidenciasCpUnidad', v === 'calor' ? { ...base, modo: 'heatmap' } : base);
+    if (my !== ptSeq) return;
+    let list = v === 'unidad' ? unidadPoints(rows, idx) : cpPoints(rows, idx);
+    const homonimo = s.municipio && normalizeMunicipioKey(s.municipio.sql) === normalizeMunicipioKey(s.estado);
+    if (homonimo) {
+      const f = exeMunFeatures().find((x) => x.properties.cve === s.municipio.cve);
+      if (f) list = list.filter((p) => pointInGeometry(p.lng, p.lat, f.geometry));
+    }
+    if (v === 'calor') {
+      list = heatPoints(list, s.estado ? HEAT_MAX_POINTS.estado : HEAT_MAX_POINTS.pais);
+      // los puntos del calor también se anotan: su ficha muestra la escala igual que un CP
+      list = annotateEntities(list.map((p) => ({ ...p, casos: p.total })), 'casos', 'label');
+      setExeViz(host.map, 'heat', { points: list, scope: s.estado ? 'estado' : 'pais' });
+      legend.setStatus(`${list.length.toLocaleString('es-MX')} CP con casos`);
+    } else {
+      const ann = annotateEntities(list.map((p) => ({ ...p, casos: p.total })), 'casos', 'label');
+      const sc = circleScale(ann);
+      list = ann.map((p) => ({ ...p, _s: circleSize(p.total, sc) }));
+      setExeViz(host.map, 'points', { points: list, mode: v });
+      legend.setScale(list[0]?._viralidad.scale);
+    }
+    points = { viz: v, list };
+    if (!list.length) card.status(v === 'unidad' ? 'Sin unidades con casos en esta vista.' : 'Sin códigos postales con casos en esta vista.');
+    else if (!punto) paintCard();
+  } catch (e) {
+    if (my !== ptSeq) return;
+    points = { viz: v, list: [] };
+    setExeViz(host.map, 'choro');
+    card.status(errText(e), 'error');
+    legend.setStatus('Sin datos');
   }
 }
 
@@ -210,26 +320,29 @@ async function enter() {
   legend.show(true);
   card.setDiagnostico(getExe().diagnostico);
   card.setFiltros(getExe());
+  paintViz();
   card.status('Cargando ExE…', 'busy');
   await showExeLayers(host.map);
   try {
     const periodo = await loadPeriodos();
     // la primera vez, fijar el periodo dispara la carga (onExe); al volver a entrar se repinta con lo que ya había (caché)
     if (getExe().periodo !== periodo) setExe({ periodo });
-    else { await loadDiagnosticos(); await loadEstados(); }
+    else { await loadDiagnosticos(); await loadEstados(); loadPoints(); }
   } catch (e) {
     card.status(errText(e), 'error');
   }
 }
 
 function exit() {
-  seq++; munSeq++;
+  seq++; munSeq++; ptSeq++;
   hideExeLayers(host.map);
   card?.show(false);
   legend?.show(false);
   tab()?.classList.remove('on');
   tab()?.setAttribute('aria-pressed', 'false');
   munis = { estado: null, rows: [], byCve: new Map(), cveOf: new Map(), status: '' };
+  points = { viz: null, list: [] };
+  punto = null;
   setExe({ estado: null, municipio: null });
   host.exit();
 }

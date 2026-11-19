@@ -20,7 +20,7 @@ const row = (label, value, chip) =>
 
 /**
  * hooks: onDiag(nombre), onDiagStep(±1), onSearch(term) → Promise<rows>, onFiltro({ periodo|sexo|rangoEdad }), onEstado(nombre),
- * onMunicipio(cve), onBack() (sube un nivel), onGo('pais'|'estado'), onZoom(±1), onFrame().
+ * onMunicipio(cve), onViz(clave), onBack() (sube un nivel), onGo('pais'|'estado'|'municipio'), onZoom(±1), onFrame().
  */
 export function createExeCard(hooks) {
   const el = document.createElement('aside');
@@ -49,6 +49,7 @@ export function createExeCard(hooks) {
         <select data-f="sexo" aria-label="Sexo">${SEXOS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
         <select data-f="rangoEdad" aria-label="Rango de edad">${EDADES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
       </div>
+      <div class="exe-viz" role="radiogroup" aria-label="Vista del mapa"></div>
       <div class="ent-rows"></div>
       <p class="ent-note"></p>
     </div>
@@ -72,6 +73,11 @@ export function createExeCard(hooks) {
     const b = e.target.closest('button[data-act]');
     if (!b) return;
     if (b.dataset.act === 'frame') hooks.onFrame(); else hooks.onZoom(b.dataset.act === 'zoomin' ? 1 : -1);
+  });
+  const vizEl = $('.exe-viz');
+  vizEl.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-viz]');
+    if (b && b.getAttribute('aria-checked') !== 'true') hooks.onViz(b.dataset.viz);
   });
   el.querySelectorAll('.exe-filtros select').forEach((s) => s.addEventListener('change', () => {
     const v = s.value || null;
@@ -148,6 +154,11 @@ export function createExeCard(hooks) {
     setPeriodos(periodos, actual) {
       perSel.innerHTML = periodos.map((p) => `<option value="${p}"${Number(p) === Number(actual) ? ' selected' : ''}>${esc(periodoLabel(p))}</option>`).join('');
     },
+    /** Botones de vista: options [[clave, rótulo, icono]], la activa resaltada. */
+    setViz(options, active) {
+      vizEl.innerHTML = options.map(([k, label, icon]) =>
+        `<button type="button" role="radio" data-viz="${k}" aria-checked="${k === active}"><i class="ti ti-${icon}" aria-hidden="true"></i>${esc(label)}</button>`).join('');
+    },
     setFiltros({ sexo, rangoEdad }) {
       $('select[data-f="sexo"]').value = sexo || '';
       $('select[data-f="rangoEdad"]').value = rangoEdad || '';
@@ -197,6 +208,30 @@ export function createExeCard(hooks) {
         : '<div class="cty-hero"><span class="cty-label">Casos del diagnóstico</span><strong class="cty-big">0</strong></div>';
       bindMunis();
       note.textContent = !v ? 'Este estado no tiene casos del diagnóstico en el corte.' : munisStatus || 'Toca un municipio para ver su detalle.';
+      el.classList.add('on');
+    },
+    /** Punto de incidencia (CP o unidad): sus casos, su escala entre los puntos de la vista y, en un CP, sus farmacias. */
+    showPunto({ periodo, punto: p, path, rank, of, diagnostico }) {
+      const v = p._viralidad;
+      const cp = p.kind === 'cp';
+      head({ accent: v ? riskColor(v.risk) : 'var(--data-band-none)', kick: cp ? 'Código postal · ExE' : (p.div === 'FRA' ? 'Franquicia · ExE' : p.div === 'SUC' ? 'Sucursal · ExE' : 'Unidad · ExE'),
+        name: cp ? 'CP ' + p.label : p.label, periodo, path });
+      const farm = cp && p.farmacias?.length
+        ? `<h5 class="exe-sub">Farmacias donde se atendieron</h5><div class="cty-list">${p.farmacias.slice(0, 6).map((f) => row(f.label, int(f.total))).join('')}</div>`
+          + (p.farmacias.length > 6 ? `<p class="exe-more">y ${p.farmacias.length - 6} más</p>` : '')
+        : '';
+      rows.innerHTML = `
+        <div class="cty-hero"><span class="cty-label">Casos del diagnóstico</span><strong class="cty-big">${int(p.total)}</strong>
+          ${v ? `<span class="cty-delta"><i class="exe-chip" style="--c:${riskColor(v.risk)}" aria-hidden="true"></i>Viralidad ${esc(RISK_LABELS[v.risk].toLowerCase())}</span>` : ''}</div>
+        <div class="cty-tiles">
+          ${tile(v ? riskColor(v.risk) : 'var(--data-band-none)', 'flame', 'Escala', v ? `${v.probLabel} · ${v.impLabel}` : '—')}
+          ${tile('var(--data-exe-accent)', 'percentage', 'Parte de la vista', v ? pct(v.pctDelTotal) : '—')}
+          ${tile('var(--data-exe-risk-1)', 'list-numbers', cp ? 'Lugar entre los CP' : 'Lugar entre las unidades', rank ? `${rank} de ${of}` : '—')}
+          ${tile('var(--data-exe-risk-0)', cp ? 'building-store' : 'id', cp ? 'Farmacias' : 'Clave', cp ? int(p.farmacias?.length) : p.key)}
+        </div>
+        <div class="cty-list">${row('Diagnóstico', diagnostico || '—')}</div>
+        ${farm}`;
+      note.textContent = '';
       el.classList.add('on');
     },
     /** Nivel municipio: sus casos y su escala entre los municipios del estado. */

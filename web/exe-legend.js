@@ -19,6 +19,7 @@ export function createExeLegend() {
         <span class="exe-mx-x" aria-hidden="true">Importancia</span>
       </div>
       <ul class="exe-mx-levels">${RISK_LABELS.map((l, i) => `<li><i style="--c:${riskColor(i)}" aria-hidden="true"></i>${l}</li>`).join('')}</ul>
+      <div class="exe-heatbar" hidden><i aria-hidden="true"></i><p><span>Menos casos</span><span>Más casos</span></p></div>
       <p class="cl-status"></p>
     </div>`;
   const status = el.querySelector('.cl-status');
@@ -27,6 +28,13 @@ export function createExeLegend() {
     el,
     show(on) { el.classList.toggle('on', on); },
     setTitle(text) { h4.textContent = text; },
+    /** 'matriz' (polígonos y círculos) o 'calor' (barra de densidad en lugar de la matriz). */
+    setMode(mode) {
+      const heat = mode === 'calor';
+      el.querySelector('.exe-mx').hidden = heat;
+      el.querySelector('.exe-mx-levels').hidden = heat;
+      el.querySelector('.exe-heatbar').hidden = !heat;
+    },
     setScale(scale) { status.textContent = formatScaleLine(scale); },
     setStatus(text) { status.textContent = text; },
   };

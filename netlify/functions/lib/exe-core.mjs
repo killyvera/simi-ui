@@ -512,9 +512,14 @@ function buildDiagnosticosListNacionalMvQuery(periodo, c) {
         " LIMIT 250";
 }
 
-function likeTerm(term) {
-    const termSql = escapeSqlLiteral(String(term || '').trim());
-    return termSql ? " AND diagnostico ILIKE '%" + termSql + "%'" : '';
+/**
+ * Filtro de búsqueda de diagnóstico. Desvío intencional del legado (ILIKE simple): sin acentos de los dos lados, así
+ * "infección" encuentra "INFECCION" y "niño" sigue encontrando "NIÑO" (la Ñ se compara como N en ambos).
+ */
+export function likeTerm(term) {
+    const plain = String(term || '').trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+    const termSql = escapeSqlLiteral(plain);
+    return termSql ? ' AND ' + buildExeTranslateSql('UPPER(diagnostico)') + " LIKE '%" + termSql + "%'" : '';
 }
 
 function buildDiagnosticosSearchQuery(estado, periodo, term, c) {

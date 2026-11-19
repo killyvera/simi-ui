@@ -46,6 +46,19 @@
 .exe-chip { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:3px; vertical-align:-1px; background:var(--c);
   box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); }
 .exe-top p { align-items:center; }
+.exe-viz { display:flex; gap:4px; margin-top:8px; padding:3px; border-radius:12px; background:color-mix(in srgb, var(--card-btn) 70%, transparent); transform:translateZ(16px); }
+.exe-viz:empty { display:none; }
+.exe-viz button { flex:1; display:flex; align-items:center; justify-content:center; gap:4px; min-height:34px; padding:0 4px; border:0; border-radius:9px; background:none;
+  color:var(--card-muted); font:600 .68rem/1 Inter, system-ui, sans-serif; cursor:pointer; transition:background .2s, color .2s; }
+.exe-viz button i { font-size:.95rem; }
+.exe-viz button:hover { color:var(--ink); }
+.exe-viz button[aria-checked="true"] { background:color-mix(in srgb, var(--acc, var(--card-accent)) 26%, var(--card-btn)); color:var(--ink); }
+.exe-more { margin:4px 0 0; font-size:.7rem; color:var(--card-faint); }
+.exe-mx[hidden], .exe-mx-levels[hidden], .exe-heatbar[hidden] { display:none; }
+.exe-heatbar { margin-top:10px; transform:translateZ(14px); }
+.exe-heatbar i { display:block; height:12px; border-radius:6px;
+  background:linear-gradient(90deg, color-mix(in srgb, var(--data-exe-risk-0) 40%, transparent), var(--data-exe-risk-1), var(--data-exe-risk-2), var(--data-exe-risk-3)); }
+.exe-heatbar p { display:flex; justify-content:space-between; margin:4px 0 0; font-size:.66rem; color:var(--card-muted); }
 .exe-sub { margin:14px 0 4px; font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; color:var(--card-muted); font-weight:600; }
 .exe-top span { display:flex; align-items:center; min-height:32px; color:var(--card-muted); }
 .exe-top button { display:flex; align-items:center; min-height:32px; padding:0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
