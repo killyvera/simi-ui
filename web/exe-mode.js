@@ -28,7 +28,10 @@ let seq = 0, munSeq = 0, ptSeq = 0, detSeq = 0;   // la respuesta de una consult
 const RANGOS_EDAD = ['0-17', '18-25', '26-35', '36-50', '50+'];
 const SEXO_LABEL = { MUJER: 'Mujer', HOMBRE: 'Hombre', INTERSEXUAL: 'Intersexual' };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const padding = () => (innerWidth < 760 ? { top: 112, bottom: 160, left: 24, right: 24 } : { top: 72, bottom: 120, left: 340, right: 380 });
+// en celular la ficha es un panel abajo (hasta 48 % del alto, exe.css): el encuadre deja ese espacio libre
+const padding = () => (innerWidth <= 760
+  ? { top: 150, bottom: Math.round(Math.min(innerHeight * 0.48, 460)) + 24, left: 24, right: 24 }
+  : { top: 72, bottom: 120, left: 340, right: 380 });
 const tab = () => host?.globe?.querySelector('.exe-tab');
 const byCasos = (a, b) => b._viralidad.casos - a._viralidad.casos;
 const vizNow = (s = getExe()) => (s.estado ? s.geoViz : s.paisViz);
