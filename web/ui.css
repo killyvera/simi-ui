@@ -64,7 +64,9 @@ body.listening .mic { background:var(--rec) !important; color:var(--ink-on-accen
 /* selector de país (map-countries.js): carrusel en bucle de cards con bandera, para touch en pantalla grande */
 .country-picker { position:absolute; bottom:max(22px, env(safe-area-inset-bottom)); left:50%; z-index:3; display:flex; align-items:center;
   transform:translateX(-50%); opacity:0; font-family:Inter, system-ui, sans-serif; color:var(--ink); touch-action:pan-y; user-select:none; -webkit-user-select:none; }
-#globe.on .country-picker { animation:cpIn .9s cubic-bezier(.2, .9, .25, 1.12) 1.6s both; }
+/* backwards (no both): al terminar, el filtro de la animacion se quita. Con both quedaba filter:blur(0px), que aisla al elemento y
+   anula el backdrop-filter de sus tarjetas (el vidrio dejaba de ver el mapa) */
+#globe.on .country-picker { opacity:1; animation:cpIn .9s cubic-bezier(.2, .9, .25, 1.12) 1.6s backwards; }
 @keyframes cpIn { from { opacity:0; transform:translate(-50%, 26px) scale(.94); filter:blur(4px); } to { opacity:1; transform:translateX(-50%); filter:none; } }
 .cp-track { display:flex; align-items:center; }
 .cp-card { --w:clamp(124px, 9.5vw, 168px); position:relative; z-index:calc(3 - var(--d)); width:var(--w); min-height:clamp(56px, 4.6vw, 72px); padding:8px 12px; border-radius:16px; cursor:pointer;
@@ -94,7 +96,7 @@ body.listening .mic { background:var(--rec) !important; color:var(--ink-on-accen
 
 /* card de colorimetría (map-unidades.js createCumpLegend): vidrio 3D con inclinación al pasar el puntero */
 .cump-legend { position:absolute; left:18px; bottom:40px; z-index:3; perspective:900px; pointer-events:none; opacity:0; }
-#globe.on .cump-legend { animation:clIn .95s cubic-bezier(.2,.9,.25,1.12) 1.9s both; }
+#globe.on .cump-legend { opacity:1; animation:clIn .95s cubic-bezier(.2,.9,.25,1.12) 1.9s backwards; }   /* backwards: ver .country-picker */
 @keyframes clIn {
   from { opacity:0; transform:translate3d(-28px, 34px, 0) perspective(900px) rotateX(30deg) rotateY(-26deg) scale(.9); filter:blur(4px); }
   to { opacity:1; transform:none; filter:none; }

@@ -7,7 +7,7 @@
 // Nada de esto corre fuera del tema glass, con transparencia reducida, contraste alto o movimiento reducido (el reflejo).
 
 const SELECTOR = '.rmenu-item, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .chatBar, .voiceBar, .chatBar button, .ah-ask, .ah-mic, .ah-send';
-const REFRACT = '.rmenu-item, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn';   // controles chicos: la lente se nota y cuesta poco
+const REFRACT = '.rmenu-item, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .ent-panel, .cl-card, .bus-panel, .cp-card';   // controles chicos y paneles del mapa (estos con lente gruesa)
 const NS = 'http://www.w3.org/2000/svg';
 
 const isGlass = () => document.documentElement.dataset.theme === 'glass';
@@ -77,10 +77,20 @@ function ensureSvg() {
   return svg;
 }
 
-function filterFor(w, h, radius) {
-  const key = `${w}x${h}x${radius}`;
+// paneles grandes (fichas, leyenda, buscador): material "mas grueso" segun la guia: el desenfoque va dentro del
+// filtro (antes de desplazar), la lente del filo es mas ancha y el desplazamiento mayor
+const CARDS = '.ent-panel, .cl-card, .bus-panel';
+const MAX_FILTERS = 40;   // cada alto distinto de ficha crea un filtro: se descartan los mas viejos
+
+function filterFor(w, h, radius, thick = false) {
+  const key = `${w}x${h}x${radius}${thick ? 't' : ''}`;
   if (filters.has(key)) return filters.get(key);
-  const bezel = Math.max(6, Math.min(w, h) * 0.3);
+  if (filters.size >= MAX_FILTERS) {
+    const [oldKey, oldId] = filters.entries().next().value;
+    filters.delete(oldKey);
+    svg?.querySelector(`#${CSS.escape(oldId)}`)?.remove();
+  }
+  const bezel = thick ? Math.min(44, Math.max(22, Math.min(w, h) * 0.16)) : Math.max(6, Math.min(w, h) * 0.3);
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
@@ -92,9 +102,10 @@ function filterFor(w, h, radius) {
   const img = document.createElementNS(NS, 'feImage');
   for (const [k, v] of Object.entries({ href: canvas.toDataURL(), x: 0, y: 0, width: w, height: h, result: 'map', preserveAspectRatio: 'none' })) img.setAttribute(k, String(v));
   const blur = document.createElementNS(NS, 'feGaussianBlur');
-  blur.setAttribute('in', 'SourceGraphic'); blur.setAttribute('stdDeviation', '1.5'); blur.setAttribute('result', 'soft');
+  blur.setAttribute('in', 'SourceGraphic'); blur.setAttribute('stdDeviation', thick ? '6' : '1.5'); blur.setAttribute('result', 'soft');
   const disp = document.createElementNS(NS, 'feDisplacementMap');
-  for (const [k, v] of Object.entries({ in: 'soft', in2: 'map', scale: Math.round(Math.min(28, Math.max(12, Math.min(w, h) * 0.45))), xChannelSelector: 'R', yChannelSelector: 'G' })) disp.setAttribute(k, String(v));
+  const scale = thick ? 60 : Math.round(Math.min(28, Math.max(12, Math.min(w, h) * 0.45)));
+  for (const [k, v] of Object.entries({ in: 'soft', in2: 'map', scale, xChannelSelector: 'R', yChannelSelector: 'G' })) disp.setAttribute(k, String(v));
   f.append(img, blur, disp);
   ensureSvg().appendChild(f);
   filters.set(key, id);
@@ -107,11 +118,15 @@ function applyLens(el) {
   // con las cartas en 2D (Configuracion) los botones de vista del mapa no llevan vidrio: tampoco lente
   const flat = document.documentElement.dataset.uiCards === '2d' && el.closest('.ent-views');
   if (!refractOn() || flat) { el.style.removeProperty('backdrop-filter'); return; }
-  const r = el.getBoundingClientRect();
-  const w = Math.round(r.width), h = Math.round(r.height);
-  if (w < 16 || h < 16 || w > 420 || h > 420) { el.style.removeProperty('backdrop-filter'); return; }
+  // tamaño del layout (pixeles locales del elemento, que son los del filtro): sin la inclinacion 3D ni el resorte de scale
+  const w = el.offsetWidth, h = el.offsetHeight;
+  const thick = el.matches(CARDS);
+  const max = thick ? 1100 : 420;
+  if (w < 16 || h < 16 || w > max || h > max) { el.style.removeProperty('backdrop-filter'); return; }
   const radius = Math.round(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0);
-  el.style.backdropFilter = `url(#${filterFor(w, h, radius)}) saturate(185%) brightness(1.04)`;
+  // paneles: atenuacion adaptable segun el modo (oscurece el mapa en oscuro, lo aclara en claro) para que el texto se lea
+  const dim = thick ? (document.documentElement.dataset.mode === 'light' ? 1.06 : 0.86) : 1.04;
+  el.style.backdropFilter = `url(#${filterFor(w, h, radius, thick)}) saturate(190%) brightness(${dim})`;
 }
 
 const refractOn = () => isGlass() && isChromium() && !reduced();
@@ -139,6 +154,7 @@ function start() {
   // los controles nacen despues (menu radial, globo, ExE): se vigila el DOM, sin costo fuera del tema glass
   new MutationObserver(() => { if (isGlass()) schedule(); }).observe(document.body, { childList: true, subtree: true });
   addEventListener('themechange', schedule);
+  addEventListener('modechange', () => { for (const el of watched) applyLens(el); });   // la atenuacion de los paneles depende del modo
   for (const q of ['(prefers-reduced-transparency: reduce)', '(prefers-contrast: more)']) {
     try { matchMedia(q).addEventListener('change', schedule); } catch (e) { /* navegador sin esa consulta */ }
   }

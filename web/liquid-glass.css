@@ -17,7 +17,7 @@ html[data-theme="glass"] {
   /* mapa: el fondo puede ser claro (Clasico, Terreno) u oscuro (Satelite). Los controles chicos llevan un tinte con cuerpo
      (vidrio Regular: legible sobre cualquier fondo) y las fichas un vidrio grueso; ambos se quedan en el modo del tema */
   --lg-map-tint: color-mix(in srgb, var(--surface-solid) 64%, transparent);
-  --lg-card-tint: color-mix(in srgb, var(--surface-solid) 60%, transparent);
+  --lg-card-tint: color-mix(in srgb, var(--surface-solid) 44%, transparent);
   --lg-map-shadow: color-mix(in srgb, var(--shade-k) 55%, transparent);
   --lg-hairline: color-mix(in srgb, var(--shade-k) 35%, transparent);
 }
@@ -29,7 +29,7 @@ html[data-theme="glass"][data-mode="light"] {
   --lg-press: color-mix(in srgb, var(--hi) 95%, transparent);
   --lg-shadow: color-mix(in srgb, var(--shade) 45%, transparent);
   --lg-map-tint: color-mix(in srgb, var(--hi) 74%, transparent);
-  --lg-card-tint: color-mix(in srgb, var(--hi) 66%, transparent);
+  --lg-card-tint: color-mix(in srgb, var(--hi) 52%, transparent);
   --lg-map-shadow: color-mix(in srgb, var(--shade) 80%, transparent);
   --lg-hairline: color-mix(in srgb, var(--shade) 55%, transparent);
 }
@@ -164,7 +164,7 @@ html[data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel) {
     linear-gradient(160deg, color-mix(in srgb, var(--hi) 10%, transparent), transparent 42%),
     var(--lg-card-tint);
   border: 1px solid var(--edge-neon);
-  -webkit-backdrop-filter: blur(26px) saturate(185%); backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(14px) saturate(190%); backdrop-filter: blur(14px) saturate(190%);
   box-shadow:
     inset 1px 1px 0 var(--lg-rim-hi),
     inset -1px -1px 0 var(--lg-rim-lo),
