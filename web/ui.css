@@ -1,3 +1,5 @@
+@import url("tokens.css");   /* primero: si el service worker sirve un home.html viejo (sin el <link> a tokens.css) la hoja trae sus
+   tokens igual; con el <link> de home.html es la misma URL ya en cache y solo repite las mismas declaraciones */
 /* Tema glass: paneles de vidrio con bordes de neon, en oscuro y en claro (los colores salen de tokens.css). Ver glass.css */
 * { box-sizing: border-box; }
 html, body { margin:0; height:100%; overflow:hidden; }
@@ -174,7 +176,15 @@ html[data-ui-cards="2d"] .cl-card { transform:none; }
 .ent-rows { position:relative; transform:translateZ(14px); }
 .ent-note { position:relative; transform:translateZ(10px); }
 .ent-panel header { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
-.ent-kicker { display:block; font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; font-weight:600; color:color-mix(in srgb, var(--acc, var(--card-accent)) var(--ink-mix-pct, 100%), var(--ink)); }   /* texto: legible en claro */
+.ent-kicker { display:block; font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; font-weight:600; color:color-mix(in srgb, var(--acc, var(--card-accent)) var(--ink-mix-pct, 100%), var(--ink)); }
+.cty-tile i { font-size:1.05rem; color:color-mix(in srgb, var(--t) var(--ink-mix-pct, 100%), var(--ink)); }
+/* color de dato como texto (rotulo) o icono (mosaico): en claro se oscurece hasta --tone-text-l / --tone-icon-l (luminosidad OKLab)
+   escalando a y b igual, que es escalar el RGB lineal: el tono no cambia y no sale del gamut. En oscuro el tope es 1 (sin cambio).
+   Arriba queda el respaldo (mezcla hacia --ink) para navegadores sin sintaxis de color relativa. */
+@supports (color: oklab(from currentColor min(l, .5) calc(a * .5 / max(l, .001)) calc(b * .5 / max(l, .001)))) {
+  .ent-kicker { color:oklab(from var(--acc, var(--card-accent)) min(l, var(--tone-text-l, 1)) calc(a * min(l, var(--tone-text-l, 1)) / max(l, .001)) calc(b * min(l, var(--tone-text-l, 1)) / max(l, .001))); }
+  .cty-tile i { color:oklab(from var(--t) min(l, var(--tone-icon-l, 1)) calc(a * min(l, var(--tone-icon-l, 1)) / max(l, .001)) calc(b * min(l, var(--tone-icon-l, 1)) / max(l, .001))); }
+}
 .ent-panel h3 { margin:2px 0 0; font-size:1.05rem; line-height:1.2; }
 .ent-periodo { display:block; margin-top:3px; color:var(--card-muted); font-size:.72rem; }
 .ent-x { width:44px; height:44px; margin:-6px -6px -6px 0; flex:none; border-radius:50%; border:1px solid color-mix(in srgb, var(--card-accent) 35%, transparent); background:color-mix(in srgb, var(--fill) 6%, transparent); color:var(--ink); cursor:pointer; display:grid; place-items:center; }
@@ -262,7 +272,6 @@ html[data-ui-cards="2d"] .ent-views button.on i { filter:none; }
 .cty-tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
 .cty-tile { display:grid; gap:1px; min-width:0; padding:10px 11px 11px; border-radius:14px; border:1px solid color-mix(in srgb, var(--t) 36%, transparent);
   background:linear-gradient(160deg, color-mix(in srgb, var(--t) 20%, transparent), color-mix(in srgb, var(--fill) 2%, transparent)); }
-.cty-tile i { font-size:1.05rem; color:color-mix(in srgb, var(--t) var(--ink-mix-pct, 100%), var(--ink)); }
 .cty-tile span { margin-top:6px; font-size:.66rem; line-height:1.2; color:var(--card-muted); }
 .cty-tile b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1rem; font-weight:700; color:var(--ink-strong); font-variant-numeric:tabular-nums; }
 .cty-list { margin-top:10px; }

@@ -74,3 +74,49 @@ test('sin almacenamiento cae a dark y no lanza', () => {
   assert.equal(ds.mode, 'light');
   storageBroken = false;
 });
+
+test('setMode con la opcion ya elegida no hace nada (sin fundido ni aviso)', () => {
+  setMode('light');
+  let transitions = 0;
+  document.startViewTransition = (fn) => { transitions++; fn(); };
+  const mm = globalThis.matchMedia;
+  globalThis.matchMedia = (q) => (q.includes('reduced-motion') ? { matches: false } : mm(q));   // con animaciones: el fundido se ve
+  events.length = 0;
+  setMode('light');
+  assert.equal(events.length, 0);
+  assert.equal(transitions, 0);
+  setMode('dark');   // cambia el modo resuelto: fundido y aviso con prevMode
+  assert.equal(transitions, 1);
+  assert.deepEqual(events.at(-1), { pref: 'dark', mode: 'dark', prevMode: 'light' });
+  delete document.startViewTransition;
+  globalThis.matchMedia = mm;
+});
+
+test('oscuro -> auto con el sistema en oscuro: guarda y avisa a Configuracion sin repintar (mode === prevMode)', () => {
+  mq.matches = true;
+  setMode('dark');
+  let transitions = 0;
+  document.startViewTransition = (fn) => { transitions++; fn(); };
+  const mm = globalThis.matchMedia;
+  globalThis.matchMedia = (q) => (q.includes('reduced-motion') ? { matches: false } : mm(q));   // con animaciones: el fundido se ve
+  events.length = 0;
+  setMode('auto');
+  assert.equal(transitions, 0);
+  assert.equal(store['simi-mode'], 'auto');
+  assert.equal(ds.modePref, 'auto');
+  assert.equal(ds.mode, 'dark');
+  assert.deepEqual(events, [{ pref: 'auto', mode: 'dark', prevMode: 'dark' }]);
+  delete document.startViewTransition;
+  globalThis.matchMedia = mm;
+});
+
+test('el <head> de home.html pone la meta theme-color del modo resuelto con los mismos valores que themes.js', async () => {
+  const fs = await import('node:fs');
+  const html = fs.readFileSync(new URL('../../web/home.html', import.meta.url), 'utf8');
+  const js = fs.readFileSync(new URL('../../web/themes.js', import.meta.url), 'utf8');
+  const tc = /THEME_COLOR = \{ dark: '(#[0-9a-f]+)', light: '(#[0-9a-f]+)' \}/.exec(js);
+  assert.ok(tc, 'THEME_COLOR en themes.js');
+  const head = /<script>\(function \(\) \{[\s\S]*?\}\)\(\);<\/script>/.exec(html)?.[0] || '';
+  assert.match(head, /meta\[name="theme-color"\]/);
+  assert.ok(head.includes(`"light" ? "${tc[2]}" : "${tc[1]}"`), 'mismos colores que THEME_COLOR');
+});

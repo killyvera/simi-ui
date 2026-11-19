@@ -9,7 +9,7 @@ import { growProteccion, setProteccionSelected, M_PER_PX } from './map-proteccio
 import { applyMunicipios, ensureMunicipios, setMunicipiosEntity } from './map-municipios.js';
 import { getJson } from './assets.js';
 import { overlayPaint } from './map-theme.js';
-import { token, onModeChange } from './theme-tokens.js';
+import { token, toneInk, onModeChange } from './theme-tokens.js';
 
 // Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
 const minimaps = new Set();
@@ -234,13 +234,9 @@ export function createEntidadCard() {
     viewCanvas?.remove(); viewCanvas = null;
     viewsEl.classList.remove('icons3d');
   };
-  // tinte del icono 3D: el color de dato (--vc) mezclado hacia --ink en claro (--ink-mix-pct), para que se vea sobre el cristal blanco; en oscuro, el color tal cual
-  const hexRgb = (v) => { const m = /^#([0-9a-f]{6})$/i.exec(v); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
-  const iconInk = (vc) => {
-    const a = hexRgb(vc), b = hexRgb(token('--ink')), p = parseFloat(token('--ink-mix-pct'));
-    if (!a || !b || !(p < 100)) return vc;
-    return '#' + a.map((v, i) => Math.round(v * p / 100 + b[i] * (1 - p / 100)).toString(16).padStart(2, '0')).join('');
-  };
+  // tinte del icono 3D: el color de dato (--vc) oscurecido en claro hasta --tone-icon-l sin cambiar el tono, para que se vea sobre el
+  // cristal blanco (>= 3:1); en oscuro el tope es 1 y queda el color tal cual
+  const iconInk = (vc) => toneInk(vc, parseFloat(token('--tone-icon-l')));
   const mountViewIcons = () => {
     if (viewIcons || !el.parentElement) return;
     viewCanvas = document.createElement('canvas');

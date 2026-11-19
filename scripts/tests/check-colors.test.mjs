@@ -57,6 +57,46 @@ test('no confunde palabras con hex', () => {
   assert.equal(findColors('a{margin:1px}#abcdefg{} .x1{}', 'css').length, 0);
 });
 
+test('funciones de color sin importar mayusculas, tambien oklch, oklab, lab, lch, hwb y color()', () => {
+  const r = findColors('a{a:RGB(1,2,3);b:Hsl(1 2% 3%);c:oklch(.5 .1 10);d:OKLAB(.5 0 0);e:lab(50 1 1);f:lch(50 1 1);g:hwb(1 2% 3%);h:color(display-p3 1 0 0)}', 'css');
+  assert.deepEqual(r.map((h) => h.text), ['RGB(', 'Hsl(', 'oklch(', 'OKLAB(', 'lab(', 'lch(', 'hwb(', 'color(display-p3']);
+});
+
+test('la sintaxis relativa que parte de un token o de currentColor no cuenta; la que parte de un color fijo si', () => {
+  assert.equal(findColors('a{color:oklab(from var(--acc) min(l, .4) a b)} @supports (color: oklab(from currentColor l a b)) {}', 'css').length, 0);
+  assert.deepEqual(findColors('a{color:oklab(from #fff l a b)}', 'css').map((h) => h.text), ['oklab(', '#fff']);
+});
+
+test('three.js: Color( y 0x no cuentan (avatar y escena fuera del sistema de temas)', () => {
+  assert.equal(findColors('const c = new THREE.Color(0xffffff); mat.color.set(0x4cc9ff);', 'js').length, 0);
+});
+
+test('nombres de color en propiedades de color (css y cadenas de js)', () => {
+  assert.deepEqual(findColors('a{color:white;border:1px solid Red;outline-color:navy;box-shadow:0 0 2px black}', 'css').map((h) => h.text), ['white', 'Red', 'navy', 'black']);
+  assert.deepEqual(findColors("el.innerHTML = '<b style=\"color:red\">x</b>'; const o = { fill: 'white' };", 'js').map((h) => h.text), ['red', 'white']);
+});
+
+test('nombres de color: no cuentan transparent, currentColor, inherit, none, var(), ni las mascaras ni otras propiedades', () => {
+  assert.equal(findColors('a{color:currentColor;background:transparent;border:none;outline:inherit;fill:initial;stroke:unset;color:var(--white)}', 'css').length, 0);
+  assert.equal(findColors('a{-webkit-mask:linear-gradient(black, transparent);mask-image:radial-gradient(white, black);font-family:Gold}', 'css').length, 0);
+  assert.equal(findColors('a{--x:red}', 'css').length, 0);
+});
+
+test('marca check-colors: allow <motivo> en la misma linea (js y css); sin motivo no vale', () => {
+  assert.equal(findColors("const a = '#fff';   // check-colors: allow la meta no resuelve var()", 'js').length, 0);
+  assert.equal(findColors('a{color:#fff} /* check-colors: allow muestra fija */', 'css').length, 0);
+  assert.deepEqual(findColors("const a = '#fff'; // check-colors: allow\nconst b = '#000';", 'js'), [{ line: 1, text: '#fff' }, { line: 2, text: '#000' }]);
+  assert.deepEqual(findColors("// check-colors: allow motivo\nconst b = '#000';", 'js'), [{ line: 2, text: '#000' }]);   // solo su propia linea
+});
+
+test('themes.js ya no esta exento entero: lo cubre la marca en la linea de THEME_COLOR', () => {
+  assert.ok(!ALLOW.some((a) => a.file === 'themes.js'));
+  assert.ok(MIGRATED.includes('themes.js'));
+  const src = fs.readFileSync(new URL('../../web/themes.js', import.meta.url), 'utf8');
+  assert.deepEqual(findColors(src, 'js'), []);
+  assert.ok(findColors(src.replace(/check-colors: allow/g, 'x'), 'js').length >= 2, 'sin la marca, THEME_COLOR cuenta');
+});
+
 test('ALLOW y MIGRATED tienen la forma esperada', () => {
   assert.ok(Array.isArray(MIGRATED));
   for (const a of ALLOW) assert.ok(a.file && a.reason, 'file y reason');

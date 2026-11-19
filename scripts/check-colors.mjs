@@ -1,6 +1,11 @@
 /**
- * Verificador de colores fijos: busca #rgb, #rrggbb, #rrggbbaa, rgb(, rgba(, hsl( y hsla( en los archivos de web/ ya migrados
- * a tokens (MIGRATED). Ignora comentarios y colores dentro de data: URLs. Un fallback en var(--x, #fff) si cuenta.
+ * Verificador de colores fijos en los archivos de web/ ya migrados a tokens (MIGRATED): busca #rgb, #rrggbb, #rrggbbaa, las
+ * funciones de color (rgb, rgba, hsl, hsla, hwb, lab, lch, oklab, oklch, color(<espacio> ...), sin importar mayusculas) y los
+ * nombres de color (red, white...) como valor de una propiedad de color (color, background*, border*, outline*, fill, stroke,
+ * box-shadow, text-shadow, caret-color, accent-color, text-decoration-color; las de mascara no). Ignora comentarios, colores
+ * dentro de data: URLs, la sintaxis relativa que parte de un token (oklab(from var(--x) ...) o de currentColor) y las lineas con
+ * un comentario "check-colors: allow <motivo>" (el motivo es obligatorio). Un fallback en var(--x, #fff) si cuenta.
+ * No revisa los colores numericos de three.js (0xrrggbb): avatar y escena quedan fuera del sistema de temas (ver docs/temas.md).
  * Uso: node scripts/check-colors.mjs [archivo ...]   (sin argumentos revisa MIGRATED; sale con codigo 1 si hay hallazgos)
  */
 import fs from 'node:fs';
@@ -17,7 +22,7 @@ export const MIGRATED = [
   'boot.css', 'ui.css', 'ui2.css', 'deck.css', 'summary.css', 'viz.css', 'glass.css', 'themes.css', 'home-assistant.css',
   'sentiment.css', 'sentiment-phone.css', 'sentiment-feed.css',
   // arranque y estructura
-  'boot.js', 'boot-progress.js', 'assets.js', 'app-files.js', 'pwa.js', 'sw.js', 'home.js', 'home-layouts.js', 'theme-tokens.js', 'ui-mode.js', 'settings.js',
+  'boot.js', 'boot-progress.js', 'assets.js', 'app-files.js', 'pwa.js', 'sw.js', 'home.js', 'home-layouts.js', 'themes.js', 'theme-tokens.js', 'ui-mode.js', 'settings.js',
   // inicio, chat, escena y personaje
   'home-assistant.js', 'icon3d.js', 'radial-menu.js', 'stage.js', 'simi-lite.js', 'simi-springs.js', 'simi-gaze.js', 'simi-input.js', 'simi-interaction-log.js', 'simi-scale.js',
   'helmet.js', 'voice.js', 'chat.js', 'chat-data.js',
@@ -33,14 +38,31 @@ export const ALLOW = [
   { file: 'tokens.css', reason: 'Define las paletas de los temas; es la unica fuente de colores.' },
   { file: 'sentiment-data.js', reason: 'Datos de colorimetria de sentimiento; no cambian por modo.' },
   { file: 'map-competencia.js', reason: 'Datos de colores por cadena competidora; no cambian por modo.' },
-  { file: 'themes.js', reason: 'THEME_COLOR: los dos colores de <meta name="theme-color"> (barra del navegador); una meta no resuelve var(), asi que son literales (azul marino en oscuro, azul palido en claro).' },
   { file: 'index.html', reason: 'Pagina del rig 3D con su propia paleta fija.' },
   { file: 'editor.html', reason: 'Pagina del rig 3D con su propia paleta fija.' },
   { file: 'animador.html', reason: 'Pagina del rig 3D con su propia paleta fija.' },
   { file: 'demo-avatar.html', reason: 'Pagina del rig 3D con su propia paleta fija.' },
 ];
 
-const COLOR_RE = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])|\b(?:rgba?|hsla?)\(/g;
+const COLOR_RE = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\bcolor\(\s*(?:srgb|srgb-linear|display-p3|a98-rgb|prophoto-rgb|rec2020|xyz|xyz-d50|xyz-d65|from)\b/gi;
+// sintaxis de color relativa que parte de un token o de currentColor: no introduce un color nuevo
+const RELATIVE_RE = /^[a-z]+\(\s*from\s+(?:var\(|currentcolor\b)/i;
+// propiedades CSS que llevan color (las de mascara no: su negro/blanco es opacidad, no color)
+const COLOR_PROP_RE = /(?<![\w-])(color|background(?:-color)?|border(?:-[a-z-]+)?|outline(?:-[a-z-]+)?|fill|stroke|box-shadow|text-shadow|caret-color|accent-color|text-decoration-color)\s*:\s*['"]?([^;{}'"`\n]*)/gi;
+// nombres de color de CSS (sin transparent ni currentColor, que no son un color fijo)
+const NAMED = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse ' +
+  'chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta ' +
+  'darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet ' +
+  'deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green ' +
+  'greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan ' +
+  'lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey ' +
+  'lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen ' +
+  'mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive ' +
+  'olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple ' +
+  'rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow ' +
+  'springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen').split(' '));
+// marca de excepcion en la misma linea: // check-colors: allow <motivo>  o  /* check-colors: allow <motivo> */ (sin motivo no vale)
+const ALLOW_MARK_RE = /(?:\/\/|\/\*)\s*check-colors:\s*allow\s+[^\s*]/;
 
 // Reemplaza comentarios por espacios (conserva saltos de linea) respetando cadenas, para no confundir "http://" con un comentario.
 function stripComments(src, kind) {
@@ -99,16 +121,26 @@ function dataUrlRanges(src) {
 export function findColors(src, kind) {
   const clean = stripComments(src, kind);
   const skip = dataUrlRanges(clean);
+  const lines = src.split('\n');
   const found = [];
+  const add = (index, text) => {
+    if (skip.some(([a, b]) => index >= a && index < b)) return;
+    const line = clean.slice(0, index).split('\n').length;
+    if (ALLOW_MARK_RE.test(lines[line - 1] || '')) return;   // la marca vive en un comentario: se busca en la linea original
+    found.push({ index, line, text });
+  };
   let m;
   COLOR_RE.lastIndex = 0;
   while ((m = COLOR_RE.exec(clean))) {
-    if (skip.some(([a, b]) => m.index >= a && m.index < b)) continue;
-    const line = clean.slice(0, m.index).split('\n').length;
-    const text = m[0];
-    found.push({ line, text });
+    if (m[0].endsWith('(') && RELATIVE_RE.test(clean.slice(m.index, m.index + 200))) continue;
+    add(m.index, m[0]);
   }
-  return found;
+  COLOR_PROP_RE.lastIndex = 0;
+  while ((m = COLOR_PROP_RE.exec(clean))) {
+    const start = m.index + m[0].length - m[2].length;
+    for (const w of m[2].matchAll(/[\w-]+/g)) if (NAMED.has(w[0].toLowerCase())) add(start + w.index, w[0]);
+  }
+  return found.sort((a, b) => a.index - b.index).map(({ line, text }) => ({ line, text }));
 }
 
 function run(argv) {

@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="sentiment.css">
 <script>(function () {
 try { var m = localStorage.getItem("simi-mode"); m = m === "light" || m === "auto" ? m : "dark"; document.documentElement.dataset.modePref = m; document.documentElement.dataset.mode = m === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : m; } catch (e) { document.documentElement.dataset.modePref = "dark"; document.documentElement.dataset.mode = "dark"; }
+try { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = document.documentElement.dataset.mode === "light" ? "#eaf3ff" : "#0b1f4d"; } catch (e) { /* se queda la meta de oscuro */ }   /* barra del navegador del modo ya resuelto; mismos valores que THEME_COLOR de themes.js (check-colors: allow una meta no resuelve var()) */
 try { document.documentElement.dataset.theme = localStorage.getItem("simi-theme") || "bubbles"; document.documentElement.dataset.home = localStorage.getItem("simi-home") || "assistant"; document.documentElement.dataset.ui = localStorage.getItem("simi-ui") || "3d"; } catch (e) { document.documentElement.dataset.theme = "bubbles"; document.documentElement.dataset.home = "assistant"; document.documentElement.dataset.ui = "3d"; }   /* tema, inicio e interfaz 2D/3D guardados, antes de pintar */
 })();</script>
 <script type="importmap">

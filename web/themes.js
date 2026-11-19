@@ -51,7 +51,7 @@ export const MODES = [
 ];
 export const DEFAULT_MODE = 'dark';
 const MODE_KEY = 'simi-mode';
-const THEME_COLOR = { dark: '#0b1f4d', light: '#eaf3ff' };
+const THEME_COLOR = { dark: '#0b1f4d', light: '#eaf3ff' };   // check-colors: allow <meta name="theme-color"> no resuelve var(); el <head> de home.html repite estos dos valores
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 let modeListening = false;
 
@@ -81,15 +81,20 @@ function applyMode(pref) {
   return mode;
 }
 
-/** Cambia el modo (con fundido suave si se puede), lo guarda y avisa con 'modechange'. */
+/** Cambia el modo (con fundido suave si se puede), lo guarda y avisa con 'modechange' ({ pref, mode, prevMode }).
+ *  Si no cambia nada (la opcion ya elegida) no hace nada. Si solo cambia la preferencia y no el modo resuelto (oscuro -> auto
+ *  con el sistema en oscuro) guarda y avisa sin fundido; onModeChange no repinta en ese caso (mode === prevMode). */
 export function setMode(pref) {
   pref = validPref(pref);
+  const prevMode = getMode();
+  const same = resolveMode(pref, systemDark()) === prevMode;
+  if (same && document.documentElement.dataset.modePref === pref) return;
   const apply = () => {
     const mode = applyMode(pref);
     try { localStorage.setItem(MODE_KEY, pref); } catch (e) { /* almacenamiento no disponible */ }
-    dispatchEvent(new CustomEvent('modechange', { detail: { pref, mode } }));
+    dispatchEvent(new CustomEvent('modechange', { detail: { pref, mode, prevMode } }));
   };
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);
+  if (!same && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);
   else apply();
 }
 
@@ -102,8 +107,9 @@ export function initMode() {
   try {
     matchMedia(DARK_QUERY).addEventListener('change', () => {
       if (getModePref() !== 'auto') return;
+      const prevMode = getMode();
       const mode = applyMode('auto');
-      dispatchEvent(new CustomEvent('modechange', { detail: { pref: 'auto', mode } }));
+      dispatchEvent(new CustomEvent('modechange', { detail: { pref: 'auto', mode, prevMode } }));
     });
     modeListening = true;
   } catch (e) { /* matchMedia no disponible */ }

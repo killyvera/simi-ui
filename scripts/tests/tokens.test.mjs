@@ -13,11 +13,11 @@ const read = (f) => fs.readFileSync(path.join(WEB, f), 'utf8');
 const THEMES = ['bubbles', 'space'];
 const MODES = ['dark', 'light'];
 const REQUIRED = [
-  '--bg', '--bg-sky-1', '--bg-sky-2', '--bg-sky-3', '--bg-sky-4', '--surface', '--surface-2', '--surface-raised', '--glass-blur',
+  '--bg', '--bg-center', '--surface', '--surface-raised', '--glass-blur',
   '--ink', '--ink-muted', '--ink-faint', '--ink-on-accent', '--line', '--line-strong', '--edge-neon',
-  '--accent', '--accent-2', '--accent-3', '--ok', '--bad', '--warn', '--glow', '--shadow-1', '--shadow-2', '--halo',
+  '--accent', '--accent-2', '--accent-3', '--ok', '--bad', '--warn', '--glow', '--shadow-2', '--halo',
   '--map-land', '--map-water', '--map-label', '--map-label-halo', '--map-fog', '--map-fog-high', '--map-space',
-  '--map-stars', '--tile-filter',
+  '--map-stars', '--tile-filter', '--tone-text-l', '--tone-icon-l', '--ink-mix-pct',
 ];
 
 /** Bloques { selector, vars: Map } de una hoja (sin comentarios ni anidamiento). */
@@ -171,7 +171,96 @@ test('theme-tokens.js: token, tokenNumber y onModeChange', async () => {
   bus.dispatchEvent(new Event('modechange'));
   bus.dispatchEvent(new Event('themechange'));
   assert.equal(n, 2);
+  // solo cambio la preferencia (oscuro -> auto con el sistema en oscuro): no repinta; si cambia el modo resuelto, si
+  bus.dispatchEvent(new CustomEvent('modechange', { detail: { pref: 'auto', mode: 'dark', prevMode: 'dark' } }));
+  assert.equal(n, 2);
+  bus.dispatchEvent(new CustomEvent('modechange', { detail: { pref: 'light', mode: 'light', prevMode: 'dark' } }));
+  assert.equal(n, 3);
+  bus.dispatchEvent(new CustomEvent('themechange', { detail: 'space' }));
+  assert.equal(n, 4);
   off();
   bus.dispatchEvent(new Event('modechange'));
-  assert.equal(n, 2);
+  assert.equal(n, 4);
+});
+
+test('alias: --sec-summary y --sec-kpi son var() de --accent-3 y --warn; --win-shadow usa --shadow-2', () => {
+  for (const t of THEMES) for (const m of MODES) {
+    const b = block(t, m);
+    assert.equal(b.vars.get('--sec-summary'), 'var(--accent-3)', `${t} ${m}`);
+    assert.equal(b.vars.get('--sec-kpi'), 'var(--warn)', `${t} ${m}`);
+    assert.match(b.vars.get('--win-shadow'), /var\(--shadow-2\)/, `${t} ${m}`);
+  }
+});
+
+test('color-scheme sigue al modo resuelto', () => {
+  assert.match(tokensCss, /html\[data-mode="light"\]\s*\{\s*color-scheme:\s*light;?\s*\}/);
+  assert.match(tokensCss, /html\[data-mode="dark"\]\s*\{\s*color-scheme:\s*dark;?\s*\}/);
+});
+
+test('ui.css importa tokens.css como primera regla (home.html viejo en cache sin el <link>)', () => {
+  const ui = read('ui.css').replace(/\/\*[\s\S]*?\*\//g, '').trim();
+  assert.match(ui, /^@import url\("tokens\.css"\);/);
+});
+
+// ---- color de dato como texto o icono en claro: mismo tono, contraste suficiente (ui.css .ent-kicker y .cty-tile i, iconInk) ----
+const toHex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+function oklabHue(c) {
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const [r, g, b] = [c.r, c.g, c.b].map(lin);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  return Math.atan2(B, A) * 180 / Math.PI;
+}
+// el tono se compara con 2° de margen: al redondear a 8 bits un color de poco croma (#d6f5e2) se mueve ~1°
+const withA = (c, a) => ({ ...c, a });
+// color-mix(in srgb, x p, y) con alfa premultiplicado
+const mixA = (x, p, y) => { const a = p * x.a + (1 - p) * y.a; const ch = (k) => (p * x.a * x[k] + (1 - p) * y.a * y[k]) / a; return { r: ch('r'), g: ch('g'), b: ch('b'), a }; };
+
+test('en claro el color de dato oscurecido conserva el tono y se lee (texto 4.5:1, icono 3:1); en oscuro queda igual', async () => {
+  globalThis.document = { documentElement: {} };
+  const { toneInk } = await import(pathToFileURL(path.join(WEB, 'theme-tokens.js')).href);
+  const d = (n) => rootVars.get(n);
+  const kick = [0, 1, 2, 3, 4].map((i) => d('--data-band-' + i)).concat(d('--data-band-none'), d('--data-acc-default'));
+  const tiles = ['farm', 'tick', 'pxf', 'pxn'].map((k) => d('--data-tile-' + k));
+  const views = ['unidades', 'paises', 'estados', 'competencia', 'action', 'terreno'].map((k) => d('--data-view-' + k));
+  for (const t of THEMES) {
+    const dark = block(t, 'dark');
+    for (const c of [...kick, ...tiles, ...views]) {
+      assert.equal(toneInk(c, Number(dark.vars.get('--tone-text-l'))), c);
+      assert.equal(toneInk(c, Number(dark.vars.get('--tone-icon-l'))), c);
+    }
+    const v = block(t, 'light').vars;
+    const textL = Number(v.get('--tone-text-l')), iconL = Number(v.get('--tone-icon-l'));
+    const hi = parseColor(v.get('--card-hi')), btn = parseColor(v.get('--card-btn'));
+    for (const backName of ['--map-water', '--map-land']) {
+      const back = parseColor(v.get(backName));
+      for (const accHex of [...kick, v.get('--card-accent')]) {
+        const acc = parseColor(accHex);
+        const panel = over(mixA(acc, 0.18, withA(hi, 0.84)), back);   // .ent-panel arriba: acento 18 % sobre --card-hi 84 %
+        const sheen = over(withA(acc, 0.32), panel);   // peor caso: centro del brillo (.ent-sheen) sobre el rotulo
+        const fg = parseColor(toneInk(accHex, textL));
+        assert.ok(Math.abs(oklabHue(fg) - oklabHue(acc)) < 2, `${t}: ${accHex} -> ${toHex(fg)} cambia de tono ${oklabHue(acc).toFixed(2)} -> ${oklabHue(fg).toFixed(2)}`);
+        for (const bg of [panel, sheen]) {
+          const r = ratio(fg, bg);
+          assert.ok(r >= 4.5, `${t} ${backName}: rotulo ${accHex} -> ${toHex(fg)} = ${r.toFixed(2)} (< 4.5)`);
+        }
+        for (const tHex of tiles) {
+          const tc = parseColor(tHex), fi = parseColor(toneInk(tHex, iconL));
+          const r = ratio(fi, over(withA(tc, 0.2), panel));   // .cty-tile: su color al 20 % sobre la ficha
+          assert.ok(r >= 3, `${t}: icono de mosaico ${tHex} = ${r.toFixed(2)} (< 3)`);
+        }
+      }
+      for (const vHex of views) {
+        const vc = parseColor(vHex), fi = parseColor(toneInk(vHex, iconL));
+        assert.ok(Math.abs(oklabHue(fi) - oklabHue(vc)) < 2, `${t}: ${vHex} cambia de tono`);
+        const off = over(withA(btn, 0.86), back);   // boton apagado
+        const on3d = mixA(vc, 0.58, hi);   // encendido (3D): arriba del degradado
+        const on2d = over(mixA(vc, 0.22, withA(btn, 0.9)), back);   // encendido (2D)
+        for (const [name, bg] of [['apagado', off], ['encendido', on3d], ['encendido 2D', on2d]]) {
+          const r = ratio(fi, bg);
+          assert.ok(r >= 3, `${t} ${backName}: icono de vista ${vHex} ${name} = ${r.toFixed(2)} (< 3)`);
+        }
+      }
+    }
+  }
 });

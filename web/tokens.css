@@ -2,11 +2,14 @@
    themes.js) y todos definen el mismo juego de tokens; los componentes solo usan var(--token). Se carga antes que ui.css.
    Para agregar un tema: un bloque por modo con todos los tokens (scripts/tests/tokens.test.mjs revisa que no falte ninguno
    y el contraste de texto).
-   Superficies: --bg (fondo opaco), --bg-center (centro del degradado), --bg-sky-1..4 (cielo de fondo, de arriba abajo),
-     --surface (ventana/panel), --surface-2 (tarjeta interna), --surface-raised (boton, chip, barra), --glass-blur.
+   Superficies: --bg (fondo opaco), --bg-center (centro del degradado), --surface (ventana/panel), --surface-raised (boton,
+     chip, barra), --glass-blur.
    Texto: --ink, --ink-muted, --ink-faint (placeholder), --ink-on-accent. Bordes: --line, --line-strong, --edge-neon.
-   Acentos y estados: --accent, --accent-2, --accent-3, --ok, --bad, --warn.
-   Efectos: --glow, --shadow-1 (tarjeta), --shadow-2 (ventana), --halo (halo de texto sobre mapa).
+   Acentos y estados: --accent, --accent-2, --accent-3, --ok, --bad, --warn (--sec-summary y --sec-kpi del menu son var() de
+     --accent-3 y --warn).
+   Efectos: --glow, --shadow-2 (sombra de ventana; la usa --win-shadow), --halo (halo de texto sobre mapa).
+   Color de dato como texto o icono: --tone-text-l / --tone-icon-l (tope de luminosidad OKLab: oscurece sin cambiar el tono;
+     1 en oscuro) y --ink-mix-pct (respaldo para navegadores sin sintaxis de color relativa).
    Mapa: --map-* (globo Mapbox, los lee map-theme.js; --map-water es el mar = fondo del estilo; --map-stars es un numero 0-1;
      --map-cover es una lista), --tile-filter (filtro CSS de las teselas de Leaflet).
    Muestras de Configuracion: --sw-bubbles y --sw-space (fondo de cada tema en el modo actual).
@@ -28,14 +31,13 @@
 /* ---------- Burbujas oscuro (y valor por omision si <html> aun no tiene atributos) ---------- */
 :root, html[data-theme="bubbles"][data-mode="dark"] {
   --bg: #02060f; --bg-center: #0a1d44;
-  --bg-sky-1: #01030a; --bg-sky-2: #072a6b; --bg-sky-3: #1f86e6; --bg-sky-4: #051a44;
-  --surface: rgba(10, 26, 58, .58); --surface-2: rgba(255, 255, 255, .04); --surface-raised: rgba(24, 56, 112, .58);
+  --surface: rgba(10, 26, 58, .58); --surface-raised: rgba(24, 56, 112, .58);
   --glass-blur: blur(18px) saturate(150%);
   --ink: #eaf3ff; --ink-muted: #8ea8d0; --ink-faint: #7f98c2;
   --line: rgba(130, 190, 255, .22); --line-strong: rgba(120, 200, 255, .42); --edge-neon: rgba(110, 190, 255, .34);
   --accent: #4cc9ff; --accent-2: #ffb340; --accent-3: #a98bff; --ok: #2bd988; --bad: #ff6b6b; --warn: #ffb340;
   --glow: rgba(76, 201, 255, .38);
-  --shadow-1: 0 10px 36px rgba(0, 8, 32, .45); --shadow-2: 0 16px 56px rgba(0, 8, 32, .6);
+  --shadow-2: 0 16px 56px rgba(0, 8, 32, .6);
   --halo: rgba(8, 14, 26, .85);
   --map-land: #1a2438; --map-water: #12182a; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
   --map-fog: rgb(186, 210, 235); --map-fog-high: rgb(36, 92, 223); --map-space: rgb(8, 10, 20); --map-stars: .7;
@@ -83,7 +85,7 @@
   --badge-glow: 0 0 16px rgba(120, 130, 255, .5);
   /* vidrio del armazon: ventanas, barras, tarjetas, chips, avisos y botones flotantes */
   --win-bg: linear-gradient(150deg, rgba(22, 52, 104, .52), rgba(6, 16, 40, .66));
-  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 16px 56px rgba(0, 8, 32, .6), 0 0 40px rgba(50, 140, 255, .16);
+  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), var(--shadow-2), 0 0 40px rgba(50, 140, 255, .16);
   --bar-bg: linear-gradient(150deg, rgba(24, 56, 112, .58), rgba(8, 20, 48, .72));
   --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 10px 40px rgba(0, 8, 32, .55), 0 0 30px rgba(76, 201, 255, .18);
   --deck-bg: linear-gradient(160deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .015));
@@ -115,9 +117,9 @@
   --sec-map-glow: rgba(76, 201, 255, .42);
   --sec-chat: #3be0a8;
   --sec-chat-glow: rgba(59, 224, 168, .38);
-  --sec-kpi: #ffb340;
+  --sec-kpi: var(--warn);
   --sec-kpi-glow: rgba(255, 179, 64, .4);
-  --sec-summary: #a98bff;
+  --sec-summary: var(--accent-3);
   --sec-summary-glow: rgba(169, 139, 255, .42);
   --sec-mic: #4fe1f0;
   --sec-mic-glow: rgba(79, 225, 240, .4);
@@ -151,7 +153,11 @@
   --card-lo: rgb(6, 12, 30);
   --card-btn: rgb(12, 20, 40);
   --card-accent: #7ec8ff;
-  --ink-mix-pct: 100%;   /* parte del color de dato (--acc, --t, --vc) que conserva el texto o el icono sobre fondo claro; el resto es --ink. 100% = el color tal cual */
+  /* color de dato (--acc, --t, --vc) como texto o icono: se oscurece hasta esta luminosidad OKLab conservando el tono (ui.css,
+     iconInk de map-entidades.js); 1 = el color tal cual. Texto >= 4.5:1 e icono >= 3:1 sobre el cristal claro de la ficha */
+  --tone-text-l: 1;
+  --tone-icon-l: 1;
+  --ink-mix-pct: 100%;   /* solo navegadores sin sintaxis de color relativa: parte del color de dato que conserva el texto (el resto es --ink) */
   --card-sheen: #a0dcff;
   --card-muted: #8fb6e0;
   --card-faint: #8fa6c4;
@@ -217,14 +223,13 @@
 /* ---------- Burbujas claro: cielo celeste y blanco, vidrio blanco, tinta azul marino ---------- */
 html[data-theme="bubbles"][data-mode="light"] {
   --bg: #d9eeff; --bg-center: #f2f9ff;
-  --bg-sky-1: #f4fbff; --bg-sky-2: #d6eeff; --bg-sky-3: #a9dcff; --bg-sky-4: #e9f6ff;
-  --surface: rgba(255, 255, 255, .72); --surface-2: rgba(255, 255, 255, .55); --surface-raised: rgba(255, 255, 255, .85);
+  --surface: rgba(255, 255, 255, .72); --surface-raised: rgba(255, 255, 255, .85);
   --glass-blur: blur(18px) saturate(140%);
   --ink: #0b2545; --ink-muted: #3d5a80; --ink-faint: #58718f;
   --line: rgba(11, 37, 69, .14); --line-strong: rgba(11, 37, 69, .28); --edge-neon: rgba(10, 111, 214, .28);
   --accent: #0a6fd6; --accent-2: #c76a00; --accent-3: #6a4bd6; --ok: #11885a; --bad: #d43c3c; --warn: #b86e00;
   --glow: rgba(10, 111, 214, .22);
-  --shadow-1: 0 6px 24px rgba(20, 60, 110, .14); --shadow-2: 0 16px 48px rgba(20, 60, 110, .18);
+  --shadow-2: 0 16px 48px rgba(20, 60, 110, .18);
   --halo: rgba(255, 255, 255, .9);
   --map-land: #f7f9fc; --map-water: #bfdcf5; --map-label: #1b2f4a; --map-label-halo: rgba(255, 255, 255, .9);
   --map-fog: rgb(233, 243, 255); --map-fog-high: rgb(169, 208, 245); --map-space: rgb(220, 235, 250); --map-stars: 0;
@@ -272,7 +277,7 @@ html[data-theme="bubbles"][data-mode="light"] {
   --badge-glow: 0 0 10px rgba(10, 111, 214, .18);
   /* vidrio del armazon: ventanas, barras, tarjetas, chips, avisos y botones flotantes */
   --win-bg: linear-gradient(150deg, rgba(255, 255, 255, .8), rgba(232, 244, 255, .7));
-  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 16px 48px rgba(20, 60, 110, .18);
+  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), var(--shadow-2);
   --bar-bg: linear-gradient(150deg, rgba(255, 255, 255, .88), rgba(236, 246, 255, .8));
   --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 8px 28px rgba(20, 60, 110, .16);
   --deck-bg: linear-gradient(160deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .55));
@@ -304,9 +309,9 @@ html[data-theme="bubbles"][data-mode="light"] {
   --sec-map-glow: rgba(10, 111, 214, .14);
   --sec-chat: #0e8a62;
   --sec-chat-glow: rgba(14, 138, 98, .14);
-  --sec-kpi: #b86e00;
+  --sec-kpi: var(--warn);
   --sec-kpi-glow: rgba(184, 110, 0, .14);
-  --sec-summary: #6a4bd6;
+  --sec-summary: var(--accent-3);
   --sec-summary-glow: rgba(106, 75, 214, .14);
   --sec-mic: #0a8aa0;
   --sec-mic-glow: rgba(10, 138, 160, .14);
@@ -340,7 +345,11 @@ html[data-theme="bubbles"][data-mode="light"] {
   --card-lo: rgb(234, 244, 255);
   --card-btn: #fff;
   --card-accent: #0a6fd6;
-  --ink-mix-pct: 30%;   /* parte del color de dato (--acc, --t, --vc) que conserva el texto o el icono sobre fondo claro; el resto es --ink. 100% = el color tal cual */
+  /* color de dato (--acc, --t, --vc) como texto o icono: se oscurece hasta esta luminosidad OKLab conservando el tono (ui.css,
+     iconInk de map-entidades.js); 1 = el color tal cual. Texto >= 4.5:1 e icono >= 3:1 sobre el cristal claro de la ficha */
+  --tone-text-l: .4;
+  --tone-icon-l: .5;
+  --ink-mix-pct: 30%;   /* solo navegadores sin sintaxis de color relativa: parte del color de dato que conserva el texto (el resto es --ink) */
   --card-sheen: #7cc4ff;
   --card-muted: #3d5a80;
   --card-faint: #4a6688;
@@ -406,14 +415,13 @@ html[data-theme="bubbles"][data-mode="light"] {
 /* ---------- Espacio oscuro: negro profundo, acento azul hielo ---------- */
 html[data-theme="space"][data-mode="dark"] {
   --bg: #000000; --bg-center: #07080e;
-  --bg-sky-1: #000000; --bg-sky-2: #05060b; --bg-sky-3: #07080e; --bg-sky-4: #000000;
-  --surface: rgba(12, 14, 22, .68); --surface-2: rgba(255, 255, 255, .04); --surface-raised: rgba(30, 32, 46, .6);
+  --surface: rgba(12, 14, 22, .68); --surface-raised: rgba(30, 32, 46, .6);
   --glass-blur: blur(18px) saturate(150%);
   --ink: #eef2ff; --ink-muted: #8b95ad; --ink-faint: #7f98c2;
   --line: rgba(200, 212, 255, .16); --line-strong: rgba(200, 212, 255, .32); --edge-neon: rgba(196, 208, 255, .26);
   --accent: #9ec5ff; --accent-2: #ffb340; --accent-3: #a98bff; --ok: #2bd988; --bad: #ff6b6b; --warn: #ffb340;
   --glow: rgba(158, 197, 255, .3);
-  --shadow-1: 0 10px 40px rgba(0, 0, 0, .6); --shadow-2: 0 16px 56px rgba(0, 0, 0, .7);
+  --shadow-2: 0 16px 56px rgba(0, 0, 0, .7);
   --halo: rgba(0, 0, 0, .85);
   --map-land: #1a2438; --map-water: #12182a; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
   --map-fog: rgb(186, 210, 235); --map-fog-high: rgb(36, 92, 223); --map-space: rgb(8, 10, 20); --map-stars: .7;
@@ -461,7 +469,7 @@ html[data-theme="space"][data-mode="dark"] {
   --badge-glow: 0 0 16px rgba(255, 150, 70, .45);
   /* vidrio del armazon: ventanas, barras, tarjetas, chips, avisos y botones flotantes */
   --win-bg: linear-gradient(150deg, rgba(30, 32, 46, .6), rgba(6, 7, 12, .74));
-  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 56px rgba(0, 0, 0, .7), 0 0 30px rgba(158, 197, 255, .08);
+  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), var(--shadow-2), 0 0 30px rgba(158, 197, 255, .08);
   --bar-bg: linear-gradient(150deg, rgba(30, 32, 46, .62), rgba(6, 7, 12, .78));
   --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 40px rgba(0, 0, 0, .7), 0 0 22px rgba(158, 197, 255, .1);
   --deck-bg: linear-gradient(160deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .01));
@@ -493,9 +501,9 @@ html[data-theme="space"][data-mode="dark"] {
   --sec-map-glow: rgba(76, 201, 255, .42);
   --sec-chat: #3be0a8;
   --sec-chat-glow: rgba(59, 224, 168, .38);
-  --sec-kpi: #ffb340;
+  --sec-kpi: var(--warn);
   --sec-kpi-glow: rgba(255, 179, 64, .4);
-  --sec-summary: #a98bff;
+  --sec-summary: var(--accent-3);
   --sec-summary-glow: rgba(169, 139, 255, .42);
   --sec-mic: #4fe1f0;
   --sec-mic-glow: rgba(79, 225, 240, .4);
@@ -529,7 +537,11 @@ html[data-theme="space"][data-mode="dark"] {
   --card-lo: rgb(6, 12, 30);
   --card-btn: rgb(12, 20, 40);
   --card-accent: #7ec8ff;
-  --ink-mix-pct: 100%;   /* parte del color de dato (--acc, --t, --vc) que conserva el texto o el icono sobre fondo claro; el resto es --ink. 100% = el color tal cual */
+  /* color de dato (--acc, --t, --vc) como texto o icono: se oscurece hasta esta luminosidad OKLab conservando el tono (ui.css,
+     iconInk de map-entidades.js); 1 = el color tal cual. Texto >= 4.5:1 e icono >= 3:1 sobre el cristal claro de la ficha */
+  --tone-text-l: 1;
+  --tone-icon-l: 1;
+  --ink-mix-pct: 100%;   /* solo navegadores sin sintaxis de color relativa: parte del color de dato que conserva el texto (el resto es --ink) */
   --card-sheen: #a0dcff;
   --card-muted: #8fb6e0;
   --card-faint: #8fa6c4;
@@ -595,14 +607,13 @@ html[data-theme="space"][data-mode="dark"] {
 /* ---------- Espacio claro: gris perla con acentos naranja ---------- */
 html[data-theme="space"][data-mode="light"] {
   --bg: #e6e8ec; --bg-center: #f7f8fa;
-  --bg-sky-1: #f6f7f9; --bg-sky-2: #e8eaee; --bg-sky-3: #dcdfe5; --bg-sky-4: #f1f2f5;
-  --surface: rgba(255, 255, 255, .78); --surface-2: rgba(255, 255, 255, .6); --surface-raised: rgba(255, 255, 255, .9);
+  --surface: rgba(255, 255, 255, .78); --surface-raised: rgba(255, 255, 255, .9);
   --glass-blur: blur(18px) saturate(120%);
   --ink: #1d1f24; --ink-muted: #4e5461; --ink-faint: #6a7079;
   --line: rgba(29, 31, 36, .13); --line-strong: rgba(29, 31, 36, .26); --edge-neon: rgba(199, 84, 0, .26);
   --accent: #c45300; --accent-2: #e07a1f; --accent-3: #6a4bd6; --ok: #11885a; --bad: #d43c3c; --warn: #b86e00;
   --glow: rgba(224, 122, 31, .24);
-  --shadow-1: 0 6px 24px rgba(30, 32, 40, .12); --shadow-2: 0 16px 48px rgba(30, 32, 40, .16);
+  --shadow-2: 0 16px 48px rgba(30, 32, 40, .16);
   --halo: rgba(255, 255, 255, .9);
   --map-land: #fafafa; --map-water: #cad9e8; --map-label: #23262d; --map-label-halo: rgba(255, 255, 255, .9);
   --map-fog: rgb(240, 241, 244); --map-fog-high: rgb(210, 214, 222); --map-space: rgb(228, 230, 235); --map-stars: 0;
@@ -650,7 +661,7 @@ html[data-theme="space"][data-mode="light"] {
   --badge-glow: 0 0 10px rgba(224, 122, 31, .2);
   /* vidrio del armazon: ventanas, barras, tarjetas, chips, avisos y botones flotantes */
   --win-bg: linear-gradient(150deg, rgba(255, 255, 255, .86), rgba(244, 245, 247, .78));
-  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 16px 48px rgba(30, 32, 40, .16);
+  --win-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), var(--shadow-2);
   --bar-bg: linear-gradient(150deg, rgba(255, 255, 255, .9), rgba(244, 245, 247, .84));
   --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 8px 28px rgba(30, 32, 40, .14);
   --deck-bg: linear-gradient(160deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .6));
@@ -682,9 +693,9 @@ html[data-theme="space"][data-mode="light"] {
   --sec-map-glow: rgba(10, 111, 214, .14);
   --sec-chat: #0e8a62;
   --sec-chat-glow: rgba(14, 138, 98, .14);
-  --sec-kpi: #b86e00;
+  --sec-kpi: var(--warn);
   --sec-kpi-glow: rgba(184, 110, 0, .14);
-  --sec-summary: #6a4bd6;
+  --sec-summary: var(--accent-3);
   --sec-summary-glow: rgba(106, 75, 214, .14);
   --sec-mic: #0a8aa0;
   --sec-mic-glow: rgba(10, 138, 160, .14);
@@ -718,7 +729,11 @@ html[data-theme="space"][data-mode="light"] {
   --card-lo: rgb(240, 241, 244);
   --card-btn: #fff;
   --card-accent: #c75400;
-  --ink-mix-pct: 30%;   /* parte del color de dato (--acc, --t, --vc) que conserva el texto o el icono sobre fondo claro; el resto es --ink. 100% = el color tal cual */
+  /* color de dato (--acc, --t, --vc) como texto o icono: se oscurece hasta esta luminosidad OKLab conservando el tono (ui.css,
+     iconInk de map-entidades.js); 1 = el color tal cual. Texto >= 4.5:1 e icono >= 3:1 sobre el cristal claro de la ficha */
+  --tone-text-l: .4;
+  --tone-icon-l: .5;
+  --ink-mix-pct: 30%;   /* solo navegadores sin sintaxis de color relativa: parte del color de dato que conserva el texto (el resto es --ink) */
   --card-sheen: #ffb27a;
   --card-muted: #4e5461;
   --card-faint: #5c626d;
@@ -802,7 +817,6 @@ html[data-theme="space"][data-mode="light"] {
 /* ---------- colorimetria de datos: igual en todos los temas y modos (bandas de cumplimiento de map-unidades.js) ---------- */
 :root {
   --data-band-0: #288950; --data-band-1: #5ac084; --data-band-2: #d6f5e2; --data-band-3: #f5dd74; --data-band-4: #e75445;
-  --data-up: #2bd988; --data-down: #ff6b6b;
   --data-on-light: #0b1a2c; --data-on-dark: #fff;   /* texto sobre una banda clara u oscura */
   --data-band-none: #8fa6c4;   /* sin meta o sin dato (cumpColor de map-unidades.js) */
   --data-geo-palette: #5ecbff, #ffd166, #06d6a0, #ef476f, #b388ff; --data-geo-edge: #0a0e18;   /* capas GeoJSON extra del globo (map/manifest.json) */
@@ -822,3 +836,7 @@ html[data-theme="space"][data-mode="light"] {
   --phone-bezel: #04070d;
   --phone-cam: radial-gradient(circle at 76% 50%, #24386a 0 11%, #05080f 17% 100%);
 }
+
+/* ---------- controles nativos (barras de desplazamiento, campos, selector de fecha) segun el modo resuelto ---------- */
+html[data-mode="light"] { color-scheme: light; }
+html[data-mode="dark"] { color-scheme: dark; }
