@@ -52,6 +52,7 @@ const GROUND_LAYERS = [
   ['countries-fill', 0.92, 1],
   ['terreno-vegetacion', 0.6, 0.06],
   ['terreno-relieve', 0.3, 0.05],
+  ['classic-cover', 1, 0.35],
 ];
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

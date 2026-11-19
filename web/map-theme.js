@@ -22,7 +22,45 @@ function poiColor() {
   return ['match', ['get', 'class'], ...POI_GROUPS.flatMap((g, i) => [g, colors[i]]), other];
 }
 
+// fondo "Clasico" del boton Terreno (stage.js): mientras esta activo, mar, tierra, calles y textos usan los --gm-* de tokens.css
+let classicBase = false;
+/** Activa o quita la paleta del fondo "Clasico"; quien la cambie repinta con applyMapTheme. */
+export function setClassicBase(on) { classicBase = !!on; }
+
+/** Colores del fondo "Clasico": los mismos en claro y oscuro. */
+function classicPaint() {
+  const t = token;
+  const [wood, scrub, grass, crop, snow] = tokenList('--gm-cover');
+  const label = { 'text-color': t('--gm-label'), 'text-halo-color': t('--gm-label-halo') };
+  return {
+    background: { 'background-color': t('--gm-water') },
+    'countries-fill': { 'fill-color': t('--gm-land') },
+    'classic-cover': { 'fill-color': ['match', ['get', 'class'], 'wood', wood, 'scrub', scrub, 'grass', grass, 'crop', crop, 'snow', snow, scrub] },
+    'classic-parques': { 'fill-color': t('--gm-park') },
+    'countries-outline': { 'line-color': t('--gm-border') },
+    'water-local': { 'fill-color': t('--gm-water') },
+    buildings: { 'fill-color': t('--gm-building') },
+    'rail-lines': { 'line-color': t('--gm-rail') },
+    'roads-casing': { 'line-color': t('--gm-road-casing') },
+    'roads-highway': { 'line-color': t('--gm-road-hwy') },
+    'roads-main': { 'line-color': t('--gm-road') },
+    'roads-street': { 'line-color': t('--gm-road') },
+    'road-names': label,
+    'transit-stops': { 'text-color': t('--gm-transit'), 'text-halo-color': t('--gm-label-halo') },
+    'poi-labels': { 'text-halo-color': t('--gm-label-halo') },
+    'country-labels': label,
+  };
+}
+
 export function mapPaint() {
+  const base = themePaint();
+  if (!classicBase) return base;
+  const classic = classicPaint();
+  for (const [id, paint] of Object.entries(classic)) base[id] = { ...base[id], ...paint };
+  return base;
+}
+
+function themePaint() {
   const t = token;
   // cobertura del suelo del fondo "Colores": bosque, matorral, pasto, cultivo y nieve (el matorral tambien es el color por omision)
   const [wood, scrub, grass, crop, snow] = tokenList('--map-cover');

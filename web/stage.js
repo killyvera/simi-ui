@@ -13,7 +13,7 @@ import { setProteccionSelected } from './map-proteccion.js';
 import { setCompetenciaView } from './map-competencia.js';
 import { createCountryPicker } from './map-countries.js';
 import { getJson } from './assets.js';
-import { mapPaint, fogFor, bindMapTheme } from './map-theme.js';
+import { mapPaint, fogFor, bindMapTheme, applyMapTheme, setClassicBase } from './map-theme.js';
 import { token as themeToken, tokenList } from './theme-tokens.js';   // alias: openGlobe ya usa "token" (el de Mapbox)
 
 export function createStage(canvas) {
@@ -157,6 +157,25 @@ const GLOBE_COUNTRY_STYLE = {
       filter: ['match', ['get', 'class'], ['park', 'wood', 'grass', 'scrub', 'pitch'], true, false],
       layout: { visibility: 'none' },
       paint: { 'fill-opacity': 0.7 },
+    },
+    // Clásico: los colores de un mapa de calles clásico (mar celeste, tierra crema y vegetación verde clara), sin relieve
+    {
+      id: 'classic-cover',
+      type: 'fill',
+      source: 'simi-terreno',
+      'source-layer': 'landcover',
+      layout: { visibility: 'none' },
+      paint: { 'fill-opacity': 1, 'fill-antialias': false },
+    },
+    {
+      id: 'classic-parques',
+      type: 'fill',
+      source: 'streets',
+      'source-layer': 'landuse',
+      minzoom: 7,
+      filter: ['match', ['get', 'class'], ['park', 'wood', 'grass', 'scrub', 'pitch'], true, false],
+      layout: { visibility: 'none' },
+      paint: { 'fill-opacity': 1 },
     },
     // Terreno: vegetación y relieve en un tono plano de la paleta
     {
@@ -397,13 +416,22 @@ const TERRENO_MODES = [
   { key: 'terreno', label: 'Terreno', layers: ['terreno-vegetacion', 'terreno-parques', 'terreno-relieve'] },
   { key: 'satelite', label: 'Satélite', layers: ['terreno-satelite'] },
   { key: 'colores', label: 'Colores', layers: ['terreno-colores', 'terreno-colores-parques'] },
+  // colores de un mapa de calles clásico en mar, tierra, calles y textos (setClassicBase de map-theme.js)
+  { key: 'clasico', label: 'Clásico', layers: ['classic-cover', 'classic-parques'], classic: true },
   { key: 'nada', label: 'Sin fondo', layers: [] },
 ];
 let terrenoMode = 0;
+let classicOn = false;   // paleta del fondo "Clásico" activa
 
 /** Deja visibles solo las capas del fondo activo y lo refleja en el botón de la ficha. */
 function applyTerreno(map) {
   const mode = TERRENO_MODES[terrenoMode];
+  // la paleta del fondo "Clásico" cambia mar, tierra y calles: se repinta solo si cambió
+  if (!!mode.classic !== classicOn) {
+    classicOn = !!mode.classic;
+    setClassicBase(classicOn);
+    if (map) applyMapTheme(map);
+  }
   for (const m of TERRENO_MODES) {
     for (const id of m.layers) if (map?.getLayer(id)) map.setLayoutProperty(id, 'visibility', m === mode ? 'visible' : 'none');
   }
