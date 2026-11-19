@@ -369,8 +369,8 @@ async function enter() {
   card.setFiltros(getExe());
   paintViz();
   card.status('Cargando ExE…', 'busy');
-  await showExeLayers(host.map);
   try {
+    await showExeLayers(host.map);
     const periodo = await loadPeriodos();
     // la primera vez, fijar el periodo dispara la carga (onExe); al volver a entrar se repinta con lo que ya había (caché)
     if (getExe().periodo !== periodo) setExe({ periodo });

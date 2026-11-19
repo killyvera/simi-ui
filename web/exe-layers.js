@@ -332,9 +332,27 @@ function bind(map) {
 export async function showExeLayers(map) {
   map.__exeOn = true;
   await loadBase();
+  await styleReady(map);   // recién abierto el globo el estilo aún carga y addSource lanzaría "Style is not done loading"
   if (!map.__exeOn || !map.getStyle()) return;
   add(map);
   bind(map);
+}
+
+/**
+ * Espera a que el estilo se pueda editar (style._loaded, como map-theme.js). Llega con 'style.load' o 'idle', y además se revisa
+ * cada 250 ms (con la pestaña en segundo plano Mapbox no dibuja y 'idle' tarda). A los 15 s sigue de todos modos: si addSource
+ * falla, exe-mode.js muestra el error en la ficha en vez de quedarse cargando.
+ */
+function styleReady(map, maxMs = 15000) {
+  const ready = () => map.style?._loaded === true || map.isStyleLoaded();
+  if (ready()) return Promise.resolve();
+  return new Promise((ok) => {
+    const t0 = Date.now();
+    const done = () => { clearInterval(timer); map.off('style.load', done); map.off('idle', done); ok(); };
+    const timer = setInterval(() => { if (ready() || Date.now() - t0 > maxMs) done(); }, 250);
+    map.on('style.load', done);
+    map.on('idle', done);
+  });
 }
 
 /** Quita las capas ExE del mapa (al salir del modo). */
