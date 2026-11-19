@@ -393,6 +393,97 @@ const GLOBE_COUNTRY_STYLE = {
       },
       paint: { 'text-halo-width': 1.4 },
     },
+    // Fondo "Clásico" sin vistas encima: fronteras (país continua, estado punteada), nombres de países, estados, ciudades y mares,
+    // como un mapa de calles clásico. Nacen ocultas; applyClassicLabels() las muestra según el fondo y las vistas
+    {
+      id: 'classic-admin-states',
+      type: 'line',
+      source: 'streets',
+      'source-layer': 'admin',
+      minzoom: 3,
+      filter: ['all', ['==', ['get', 'admin_level'], 1], ['==', ['get', 'maritime'], 'false']],
+      layout: { visibility: 'none', 'line-join': 'round' },
+      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.5, 8, 1.2], 'line-dasharray': [2, 2] },
+    },
+    {
+      id: 'classic-admin-countries',
+      type: 'line',
+      source: 'streets',
+      'source-layer': 'admin',
+      filter: ['all', ['==', ['get', 'admin_level'], 0], ['==', ['get', 'maritime'], 'false'], ['==', ['get', 'disputed'], 'false']],
+      layout: { visibility: 'none', 'line-join': 'round' },
+      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.8, 8, 1.8] },
+    },
+    {
+      id: 'classic-water-labels',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'natural_label',
+      filter: ['match', ['get', 'class'], ['ocean', 'sea', 'bay'], true, false],
+      layout: {
+        visibility: 'none',
+        'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-font': ['DIN Pro Italic', 'Arial Unicode MS Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 3, 10, 8, 13],
+        'text-max-width': 7,
+      },
+      paint: {},
+    },
+    {
+      id: 'classic-city-labels',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'place_label',
+      filter: ['all', ['==', ['get', 'class'], 'settlement'], ['<=', ['get', 'symbolrank'], ['step', ['zoom'], 9, 5, 11, 6, 13, 8, 16]]],
+      layout: {
+        visibility: 'none',
+        'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 3, ['step', ['get', 'symbolrank'], 13, 7, 11, 10, 10], 10, ['step', ['get', 'symbolrank'], 17, 7, 15, 10, 13]],
+        'icon-image': ['step', ['zoom'], 'dot-11', 9, ''],
+        'icon-size': 0.7,
+        'text-anchor': ['step', ['zoom'], 'left', 9, 'center'],
+        'text-offset': ['step', ['zoom'], ['literal', [0.5, 0]], 9, ['literal', [0, 0]]],
+        'text-max-width': 8,
+        'symbol-sort-key': ['get', 'symbolrank'],
+      },
+      paint: { 'text-halo-width': 1.3 },
+    },
+    {
+      id: 'classic-state-labels',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'place_label',
+      minzoom: 3.5,
+      maxzoom: 9,
+      filter: ['==', ['get', 'class'], 'state'],
+      layout: {
+        visibility: 'none',
+        'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-transform': 'uppercase',
+        'text-letter-spacing': 0.15,
+        'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 8, 13],
+        'text-max-width': 7,
+      },
+      paint: { 'text-halo-width': 1.2 },
+    },
+    {
+      id: 'classic-country-labels',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'place_label',
+      maxzoom: 8,
+      filter: ['==', ['get', 'class'], 'country'],
+      layout: {
+        visibility: 'none',
+        'text-field': ['coalesce', ['get', 'name_es'], ['get', 'name']],
+        'text-font': ['DIN Pro Bold', 'Arial Unicode MS Bold'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 2, 12, 5, 22],
+        'text-max-width': 6,
+      },
+      paint: { 'text-halo-width': 1.6 },
+    },
   ],
 };
 
@@ -436,7 +527,26 @@ function applyTerreno(map) {
     for (const id of m.layers) if (map?.getLayer(id)) map.setLayoutProperty(id, 'visibility', m === mode ? 'visible' : 'none');
   }
   // con el estilo satélite antiguo (?mapSatellite=1) no existen estas capas: el botón no tendría efecto y se oculta
+  applyClassicLabels(map);
   entCard?.setTerreno({ label: mode.label, on: mode.layers.length > 0, hidden: globeUseSatellite() });
+}
+
+// capas del fondo "Clásico" sin vistas: [id, se ven cuando...]. Fronteras y nombres de estados solo con Estados apagado y los
+// de países solo con Países apagado (con la vista encendida ya los dibujan sus capas); ciudades, mares y fronteras de país siempre
+const CLASSIC_LABELS = [
+  ['classic-admin-countries', () => true],
+  ['classic-admin-states', () => !views.estados],
+  ['classic-water-labels', () => true],
+  ['classic-city-labels', () => true],
+  ['classic-state-labels', () => !views.estados],
+  ['classic-country-labels', () => !views.paises],
+];
+
+/** Muestra las capas de nombres y fronteras del fondo "Clásico" que tocan con el fondo y las vistas actuales. */
+function applyClassicLabels(map) {
+  for (const [id, show] of CLASSIC_LABELS) {
+    if (map?.getLayer(id)) map.setLayoutProperty(id, 'visibility', classicOn && show() ? 'visible' : 'none');
+  }
 }
 
 function setView(map, kind, on) {
@@ -447,6 +557,7 @@ function setView(map, kind, on) {
     setPaisesView(map, on);
     setEntidadesView(map, views.estados, !on);   // sin Países, los estados se ven desde el nivel país
   }
+  applyClassicLabels(map);
 }
 
 /** Vuelve a aplicar las cuatro vistas: el estilo nuevo trae sus capas de país sin ocultar. */

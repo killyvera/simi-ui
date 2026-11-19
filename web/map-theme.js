@@ -37,7 +37,6 @@ function classicPaint() {
     'countries-fill': { 'fill-color': t('--gm-land') },
     'classic-cover': { 'fill-color': ['match', ['get', 'class'], 'wood', wood, 'scrub', scrub, 'grass', grass, 'crop', crop, 'snow', snow, scrub] },
     'classic-parques': { 'fill-color': t('--gm-park') },
-    'countries-outline': { 'line-color': t('--gm-border') },
     'water-local': { 'fill-color': t('--gm-water') },
     buildings: { 'fill-color': t('--gm-building') },
     'rail-lines': { 'line-color': t('--gm-rail') },
@@ -49,6 +48,13 @@ function classicPaint() {
     'transit-stops': { 'text-color': t('--gm-transit'), 'text-halo-color': t('--gm-label-halo') },
     'poi-labels': { 'text-halo-color': t('--gm-label-halo') },
     'country-labels': label,
+    'countries-outline': { 'line-color': t('--gm-coast') },
+    'classic-admin-countries': { 'line-color': t('--gm-border') },
+    'classic-admin-states': { 'line-color': t('--gm-admin') },
+    'classic-water-labels': { 'text-color': t('--gm-water-label') },
+    'classic-city-labels': { 'text-color': t('--gm-city'), 'text-halo-color': t('--gm-label-halo') },
+    'classic-state-labels': { 'text-color': t('--gm-state'), 'text-halo-color': t('--gm-label-halo') },
+    'classic-country-labels': { 'text-color': t('--gm-label'), 'text-halo-color': t('--gm-label-halo') },
   };
 }
 

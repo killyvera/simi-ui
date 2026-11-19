@@ -835,12 +835,13 @@ html[data-theme="space"][data-mode="light"] {
 /* ---------- colorimetria de datos: igual en todos los temas y modos (bandas de cumplimiento de map-unidades.js) ---------- */
 /* Fondo "Clasico" del boton Terreno: los colores de un mapa de calles clasico (mar, tierra, vegetacion, calles, edificios,
    textos y fronteras), iguales en claro y oscuro porque son el estilo del mapa, no del tema. --gm-cover se lee con tokenList en el
-   orden bosque, matorral, pasto, cultivo, nieve. */
+   orden bosque, matorral, pasto, cultivo, nieve: solo el bosque es verde, como en el mapa de referencia. */
 :root {
   --gm-water: #78d5ea; --gm-land: #f5f0e4; --gm-park: #c1f0dc;
-  --gm-cover: #afeacf, #c1f0dc, #c1f0dc, #f5f0e4, #ffffff;
+  --gm-cover: #c1f0dc, #f5f0e4, #f5f0e4, #f5f0e4, #ffffff;
   --gm-road: #ffffff; --gm-road-hwy: #fcd67a; --gm-road-casing: #dadce0; --gm-building: #e8e9ed;
   --gm-label: #29282b; --gm-label-halo: #ffffff; --gm-border: #6f7377; --gm-rail: #b3b8bf; --gm-transit: #1a5fc2;
+  --gm-admin: #9aa0a6; --gm-coast: rgba(0, 0, 0, 0); --gm-water-label: #3f8fae; --gm-city: #3c4043; --gm-state: #5f6368;
 }
 
 :root {
