@@ -51,6 +51,7 @@ export function createExeCard(hooks) {
       </div>
       <div class="exe-viz" role="radiogroup" aria-label="Vista del mapa"></div>
       <div class="ent-rows"></div>
+      <div class="exe-detalle" hidden></div>
       <p class="ent-note"></p>
     </div>
     <div class="ent-views" role="group" aria-label="Controles del mapa">
@@ -74,6 +75,20 @@ export function createExeCard(hooks) {
     if (!b) return;
     if (b.dataset.act === 'frame') hooks.onFrame(); else hooks.onZoom(b.dataset.act === 'zoomin' ? 1 : -1);
   });
+  // perfil y medicamento (país y estado): barras de edad y sexo que filtran, tratamientos, ventas y unidades
+  const detalleEl = $('.exe-detalle');
+  detalleEl.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-filtro]');
+    if (b) hooks.onFiltro({ [b.dataset.filtro]: b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.valor });
+  });
+  const money = (v) => (Number.isFinite(Number(v)) ? Number(v).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }) : '—');
+  const bars = (items, filtro, activo) => {
+    const max = Math.max(1, ...items.map((i) => i.total));
+    const sum = items.reduce((s, i) => s + i.total, 0) || 1;
+    return `<ul class="exe-bars">${items.map((i) => `<li><button type="button" data-filtro="${filtro}" data-valor="${esc(i.valor)}" aria-pressed="${i.valor === activo}"
+      title="${i.valor === activo ? 'Quitar filtro' : 'Filtrar por ' + esc(i.label)}"><span>${esc(i.label)}</span><i style="--w:${((i.total / max) * 100).toFixed(1)}%" aria-hidden="true"></i>
+      <b>${int(i.total)}</b><em>${pct((i.total / sum) * 100)}</em></button></li>`).join('')}</ul>`;
+  };
   const vizEl = $('.exe-viz');
   vizEl.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-viz]');
@@ -153,6 +168,39 @@ export function createExeCard(hooks) {
     setTop(items) { top = items || []; if (!pop.hidden && search.value.trim().length < 2) paintList(top, 'Sin diagnósticos en este corte.'); },
     setPeriodos(periodos, actual) {
       perSel.innerHTML = periodos.map((p) => `<option value="${p}"${Number(p) === Number(actual) ? ' selected' : ''}>${esc(periodoLabel(p))}</option>`).join('');
+    },
+    /**
+     * Perfil y medicamento del diagnóstico en el alcance (país o estado). d = null lo oculta; d.loading muestra "cargando".
+     * d: { edades, sexos, sexo, rangoEdad, tratamientos, ventas, unidades, casosFiltrados, filtrado, error }
+     */
+    setDetalle(d) {
+      detalleEl.hidden = !d;
+      if (!d) { detalleEl.innerHTML = ''; return; }
+      if (d.loading) { detalleEl.innerHTML = '<h5 class="exe-sub">Perfil del diagnóstico</h5><p class="exe-more">Cargando perfil y medicamento…</p>'; return; }
+      const trat = d.tratamientos || [];
+      const v = d.ventas;   // undefined: cargando; null: sin producto; { error }; { importe, piezas, skus, periodo }
+      const hay = v && !v.error && (Number(v.importe) || Number(v.piezas));
+      const ventasRows = hay ? row('Venta del producto principal', money(v.importe)) + row('Piezas vendidas', int(v.piezas)) : '';
+      const ventasNota = hay
+        ? `Referencia nacional · México · periodo ${periodoLabel(v.periodo || d.periodo)}${Number(v.skus) > 1 ? ` · ${int(v.skus)} SKUs` : ''} (aprox., sin filtro estatal).`
+        : v === undefined ? 'Cargando ventas…'
+          : v && v.error ? 'No se pudo cargar la referencia de ventas.'
+            : 'Sin coincidencias en ventas nacionales para este tratamiento.';
+      detalleEl.innerHTML = `
+        <h5 class="exe-sub">Edad de los pacientes</h5>
+        ${d.edades?.length ? bars(d.edades, 'rangoEdad', d.rangoEdad) : '<p class="exe-more">Sin datos de edad.</p>'}
+        <h5 class="exe-sub">Sexo</h5>
+        ${d.sexos?.length ? bars(d.sexos, 'sexo', d.sexo) : '<p class="exe-more">Sin datos de sexo.</p>'}
+        ${d.filtrado ? `<div class="cty-list">${row('Casos con los filtros', int(d.casosFiltrados))}</div>` : ''}
+        <h5 class="exe-sub">Medicamento</h5>
+        <div class="cty-list">
+          ${row('Producto principal', trat[0] ? trat[0].tratamiento : '—')}
+          ${trat.slice(1, 4).map((t) => row('Adicional', t.tratamiento)).join('')}
+        </div>
+        <h5 class="exe-sub">Ventas y logística</h5>
+        <div class="cty-list">${row('Unidades que atendieron', int(d.unidades))}${ventasRows}</div>
+        <p class="exe-more">${esc(ventasNota)}</p>
+        ${d.error ? `<p class="exe-more exe-err">${esc(d.error)}</p>` : ''}`;
     },
     /** Botones de vista: options [[clave, rótulo, icono]], la activa resaltada. */
     setViz(options, active) {

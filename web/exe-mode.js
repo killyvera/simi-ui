@@ -24,7 +24,9 @@ let munis = { estado: null, rows: [], byCve: new Map(), cveOf: new Map(), status
 let points = { viz: null, list: [] };   // puntos de la vista actual (CP, unidad o calor)
 let punto = null;                        // punto elegido (su ficha)
 let unidadIdx = null;
-let seq = 0, munSeq = 0, ptSeq = 0;      // la respuesta de una consulta vieja no pisa la de una nueva
+let seq = 0, munSeq = 0, ptSeq = 0, detSeq = 0;   // la respuesta de una consulta vieja no pisa la de una nueva
+const RANGOS_EDAD = ['0-17', '18-25', '26-35', '36-50', '50+'];
+const SEXO_LABEL = { MUJER: 'Mujer', HOMBRE: 'Hombre', INTERSEXUAL: 'Intersexual' };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const padding = () => (innerWidth < 760 ? { top: 112, bottom: 160, left: 24, right: 24 } : { top: 72, bottom: 120, left: 340, right: 380 });
 const tab = () => host?.globe?.querySelector('.exe-tab');
@@ -51,6 +53,47 @@ function setPunto(p) {
   punto = p;
   selectExePoint(host.map, p ? p.key : null);
   paintCard();
+  loadDetalle();
+}
+
+/**
+ * Perfil y medicamento del diagnóstico en el alcance (país o estado), como el panel del modal ExE: edades (cruzadas con el
+ * sexo elegido), sexo (cruzado con la edad), tratamientos, unidades que atendieron y ventas nacionales del producto principal.
+ * En municipio o punto no aplica (el legado lo calculaba por estado o país).
+ */
+async function loadDetalle() {
+  const s = getExe();
+  const my = ++detSeq;
+  if (s.municipio || punto || !s.diagnostico) { card.setDetalle(null); return; }
+  card.setDetalle({ loading: true });
+  const base = { diagnostico: s.diagnostico, estado: s.estado, periodo: s.periodo };
+  const filtrado = !!(s.sexo || s.rangoEdad);
+  const safe = (p) => p.catch(() => null);
+  const [edades, sexos, trats, unidades, filtrados] = await Promise.all([
+    safe(exeQuery('edades', { ...base, sexo: s.sexo })),
+    safe(exeQuery('sexo', { ...base, rango_edad: s.rangoEdad })),
+    safe(exeQuery('tratamientos', base)),
+    safe(exeQuery('detalleUnidades', base)),
+    filtrado ? safe(exeQuery('casosFiltrados', { ...base, sexo: s.sexo, rango_edad: s.rangoEdad })) : Promise.resolve(null),
+  ]);
+  if (my !== detSeq) return;
+  const byEdad = new Map((edades || []).map((r) => [r.rango_edad, Number(r.total) || 0]));
+  const d = {
+    periodo: s.periodo, sexo: s.sexo, rangoEdad: s.rangoEdad, filtrado,
+    edades: edades ? RANGOS_EDAD.filter((k) => byEdad.has(k)).map((k) => ({ valor: k, label: k === '50+' ? '50 o más' : k.replace('-', ' a '), total: byEdad.get(k) })) : [],
+    sexos: (sexos || []).map((r) => ({ valor: r.sexopaciente, label: SEXO_LABEL[r.sexopaciente] || r.sexopaciente, total: Number(r.total) || 0 })).filter((x) => x.valor),
+    tratamientos: trats || [],
+    unidades: unidades?.[0]?.total_unidades,
+    casosFiltrados: filtrados?.[0]?.total_casos,
+    error: !edades && !sexos && !trats ? 'No se pudo cargar el perfil del diagnóstico.' : '',
+  };
+  const principal = d.tratamientos[0]?.tratamiento;
+  card.setDetalle({ ...d, ventas: principal ? undefined : null });
+  if (!principal) return;
+  let ventas;
+  try { ventas = (await exeQuery('ventasProductoPrincipal', { tratamiento: principal, periodo: s.periodo, pais: 'MEXICO' }))[0] || {}; }
+  catch (e) { ventas = { error: true }; }
+  if (my === detSeq) card.setDetalle({ ...d, ventas });
 }
 
 function build() {
@@ -108,6 +151,7 @@ function build() {
     else if (nivel) { focus(); paintCard(); }
     if (changed.includes('estado') || (datos && s.estado)) loadMunicipios();
     if (datos || nivel || vizCambio) loadPoints();
+    if (datos || nivel) loadDetalle();
     if (changed.includes('diagnostico')) card.setDiagnostico(s.diagnostico);
     if (changed.includes('sexo') || changed.includes('rangoEdad')) card.setFiltros(s);
     if (nivel || vizCambio) paintViz();
@@ -327,14 +371,14 @@ async function enter() {
     const periodo = await loadPeriodos();
     // la primera vez, fijar el periodo dispara la carga (onExe); al volver a entrar se repinta con lo que ya había (caché)
     if (getExe().periodo !== periodo) setExe({ periodo });
-    else { await loadDiagnosticos(); await loadEstados(); loadPoints(); }
+    else { await loadDiagnosticos(); await loadEstados(); loadPoints(); loadDetalle(); }
   } catch (e) {
     card.status(errText(e), 'error');
   }
 }
 
 function exit() {
-  seq++; munSeq++; ptSeq++;
+  seq++; munSeq++; ptSeq++; detSeq++;
   hideExeLayers(host.map);
   card?.show(false);
   legend?.show(false);
