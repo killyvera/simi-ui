@@ -23,6 +23,7 @@ import { createAvatarInput, installPageTouchGuards } from './simi-input.js';
 import { createSimiInteractionLog } from './simi-interaction-log.js';
 import { createGaze } from './simi-gaze.js';
 import { EMOTIONS } from './sentiment-data.js';
+import './liquid-glass.js';   // tema "Vidrio líquido": reflejo que sigue al puntero y refracción en Chromium
 boot.step('Montando la escena');
 initTheme();
 initMode();

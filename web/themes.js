@@ -1,5 +1,5 @@
 // themes.js: tema y modo de la interfaz, dos ejes independientes que viven en <html>.
-//   TEMA (data-theme): la identidad visual (Burbujas, Espacio). Se recuerda en localStorage ('simi-theme').
+//   TEMA (data-theme): la identidad visual (Burbujas, Espacio, Vidrio líquido). Se recuerda en localStorage ('simi-theme').
 //   MODO (data-mode-pref = lo elegido: light | dark | auto; data-mode = lo ya resuelto: light | dark). Se recuerda en 'simi-mode'.
 // Un script en el <head> de home.html pone los atributos antes de pintar (sin parpadeo); setTheme y setMode los cambian en vivo y
 // avisan con los eventos 'themechange' y 'modechange' (theme-tokens.js: onModeChange).
@@ -13,6 +13,7 @@
 export const THEMES = [
   { id: 'bubbles', name: 'Burbujas', desc: 'Cristal azul con burbujas de jabón que explotan', icon: 'ti ti-bubble' },
   { id: 'space', name: 'Espacio', desc: 'Negro profundo con meteoritos como iconos', icon: 'ti ti-meteor' },
+  { id: 'glass', name: 'Vidrio líquido', desc: 'Vidrio que refracta la luz y responde al tacto, estilo Liquid Glass', icon: 'ti ti-droplet' },
 ];
 export const DEFAULT_THEME = 'bubbles';
 const KEY = 'simi-theme';

@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'web');
 const read = (f) => fs.readFileSync(path.join(WEB, f), 'utf8');
 
-const THEMES = ['bubbles', 'space'];
+const THEMES = ['bubbles', 'space', 'glass'];
 const MODES = ['dark', 'light'];
 const REQUIRED = [
   '--bg', '--bg-center', '--surface', '--surface-raised', '--glass-blur',

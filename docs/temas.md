@@ -2,12 +2,12 @@
 
 La interfaz tiene dos ejes independientes, y cada combinación se ve completa:
 
-- **Tema** (`data-theme` en `<html>`): la identidad visual. Hoy `bubbles` (Burbujas) y `space` (Espacio). Lo define `THEMES` en `web/themes.js`.
+- **Tema** (`data-theme` en `<html>`): la identidad visual. Hoy `bubbles` (Burbujas), `space` (Espacio) y `glass` (Vidrio líquido: material Liquid Glass, ver `web/liquid-glass.css` y `web/liquid-glass.js`; la guía de diseño es la skill `liquid-glass-ui`). Lo define `THEMES` en `web/themes.js`.
 - **Modo** (`data-mode` en `<html>`): `light` o `dark`. El usuario elige Claro, Oscuro o Automático (`data-mode-pref`); en Automático sigue al dispositivo y `data-mode` guarda el modo ya resuelto. Lo define `MODES` en `web/themes.js`.
 
 Un script en el `<head>` de `home.html` pone los atributos antes de pintar (sin parpadeo) y la meta `theme-color` del modo ya resuelto (los mismos dos valores que `THEME_COLOR` de `themes.js`). `setTheme()` y `setMode()` los cambian en vivo y avisan con los eventos `themechange` y `modechange` (`detail: { pref, mode, prevMode }`). `setMode()` con la opción ya elegida no hace nada; si solo cambia la preferencia y no el modo resuelto (Oscuro → Automático con el dispositivo en oscuro) guarda y avisa sin fundido, y `onModeChange` no repinta. `tokens.css` pone además `color-scheme` según `data-mode` (barras de desplazamiento y controles nativos).
 
-Toda la paleta vive en **`web/tokens.css`**, la única fuente de colores de la interfaz: un bloque `html[data-theme="…"][data-mode="…"]` por cada combinación (4 hoy), todos con el mismo juego de tokens. Los componentes solo escriben `var(--token)`. `home.html` la carga con un `<link>` antes que `boot.css` (pantalla de carga) y `ui.css` la vuelve a importar en su primera línea (`@import url("tokens.css")`): si el service worker sirve un `home.html` viejo sin ese `<link>`, las hojas nuevas traen sus tokens igual (es la misma URL, ya en caché). Cada cambio del armazón sube `VERSION` en `web/sw.js`.
+Toda la paleta vive en **`web/tokens.css`**, la única fuente de colores de la interfaz: un bloque `html[data-theme="…"][data-mode="…"]` por cada combinación (6 hoy), todos con el mismo juego de tokens. Los componentes solo escriben `var(--token)`. `home.html` la carga con un `<link>` antes que `boot.css` (pantalla de carga) y `ui.css` la vuelve a importar en su primera línea (`@import url("tokens.css")`): si el service worker sirve un `home.html` viejo sin ese `<link>`, las hojas nuevas traen sus tokens igual (es la misma URL, ya en caché). Cada cambio del armazón sube `VERSION` en `web/sw.js`.
 
 ## Tokens
 

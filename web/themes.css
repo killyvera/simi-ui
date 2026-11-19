@@ -131,6 +131,7 @@ html[data-theme="space"] .rmenu-item .ic i { text-shadow: 0 0 calc(var(--s) * .1
 .opt .sw { flex: none; width: calc(var(--u) * 9); height: calc(var(--u) * 6.4); min-width: 56px; min-height: 40px; border-radius: calc(var(--u) * 1.4); border: 1px solid var(--line); position: relative; overflow: hidden; }
 .opt[data-t="bubbles"] .sw { background: var(--sw-bubbles); }
 .opt[data-t="space"] .sw { background: var(--sw-space); }
+.opt[data-t="glass"] .sw { background: var(--sw-glass); }
 
 /* cambio de tema con fundido (View Transitions): el avatar se excluye para que no se vea doble exposicion */
 canvas#stage { view-transition-name: simi-canvas; }

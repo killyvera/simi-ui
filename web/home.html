@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="home-assistant.css">
 <link rel="stylesheet" href="sentiment.css">
 <link rel="stylesheet" href="exe.css">
+<link rel="stylesheet" href="liquid-glass.css">
 <script>(function () {
 try { var m = localStorage.getItem("simi-mode"); m = m === "light" || m === "auto" ? m : "dark"; document.documentElement.dataset.modePref = m; document.documentElement.dataset.mode = m === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : m; } catch (e) { document.documentElement.dataset.modePref = "dark"; document.documentElement.dataset.mode = "dark"; }
 try { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = document.documentElement.dataset.mode === "light" ? "#eaf3ff" : "#0b1f4d"; } catch (e) { /* se queda la meta de oscuro */ }   /* check-colors: allow una meta no resuelve var(); barra del navegador del modo ya resuelto, mismos valores que THEME_COLOR de themes.js */
