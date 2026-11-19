@@ -1,7 +1,8 @@
 // report-map.js: mapa plano del país para la ficha (fondo) y la portada de Resumen. Sin teselas, salvo a nivel
-// unidad (calles de OpenStreetMap). El mapa se dibuja a BIG veces el tamaño de la carta y su escala la anima CSS
+// unidad (calles: street-map.js, o teselas de OpenStreetMap si no hay Mapbox). El mapa se dibuja a BIG veces el tamaño de la carta y su escala la anima CSS
 // (ver .cty-mini en ui.css): así el zoom del fondo es suave y las formas se ven nítidas.
 import { cumpColor } from './map-unidades.js';
+import { createStreetMap, streetMapAvailable } from './street-map.js';
 import { BIG, ENTITY_SHARE, FLY_MS, FADE_MS, PIN_AT, TILES, loadLeaflet, getJson, mainBounds, countryStyle, entityStyle, pinIcon } from './map-core.js';
 
 /**
@@ -51,9 +52,12 @@ export async function mountCountryMap(host, S, focus = null) {
     style: () => ({ className: 'rm-ent', weight: 0.45, opacity: 0, fillOpacity: 0 }),
   }).addTo(map);
 
-  // unidad: calles de OpenStreetMap con su crédito, y el icono de la unidad; solo en ese nivel
+  // unidad: calles con su crédito, y el icono de la unidad; solo en ese nivel. Con Mapbox, el estilo Standard (street-map.js);
+  // sin Mapbox (sin token o sin WebGL), las teselas de OpenStreetMap
+  const vector = streetMapAvailable() ? createStreetMap(map, host) : null;
   const streets = L.tileLayer(TILES, { className: 'rm-tiles', maxZoom: 18 });
   const credit = L.control.attribution({ prefix: false });
+  if (vector) credit.addAttribution('&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> ');
   credit.addAttribution('&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
   const unitLayer = L.layerGroup().addTo(map);
 
@@ -105,7 +109,8 @@ export async function mountCountryMap(host, S, focus = null) {
       streetsReady = false;     // cambió la unidad o se salió: se esperan las calles de la nueva vista
       unitLayer.clearLayers();
     }
-    if (unit) { streets.addTo(map); credit.addTo(map); } else { streets.remove(); credit.remove(); }
+    if (unit) { if (vector) vector.show(); else streets.addTo(map); credit.addTo(map); }
+    else { vector?.hide(); streets.remove(); credit.remove(); }
     host.classList.toggle('is-unit', !!unit);
     host.classList.toggle('is-entity', !!ent && !unit);
 
@@ -118,10 +123,14 @@ export async function mountCountryMap(host, S, focus = null) {
     else map.flyToBounds(frame, { padding: [16, 16], duration: dur, animate });
 
     let flown = !animate;
+    let vectorReady = false;   // calles de Mapbox cargadas en el encuadre final
     const reveal = () => {
       if (seq !== revealSeq || !flown) return;
       if (unit) {
-        if (!streetsReady) return;                       // esperamos las calles: no hay pin ni fondo todavía
+        // esperamos las calles: no hay pin ni fondo todavía
+        if (vector) {
+          if (!vectorReady) { vector.whenReady(() => { vectorReady = true; reveal(); }); return; }
+        } else if (!streetsReady) return;
         if (!unitLayer.getLayers().length) {
           // el pin del globo: icono SVG por propiedad ind (triángulo incluido), en su posición del geojson
           L.marker([unit.lat, unit.lon], {
@@ -164,7 +173,7 @@ export async function mountCountryMap(host, S, focus = null) {
 
   host.__mapKey = key;
   host.__mapLive = {
-    destroy() { clearTimeout(settleT); ro.disconnect(); map.remove(); },
+    destroy() { clearTimeout(settleT); ro.disconnect(); vector?.destroy(); map.remove(); },
     focus: (f, instant = false) => apply(f, instant),
   };
   apply(focus, true);
