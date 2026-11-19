@@ -20,7 +20,7 @@ const row = (label, value, chip) =>
 
 /**
  * hooks: onDiag(nombre), onDiagStep(±1), onSearch(term) → Promise<rows>, onFiltro({ periodo|sexo|rangoEdad }), onEstado(nombre),
- * onBack(), onZoom(±1), onFrame().
+ * onMunicipio(cve), onBack() (sube un nivel), onGo('pais'|'estado'), onZoom(±1), onFrame().
  */
 export function createExeCard(hooks) {
   const el = document.createElement('aside');
@@ -66,7 +66,7 @@ export function createExeCard(hooks) {
   const perSel = $('select[data-f="periodo"]');
 
   back.addEventListener('click', () => hooks.onBack());
-  crumbs.addEventListener('click', (e) => { if (e.target.closest('button[data-go]')) hooks.onBack(); });
+  crumbs.addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (b) hooks.onGo(b.dataset.go); });
   el.querySelectorAll('.exe-step').forEach((b) => b.addEventListener('click', () => hooks.onDiagStep(Number(b.dataset.step))));
   $('.ent-views').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-act]');
@@ -121,15 +121,24 @@ export function createExeCard(hooks) {
   });
   tilt.addEventListener('pointerleave', () => { for (const v of ['--ry', '--rx', '--mx']) tilt.style.removeProperty(v); });
 
-  const head = ({ accent, kick, name, periodo, estado }) => {
+  // path: niveles de arriba [{ go, label }] (México › Estado); sin niveles no hay ruta ni flecha
+  const head = ({ accent, kick, name, periodo, path = [] }) => {
     el.style.setProperty('--acc', accent);
     kicker.textContent = kick;
     title.textContent = name;
     when.textContent = periodo ? 'Corte ' + periodoLabel(periodo) : '';
-    back.hidden = !estado;
-    crumbs.hidden = !estado;
-    crumbs.innerHTML = estado ? '<button type="button" data-go="pais" title="Ir a México">México</button>' : '';
+    back.hidden = !path.length;
+    back.title = path.length ? 'Volver a ' + path[path.length - 1].label : '';
+    back.setAttribute('aria-label', back.title || 'Volver');
+    crumbs.hidden = !path.length;
+    crumbs.innerHTML = path.map((c) => `<button type="button" data-go="${c.go}" title="Ir a ${esc(c.label)}">${esc(c.label)}</button>`).join('<i aria-hidden="true">›</i>');
   };
+  // lista de municipios de la ficha de estado: cada fila lleva a su municipio (si tiene polígono)
+  const muniList = (munis) => (munis?.length ? `<h5 class="exe-sub">Municipios con más casos</h5>
+    <div class="cty-list exe-top">${munis.map((m) => `<p>${m.cve
+      ? `<button type="button" data-cve="${esc(m.cve)}"><i class="exe-chip" style="--c:${riskColor(m.risk)}" aria-hidden="true"></i>${esc(m.nombre)}</button>`
+      : `<span><i class="exe-chip" style="--c:${riskColor(m.risk)}" aria-hidden="true"></i>${esc(m.nombre)}</span>`}<b>${int(m.casos)}</b></p>`).join('')}</div>` : '');
+  const bindMunis = () => rows.querySelectorAll('button[data-cve]').forEach((b) => b.addEventListener('click', () => hooks.onMunicipio(b.dataset.cve)));
 
   return {
     el,
@@ -155,7 +164,7 @@ export function createExeCard(hooks) {
       const sorted = [...annotated].sort((a, b) => b._viralidad.casos - a._viralidad.casos);
       const altos = annotated.filter((r) => r._viralidad.risk >= 2).length;
       const first = sorted[0]?._viralidad;
-      head({ accent: 'var(--data-exe-accent)', kick: 'ExE · Diagnósticos', name: 'México', periodo, estado: false });
+      head({ accent: 'var(--data-exe-accent)', kick: 'ExE · Diagnósticos', name: 'México', periodo });
       rows.innerHTML = `
         <div class="cty-hero"><span class="cty-label">Casos del diagnóstico</span><strong class="cty-big">${int(total)}</strong>
           <span class="cty-delta">${esc(formatScaleLine(annotated[0]?._viralidad.scale))}</span></div>
@@ -171,9 +180,9 @@ export function createExeCard(hooks) {
       el.classList.add('on');
     },
     /** Nivel estado: sus casos, su escala de viralidad (color de la matriz) y su lugar en el país. */
-    showEstado({ periodo, nombre, row: r, rank, of }) {
+    showEstado({ periodo, nombre, row: r, rank, of, munis, munisStatus }) {
       const v = r?._viralidad;
-      head({ accent: v ? riskColor(v.risk) : 'var(--data-band-none)', kick: 'Estado · ExE', name: nombre, periodo, estado: true });
+      head({ accent: v ? riskColor(v.risk) : 'var(--data-band-none)', kick: 'Estado · ExE', name: nombre, periodo, path: [{ go: 'pais', label: 'México' }] });
       rows.innerHTML = v ? `
         <div class="cty-hero"><span class="cty-label">Casos del diagnóstico</span><strong class="cty-big">${int(v.casos)}</strong>
           <span class="cty-delta"><i class="exe-chip" style="--c:${riskColor(v.risk)}" aria-hidden="true"></i>Viralidad ${esc(RISK_LABELS[v.risk].toLowerCase())}</span></div>
@@ -183,9 +192,30 @@ export function createExeCard(hooks) {
           ${tile('var(--data-exe-risk-1)', 'list-numbers', 'Lugar nacional', `${rank} de ${of}`)}
           ${tile('var(--data-exe-risk-0)', 'chart-bar', 'Promedio por estado', int(v.scale.avg))}
         </div>
-        <div class="cty-list">${row('Probabilidad', v.probLabel, riskColor(v.risk))}${row('Importancia', v.impLabel)}${row('Percentil entre estados', pct(v.pctProb))}</div>`
+        <div class="cty-list">${row('Probabilidad', v.probLabel, riskColor(v.risk))}${row('Importancia', v.impLabel)}${row('Percentil entre estados', pct(v.pctProb))}</div>
+        ${muniList(munis)}`
         : '<div class="cty-hero"><span class="cty-label">Casos del diagnóstico</span><strong class="cty-big">0</strong></div>';
-      note.textContent = v ? '' : 'Este estado no tiene casos del diagnóstico en el corte.';
+      bindMunis();
+      note.textContent = !v ? 'Este estado no tiene casos del diagnóstico en el corte.' : munisStatus || 'Toca un municipio para ver su detalle.';
+      el.classList.add('on');
+    },
+    /** Nivel municipio: sus casos y su escala entre los municipios del estado. */
+    showMunicipio({ periodo, nombre, estadoNombre, row: r, rank, of, estadoCasos }) {
+      const v = r?._viralidad;
+      head({ accent: v ? riskColor(v.risk) : 'var(--data-band-none)', kick: 'Municipio · ExE', name: nombre, periodo,
+        path: [{ go: 'pais', label: 'México' }, { go: 'estado', label: estadoNombre }] });
+      rows.innerHTML = v ? `
+        <div class="cty-hero"><span class="cty-label">Casos del diagnóstico</span><strong class="cty-big">${int(v.casos)}</strong>
+          <span class="cty-delta"><i class="exe-chip" style="--c:${riskColor(v.risk)}" aria-hidden="true"></i>Viralidad ${esc(RISK_LABELS[v.risk].toLowerCase())} en el estado</span></div>
+        <div class="cty-tiles">
+          ${tile(riskColor(v.risk), 'flame', 'Escala', `${v.probLabel} · ${v.impLabel}`)}
+          ${tile('var(--data-exe-accent)', 'percentage', 'Parte del estado', estadoCasos ? pct((v.casos / estadoCasos) * 100) : '—')}
+          ${tile('var(--data-exe-risk-1)', 'list-numbers', 'Lugar en el estado', `${rank} de ${of}`)}
+          ${tile('var(--data-exe-risk-0)', 'chart-bar', 'Promedio por municipio', int(v.scale.avg))}
+        </div>
+        <div class="cty-list">${row('Probabilidad', v.probLabel, riskColor(v.risk))}${row('Importancia', v.impLabel)}${row('Nombre en la base', r.municipioinegi || '—')}</div>`
+        : '<div class="cty-hero"><span class="cty-label">Casos del diagnóstico</span><strong class="cty-big">0</strong></div>';
+      note.textContent = v ? '' : 'Este municipio no tiene casos del diagnóstico en el corte.';
       el.classList.add('on');
     },
   };

@@ -7,14 +7,29 @@ import { overlayPaint } from './map-theme.js';
 import { token, onModeChange } from './theme-tokens.js';
 import { hitArea } from './map-touch.js';
 
-const SRC = 'exe-ent', SRC_LABELS = 'exe-ent-labels';
-export const EXE_LAYERS = ['exe-ent-fill', 'exe-ent-line', 'exe-ent-hi', 'exe-ent-label'];
+const SRC = 'exe-ent', SRC_LABELS = 'exe-ent-labels', SRC_MUN = 'exe-mun', SRC_MUN_LABELS = 'exe-mun-labels';
+export const EXE_LAYERS = ['exe-ent-fill', 'exe-ent-line', 'exe-ent-hi', 'exe-ent-label', 'exe-mun-fill', 'exe-mun-line', 'exe-mun-hi', 'exe-mun-label'];
+const MUN_FILL = ['exe-mun-fill'];
+
+// municipios del estado elegido (fase 3): polígonos de /map/municipios.geojson con su fila de la base
+let munGeo = null;               // Promise del GeoJSON completo
+let mun = { estado: null, features: [] };   // features del estado con risk/casos ya puestos
+let munSelectedId = null, munHoverId = null;
+const loadMunGeo = () => (munGeo ||= getJson('/map/municipios.geojson').catch((e) => { munGeo = null; throw e; }));
+const cveId = (cve) => Number(String(cve).replace(/\D/g, '')) || 0;
+
+function bboxOf(geometry) {
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const walk = (c) => { if (typeof c[0] === 'number') { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); } else c.forEach(walk); };
+  walk(geometry.coordinates);
+  return [[w, s], [e, n]];
+}
 
 let base = null;            // FeatureCollection de los estados de México (sin datos ExE)
 let byName = new Map();     // normEnt(nombre) → feature
 let data = new Map();       // normEnt(nombre) → { casos, risk, v }
 let selectedId = null, hoverId = null;
-const hooks = { onPick() {}, onEmpty() {} };
+const hooks = { onPick() {}, onPickMunicipio() {}, onEmpty() {} };
 
 export function bindExeLayerHooks(next) { Object.assign(hooks, next || {}); }
 
@@ -52,8 +67,10 @@ function paint(map) {
   const color = riskColorExpr();
   const dim = selectedId != null;
   map.setPaintProperty('exe-ent-fill', 'fill-color', color);
+  // con los municipios encima, el estado elegido deja su relleno: solo queda su contorno resaltado
+  const munOn = mun.features.length > 0;
   map.setPaintProperty('exe-ent-fill', 'fill-opacity', ['case',
-    ['boolean', ['feature-state', 'selected'], false], 0.82,
+    ['boolean', ['feature-state', 'selected'], false], munOn ? 0 : 0.82,
     ['boolean', ['feature-state', 'hover'], false], 0.78,
     dim ? 0.22 : 0.62]);
   map.setPaintProperty('exe-ent-line', 'line-color', color);
@@ -62,6 +79,83 @@ function paint(map) {
     ['boolean', ['feature-state', 'selected'], false], 1,
     ['boolean', ['feature-state', 'hover'], false], 0.7, 0]);
   for (const [k, v] of Object.entries(overlayPaint()['ent-label'] || {})) map.setPaintProperty('exe-ent-label', k, v);
+  if (map.getLayer('exe-ent-label')) map.setLayoutProperty('exe-ent-label', 'visibility', munOn ? 'none' : 'visible');
+  if (!map.getLayer('exe-mun-fill')) return;
+  const dimMun = munSelectedId != null;
+  map.setPaintProperty('exe-mun-fill', 'fill-color', color);
+  map.setPaintProperty('exe-mun-fill', 'fill-opacity', ['case',
+    ['boolean', ['feature-state', 'selected'], false], 0.85,
+    ['boolean', ['feature-state', 'hover'], false], 0.8,
+    ['==', ['get', 'risk'], -1], dimMun ? 0.08 : 0.22,
+    dimMun ? 0.25 : 0.66]);
+  map.setPaintProperty('exe-mun-line', 'line-color', token('--map-mun-line'));
+  map.setPaintProperty('exe-mun-hi', 'line-color', token('--map-label'));
+  map.setPaintProperty('exe-mun-hi', 'line-opacity', ['case',
+    ['boolean', ['feature-state', 'selected'], false], 1,
+    ['boolean', ['feature-state', 'hover'], false], 0.7, 0]);
+  for (const [k, v] of Object.entries(overlayPaint()['mun-label'] || {})) map.setPaintProperty('exe-mun-label', k, v);
+}
+
+const munData = () => ({ type: 'FeatureCollection', features: mun.features });
+
+function addMun(map) {
+  if (map.getSource(SRC_MUN)) {
+    map.getSource(SRC_MUN).setData(munData());
+    map.getSource(SRC_MUN_LABELS).setData(labelsOf(munData()));
+    return;
+  }
+  map.addSource(SRC_MUN, { type: 'geojson', data: munData(), promoteId: 'id' });
+  map.addSource(SRC_MUN_LABELS, { type: 'geojson', data: labelsOf(munData()) });
+  // bajo el contorno y la etiqueta del estado, encima de su relleno
+  map.addLayer({ id: 'exe-mun-fill', type: 'fill', source: SRC_MUN, paint: { 'fill-opacity-transition': { duration: 400 } } }, 'exe-ent-line');
+  map.addLayer({ id: 'exe-mun-line', type: 'line', source: SRC_MUN, layout: { 'line-join': 'round' }, paint: { 'line-width': 0.7, 'line-opacity': 0.8 } }, 'exe-ent-line');
+  map.addLayer({ id: 'exe-mun-hi', type: 'line', source: SRC_MUN, layout: { 'line-join': 'round' }, paint: { 'line-width': 2.6, 'line-blur': 0.4 } }, 'exe-ent-line');
+  map.addLayer({
+    id: 'exe-mun-label', type: 'symbol', source: SRC_MUN_LABELS,
+    layout: {
+      'text-field': ['get', 'nombre'], 'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 6, 9, 10, 12], 'text-max-width': 6,
+    },
+    paint: { 'text-halo-width': 1.2, 'text-opacity': ['interpolate', ['linear'], ['zoom'], 6.4, 0, 7.2, 1] },
+  });
+  if (munSelectedId != null) map.setFeatureState({ source: SRC_MUN, id: munSelectedId }, { selected: true });
+}
+
+/**
+ * Municipios del estado con su fila (Map cve → fila anotada, de exe-muni-match.js). Sin estado, los quita.
+ * Devuelve las features del estado (para listas y encuadres).
+ */
+export async function setExeMunicipios(map, estado, byCve) {
+  munSelectedId = null; munHoverId = null;
+  if (!estado) { mun = { estado: null, features: [] }; if (map.getSource(SRC_MUN)) addMun(map); paint(map); return []; }
+  const geo = await loadMunGeo();
+  const key = normEnt(estado);
+  mun = {
+    estado,
+    features: geo.features.filter((f) => normEnt(f.properties.ent) === key).map((f) => {
+      const r = byCve?.get(f.properties.cve);
+      const v = r?._viralidad;
+      return { type: 'Feature', id: cveId(f.properties.cve), geometry: f.geometry,
+        properties: { id: cveId(f.properties.cve), cve: f.properties.cve, nombre: f.properties.nombre, risk: v ? v.risk : -1, casos: v ? v.casos : 0 } };
+    }),
+  };
+  if (!map.__exeOn || !map.getStyle()) return mun.features;
+  addMun(map);
+  paint(map);
+  return mun.features;
+}
+
+/** Polígonos de municipio del estado actual (los usa la ficha para nombres y encuadres). */
+export const exeMunFeatures = () => mun.features;
+
+/** Municipio elegido (por cve) o null: se resalta, los demás se atenúan. Devuelve su caja o null. */
+export function selectExeMunicipio(map, cve) {
+  if (munSelectedId != null && map.getSource(SRC_MUN)) map.setFeatureState({ source: SRC_MUN, id: munSelectedId }, { selected: false });
+  const f = cve ? mun.features.find((x) => x.properties.cve === cve) : null;
+  munSelectedId = f ? f.id : null;
+  if (f && map.getSource(SRC_MUN)) map.setFeatureState({ source: SRC_MUN, id: f.id }, { selected: true });
+  paint(map);
+  return f ? bboxOf(f.geometry) : null;
 }
 
 function add(map) {
@@ -106,13 +200,30 @@ function bind(map) {
     hoverId = null;
     map.getCanvas().style.cursor = '';
   });
+  map.on('mousemove', 'exe-mun-fill', (e) => {
+    const id = e.features?.[0]?.id;
+    if (id == null) return;
+    if (munHoverId !== id) {
+      if (munHoverId != null) map.setFeatureState({ source: SRC_MUN, id: munHoverId }, { hover: false });
+      munHoverId = id;
+      map.setFeatureState({ source: SRC_MUN, id }, { hover: true });
+    }
+  });
+  map.on('mouseleave', 'exe-mun-fill', () => {
+    if (munHoverId != null && map.getSource(SRC_MUN)) map.setFeatureState({ source: SRC_MUN, id: munHoverId }, { hover: false });
+    munHoverId = null;
+  });
+  // un clic: primero el municipio (si hay estado elegido), luego el estado; fuera de todo, se sube un nivel
   map.on('click', (e) => {
     if (!map.getLayer('exe-ent-fill')) return;
-    const hit = map.queryRenderedFeatures(hitArea(e.point), { layers: ['exe-ent-fill'] })[0];
     e.simiHandled = true;
+    const box = hitArea(e.point);
+    const m = map.getLayer('exe-mun-fill') && mun.features.length ? map.queryRenderedFeatures(box, { layers: MUN_FILL })[0] : null;
+    if (m) { hooks.onPickMunicipio(m.properties.cve); return; }
+    const hit = map.queryRenderedFeatures(box, { layers: ['exe-ent-fill'] })[0];
     if (hit) hooks.onPick(hit.properties.nombre); else hooks.onEmpty();
   });
-  map.on('style.load', () => { if (map.__exeOn && base) { add(map); } });
+  map.on('style.load', () => { if (map.__exeOn && base) { add(map); if (mun.features.length) addMun(map); paint(map); } });
   onModeChange(() => { if (map.__exeOn) paint(map); });
 }
 
@@ -129,8 +240,9 @@ export async function showExeLayers(map) {
 export function hideExeLayers(map) {
   map.__exeOn = false;
   for (const id of EXE_LAYERS) if (map.getLayer(id)) map.removeLayer(id);
-  for (const id of [SRC, SRC_LABELS]) if (map.getSource(id)) map.removeSource(id);
+  for (const id of [SRC, SRC_LABELS, SRC_MUN, SRC_MUN_LABELS]) if (map.getSource(id)) map.removeSource(id);
   selectedId = null; hoverId = null;
+  mun = { estado: null, features: [] }; munSelectedId = null; munHoverId = null;
   map.getCanvas().style.cursor = '';
 }
 

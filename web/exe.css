@@ -46,6 +46,8 @@
 .exe-chip { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:3px; vertical-align:-1px; background:var(--c);
   box-shadow:0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); }
 .exe-top p { align-items:center; }
+.exe-sub { margin:14px 0 4px; font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; color:var(--card-muted); font-weight:600; }
+.exe-top span { display:flex; align-items:center; min-height:32px; color:var(--card-muted); }
 .exe-top button { display:flex; align-items:center; min-height:32px; padding:0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
 .exe-top button:hover { text-decoration:underline; text-underline-offset:3px; }
 
