@@ -42,6 +42,8 @@ export function mapPaint() {
     'roads-highway': { 'line-color': t('--map-road-hwy') },
     'roads-main': { 'line-color': t('--map-road') },
     'roads-street': { 'line-color': t('--map-road-2') },
+    'rail-lines': { 'line-color': t('--map-rail') },
+    'transit-stops': { 'text-color': t('--map-transit'), 'text-halo-color': t('--map-road-halo') },
     'poi-labels': { 'text-color': poiColor(), 'text-halo-color': t('--map-road-halo') },
     'road-names': { 'text-color': t('--map-label'), 'text-halo-color': t('--map-road-halo') },
     'focus-line': { 'line-color': t('--map-focus-line') },

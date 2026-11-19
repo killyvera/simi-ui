@@ -215,6 +215,20 @@ const GLOBE_COUNTRY_STYLE = {
       filter: ['all', ['!=', ['get', 'type'], 'building:part'], ['==', ['get', 'underground'], 'false']],
       paint: { 'fill-opacity': 0 },
     },
+    // vias de tren, tren ligero y metro en superficie: linea delgada bajo las calles
+    {
+      id: 'rail-lines',
+      type: 'line',
+      source: 'streets',
+      'source-layer': 'road',
+      minzoom: 11,
+      filter: ['match', ['get', 'class'], ['major_rail', 'minor_rail'], true, false],
+      paint: {
+        'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 16, 2],
+        'line-dasharray': [3, 2],
+        'line-opacity': 0,
+      },
+    },
     {
       id: 'roads-casing',
       type: 'line',
@@ -270,6 +284,38 @@ const GLOBE_COUNTRY_STYLE = {
         'text-max-angle': 28,
       },
       paint: { 'text-halo-width': 2, 'text-halo-blur': 0.3, 'text-opacity': 0 },
+    },
+    // transporte: estaciones de metro, tren, tren ligero, teleferico y transbordador con el logo de su red cuando el sprite lo
+    // tiene (mexico-city-metro...); paradas de autobus solo muy de cerca. Sin accesos (entrance) ni bicicletas
+    {
+      id: 'transit-stops',
+      type: 'symbol',
+      source: 'streets',
+      'source-layer': 'transit_stop_label',
+      minzoom: 12,
+      filter: ['all',
+        ['!=', ['get', 'stop_type'], 'entrance'],
+        ['match', ['get', 'mode'],
+          ['metro_rail', 'light_rail', 'rail', 'tram', 'monorail', 'funicular', 'cable_car', 'ferry'], true,
+          'bus', ['>=', ['zoom'], 16],
+          false],
+      ],
+      layout: {
+        'icon-image': ['coalesce', ['image', ['get', 'network']], ['image', ['get', 'maki']], ['image', 'rail']],
+        'icon-size': ['match', ['get', 'mode'], 'bus', 0.8, 1],
+        // las capas de pines y etiquetas de encima se colocan primero y las taparian: el icono de estacion siempre se ve
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'text-field': ['step', ['zoom'], '', 13, ['coalesce', ['get', 'name_es'], ['get', 'name']]],
+        'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10.5, 18, 13],
+        'text-anchor': 'top',
+        'text-offset': [0, 0.9],
+        'text-max-width': 8,
+        'text-optional': true,
+        'symbol-sort-key': ['match', ['get', 'mode'], 'bus', 10, 0],
+      },
+      paint: { 'text-halo-width': 1.4, 'icon-opacity': 0, 'text-opacity': 0 },
     },
     // lugares de interes: icono del sprite de Mapbox y nombre del color de su categoria (POI_GROUPS); los mas relevantes primero
     {

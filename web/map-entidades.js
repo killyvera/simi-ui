@@ -40,6 +40,9 @@ const STREET_LAYERS = [
   ['roads-main', 'line-opacity', 1],
   ['roads-highway', 'line-opacity', 1],
   ['road-names', 'text-opacity', 1],
+  ['rail-lines', 'line-opacity', 0.9],
+  ['transit-stops', 'icon-opacity', 1],
+  ['transit-stops', 'text-opacity', 1],
   ['poi-labels', 'icon-opacity', 1],
   ['poi-labels', 'text-opacity', 1],
 ];
