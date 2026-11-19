@@ -307,6 +307,9 @@ html[data-ui-cards="2d"] .ent-views button.on i { filter:none; }
 .cty-mini .leaflet-control-attribution a { color:var(--card-accent); }
 /* calles de OpenStreetMap a nivel unidad: en oscuro, escala de grises teñida de azul marino (--tile-filter); en claro, su color natural */
 .cty-mini .rm-tiles { filter:var(--tile-filter); opacity:.6; }
+/* calles con el estilo Mapbox Standard (street-map.js): debajo de las capas de Leaflet */
+.cty-mini .rm-streets { position:absolute; inset:0; z-index:0; opacity:.85; }
+.cty-mini .rm-streets[hidden] { display:none; }
 /* icono de la unidad: punto del color de su banda con halo */
 .rm-pin span { display:block; width:16px; height:16px; box-sizing:border-box; border-radius:50%; background:var(--c); border:2px solid color-mix(in srgb, var(--hi) 90%, transparent); box-shadow:0 0 10px var(--c), 0 0 22px var(--c); }
 /* brillo difuminado del contorno del país (map-glow.js): trazo SVG con blur y fusión screen sobre el mapa */

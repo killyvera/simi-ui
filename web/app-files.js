@@ -12,7 +12,7 @@ self.SIMI_FILES = {
     '/radial-menu.js', '/stage.js', '/simi-lite.js', '/simi-springs.js', '/helmet.js', '/chat.js', '/chat-data.js', '/deck.js', '/kpi.js', '/kpi-data.js',
     '/summary.js', '/strategies.js', '/report-data.js', '/report-panel.js', '/report-sections.js', '/viz.js', '/voice.js', '/settings.js', '/themes.js', '/theme-tokens.js', '/ui-mode.js', '/map-theme.js',
     '/simi-input.js', '/simi-interaction-log.js', '/simi-scale.js',
-    '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/report-map.js', '/map-core.js', '/map-entidades.js', '/map-municipios.js', '/map-proteccion.js', '/map-competencia.js', '/map-buscador.js', '/map-touch.js',
+    '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/report-map.js', '/street-map.js', '/map-core.js', '/map-entidades.js', '/map-municipios.js', '/map-proteccion.js', '/map-competencia.js', '/map-buscador.js', '/map-touch.js',
     '/exe-mode.js', '/exe-api.js', '/exe-state.js', '/exe-virality.js', '/exe-layers.js', '/exe-card.js', '/exe-legend.js', '/exe-muni-match.js', '/exe-points.js',
     '/vendor/fuse/fuse.mjs',
   ],

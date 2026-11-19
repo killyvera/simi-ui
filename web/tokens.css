@@ -11,7 +11,8 @@
    Color de dato como texto o icono: --tone-text-l / --tone-icon-l (tope de luminosidad OKLab: oscurece sin cambiar el tono;
      1 en oscuro) y --ink-mix-pct (respaldo para navegadores sin sintaxis de color relativa).
    Mapa: --map-* (globo Mapbox, los lee map-theme.js; --map-water es el mar = fondo del estilo; --map-stars es un numero 0-1;
-     --map-cover es una lista), --tile-filter (filtro CSS de las teselas de Leaflet).
+     --map-cover es una lista), --tile-filter (filtro CSS de las teselas de Leaflet),
+     --street-preset (day|night del estilo Mapbox Standard de la ficha), --street-water y --street-green (sus colores).
    Muestras de Configuracion: --sw-bubbles y --sw-space (fondo de cada tema en el modo actual).
    Armazon (al final de cada bloque, seccion "armazon"):
      Tonos para mezclar: --hi (reflejo blanco), --fill (relleno translucido: blanco en oscuro, tinta en claro), --tint (borde
@@ -42,6 +43,8 @@
   --map-land: #1a2438; --map-water: #12182a; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
   --map-fog: rgb(186, 210, 235); --map-fog-high: rgb(36, 92, 223); --map-space: rgb(8, 10, 20); --map-stars: .7;
   --tile-filter: grayscale(1) brightness(.42) contrast(1.25) sepia(1) hue-rotate(175deg) saturate(2.6);
+
+  --street-preset: night; --street-water: var(--map-water); --street-green: var(--map-cover-park);
   /* globo: contorno de paises, terreno (vegetacion, nieve, relieve), cobertura del fondo "Colores" (bosque, matorral, pasto,
      cultivo, nieve; se lee con tokenList), calles, contorno del pais enfocado, municipios y radios de proteccion */
   --map-outline: #5a6a82; --map-terrain: #1f4257; --map-terrain-snow: #a9bcd8; --map-relief-hi: #7f9fd0; --map-relief-lo: #04070e;
@@ -234,6 +237,8 @@ html[data-theme="bubbles"][data-mode="light"] {
   --map-land: #f7f9fc; --map-water: #bfdcf5; --map-label: #1b2f4a; --map-label-halo: rgba(255, 255, 255, .9);
   --map-fog: rgb(233, 243, 255); --map-fog-high: rgb(169, 208, 245); --map-space: rgb(220, 235, 250); --map-stars: 0;
   --tile-filter: none;
+
+  --street-preset: day; --street-water: var(--map-water); --street-green: var(--map-cover-park);
   /* globo: contorno de paises, terreno (vegetacion, nieve, relieve), cobertura del fondo "Colores" (bosque, matorral, pasto,
      cultivo, nieve; se lee con tokenList), calles, contorno del pais enfocado, municipios y radios de proteccion */
   --map-outline: #9db2cc; --map-terrain: #d4e8dc; --map-terrain-snow: #ffffff; --map-relief-hi: #ffffff; --map-relief-lo: #4d6585;
@@ -426,6 +431,8 @@ html[data-theme="space"][data-mode="dark"] {
   --map-land: #1a2438; --map-water: #12182a; --map-label: #ffffff; --map-label-halo: rgba(8, 14, 26, .85);
   --map-fog: rgb(186, 210, 235); --map-fog-high: rgb(36, 92, 223); --map-space: rgb(8, 10, 20); --map-stars: .7;
   --tile-filter: grayscale(1) brightness(.42) contrast(1.25) sepia(1) hue-rotate(175deg) saturate(2.6);
+
+  --street-preset: night; --street-water: var(--map-water); --street-green: var(--map-cover-park);
   /* globo: contorno de paises, terreno (vegetacion, nieve, relieve), cobertura del fondo "Colores" (bosque, matorral, pasto,
      cultivo, nieve; se lee con tokenList), calles, contorno del pais enfocado, municipios y radios de proteccion */
   --map-outline: #5a6a82; --map-terrain: #1f4257; --map-terrain-snow: #a9bcd8; --map-relief-hi: #7f9fd0; --map-relief-lo: #04070e;
@@ -618,6 +625,8 @@ html[data-theme="space"][data-mode="light"] {
   --map-land: #fafafa; --map-water: #cad9e8; --map-label: #23262d; --map-label-halo: rgba(255, 255, 255, .9);
   --map-fog: rgb(240, 241, 244); --map-fog-high: rgb(210, 214, 222); --map-space: rgb(228, 230, 235); --map-stars: 0;
   --tile-filter: none;
+
+  --street-preset: day; --street-water: var(--map-water); --street-green: var(--map-cover-park);
   /* globo: contorno de paises, terreno (vegetacion, nieve, relieve), cobertura del fondo "Colores" (bosque, matorral, pasto,
      cultivo, nieve; se lee con tokenList), calles, contorno del pais enfocado, municipios y radios de proteccion */
   --map-outline: #b3b8c1; --map-terrain: #dde5dc; --map-terrain-snow: #ffffff; --map-relief-hi: #ffffff; --map-relief-lo: #5f646d;
