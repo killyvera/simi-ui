@@ -239,6 +239,33 @@ async function sentimiento(req, res) {
   }
 }
 
+// ExE diagnósticos: { q, params } → SQL armado en lib/exe-core.mjs → webhook n8n (N8N_EXE_URL). El SQL nunca viene del navegador.
+let exeCore;
+function exe(req, res) {
+  const chunks = []; let size = 0, tooBig = false;
+  req.on('data', (c) => {
+    size += c.length;
+    if (size > 8 * 1024) { tooBig = true; sendJson(res, 413, { error: 'cuerpo demasiado grande' }); req.destroy(); }
+    else chunks.push(c);
+  });
+  req.on('end', async () => {
+    if (tooBig) return;
+    if (!process.env.N8N_EXE_URL) return sendJson(res, 503, { error: 'ExE sin configurar (falta N8N_EXE_URL)' });
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return sendJson(res, 400, { error: 'el cuerpo no es JSON' }); }
+    if (!body || typeof body.q !== 'string') return sendJson(res, 400, { error: 'falta q' });
+    try {
+      exeCore = exeCore || await import(pathToFileURL(path.join(root, '..', 'netlify', 'functions', 'lib', 'exe-core.mjs')).href);
+      const { rows } = await exeCore.runExeQuery(body.q, body.params || {}, { url: process.env.N8N_EXE_URL });
+      sendJson(res, 200, { rows }, { 'Cache-Control': 'no-store' });
+    } catch (e) {
+      const status = e && (e.status === 400 || e.status === 504) ? e.status : 502;
+      if (status !== 400) console.error('[exe]', body.q, (e && e.message) || e);
+      sendJson(res, status, { error: status === 400 ? e.message : 'sin datos' });
+    }
+  });
+}
+
 http.createServer((req, res) => {
   let urlPath;
   try {
@@ -302,6 +329,14 @@ http.createServer((req, res) => {
       return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
     }
     return sentimiento(req, res);
+  }
+  if (urlPath === '/api/exe') {
+    if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
+    if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: 'método no permitido' });
+    if (req.headers.origin !== undefined && !ALLOWED_ORIGINS.has(req.headers.origin)) {
+      return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
+    }
+    return exe(req, res);
   }
   const file = path.join(root, urlPath === '/' ? 'home.html' : urlPath);
   if (file !== root && !file.startsWith(root + path.sep)) {
