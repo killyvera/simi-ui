@@ -25,6 +25,15 @@ const SECTIONS = [
     sync();
     addEventListener('themechange', sync);
     host.appendChild(list);
+    // tema glass: laboratorio optico para ajustar a mano la refraccion, el menisco, la aberracion cromatica, etc.
+    const lab = document.createElement('button');
+    lab.type = 'button'; lab.className = 'opt cfg-lab';
+    lab.innerHTML = '<i class="ti ti-flask ico" aria-hidden="true"></i><span class="tx"><b>Laboratorio óptico</b><small>Refracción, menisco, esfera 3D, aberración cromática, desenfoque y Fresnel</small></span><i class="ti ti-external-link ck" aria-hidden="true"></i>';
+    lab.addEventListener('click', async () => (await import('./glass-lab.js')).openLab());
+    const labSync = () => { lab.hidden = getTheme() !== 'glass'; };
+    labSync();
+    addEventListener('themechange', labSync);
+    host.appendChild(lab);
   } },
   { id: 'mode', title: 'Modo', icon: 'ti ti-sun-moon', render(host) {
     const list = document.createElement('div');

@@ -34,7 +34,7 @@ export const MIGRATED = [
   // modo ExE diagnosticos
   'exe.css', 'exe-mode.js', 'exe-api.js', 'exe-state.js', 'exe-virality.js', 'exe-layers.js', 'exe-card.js', 'exe-legend.js', 'exe-muni-match.js', 'exe-points.js',
   // tema Vidrio liquido
-  'liquid-glass.css', 'liquid-glass.js',
+  'liquid-glass.css', 'liquid-glass.js', 'glass-lab.js',
 ];
 
 // Archivos exentos (rutas relativas a web/). Los SVG embebidos en data: URLs se exentan por contenido, no por archivo.

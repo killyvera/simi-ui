@@ -391,6 +391,83 @@ html[data-theme="glass"] .rmenu-item:hover {
 }
 html[data-theme="glass"] .rmenu-item::before { display: none; }
 
+/* ---------- laboratorio optico (glass-lab.js): modos de la demo ----------
+   lg-classic: glassmorphism clasico (blur plano sin refraccion): sin arco de Fresnel, destello ni cupula.
+   lg-sphere: esfera refractiva 3D: el arco de Fresnel se cambia por la cupula (reflejo curvo que sigue a la luz, caustica
+   interna en el lado opuesto y halo de angulos rasantes de Schlick, que crece con R0 = ((1 − n) / (1 + n))²). */
+html[data-theme="glass"] { --schlick-f0: .034; --sphere-light-x: 50%; --sphere-light-y: 44%; --sphere-caustic-x: 50%; --sphere-caustic-y: 54%; }
+html[data-theme="glass"].lg-classic #globe :is(.ent-card .ent-tilt, .cl-card, .bus-panel)::before,
+html[data-theme="glass"].lg-classic #globe :is(.ent-card .ent-tilt, .cl-card, .bus-panel)::after { opacity: 0; }
+html[data-theme="glass"].lg-classic :is(.ent-panel, .cl-card, .bus-panel) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hi) 36%, transparent), 0 18px 36px -10px color-mix(in srgb, var(--lo) 24%, transparent);
+}
+html[data-theme="glass"].lg-sphere:not(.lg-classic) #globe .ent-card .ent-tilt::before,
+html[data-theme="glass"].lg-sphere:not(.lg-classic) #globe :is(.cl-card, .bus-panel)::before {
+  background:
+    radial-gradient(ellipse 48% 36% at var(--sphere-light-x) var(--sphere-light-y),
+      color-mix(in srgb, var(--hi) calc(76% * var(--fresnel)), transparent) 0%,
+      color-mix(in srgb, var(--hi) calc(22% * var(--fresnel)), transparent) 36%, transparent 70%),
+    radial-gradient(ellipse 54% 46% at var(--sphere-caustic-x) var(--sphere-caustic-y),
+      color-mix(in srgb, var(--lg-sky) calc(55% * var(--fresnel)), transparent) 0%,
+      color-mix(in srgb, var(--hi) calc(28% * var(--fresnel)), transparent) 32%, transparent 68%),
+    radial-gradient(ellipse 96% 96% at 50% 50%, transparent 54%,
+      color-mix(in srgb, var(--hi) calc((14% + var(--schlick-f0) * 220%) * var(--fresnel)), transparent) 82%,
+      color-mix(in srgb, var(--hi) calc((46% + var(--schlick-f0) * 300%) * var(--fresnel)), transparent) 96%,
+      color-mix(in srgb, var(--lg-sky) calc(62% * var(--fresnel)), transparent) 100%);
+}
+html[data-theme="glass"].lg-sphere:not(.lg-classic) :is(.ent-panel, .cl-card, .bus-panel) {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--hi) calc(55% * var(--fresnel)), transparent),
+    inset 0 0 26px color-mix(in srgb, var(--hi) calc(38% * var(--fresnel)), transparent),
+    inset 3px 4px 10px color-mix(in srgb, var(--hi) calc(95% * var(--fresnel)), transparent),
+    inset -4px -5px 14px color-mix(in srgb, var(--lg-sky) calc(52% * var(--fresnel)), transparent),
+    inset 0 0 42px color-mix(in srgb, var(--lo) 8%, transparent),
+    0 26px 50px -14px color-mix(in srgb, var(--lo) 24%, transparent);
+}
+
+/* trampa de Chromium: un elemento dentro de un contexto 3D (transform-style: preserve-3d) ignora su backdrop-filter, asi que la
+   lente, el blur y la atenuacion de las fichas no se pintaban (la ficha del pais, la de ExE, la leyenda y el buscador).
+   Con la lente activa las fichas se aplanan: la inclinacion 3D de la pieza se conserva, solo se pierde el relieve interno. */
+html[data-theme="glass"].lg-refract :is(.ent-tilt, .ent-panel, .cl-card, .cl-sheen, .bus-tilt, .bus-panel) { transform-style: flat; }
+
+/* panel flotante del laboratorio */
+.cfg-lab[hidden] { display: none; }
+.lg-lab {
+  position: fixed; left: 16px; bottom: 16px; z-index: 90; width: min(300px, calc(100vw - 32px));
+  color: var(--ink); background: var(--win-bg); box-shadow: var(--win-shadow);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--line); border-radius: 22px; font-size: 12px; overflow: hidden;
+  will-change: transform;
+}
+.lg-lab.dragging { cursor: grabbing; }
+.lab-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; cursor: grab; touch-action: none; user-select: none; }
+.lab-head > .ti { font-size: 18px; color: var(--accent); }
+.lab-ttl { flex: 1; display: flex; flex-direction: column; line-height: 1.2; }
+.lab-ttl b { font-size: 13px; }
+.lab-fps { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.lab-ic { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 0; color: var(--ink); background: var(--surface); cursor: pointer; }
+.lab-ic:hover { background: var(--surface-raised); }
+.lg-lab.collapsed .lab-min .ti { transform: rotate(-90deg); }
+.lg-lab.collapsed :is(.lab-body, .lab-foot) { display: none; }
+.lab-body { display: flex; flex-direction: column; gap: 11px; padding: 4px 14px 12px; max-height: min(64vh, 520px); overflow-y: auto; border-top: 1px solid var(--line); padding-top: 12px; }
+.lab-field { display: flex; flex-direction: column; gap: 6px; }
+.lab-field[hidden] { display: none; }
+.lab-lbl { display: flex; justify-content: space-between; gap: 8px; color: var(--ink-muted); font-weight: 500; }
+.lab-lbl output { color: var(--accent); font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+.lab-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 14px; background: var(--surface); }
+.lab-seg button { border: 0; padding: 6px 8px; border-radius: 11px; font: inherit; font-weight: 600; color: var(--ink-muted); background: transparent; cursor: pointer; }
+.lab-seg button.on { color: var(--accent-ink); background: var(--accent); }
+.lab-field input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+.lab-off > :not(.lab-field:first-child) { opacity: .4; pointer-events: none; }
+.lab-dim { opacity: .4; }
+.lab-map summary { cursor: pointer; color: var(--ink-muted); }
+.lab-map canvas { display: block; margin: 8px auto 4px; border-radius: 12px; border: 1px solid var(--line); image-rendering: pixelated; }
+.lab-map p { margin: 0; color: var(--ink-muted); font-size: 10.5px; }
+.lab-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.lab-reset { border: 0; background: none; padding: 0; font: inherit; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lab-reset:hover { color: var(--ink); }
+.lab-badge { color: var(--ink-muted); font-family: ui-monospace, Consolas, monospace; font-size: 10px; }
+
 /* ---------- accesibilidad ---------- */
 @media (prefers-reduced-transparency: reduce) {
   html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .rmenu-item, .win, .ent-panel, .cl-card, .bus-panel, .cp-card, .ah-ask, .ah-mic, .ah-send) {
