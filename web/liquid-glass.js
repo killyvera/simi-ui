@@ -7,7 +7,8 @@
 // Nada de esto corre fuera del tema glass, con transparencia reducida, contraste alto o movimiento reducido (el reflejo).
 
 const SELECTOR = '.ent-card .ent-tilt, .cl-card, .bus-panel, .rmenu-item, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .chatBar, .voiceBar, .chatBar button, .ah-ask, .ah-mic, .ah-send';
-const REFRACT = '.rmenu-item, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .ent-panel, .cl-card, .bus-panel, .cp-card';   // controles chicos y paneles del mapa (estos con lente gruesa)
+// todo lo que es vidrio lleva la lente del laboratorio: controles chicos, barras de chat/voz, chips y paneles (estos con lente gruesa)
+const REFRACT = '.rmenu-item, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .ent-panel, .cl-card, .bus-panel, .cp-card, .chatBar, .voiceBar, .chatChips .chip, .ah-ask, .ah-mic, .ah-send, .lg-lab';
 const NS = 'http://www.w3.org/2000/svg';
 
 const isGlass = () => document.documentElement.dataset.theme === 'glass';
@@ -265,20 +266,13 @@ function ensureSvg() {
 
 // paneles grandes (fichas, leyenda, buscador) y controles chicos usan el mismo motor con valores de la demo:
 // tarjeta = bisel 36 px, refraccion 36, dispersion 14 %, blur 1 px; controles = bisel 30 % del lado menor, blur 0.4 px
-const CARDS = '.ent-panel, .cl-card, .bus-panel';
-const MAX_FILTERS = 40;   // cada alto distinto de ficha crea un filtro: se descartan los mas viejos
+const CARDS = '.ent-panel, .cl-card, .bus-panel, .lg-lab';
+const MAX_FILTERS = 80;   // cada tamaño distinto crea un filtro: se descartan los mas viejos sin uso
 const blurOf = (thick) => (thick ? optics.blur : optics.blur * 0.4).toFixed(2);
 const set = (el, attrs) => { for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v)); return el; };
 const fe = (name, attrs) => set(document.createElementNS(NS, name), attrs);
 
 function filterFor(w, h, radius, thick = false, animate = true) {
-  const key = `${w}x${h}x${radius}${thick ? 't' : ''}${mapSig()}`;
-  if (filters.has(key)) return filters.get(key).id;
-  if (filters.size >= MAX_FILTERS) {
-    const [oldKey, old] = filters.entries().next().value;
-    filters.delete(oldKey);
-    svg?.querySelector(`#${CSS.escape(old.id)}`)?.remove();
-  }
   // tarjetas: los valores del laboratorio tal cual; controles chicos: bisel proporcional al lado menor y refraccion
   // proporcional (con la de fabrica, 36, dan los mismos valores de antes), dispersion x1.15 como la gota de la demo
   const k = optics.refraction / 36;
@@ -286,6 +280,20 @@ function filterFor(w, h, radius, thick = false, animate = true) {
   const base = thick ? optics.refraction : Math.min(26, Math.max(12, Math.min(w, h) * 0.42)) * k;
   const chroma = (optics.chroma / 100) * (thick ? 1 : 1.15);
   const scales = [base * (1 + chroma), base, Math.max(0, base * (1 - chroma))];
+  const key = `${w}x${h}x${radius}${thick ? 't' : ''}${mapSig()}`;
+  if (filters.has(key)) return filters.get(key).id;
+  // se descartan los mas viejos que YA NADIE USA: si se borra el filtro de una ficha visible, Chromium ignora todo su
+  // backdrop-filter (sin lente ni desenfoque) y la ficha se queda distinta a las demas
+  if (filters.size >= MAX_FILTERS) {
+    const used = new Set();
+    for (const el of watched) if (el.isConnected) used.add((el.style.backdropFilter.match(/#([\w-]+)/) || [])[1]);
+    for (const [k, old] of filters) {
+      if (filters.size < MAX_FILTERS) break;
+      if (used.has(old.id)) continue;
+      filters.delete(k);
+      svg?.querySelector(`#${CSS.escape(old.id)}`)?.remove();
+    }
+  }
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   canvas.getContext('2d').putImageData(new ImageData(lensMapData(w, h, radius, bezel, Math.max(1, scales[0]), optics.physics, optics.ior), w, h), 0, 0);
@@ -331,14 +339,11 @@ function materialize(disps, targets) {
 const ro = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => { for (const e of entries) applyLens(e.target); }) : null;
 
 function applyLens(el, animate = true) {
-  // con las cartas en 2D (Configuracion) los botones de vista del mapa no llevan vidrio: tampoco lente
-  const flat = document.documentElement.dataset.uiCards === '2d' && el.closest('.ent-views');
-  if (!refractOn() || flat) { el.style.removeProperty('backdrop-filter'); return; }
+  if (!refractOn()) { el.style.removeProperty('backdrop-filter'); return; }
   // tamaño del layout (pixeles locales del elemento, que son los del filtro): sin la inclinacion 3D ni el resorte de scale
   const w = el.offsetWidth, h = el.offsetHeight;
   const thick = el.matches(CARDS);
-  const max = thick ? 1100 : 420;
-  if (w < 16 || h < 16 || w > max || h > max) { el.style.removeProperty('backdrop-filter'); return; }
+  if (w < 16 || h < 16 || w > 1100 || h > 1100) { el.style.removeProperty('backdrop-filter'); return; }
   const radius = Math.round(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0);
   // paneles: atenuacion adaptable segun el modo (oscurece el mapa en oscuro, lo aclara en claro) para que el texto se lea
   // la atenuacion la decide liquid-glass.css (--lg-dim segun modo y fondo del mapa): mismo valor con o sin lente

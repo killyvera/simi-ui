@@ -317,37 +317,39 @@ html[data-theme="glass"] {
   --fresnel: .85;
   --lg-sky: color-mix(in srgb, var(--hi) 62%, var(--accent));   /* celeste de los halos (sky-200 de la demo) */
 }
-html[data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel) {
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--hi) 16%, transparent) 0%, color-mix(in srgb, var(--hi) 3%, transparent) 48%, color-mix(in srgb, var(--hi) 11%, transparent) 100%),
-    var(--lg-card-clear);
-  border-color: transparent;
+/* UNA sola superficie para todo panel de vidrio (fichas del mapa, leyendas, buscador y el laboratorio): canto fino y luz de
+   1 px, sin velos blancos difusos, para que lo de detras se vea nitido y la lente (refraccion, menisco, aberracion) se note
+   igual en todas. El arco de Fresnel y el destello (abajo) escalan con --fresnel del laboratorio. */
+html[data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel, .lg-lab) {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--hi) 15%, transparent), color-mix(in srgb, var(--hi) 5%, transparent));
+  border: 1px solid color-mix(in srgb, var(--hi) 14%, transparent);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--hi) calc(42% * var(--fresnel)), transparent),
-    inset 2px 2.5px 4px color-mix(in srgb, var(--hi) calc(92% * var(--fresnel)), transparent),
-    inset 6px 8px 18px -4px color-mix(in srgb, var(--hi) calc(30% * var(--fresnel)), transparent),
-    inset -2px -2.5px 5px color-mix(in srgb, var(--hi) calc(62% * var(--fresnel)), transparent),
-    inset -8px -10px 20px -6px color-mix(in srgb, var(--lg-sky) calc(34% * var(--fresnel)), transparent),
-    inset 0 0 22px color-mix(in srgb, var(--lo) 4%, transparent),
-    0 26px 50px -14px color-mix(in srgb, var(--lo) 24%, transparent),
-    0 10px 22px -8px color-mix(in srgb, var(--lo) 14%, transparent);
+    inset 1px 1px 0 color-mix(in srgb, var(--hi) calc(45% * var(--fresnel)), transparent),
+    inset -1px -1px 0 color-mix(in srgb, var(--hi) calc(11% * var(--fresnel)), transparent),
+    inset 0 0 22px color-mix(in srgb, var(--hi) 5%, transparent),
+    0 18px 50px color-mix(in srgb, var(--lo) 50%, transparent);
 }
-html[data-theme="glass"] :is(.ent-panel, .cl-card):hover { box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--hi) calc(48% * var(--fresnel)), transparent),
-    inset 2px 2.5px 4px color-mix(in srgb, var(--hi) calc(96% * var(--fresnel)), transparent),
-    inset 6px 8px 18px -4px color-mix(in srgb, var(--hi) calc(34% * var(--fresnel)), transparent),
-    inset -2px -2.5px 5px color-mix(in srgb, var(--hi) calc(66% * var(--fresnel)), transparent),
-    inset -8px -10px 20px -6px color-mix(in srgb, var(--lg-sky) calc(38% * var(--fresnel)), transparent),
-    inset 0 0 22px color-mix(in srgb, var(--lo) 4%, transparent),
-    0 30px 56px -14px color-mix(in srgb, var(--lo) 28%, transparent),
-    0 12px 24px -8px color-mix(in srgb, var(--lo) 16%, transparent); }
+html[data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel, .lg-lab):hover {
+  box-shadow:
+    inset 1px 1px 0 color-mix(in srgb, var(--hi) calc(55% * var(--fresnel)), transparent),
+    inset -1px -1px 0 color-mix(in srgb, var(--hi) calc(14% * var(--fresnel)), transparent),
+    inset 0 0 22px color-mix(in srgb, var(--hi) 7%, transparent),
+    0 22px 56px color-mix(in srgb, var(--lo) 55%, transparent);
+}
+html[data-theme="glass"][data-mode="light"] :is(.ent-panel, .cl-card, .bus-panel, .lg-lab) { border-color: color-mix(in srgb, var(--hi) 55%, transparent); }
+html[data-theme="glass"] :is(.ent-sheen, .cl-sheen) { display: none; }
 /* la ficha del pais tenia un velo casi opaco en los bordes (card-lo 92 %): en vidrio solo queda el brillo de arriba */
+/* el minimapa de fondo de la ficha (.cty-mini: Leaflet + calles de Mapbox, nitido y al 85 %) se pinta ENCIMA del
+   backdrop-filter: tapaba la lente, el desenfoque y la aberracion del mapa real de detras. En vidrio ese mapa de
+   detras ya es el fondo; solo se conserva la portada de nivel unidad (chica, enmascarada, con el pin) */
+html[data-theme="glass"] .ent-card .cty-mini:not(.is-unit) { visibility: hidden; opacity: 0 !important; animation: none; }
 html[data-theme="glass"] .ent-card.has-mini .ent-panel::after { background: radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--hi) 18%, transparent), transparent 50%); }
 
 /* arco de Fresnel (menisco) y destello especular: en la ficha van en .ent-tilt (no se mueven con el scroll de ExE) */
 html[data-theme="glass"] #globe :is(.ent-card .ent-tilt, .cl-card, .bus-panel) { position: relative; }
 html[data-theme="glass"] #globe .ent-card .ent-tilt::before,
-html[data-theme="glass"] #globe :is(.cl-card, .bus-panel)::before {
+html[data-theme="glass"] #globe :is(.cl-card, .bus-panel)::before,
+html[data-theme="glass"] .lg-lab::before {
   content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none; border-radius: 18px;
   background: linear-gradient(152deg,
     color-mix(in srgb, var(--hi) calc(50% * var(--fresnel)), transparent) 0%,
@@ -356,13 +358,26 @@ html[data-theme="glass"] #globe :is(.cl-card, .bus-panel)::before {
     color-mix(in srgb, var(--hi) calc(28% * var(--fresnel)), transparent) 100%);
 }
 html[data-theme="glass"] #globe .ent-card .ent-tilt::after,
-html[data-theme="glass"] #globe :is(.cl-card, .bus-panel)::after {
+html[data-theme="glass"] #globe :is(.cl-card, .bus-panel)::after,
+html[data-theme="glass"] .lg-lab::after {
   content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none; border-radius: 18px;
   background: radial-gradient(circle 175px at var(--lx, 30%) var(--ly, 25%),
     color-mix(in srgb, var(--hi) calc(48% * var(--fresnel)), transparent) 0%,
     color-mix(in srgb, var(--hi) calc(14% * var(--fresnel)), transparent) 38%,
     transparent 74%);
   mix-blend-mode: overlay;
+}
+/* RAIZ de "la ficha de Reporte de ventas sin efectos": en la ficha el destello va en .ent-tilt, HERMANO del panel con
+   backdrop-filter. Un hijo con mix-blend-mode obliga a Chromium a aislar el grupo .ent-card (z-index 4), y ese grupo pasa a
+   ser la raiz del backdrop del panel: el panel solo "ve" el interior vacio de la ficha, asi que lente, desenfoque y
+   aberracion no tenian nada que filtrar y el mapa se veia nitido. Aqui el destello se mezcla normal (alfa mas bajo para
+   el mismo brillo). En .cl-card, .bus-panel y el laboratorio no pasa: el destello es hijo del propio elemento filtrado. */
+html[data-theme="glass"] #globe .ent-card .ent-tilt::after {
+  mix-blend-mode: normal;
+  background: radial-gradient(circle 175px at var(--lx, 30%) var(--ly, 25%),
+    color-mix(in srgb, var(--hi) calc(22% * var(--fresnel)), transparent) 0%,
+    color-mix(in srgb, var(--hi) calc(6% * var(--fresnel)), transparent) 38%,
+    transparent 74%);
 }
 /* texto con el halo adaptable de la demo */
 html[data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel) { text-shadow: 0 1px 12px color-mix(in srgb, var(--lo) 62%, transparent); }
@@ -396,13 +411,13 @@ html[data-theme="glass"] .rmenu-item::before { display: none; }
    lg-sphere: esfera refractiva 3D: el arco de Fresnel se cambia por la cupula (reflejo curvo que sigue a la luz, caustica
    interna en el lado opuesto y halo de angulos rasantes de Schlick, que crece con R0 = ((1 − n) / (1 + n))²). */
 html[data-theme="glass"] { --schlick-f0: .034; --sphere-light-x: 50%; --sphere-light-y: 44%; --sphere-caustic-x: 50%; --sphere-caustic-y: 54%; }
-html[data-theme="glass"].lg-classic #globe :is(.ent-card .ent-tilt, .cl-card, .bus-panel)::before,
-html[data-theme="glass"].lg-classic #globe :is(.ent-card .ent-tilt, .cl-card, .bus-panel)::after { opacity: 0; }
-html[data-theme="glass"].lg-classic :is(.ent-panel, .cl-card, .bus-panel) {
+html[data-theme="glass"].lg-classic :is(#globe .ent-card .ent-tilt, #globe .cl-card, #globe .bus-panel, .lg-lab)::before,
+html[data-theme="glass"].lg-classic :is(#globe .ent-card .ent-tilt, #globe .cl-card, #globe .bus-panel, .lg-lab)::after { opacity: 0; }
+html[data-theme="glass"].lg-classic :is(.ent-panel, .cl-card, .bus-panel, .lg-lab) {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--hi) 36%, transparent), 0 18px 36px -10px color-mix(in srgb, var(--lo) 24%, transparent);
 }
 html[data-theme="glass"].lg-sphere:not(.lg-classic) #globe .ent-card .ent-tilt::before,
-html[data-theme="glass"].lg-sphere:not(.lg-classic) #globe :is(.cl-card, .bus-panel)::before {
+html[data-theme="glass"].lg-sphere:not(.lg-classic) :is(#globe .cl-card, #globe .bus-panel, .lg-lab)::before {
   background:
     radial-gradient(ellipse 48% 36% at var(--sphere-light-x) var(--sphere-light-y),
       color-mix(in srgb, var(--hi) calc(76% * var(--fresnel)), transparent) 0%,
@@ -415,7 +430,7 @@ html[data-theme="glass"].lg-sphere:not(.lg-classic) #globe :is(.cl-card, .bus-pa
       color-mix(in srgb, var(--hi) calc((46% + var(--schlick-f0) * 300%) * var(--fresnel)), transparent) 96%,
       color-mix(in srgb, var(--lg-sky) calc(62% * var(--fresnel)), transparent) 100%);
 }
-html[data-theme="glass"].lg-sphere:not(.lg-classic) :is(.ent-panel, .cl-card, .bus-panel) {
+html[data-theme="glass"].lg-sphere:not(.lg-classic) :is(.ent-panel, .cl-card, .bus-panel, .lg-lab) {
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--hi) calc(55% * var(--fresnel)), transparent),
     inset 0 0 26px color-mix(in srgb, var(--hi) calc(38% * var(--fresnel)), transparent),
@@ -428,7 +443,7 @@ html[data-theme="glass"].lg-sphere:not(.lg-classic) :is(.ent-panel, .cl-card, .b
 /* trampa de Chromium: un elemento dentro de un contexto 3D (transform-style: preserve-3d) ignora su backdrop-filter, asi que la
    lente, el blur y la atenuacion de las fichas no se pintaban (la ficha del pais, la de ExE, la leyenda y el buscador).
    Con la lente activa las fichas se aplanan: la inclinacion 3D de la pieza se conserva, solo se pierde el relieve interno. */
-html[data-theme="glass"].lg-refract :is(.ent-tilt, .ent-panel, .cl-card, .cl-sheen, .bus-tilt, .bus-panel) { transform-style: flat; }
+html[data-theme="glass"].lg-refract :is(.ent-tilt, .ent-panel, .cl-card, .cl-sheen, .bus-tilt, .bus-panel, .ah-tilt, .ah-ask) { transform-style: flat; }
 
 /* panel flotante del laboratorio */
 .cfg-lab[hidden] { display: none; }
@@ -440,6 +455,7 @@ html[data-theme="glass"].lg-refract :is(.ent-tilt, .ent-panel, .cl-card, .cl-she
   will-change: transform;
 }
 .lg-lab.dragging { cursor: grabbing; }
+.lg-lab::before, .lg-lab::after { border-radius: inherit !important; }
 .lab-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; cursor: grab; touch-action: none; user-select: none; }
 .lab-head > .ti { font-size: 18px; color: var(--accent); }
 .lab-ttl { flex: 1; display: flex; flex-direction: column; line-height: 1.2; }
