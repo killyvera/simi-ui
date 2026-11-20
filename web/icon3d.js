@@ -10,6 +10,7 @@
 // Los tokens (acento, luces --icon3d-*) se vuelven a leer al cambiar de tema o de modo (onModeChange); dispose() suelta el aviso.
 import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import { FOLLOW_POINTER } from './ui-mode.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getText } from './assets.js';
@@ -118,7 +119,7 @@ export function createIcons3D(canvas, slots) {
       ic.tilt.set(near ? x : 0, near ? y : 0);
     }
   };
-  addEventListener('pointermove', onMove);
+  if (FOLLOW_POINTER) addEventListener('pointermove', onMove);   // interfaz tactil: los iconos no se ladean hacia el puntero
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let raf = 0, t0 = 0, last = 0, delay = 0, stagger = 0.11, dur = 0.9;

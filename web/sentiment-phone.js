@@ -21,6 +21,7 @@ import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { FOLLOW_POINTER } from './ui-mode.js';
 
 const D = 1400;                 // perspectiva (px): la camara de three queda a esta distancia y con f = D, igual que CSS
 const BASE = { rx: 1.5, ry: -8 };
@@ -266,7 +267,7 @@ export function createPhone(host, { reduced = false, gl: wantGl = true } = {}) {
     wake();
   };
   const onLeave = () => { ptr = { x: 0, y: 0 }; wake(); };
-  if (!reduced) {
+  if (!reduced && FOLLOW_POINTER) {   // interfaz tactil: el celular no se inclina hacia el puntero
     addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('mouseleave', onLeave);
   }

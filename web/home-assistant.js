@@ -8,7 +8,7 @@
 //   home.reveal({ onAvatar(k) })  cuando Simi ya cargo: espera los iconos y hace la entrada; onAvatar(1) = presenta a Simi
 //                                 con animacion, onAvatar(0) = mostrarla sin animacion
 import { createIcons3D } from './icon3d.js';
-import { use3D, onUiChange } from './ui-mode.js';
+import { use3D, onUiChange, FOLLOW_POINTER } from './ui-mode.js';
 
 export function createAssistantHome({ items = [], onSelect = () => {}, onAsk = () => {}, onListen = () => {} } = {}) {
   const el = document.createElement('section');
@@ -55,7 +55,7 @@ export function createAssistantHome({ items = [], onSelect = () => {}, onAsk = (
   // cada pieza se inclina hacia el puntero y el brillo la sigue, igual que .cl-card (pieza 'input' de ui-mode.js: en 2D queda quieta)
   for (const node of el.querySelectorAll('.ah-3d')) {
     node.addEventListener('pointermove', (e) => {
-      if (!use3D('input')) return;
+      if (!FOLLOW_POINTER || !use3D('input')) return;
       const r = node.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width - 0.5;
       const y = (e.clientY - r.top) / r.height - 0.5;

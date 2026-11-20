@@ -24,6 +24,7 @@ let munis = { estado: null, rows: [], byCve: new Map(), cveOf: new Map(), status
 let points = { viz: null, list: [] };   // puntos de la vista actual (CP, unidad o calor)
 let punto = null;                        // punto elegido (su ficha)
 let unidadIdx = null;
+let leaving = false;   // exit() en curso: los cambios de nivel que hace no repintan
 let seq = 0, munSeq = 0, ptSeq = 0, detSeq = 0;   // la respuesta de una consulta vieja no pisa la de una nueva
 const RANGOS_EDAD = ['0-17', '18-25', '26-35', '36-50', '50+'];
 const SEXO_LABEL = { MUJER: 'Mujer', HOMBRE: 'Hombre', INTERSEXUAL: 'Intersexual' };
@@ -143,7 +144,7 @@ function build() {
     onEmpty: () => up(),
   });
   onExe((s, changed) => {
-    if (!host?.inExe()) return;
+    if (!host?.inExe() || leaving) return;
     const datos = changed.some((k) => ['diagnostico', 'periodo', 'sexo', 'rangoEdad'].includes(k));
     const nivel = changed.includes('estado') || changed.includes('municipio');
     const vizCambio = changed.includes(s.estado ? 'geoViz' : 'paisViz');
@@ -390,7 +391,12 @@ function exit() {
   munis = { estado: null, rows: [], byCve: new Map(), cveOf: new Map(), status: '' };
   points = { viz: null, list: [] };
   punto = null;
-  setExe({ estado: null, municipio: null });
+  // al salir desde un estado, soltar el nivel no debe repintar (ni volver a mostrar) la ficha ExE encima de la de ventas
+  leaving = true;
+  try { setExe({ estado: null, municipio: null }); } finally { leaving = false; }
+  selectExeEstado(host.map, null);
+  selectExeMunicipio(host.map, null);
+  setExeMunicipios(host.map, null);   // lo que hacia el repintado al soltar el estado: fuera los municipios del estado
   host.exit();
 }
 

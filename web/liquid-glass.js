@@ -6,10 +6,13 @@
 //    Los demas navegadores se quedan con el blur + saturacion de liquid-glass.css.
 // Nada de esto corre fuera del tema glass, con transparencia reducida, contraste alto o movimiento reducido (el reflejo).
 
-const SELECTOR = '.ent-card .ent-tilt, .cl-card, .bus-panel, .rmenu-item, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .chatBar, .voiceBar, .chatBar button, .ah-ask, .ah-mic, .ah-send';
-// todo lo que es vidrio lleva la lente del laboratorio: controles chicos, barras de chat/voz, chips y paneles (estos con lente gruesa)
-const REFRACT = '.rmenu-item, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .ent-panel, .cl-card, .bus-panel, .cp-card, .chatBar, .voiceBar, .chatChips .chip, .ah-ask, .ah-mic, .ah-send, .lg-lab';
+const SELECTOR = '.ent-card .ent-tilt, .cl-card, .bus-panel, .rmenu-item, #globe > button, #globe > .globe-modes, .ent-views button, .deck-btn, .chatBar, .voiceBar, .chatBar button, .ah-ask, .ah-mic, .ah-send';
+// lente del laboratorio (refraccion SVG) solo en paneles y barras anchas. Los controles chicos (botones redondos, chips, menu
+// radial, columna de vistas) llevan el vidrio con blur CSS de liquid-glass.css: en 48 px la refraccion casi no se ve y eran 32
+// filtros SVG de 3 pasadas que Chromium recalcula en CADA cuadro en que algo cambia en pantalla (medido: 30 fps -> 42 fps sin ellos)
+const REFRACT = '#globe > .globe-modes, .ent-panel, .cl-card, .bus-panel, .chatBar, .voiceBar, .ah-ask, .lg-lab';
 const NS = 'http://www.w3.org/2000/svg';
+import { FOLLOW_POINTER } from './ui-mode.js';
 
 const isGlass = () => document.documentElement.dataset.theme === 'glass';
 const mq = (q) => { try { return matchMedia(q).matches; } catch (e) { return false; } };
@@ -18,8 +21,8 @@ const isChromium = () => {
   try { return !!(navigator.userAgentData?.brands?.some((b) => /Chromium/i.test(b.brand)) || window.chrome); } catch (e) { return false; }
 };
 
-// ---- reflejo que sigue al puntero (un solo listener, delegado) ----
-addEventListener('pointermove', (e) => {
+// ---- reflejo que sigue al puntero (un solo listener, delegado); apagado en la interfaz tactil (ui-mode.js FOLLOW_POINTER) ----
+if (FOLLOW_POINTER) addEventListener('pointermove', (e) => {
   if (!isGlass() || mq('(prefers-reduced-motion: reduce)')) return;
   const el = e.target?.closest?.(SELECTOR);
   if (!el) return;
@@ -40,7 +43,7 @@ addEventListener('pointerdown', (e) => {   // en tactil no hay pointermove previ
 }, { passive: true });
 
 // ---- la luz del toque se extiende a los vidrios vecinos (mismo grupo: columna de vistas, menu radial, barra) ----
-const GROUPS = '.ent-views, .rmenu, .chatBar, .ah-ask, .country-picker, .exe-viz';
+const GROUPS = '.ent-views, .globe-modes, .rmenu, .chatBar, .ah-ask, .country-picker, .exe-viz';
 function lightNeighbors(el) {
   if (mq('(prefers-reduced-motion: reduce)')) return;
   const group = el.closest(GROUPS);
@@ -67,7 +70,7 @@ addEventListener('blur', () => document.documentElement.classList.add('lg-away')
 addEventListener('focus', () => document.documentElement.classList.remove('lg-away'));
 
 // ---- los brillos responden a la inclinacion del dispositivo (pantallas tactiles; sin pedir permisos) ----
-if (typeof DeviceOrientationEvent !== 'undefined' && mq('(pointer: coarse)')) {
+if (FOLLOW_POINTER && typeof DeviceOrientationEvent !== 'undefined' && mq('(pointer: coarse)')) {
   let raf = 0;
   addEventListener('deviceorientation', (e) => {
     if (!isGlass() || mq('(prefers-reduced-motion: reduce)') || e.gamma == null) return;
@@ -379,7 +382,7 @@ let pending = 0;
 const schedule = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; scan(); }); };
 
 let domeRaf = 0;
-addEventListener('pointermove', (e) => {
+if (FOLLOW_POINTER) addEventListener('pointermove', (e) => {
   if (domeRaf || optics.physics !== 'sphere' || !isGlass()) return;
   const { clientX, clientY } = e;
   domeRaf = requestAnimationFrame(() => {

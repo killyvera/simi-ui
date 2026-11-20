@@ -220,9 +220,11 @@ export function createHelmet(fit, { margin = 1.0, lower = 0.02, tilt = 25 } = {}
         white.envMap = galaxy; white.envMapIntensity = 0.5; white.needsUpdate = true;
       }
     },
-    /** llamar cada cuadro */
-    update(dt) {
-      time += dt;
+    /** llamar cada cuadro. cycleT (s, opcional): reloj del bucle de 4 s del video del mapa (simi-video.js); con el, los pulsos
+     *  usan periodos que dividen 4 s y la galaxia queda quieta, asi el casco se repite igual en el video y en el 3D. */
+    update(dt, cycleT) {
+      const looped = cycleT !== undefined;
+      time = looped ? cycleT : time + dt;
       t += (target - t) * (1 - Math.exp(-dt * 5));
       if (Math.abs(target - t) < 0.002) t = target;
       group.visible = t > 0.003;
@@ -231,10 +233,11 @@ export function createHelmet(fit, { margin = 1.0, lower = 0.02, tilt = 25 } = {}
       group.scale.setScalar(Math.max(0.001, 0.5 + 0.5 * easeOutBack(Math.min(1, t))));
       const o = Math.min(1, t * 1.3);
       glassMat.uniforms.uOpacity.value = o;
-      glassMat.uniforms.uTime.value = time;
+      glassMat.uniforms.uTime.value = looped ? 0 : time;
       for (const m of fadeMats) m.opacity = o;
+      const wr = looped ? Math.PI : 2.6, wb = looped ? Math.PI / 2 : 1.7;
       for (const b of buttons) {   // luz ligera: el rojo late despacio, los azules respiran con desfase
-        const pulse = b.red ? 0.45 + 0.55 * Math.max(0, Math.sin(time * 2.6)) : 0.72 + 0.28 * Math.sin(time * 1.7 + b.k * 1.3);
+        const pulse = b.red ? 0.45 + 0.55 * Math.max(0, Math.sin(time * wr)) : 0.72 + 0.28 * Math.sin(time * wb + b.k * 1.3);
         b.halo.material.opacity = o * pulse * 0.9;
       }
     },

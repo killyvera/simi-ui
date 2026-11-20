@@ -156,10 +156,16 @@ export function loadSimi(url = 'model/head_rigged.glb', { onProgress } = {}) {
         setHelmet: (on) => helmet.setAmount(on),
         setHelmetLower: (y) => helmet.setLower(y),
         // cada cuadro: los huesos con muelle vuelven a lo que escribio el mixer (sin el muelle encima), el mixer escribe el clip y se guarda
-        update: (dt) => { springs.restore(); mixer.update(dt); snapEyes(); springs.save(); helmet.update(dt); },
+        // cycleT (opcional): reloj del bucle del video del mapa (simi-video.js); el casco lo usa para repetirse igual
+        update: (dt, cycleT) => { springs.restore(); mixer.update(dt); snapEyes(); springs.save(); helmet.update(dt, cycleT); },
+        /** Libera geometrias, materiales y texturas (la copia que graba el video del mapa se tira al terminar). */
+        dispose: () => { mixer.stopAllAction(); for (const g of [root, helmetAnchor]) g.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } }); },
         // despues de colocar y girar la cabeza: los muelles leen ese movimiento y suman su giro. La ganancia se divide por la escala del
         // avatar porque las aceleraciones se miden en el mundo (una Simi pequena se mueve menos y respondia menos)
-        physics: (dt, gain = 1) => springs.update(dt, gain / Math.max(0.05, root.scale.x)) });
+        physics: (dt, gain = 1) => springs.update(dt, gain / Math.max(0.05, root.scale.x)),
+        // hay algo que mostrar ademas del reposo: una expresion o el habla sonando, o el reposo aun volviendo a su peso
+        active: () => Object.values(actions).some((a) => a !== idle && a.isRunning() && a.getEffectiveWeight() > 0.001)
+          || (!!idle && idle.getEffectiveWeight() < 0.999) });
     }, reject), reject);
   });
 }

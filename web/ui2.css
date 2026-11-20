@@ -4,10 +4,11 @@
 .space-bg { position:fixed; inset:0; z-index:0; overflow:hidden; background:var(--bg); }
 .space-bg .sky { position:absolute; inset:-30%; background:var(--sky); background-size:100% 300%; animation:skyflow 70s ease-in-out infinite alternate; }
 @keyframes skyflow { from { background-position:50% 0%; transform:rotate(-4deg) scale(1.05); } to { background-position:50% 100%; transform:rotate(4deg) scale(1.15); } }
-.space-bg .glow { position:absolute; border-radius:50%; filter:blur(70px); mix-blend-mode:screen; will-change:transform; }
-.space-bg .g1 { width:70vmax; height:70vmax; left:-20vmax; top:-15vmax; background:radial-gradient(var(--orb-1), transparent 65%); animation:drift1 48s ease-in-out infinite alternate; }
-.space-bg .g2 { width:55vmax; height:55vmax; right:-18vmax; bottom:-18vmax; background:radial-gradient(var(--orb-2), transparent 62%); animation:drift2 61s ease-in-out infinite alternate; }
-.space-bg .g3 { width:45vmax; height:45vmax; left:35vw; top:30vh; background:radial-gradient(var(--orb-3), transparent 65%); animation:drift3 55s ease-in-out infinite alternate; }
+/* sin filter:blur: el degradado radial ya se desvanece (un blur de 70 px sobre 70vmax animado costaba ~30 % de los cuadros) */
+.space-bg .glow { position:absolute; border-radius:50%; mix-blend-mode:screen; will-change:transform; }
+.space-bg .g1 { width:70vmax; height:70vmax; left:-20vmax; top:-15vmax; background:radial-gradient(closest-side, var(--orb-1), color-mix(in srgb, var(--orb-1) 40%, transparent) 45%, transparent 100%); animation:drift1 48s ease-in-out infinite alternate; }
+.space-bg .g2 { width:55vmax; height:55vmax; right:-18vmax; bottom:-18vmax; background:radial-gradient(closest-side, var(--orb-2), color-mix(in srgb, var(--orb-2) 40%, transparent) 45%, transparent 100%); animation:drift2 61s ease-in-out infinite alternate; }
+.space-bg .g3 { width:45vmax; height:45vmax; left:35vw; top:30vh; background:radial-gradient(closest-side, var(--orb-3), color-mix(in srgb, var(--orb-3) 40%, transparent) 45%, transparent 100%); animation:drift3 55s ease-in-out infinite alternate; }
 @keyframes drift1 { to { transform:translate(30vmax, 22vmax) scale(1.25); } }
 @keyframes drift2 { to { transform:translate(-35vmax, -20vmax) scale(.85); } }
 @keyframes drift3 { to { transform:translate(-25vmax, 18vmax) scale(1.3); } }

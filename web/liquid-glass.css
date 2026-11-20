@@ -35,7 +35,7 @@ html[data-theme="glass"][data-mode="light"] {
 }
 
 /* ---------- material Regular: controles flotantes ---------- */
-html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn) {
+html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .globe-modes, .ent-views button, .deck-btn) {
   background:
     radial-gradient(120% 90% at var(--lx, var(--lgx, 28%)) var(--ly, var(--lgy, 0%)), var(--lg-spec), transparent 58%),
     var(--float-bg);
@@ -51,10 +51,10 @@ html[data-theme="glass"] :is(.chatBar, .voiceBar) { background: radial-gradient(
 html[data-theme="glass"] #toast { background: radial-gradient(120% 90% at 30% 0%, var(--lg-spec), transparent 58%), var(--toast-bg); }
 
 /* respuesta al tacto en los botones: luz que nace bajo el dedo y flexion con resorte (los contenedores grandes no se flexionan) */
-html[data-theme="glass"] :is(#globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .chatBar button) {
+html[data-theme="glass"] :is(#globe > button, #globe .globe-modes button, .ent-views button, .deck-btn, .chatBar button) {
   transition: scale .5s var(--lg-spring), box-shadow .3s, background .3s, color .2s, border-color .3s;
 }
-html[data-theme="glass"] :is(#globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .chatBar button):active {
+html[data-theme="glass"] :is(#globe > button, #globe .globe-modes button, .ent-views button, .deck-btn, .chatBar button):active {
   scale: .94;
   transition-duration: .12s;
   background:
@@ -66,7 +66,10 @@ html[data-theme="glass"] .chatBar .send {
   background: radial-gradient(120% 90% at 30% 0%, var(--lg-spec), transparent 60%), color-mix(in srgb, var(--accent) 78%, transparent);
   box-shadow: inset 1px 1px 0 var(--lg-rim-hi), 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
 }
-html[data-theme="glass"] #globe > .exe-tab.on {
+html[data-theme="glass"] #globe .globe-modes .gm-ventas.on {
+  background: radial-gradient(120% 90% at 30% 0%, var(--lg-spec), transparent 60%), color-mix(in srgb, var(--accent) 80%, transparent);
+}
+html[data-theme="glass"] #globe .globe-modes .exe-tab.on {
   background: radial-gradient(120% 90% at 30% 0%, var(--lg-spec), transparent 60%), color-mix(in srgb, var(--data-exe-accent) 80%, transparent);
 }
 
@@ -133,7 +136,7 @@ html[data-theme="glass"] :is(.win, .ent-panel, .cl-card) {
 /* ---------- mapa: controles flotantes legibles sobre cualquier fondo del globo ----------
    Sobre un mapa claro el tinte blanco de 13 % y los iconos blancos desaparecian. En el mapa los controles chicos usan un tinte
    con cuerpo (oscuro en modo oscuro, blanco en claro), sombra mas marcada y un filo exterior fino que los recorta del fondo. */
-html[data-theme="glass"] :is(#globe > button, #globe > .exe-tab, .ent-views button, .cp-card) {
+html[data-theme="glass"] :is(#globe > button, #globe > .globe-modes, .ent-views button, .cp-card) {
   background:
     radial-gradient(120% 90% at var(--lx, var(--lgx, 28%)) var(--ly, var(--lgy, 0%)), var(--lg-spec), transparent 58%),
     var(--lg-map-tint);
@@ -201,7 +204,7 @@ html[data-theme="glass"] .lg-near {
 
 /* 4) el vidrio chico se aclara u oscurece segun lo que tiene detras (fondo del mapa; stage.js pone data-map-tone). Las fichas
    grandes no cambian: su superficie es grande y el cambio distraeria */
-html[data-theme="glass"] #globe[data-map-tone="light"] > :is(button, .exe-tab), html[data-theme="glass"] #globe[data-map-tone="light"] :is(.ent-views button, .cp-card) {
+html[data-theme="glass"] #globe[data-map-tone="light"] > :is(button, .globe-modes), html[data-theme="glass"] #globe[data-map-tone="light"] :is(.ent-views button, .cp-card) {
   background: radial-gradient(120% 90% at var(--lx, var(--lgx, 28%)) var(--ly, var(--lgy, 0%)), color-mix(in srgb, var(--hi) 80%, transparent), transparent 58%),
     color-mix(in srgb, var(--hi) 72%, transparent);
   color: color-mix(in srgb, var(--lo) 86%, var(--hi));
@@ -209,7 +212,7 @@ html[data-theme="glass"] #globe[data-map-tone="light"] > :is(button, .exe-tab), 
   box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--hi) 95%, transparent), inset -1px -1px 0 color-mix(in srgb, var(--hi) 50%, transparent),
     0 0 0 .5px color-mix(in srgb, var(--lo) 22%, transparent), 0 6px 18px color-mix(in srgb, var(--lo) 22%, transparent);
 }
-html[data-theme="glass"] #globe[data-map-tone="dark"] > :is(button, .exe-tab), html[data-theme="glass"] #globe[data-map-tone="dark"] :is(.ent-views button, .cp-card) {
+html[data-theme="glass"] #globe[data-map-tone="dark"] > :is(button, .globe-modes), html[data-theme="glass"] #globe[data-map-tone="dark"] :is(.ent-views button, .cp-card) {
   background: radial-gradient(120% 90% at var(--lx, var(--lgx, 28%)) var(--ly, var(--lgy, 0%)), color-mix(in srgb, var(--hi) 24%, transparent), transparent 58%),
     color-mix(in srgb, var(--lo) 52%, transparent);
   color: var(--hi);
@@ -385,7 +388,7 @@ html[data-theme="glass"][data-mode="light"] :is(.ent-panel, .cl-card, .bus-panel
 
 /* controles chicos: el boton gota de la demo (liquid-btn): degradado 145°, luz 1.5 px arriba-izquierda y abajo-derecha,
    contorno de 1 px. El tinte de fondo (legible segun el mapa) se queda debajo */
-html[data-theme="glass"] #globe[data-map-tone] > :is(button, .exe-tab),
+html[data-theme="glass"] #globe[data-map-tone] > :is(button, .globe-modes),
 html[data-theme="glass"] #globe[data-map-tone] :is(.ent-views button, .cp-card),
 html[data-theme="glass"] :is(.rmenu-item, .deck-btn) {
   box-shadow:
@@ -395,7 +398,7 @@ html[data-theme="glass"] :is(.rmenu-item, .deck-btn) {
     0 0 0 1px color-mix(in srgb, var(--hi) 42%, transparent);
   border-color: transparent;
 }
-html[data-theme="glass"] #globe[data-map-tone] > :is(button, .exe-tab):hover,
+html[data-theme="glass"] #globe[data-map-tone] > :is(button, .globe-modes):hover,
 html[data-theme="glass"] #globe[data-map-tone] :is(.ent-views button, .cp-card):hover,
 html[data-theme="glass"] .rmenu-item:hover {
   box-shadow:
@@ -456,6 +459,9 @@ html[data-theme="glass"].lg-refract :is(.ent-tilt, .ent-panel, .cl-card, .cl-she
 }
 .lg-lab.dragging { cursor: grabbing; }
 .lg-lab::before, .lg-lab::after { border-radius: inherit !important; }
+/* GPU: un vidrio invisible sigue pintandose (opacity 0 no se salta) y Chromium recalcula su filtro SVG en cada cuadro en que algo
+   cambia en pantalla. Medido en el inicio: 23 fps -> 60 fps al quitarlo de las barras ocultas y del mapa cerrado */
+html[data-theme="glass"] :is(.chatBar:not([data-state]), .voiceBar:not([data-state]), #globe:not(.on) *) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .lab-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; cursor: grab; touch-action: none; user-select: none; }
 .lab-head > .ti { font-size: 18px; color: var(--accent); }
 .lab-ttl { flex: 1; display: flex; flex-direction: column; line-height: 1.2; }
@@ -486,13 +492,13 @@ html[data-theme="glass"].lg-refract :is(.ent-tilt, .ent-panel, .cl-card, .cl-she
 
 /* ---------- accesibilidad ---------- */
 @media (prefers-reduced-transparency: reduce) {
-  html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .rmenu-item, .win, .ent-panel, .cl-card, .bus-panel, .cp-card, .ah-ask, .ah-mic, .ah-send) {
+  html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .globe-modes, .ent-views button, .deck-btn, .rmenu-item, .win, .ent-panel, .cl-card, .bus-panel, .cp-card, .ah-ask, .ah-mic, .ah-send) {
     background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none;
   }
 }
 @media (prefers-contrast: more) {
   html[data-theme="glass"] #globe :is(.ent-card .ent-tilt, .cl-card, .bus-panel)::before, html[data-theme="glass"] #globe :is(.ent-card .ent-tilt, .cl-card, .bus-panel)::after { display: none; }
-  html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .rmenu-item, .cp-card, .ent-panel, .cl-card) {
+  html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .globe-modes, .ent-views button, .deck-btn, .rmenu-item, .cp-card, .ent-panel, .cl-card) {
     background: var(--surface-solid); border: 1.5px solid var(--ink); box-shadow: none;
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }
@@ -503,6 +509,6 @@ html[data-theme="glass"].lg-refract :is(.ent-tilt, .ent-panel, .cl-card, .cl-she
   html[data-theme="glass"] #globe .ent-card, html[data-theme="glass"] #globe .ent-card.on { scale: none; }
   html[data-theme="glass"] :is(.exe-viz, .seg)::before { transition: none; }
   html[data-theme="glass"] .rmenu-item { animation: none; }
-  html[data-theme="glass"] :is(#globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .chatBar button, .rmenu-item, .ah-mic, .ah-send) { transition: none; }
-  html[data-theme="glass"] :is(#globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .chatBar button, .rmenu-item, .ah-mic, .ah-send):active { scale: none; }
+  html[data-theme="glass"] :is(#globe > button, #globe .globe-modes button, .ent-views button, .deck-btn, .chatBar button, .rmenu-item, .ah-mic, .ah-send) { transition: none; }
+  html[data-theme="glass"] :is(#globe > button, #globe .globe-modes button, .ent-views button, .deck-btn, .chatBar button, .rmenu-item, .ah-mic, .ah-send):active { scale: none; }
 }

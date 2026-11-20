@@ -4,7 +4,7 @@ import { cumpColor, normEnt, setUnidadesEntity, unidadesPointerLayers } from './
 import { mountCountryMap } from './report-map.js';
 import { createIcons3D } from './icon3d.js';
 import { hitArea, canHover, mouseOnly } from './map-touch.js';
-import { use3D, onUiChange } from './ui-mode.js';
+import { use3D, onUiChange, FOLLOW_POINTER } from './ui-mode.js';
 import { growProteccion, setProteccionSelected, M_PER_PX } from './map-proteccion.js';
 import { applyMunicipios, ensureMunicipios, setMunicipiosEntity } from './map-municipios.js';
 import { getJson } from './assets.js';
@@ -197,6 +197,7 @@ export function createEntidadCard() {
       <header>
         <div><nav class="ent-crumbs" aria-label="Ruta" hidden></nav><span class="ent-kicker"></span><h3></h3><small class="ent-periodo"></small></div>
         <button type="button" class="ent-x" hidden aria-label="Volver un nivel" title="Volver un nivel"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
+        <button type="button" class="ent-close" hidden aria-label="Cerrar mapa" title="Cerrar mapa"><i class="ti ti-x" aria-hidden="true"></i></button>
       </header>
       <div class="ent-rows"></div>
       <p class="ent-note"></p>
@@ -289,7 +290,7 @@ export function createEntidadCard() {
   const tilt = el.querySelector('.ent-tilt');
   const panel = el.querySelector('.ent-panel');
   tilt.addEventListener('pointermove', (e) => {
-    if (!mouseOnly(e) || !use3D('cards')) return;
+    if (!FOLLOW_POINTER || !mouseOnly(e) || !use3D('cards')) return;
     const r = panel.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5;
     const y = (e.clientY - r.top) / r.height - 0.5;
@@ -338,6 +339,7 @@ export function createEntidadCard() {
       if (next.mini) mountMinimap(mini, next.mini.iso, next.mini.cumpl);
       note.textContent = next.note || '';
       back.hidden = !next.back;
+      el.querySelector('.ent-close').hidden = !next.country || !!next.back;   // cerrar el mapa: solo en la ficha del pais
       el.classList.toggle('is-country', !!next.country);
       el.classList.add('on');
       el.classList.remove('swap');

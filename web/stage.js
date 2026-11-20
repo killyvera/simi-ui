@@ -16,19 +16,28 @@ import { getJson } from './assets.js';
 import { mapPaint, fogFor, bindMapTheme, applyMapTheme, setClassicBase } from './map-theme.js';
 import { token as themeToken, tokenList } from './theme-tokens.js';   // alias: openGlobe ya usa "token" (el de Mapbox)
 
-export function createStage(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+/** Ajustes de color del lienzo de Simi (los comparte la grabacion del video del mapa, simi-video.js: si cambian aqui, cambian alli). */
+export function setupStageRenderer(renderer) {
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+}
+/** Luces de Simi (las comparte simi-video.js). */
+export function addStageLights(scene) {
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a4c, 1.1));
+  const key = new THREE.DirectionalLight(0xffffff, 1.9); key.position.set(-1.2, 1.6, 2.5); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(2.0, 0.4, 2.0); scene.add(fill);
+}
+
+export function createStage(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  setupStageRenderer(renderer);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
   camera.position.set(0, 0.75, 3.2);
   camera.lookAt(0, 0.45, 0);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a4c, 1.1));
-  const key = new THREE.DirectionalLight(0xffffff, 1.9); key.position.set(-1.2, 1.6, 2.5); scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(2.0, 0.4, 2.0); scene.add(fill);
+  addStageLights(scene);
   const resize = () => {
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
@@ -813,6 +822,7 @@ const exeHost = () => ({
     clearEntidadSelection(mapInstance);
     for (const k of Object.keys(views)) { views[k] = false; setView(mapInstance, k, false); }
     globe.classList.add('exe-on');
+    syncModes();
     if (FOCUS_COUNTRY.iso !== 'MX') flyToCountry(mapInstance, MX);
   },
   exit() {
@@ -820,6 +830,7 @@ const exeHost = () => ({
     Object.assign(views, exeSaved);
     exeSaved = null;
     globe.classList.remove('exe-on');
+    syncModes();
     applyViews(mapInstance);
     flyToCountry(mapInstance, FOCUS_COUNTRY);   // vuelve a encuadrar el país y enciende su ficha, estados y unidades
   },
@@ -830,6 +841,14 @@ const exeHost = () => ({
   },
   toast,
 });
+
+/** Menu superior Ventas | ExE: marca la vista activa (ExE tambien se sale con Escape desde el pais). */
+function syncModes() {
+  const ventas = globe?.querySelector('.gm-ventas'), exe = globe?.querySelector('.globe-modes .exe-tab');
+  if (!ventas || !exe) return;
+  ventas.classList.toggle('on', !exeSaved); ventas.setAttribute('aria-pressed', String(!exeSaved));
+  exe.classList.toggle('on', !!exeSaved); exe.setAttribute('aria-pressed', String(!!exeSaved));
+}
 
 async function toggleExe(tab) {
   if (!mapInstance) return;
@@ -848,6 +867,7 @@ async function toggleExe(tab) {
 export function closeGlobe() {
   if (!globeActive) return;
   globeActive = false;
+  document.documentElement.classList.remove('globe-open');
   cancelAnimationFrame(focusRaf);
   focusRaf = 0;
   if (globe) globe.classList.remove('on');
@@ -859,6 +879,9 @@ export function closeGlobe() {
 export async function openGlobe(onClose) {
   onGlobeClose = onClose || null;
   globeActive = true;
+  // GPU: bajo el mapa (pantalla completa) el fondo del inicio seguia animado (orbes con blur de 70 px, estrellas, pedestal):
+  // invisible pero repintando en cada cuadro, y cada repintado recalcula los vidrios con refraccion. ui.css lo pausa
+  document.documentElement.classList.add('globe-open');
   if (globe) {
     globe.classList.add('on');
     entCard?.sync();
@@ -877,17 +900,20 @@ export async function openGlobe(onClose) {
     await Promise.all([loadOnce(css), loadOnce(Object.assign(document.createElement('script'), { src: MAPBOX + 'mapbox-gl.js' }))]);
     globe = document.createElement('div');
     globe.id = 'globe';
-    globe.innerHTML = '<div id="globeMap"></div><button type="button" aria-label="Cerrar mapa"><i class="ti ti-x" aria-hidden="true"></i></button>';
+    globe.innerHTML = '<div id="globeMap"></div>';
     globe.appendChild(createCumpLegend());
-    // pestaña del borde derecho: entra y sale del modo ExE diagnósticos
-    const exeTab = document.createElement('button');
-    exeTab.type = 'button';
-    exeTab.className = 'exe-tab';
-    exeTab.setAttribute('aria-pressed', 'false');
-    exeTab.title = 'ExE diagnósticos';
-    exeTab.innerHTML = '<i class="ti ti-stethoscope" aria-hidden="true"></i><span>ExE</span>';
-    exeTab.addEventListener('click', () => toggleExe(exeTab));
-    globe.appendChild(exeTab);
+    // menu superior: cambia entre la vista inicial (Ventas: reporte de ventas) y las consultas ExE diagnosticos.
+    // El boton de cerrar el mapa ya no flota aqui: va en la ficha de nivel pais (.ent-close, ver mas abajo)
+    const modes = document.createElement('nav');
+    modes.className = 'globe-modes';
+    modes.setAttribute('aria-label', 'Vista del mapa');
+    modes.innerHTML = `
+      <button type="button" class="gm-ventas on" aria-pressed="true" title="Reporte de ventas"><i class="ti ti-chart-bar" aria-hidden="true"></i><span>Ventas</span></button>
+      <button type="button" class="exe-tab" aria-pressed="false" title="Consultas ExE diagnósticos"><i class="ti ti-stethoscope" aria-hidden="true"></i><span>ExE</span></button>`;
+    const exeTab = modes.querySelector('.exe-tab');
+    exeTab.addEventListener('click', () => { if (!exeSaved) toggleExe(exeTab); });
+    modes.querySelector('.gm-ventas').addEventListener('click', () => { if (exeSaved) toggleExe(exeTab); });
+    globe.appendChild(modes);
     const card = createEntidadCard();
     entCard = card;
     globe.appendChild(card.el);
@@ -954,7 +980,8 @@ export async function openGlobe(onClose) {
     document.body.appendChild(globe);
     trackPointer(globe);   // dedo o raton: las consultas al mapa y las inclinaciones lo miran (map-touch.js)
     if (globeActive) requestAnimationFrame(() => { if (globe) { globe.classList.add('on'); entCard?.sync(); } });
-    globe.querySelector('button').addEventListener('click', closeGlobe);
+    // cerrar el mapa: boton de la ficha de nivel pais (ventas o ExE); las fichas solo lo muestran en ese nivel
+    globe.addEventListener('click', (e) => { if (e.target.closest?.('.ent-close')) closeGlobe(); });
     addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !globeActive) return;
       if (exeSaved) { exeMod?.exeEscape(); return; }   // en ExE, Escape sube un nivel (estado → país) y no cierra el globo

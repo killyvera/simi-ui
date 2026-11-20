@@ -3,6 +3,7 @@
 import { boot } from './boot.js';
 import { createRadialMenu } from './radial-menu.js';
 import { createStage, toast, openGlobe, closeGlobe } from './stage.js';
+import { createSimiVideo, canShowVideo, videoKey, CLIP_VERSION, LOOP as VIDEO_LOOP } from './simi-video.js';
 import { prefetchUnidades } from './map-unidades.js';
 import { loadSimi } from './simi-lite.js';
 import { createChat } from './chat.js';
@@ -14,9 +15,9 @@ import { createReportPanel } from './report-panel.js';
 import { CHAT_SECTIONS, CHAT_CHIPS, chatRespond, setChatLog } from './chat-data.js';
 import { createVoice } from './voice.js';
 import { createSettings } from './settings.js';
-import { initTheme, initMode } from './themes.js';
+import { initTheme, initMode, getMode } from './themes.js';
 import { initHome, getHome } from './home-layouts.js';
-import { initUiMode } from './ui-mode.js';
+import { initUiMode, FOLLOW_POINTER, avatarVideoOnMap, setAvatarVideoOnMap } from './ui-mode.js';
 import { createAssistantHome } from './home-assistant.js';
 import { getAvatarScale, bindAvatarPinch, exposeAvatarScaleGlobal, effectiveAvatarScale, AVATAR_SCALE_MIN } from './simi-scale.js';
 import { createAvatarInput, installPageTouchGuards } from './simi-input.js';
@@ -149,6 +150,20 @@ const mapCornerTarget = () => {
   const padY = padBase * THREE.MathUtils.lerp(1.15, 0.75, t);
   return { x: b.maxX - padX - faceR, y: b.minY + padY + faceR, s, bias: -0.06 };
 };
+// Simi en reposo en la esquina del mapa, tal cual la dibuja el bucle (mismas formulas de pose, giro e inclinacion con el puntero en 0):
+// lo que graba simi-video.js. Si cambia la pose del mapa aqui, subir CLIP_VERSION en simi-video.js.
+const mapRestSpec = () => {
+  const g = mapCornerTarget(), W = innerWidth, H = innerHeight, ppw = (H / 2) / half(), pr = renderer.getPixelRatio();
+  const space = document.documentElement.dataset.theme === 'space', rk = space ? 0.6 : 1;
+  const ax = g.x / (half() * camera.aspect), ay = (g.y - 0.45) / half();
+  return {
+    key: videoKey({ w: W, h: H, dpr: pr, helmet: space, mode: getMode(), version: CLIP_VERSION }),
+    W, H, ppw, pr, camera,
+    pose: { x: g.x, y: g.y, s: g.s, scale: g.s * effectiveAvatarScale({ mapCorner: true }),
+      yaw: THREE.MathUtils.clamp(-ax * 0.35, -0.4, 0.4) * rk + g.bias, pitch: THREE.MathUtils.clamp(ay * 0.2, -0.25, 0.25) * rk },
+    helmet: space, helmetLower: space ? 0.035 : 0.02, faceR: space ? 0.64 : 0.5,
+  };
+};
 // hueco de la tarjeta Asistente (px) convertido a la pose de Simi; la escala del pinch se descuenta para que siempre quepa
 const slotTarget = (r) => {
   const ppw = (innerHeight / 2) / half();
@@ -252,9 +267,24 @@ boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional:
     s.expr('feliz', 1.4);
   } });
   let nodApplied = 0;   // cabeceo de la mirada ya sumado a rotation.x (se resta antes de suavizar)
+  // GPU (prueba apagable, avatarVideoOnMap en ui-mode.js; consola: simiAvatarVideo(true|false)): en el mapa, Simi en reposo se ve como un video grabado en este navegador (simi-video.js) y
+  // #stage deja de dibujarse: medido ~41 fps con el 3D y ~58 con el video con el mapa en reposo. El video es el reloj del bucle
+  // (cycleT, 4 s): el 3D sigue animandose por debajo (mixer, muelles; solo se salta el render) con ese mismo reloj, asi que al tocarla,
+  // hablar o cambiar de estado el 3D aparece en el mismo cuadro sin salto. bobT: reloj de la flotacion fuera del mapa.
+  let bobT = 0, cycleT = 0, bobMix = 0, vCalm = 0;
+  window.simiAvatarVideo = (on) => { if (on === undefined) return avatarVideoOnMap(); setAvatarVideoOnMap(!!on); location.reload(); return !!on; };
+  const simiVideo = avatarVideoOnMap() && !FOLLOW_POINTER && typeof MediaRecorder !== 'undefined' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype
+    ? createSimiVideo({ getSpec: mapRestSpec, onShown: () => { renderer.setRenderTarget(null); renderer.clear(); } })
+    : null;
+  if (simiVideo) {
+    window.__simiVideo = simiVideo;   // consola: __simiVideo.hold = true fuerza el 3D (comparar video y modelo)
+    const later = () => simiVideo.prepareSoon(1500);
+    addEventListener('resize', later); addEventListener('themechange', later); addEventListener('modechange', later);
+    const prepareIdle = () => (window.requestIdleCallback ? requestIdleCallback(() => simiVideo.prepare(), { timeout: 5000 }) : simiVideo.prepare());
+    setTimeout(prepareIdle, 3000);   // tras la entrada
+  }
   renderer.setAnimationLoop(() => {
-    const dt = clock.getDelta(), t = clock.elapsedTime, k = 1 - Math.exp(-dt * 3.5);   // suavizado independiente del fps
-    s.update(dt);
+    const dt = clock.getDelta(), k = 1 - Math.exp(-dt * 3.5);   // suavizado independiente del fps
     const g = target();
     setDockVars(dockLayout());
     pose.x += (g.x - pose.x) * k;
@@ -279,8 +309,34 @@ boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional:
       intro.k = 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);   // easeOutBack suave
       if (p >= 1) { intro.k = 1; intro.t0 = 0; }
     }
+    // video del mapa. cycleT es el reloj MAESTRO del bucle de 4 s: avanza con el tiempo real y nunca salta (ni al cambiar de
+    // tamano, de clip o al reabrir el mapa); el video lo sigue (simiVideo.sync) y solo se muestra cuando va al paso.
+    const corner = mapCornerOnly();
+    cycleT = (cycleT + dt) % VIDEO_LOOP;
+    const vOn = !!simiVideo && mapOn;
+    if (simiVideo) { if (mapOn) { simiVideo.start(); simiVideo.sync(cycleT); } else simiVideo.stop(); }
+    // asentada = en su sitio Y con el giro ya en la pose grabada (el giro se suaviza por cuadro: con pocos fps tarda en llegar)
+    const rest = vOn && corner ? mapRestSpec().pose : null;
+    const vState = vOn ? {
+      mapCorner: corner, hasClip: simiVideo.ready() && simiVideo.synced(),
+      settled: Math.abs(g.x - pose.x) + Math.abs(g.y - pose.y) + Math.abs(g.s - pose.s) < 1e-3 && !!rest
+        && Math.abs(s.root.rotation.y - rest.yaw) + Math.abs(s.root.rotation.x - rest.pitch) + Math.abs(s.root.rotation.z) < 2e-3,
+      userOff: user.x !== 0 || user.y !== 0 || mom.lengthSq() > 0, drag: !!drag || !!pendingDrag, intro: !!intro.t0, settle,
+      menuBusy: menu.busy, active: s.active(), sentiment: sentiment.isOpen,
+    } : null;
+    if (simiVideo) simiVideo.state = vState;   // diagnostico: __simiVideo.state dice que condicion frena el video
+    const wantVideo = vOn && !simiVideo.hold && canShowVideo(vState);
+    vCalm = wantVideo ? vCalm + dt : 0;
+    if (vCalm > 0.3) simiVideo.show();
+    const videoShown = wantVideo && simiVideo.visible && simiVideo.present();   // pinta el cuadro del clip que toca a cycleT
+    s.actions.idle.time = (((cycleT - dt) % 2) + 2) % 2;   // el idle (ciclo de 2 s) siempre al paso del reloj del bucle
+    s.update(dt, vOn ? cycleT : undefined);
+    bobT += dt;
     const rise = (1 - Math.min(1, intro.k)) * 0.12 * pose.s;
-    s.root.position.set(0, 0.45 + Math.sin(t * 1.3) * 0.04 * pose.s - rise, 0);   // flota
+    // flota; en el mapa con periodo de 4 s (el del video), mezclando ambas formulas 0.6 s al entrar o salir para no saltar
+    bobMix = THREE.MathUtils.clamp(bobMix + (corner ? dt : -dt) / 0.6, 0, 1);
+    const bob = THREE.MathUtils.lerp(Math.sin(bobT * 1.3), Math.sin(cycleT * Math.PI * 2 / VIDEO_LOOP), bobMix) * 0.04 * pose.s;
+    s.root.position.set(0, 0.45 + bob - rise, 0);
     s.root.scale.setScalar(Math.max(0.001, intro.k) * pose.s * effectiveAvatarScale({ mapCorner: mapCornerOnly() }));
     s.followHelmet();
     // lens shift: coloca a Simi en pantalla sin mover el modelo (ver arriba)
@@ -314,7 +370,8 @@ boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional:
       avatarScale,
       effectiveScale: effectiveAvatarScale({ mapCorner: mapCornerOnly() }),
     });
-    renderer.render(scene, camera);
+    if (!videoShown) renderer.render(scene, camera);   // con el video visible #stage no se dibuja (ya se limpio en onShown)
+    if (simiVideo && !videoShown) simiVideo.hide();    // salida: el 3D ya se pinto en este cuadro
   });
   const hitSimiStrict = (pt) => {
     if (document.elementFromPoint(pt.x ?? pt.clientX, pt.y ?? pt.clientY)?.closest?.(UI)) return false;
@@ -430,7 +487,9 @@ addEventListener('pointerup', endDrag);
 addEventListener('blur', endDrag);
 addEventListener('dragstart', (e) => e.preventDefault());   // el arrastre nativo del navegador cancelaria el nuestro
 addEventListener('pointercancel', endDrag);
-addEventListener('pointermove', (e) => {
+// Simi mira al cursor y la mano de arrastre aparece sobre ella: solo con FOLLOW_POINTER (interfaz tactil: sin cursor que seguir,
+// y el raycast en cada movimiento costaba CPU); sin el, mira de frente
+if (FOLLOW_POINTER) addEventListener('pointermove', (e) => {
   const p = ndc(e); mouse.x = p.x; mouse.y = p.y;
   if (simi && !drag) document.body.style.cursor = simi.pick(p, camera) ? 'grab' : '';
 });

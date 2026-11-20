@@ -1,23 +1,25 @@
 /* exe.css: modo ExE diagnósticos sobre el globo (exe-mode.js). Reusa las piezas del mapa (ent-card, cl-card, cty-*);
    aquí solo va lo propio: la pestaña, lo que se oculta al entrar, el diagnóstico con su buscador, los filtros y la matriz. */
 
-/* pestaña de entrada / salida: debajo del botón de cerrar el mapa */
-/* es hija directa de #globe: anula el círculo de 48 px de "#globe > button" (el botón de cerrar) */
-#globe > .exe-tab { position:absolute; top:76px; right:16px; z-index:6; zoom:var(--mz); display:flex; align-items:center; gap:6px; width:auto; height:40px; padding:0 14px 0 12px;
-  border-radius:20px; border:1px solid color-mix(in srgb, var(--data-exe-accent) 55%, transparent); background:var(--surface); color:var(--ink);
-  font:600 .78rem/1 Inter, system-ui, sans-serif; letter-spacing:.06em; cursor:pointer;
-  box-shadow:0 10px 26px -10px color-mix(in srgb, var(--shade-k) 60%, transparent); transition:background .25s, box-shadow .25s, color .25s; }
-#globe > .exe-tab i { font-size:1.05rem; color:color-mix(in srgb, var(--data-exe-accent) var(--ink-mix-pct, 100%), var(--ink)); }
-#globe > .exe-tab:hover { background:color-mix(in srgb, var(--data-exe-accent) 14%, var(--surface)); }
-#globe > .exe-tab.on { background:var(--data-exe-accent); color:var(--data-on-light); box-shadow:0 0 26px color-mix(in srgb, var(--data-exe-accent) 55%, transparent); }
-#globe > .exe-tab.on i { color:var(--data-on-light); }
-#globe > .exe-tab.busy { cursor:progress; opacity:.7; }
+/* menu superior del mapa: Ventas (reporte de ventas, la vista inicial) | ExE (consultas de diagnosticos) */
+#globe .globe-modes { position:absolute; top:16px; left:50%; translate:-50% 0; z-index:6; zoom:var(--mz); display:flex; gap:4px; padding:4px;
+  border-radius:24px; border:1px solid var(--line); background:var(--surface);
+  box-shadow:0 10px 26px -10px color-mix(in srgb, var(--shade-k) 60%, transparent); }
+#globe .globe-modes button { display:flex; align-items:center; gap:6px; height:38px; padding:0 16px 0 13px; border:0; border-radius:19px;
+  background:transparent; color:var(--ink-muted); font:600 .8rem/1 Inter, system-ui, sans-serif; letter-spacing:.04em; cursor:pointer;
+  transition:background .25s, color .25s, box-shadow .25s; }
+#globe .globe-modes button i { font-size:1.05rem; }
+#globe .globe-modes button:hover { color:var(--ink); background:color-mix(in srgb, var(--fill) 8%, transparent); }
+#globe .globe-modes .gm-ventas.on { background:var(--accent); color:var(--accent-ink); }
+#globe .globe-modes .exe-tab.on { background:var(--data-exe-accent); color:var(--data-on-light); box-shadow:0 0 22px color-mix(in srgb, var(--data-exe-accent) 50%, transparent); }
+#globe .globe-modes .exe-tab:not(.on) i { color:color-mix(in srgb, var(--data-exe-accent) var(--ink-mix-pct, 100%), var(--ink)); }
+#globe .globe-modes .busy { cursor:progress; opacity:.7; }
 
 /* dentro de ExE: fuera la ficha, la leyenda, el buscador y el selector de país del mapa normal */
 #globe.exe-on .ent-card:not(.exe-card), #globe.exe-on .cump-legend:not(.exe-legend), #globe.exe-on .buscador, #globe.exe-on .country-picker { display:none; }
 
 /* ficha ExE: misma pieza que la ficha normal; un poco más ancha por el nombre del diagnóstico */
-#globe .exe-card { width:min(340px, calc(100% - 36px)); zoom:var(--mz); top:128px; transform:translateX(22px); }
+#globe .exe-card { width:min(340px, calc(100% - 36px)); zoom:var(--mz); top:76px; transform:translateX(22px); }
 #globe .exe-card.on { transform:none; }
 /* la ficha arranca bajo la pestaña y nunca pasa del borde de abajo: lo que no cabe se desplaza dentro del panel */
 .exe-card .ent-panel { max-height:calc(100dvh / var(--mz) - 150px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }

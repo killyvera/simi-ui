@@ -9,7 +9,7 @@ import { unidadesDeGlobo } from './map-unidades.js';
 import { municipiosData } from './map-municipios.js';
 import { getJson } from './assets.js';
 import { createIcons3D } from './icon3d.js';
-import { use3D, onUiChange } from './ui-mode.js';
+import { use3D, onUiChange, FOLLOW_POINTER } from './ui-mode.js';
 import { canHover, mouseOnly } from './map-touch.js';
 
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -234,7 +234,7 @@ export function openBuscador(container, onPick, onClose) {
   const tilt = panel.querySelector('.bus-tilt');
   const vars = ['--ry', '--rx', '--mx'];
   tilt.addEventListener('pointermove', (e) => {
-    if (!mouseOnly(e) || !use3D('cards')) return;
+    if (!FOLLOW_POINTER || !mouseOnly(e) || !use3D('cards')) return;
     const r = tilt.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5;
     const y = (e.clientY - r.top) / r.height - 0.5;

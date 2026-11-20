@@ -68,6 +68,13 @@ export function resolve(id) {
 /** La pregunta de cada componente: montar la version 3D de esta pieza. */
 export function use3D(id) { return resolve(id) === '3d'; }
 
+/**
+ * Efectos que siguen al puntero (inclinacion de fichas, brillo que persigue al raton, cabeza de Simi que mira al cursor,
+ * iconos que se ladean, giroscopio). La interfaz es tactil: sin raton no aportan nada y cada movimiento repintaba vidrio
+ * con refraccion (caro en GPU). Apagados; ponerlo en true los vuelve a encender todos.
+ */
+export const FOLLOW_POINTER = false;
+
 function applyAttrs() {
   for (const p of UI_PARTS) html.dataset['ui' + p.id[0].toUpperCase() + p.id.slice(1)] = resolve(p.id);
 }
@@ -109,4 +116,20 @@ export function initUiMode() {
     for (const p of UI_PARTS) if (raw[p.id] === '3d' || raw[p.id] === '2d') parts[p.id] = raw[p.id];
   } catch (e) { /* sin ajustes por pieza */ }
   applyAttrs();
+}
+
+/**
+ * Prueba: en el mapa, Simi en reposo se muestra como un video con transparencia grabado en este navegador (simi-video.js) en vez
+ * del modelo 3D; cualquier interaccion o cambio de estado vuelve al 3D. Ahorra GPU con el mapa en reposo (medido: ~22-41 -> ~58 fps).
+ * APAGADA por defecto (3D siempre, no se graba nada). Se enciende o apaga por navegador desde la consola, y recarga la pagina:
+ *   simiAvatarVideo(true)    // encender      simiAvatarVideo(false)   // apagar      simiAvatarVideo()   // ver como esta
+ */
+export const AVATAR_VIDEO_DEFAULT = false;
+const KEY_AVATAR_VIDEO = 'simi-avatar-video';
+export function avatarVideoOnMap() {
+  try { const v = localStorage.getItem(KEY_AVATAR_VIDEO); if (v === '1') return true; if (v === '0') return false; } catch { /* sin almacenamiento */ }
+  return AVATAR_VIDEO_DEFAULT;
+}
+export function setAvatarVideoOnMap(on) {
+  try { localStorage.setItem(KEY_AVATAR_VIDEO, on ? '1' : '0'); } catch { /* sin almacenamiento: queda el valor por defecto */ }
 }

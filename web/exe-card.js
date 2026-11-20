@@ -1,7 +1,7 @@
 // exe-card.js: ficha del modo ExE a la derecha del globo, con la misma pieza visual que la ficha normal (ent-card, cty-*):
 // panel con inclinación, rótulo, título y corte, y debajo el contenido. Arriba del contenido van el diagnóstico (con anterior /
 // siguiente y buscador) y los filtros; abajo, el nivel elegido: país (casos y estados principales) o estado (su escala).
-import { use3D } from './ui-mode.js';
+import { use3D, FOLLOW_POINTER } from './ui-mode.js';
 import { mouseOnly } from './map-touch.js';
 import { RISK_LABELS, riskColor, formatScaleLine } from './exe-virality.js';
 
@@ -34,6 +34,7 @@ export function createExeCard(hooks) {
       <header>
         <div><nav class="ent-crumbs" aria-label="Ruta" hidden></nav><span class="ent-kicker"></span><h3></h3><small class="ent-periodo"></small></div>
         <button type="button" class="ent-x" hidden aria-label="Volver al país" title="Volver al país"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
+        <button type="button" class="ent-close" hidden aria-label="Cerrar mapa" title="Cerrar mapa"><i class="ti ti-x" aria-hidden="true"></i></button>
       </header>
       <div class="exe-diag">
         <button type="button" class="exe-step" data-step="-1" aria-label="Diagnóstico anterior" title="Diagnóstico anterior"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
@@ -133,7 +134,7 @@ export function createExeCard(hooks) {
   // la ficha se inclina hacia el ratón como la normal (cartas en 3D)
   const tilt = $('.ent-tilt'), panel = $('.ent-panel');
   tilt.addEventListener('pointermove', (e) => {
-    if (!mouseOnly(e) || !use3D('cards') || e.target.closest('.exe-diag-pop, select')) return;
+    if (!FOLLOW_POINTER || !mouseOnly(e) || !use3D('cards') || e.target.closest('.exe-diag-pop, select')) return;
     const r = panel.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
     tilt.style.setProperty('--ry', (x * 10).toFixed(2) + 'deg');
@@ -149,6 +150,7 @@ export function createExeCard(hooks) {
     title.textContent = name;
     when.textContent = periodo ? 'Corte ' + periodoLabel(periodo) : '';
     back.hidden = !path.length;
+    $('.ent-close').hidden = !!path.length;   // cerrar el mapa: solo a nivel pais
     back.title = path.length ? 'Volver a ' + path[path.length - 1].label : '';
     back.setAttribute('aria-label', back.title || 'Volver');
     crumbs.hidden = !path.length;
