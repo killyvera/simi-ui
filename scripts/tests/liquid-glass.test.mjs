@@ -22,16 +22,16 @@ test('el centro no se desplaza', () => {
   assert.deepEqual([c.r, c.g], [128, 128]);
 });
 
-test('cerca del filo el desplazamiento es fuerte y apunta hacia dentro', () => {
-  const left = px(0, H / 2), right = px(W - 1, H / 2), top = px(W / 2, 0), bottom = px(W / 2, H - 1);
-  assert.ok(left.r > 200, 'filo izquierdo empuja a la derecha (R alto)');
-  assert.ok(right.r < 56, 'filo derecho empuja a la izquierda (R bajo)');
-  assert.ok(top.g > 200 && bottom.g < 56, 'arriba empuja abajo, abajo empuja arriba');
-  // en la pastilla el extremo es un semicírculo: a media altura la normal es casi horizontal
-  assert.ok(Math.abs(left.g - 128) <= 4, 'en el filo lateral el desplazamiento vertical es mínimo');
+test('menisco: fuerte a 1-2 px del filo, hacia dentro, y el contorno exacto se atenua', () => {
+  const left = px(2, H / 2), right = px(W - 3, H / 2), top = px(W / 2, 2), bottom = px(W / 2, H - 3);
+  assert.ok(left.r > 190, 'filo izquierdo empuja a la derecha (R alto)');
+  assert.ok(right.r < 66, 'filo derecho empuja a la izquierda (R bajo)');
+  assert.ok(top.g > 190 && bottom.g < 66, 'arriba empuja abajo, abajo empuja arriba');
+  assert.ok(Math.abs(left.g - 128) <= 4, 'en el filo lateral el desplazamiento vertical es minimo');
+  assert.ok(px(0, H / 2).r < left.r, 'los ultimos 2 px del contorno se atenuan (sin franjas)');
 });
 
-test('la fuerza crece al acercarse al filo', () => {
-  const near = px(2, H / 2).r, mid = px(8, H / 2).r, inner = px(16, H / 2).r;
-  assert.ok(near > mid && mid >= inner && inner >= 128);
+test('la fuerza cae con la profundidad y el centro del bisel ya es plano', () => {
+  const near = px(2, H / 2).r, mid = px(6, H / 2).r, inner = px(16, H / 2).r;
+  assert.ok(near > mid && mid > inner && inner === 128);
 });

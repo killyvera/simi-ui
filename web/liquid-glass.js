@@ -6,7 +6,7 @@
 //    Los demas navegadores se quedan con el blur + saturacion de liquid-glass.css.
 // Nada de esto corre fuera del tema glass, con transparencia reducida, contraste alto o movimiento reducido (el reflejo).
 
-const SELECTOR = '.rmenu-item, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .chatBar, .voiceBar, .chatBar button, .ah-ask, .ah-mic, .ah-send';
+const SELECTOR = '.ent-card .ent-tilt, .cl-card, .bus-panel, .rmenu-item, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .chatBar, .voiceBar, .chatBar button, .ah-ask, .ah-mic, .ah-send';
 const REFRACT = '.rmenu-item, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .ent-panel, .cl-card, .bus-panel, .cp-card';   // controles chicos y paneles del mapa (estos con lente gruesa)
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -107,23 +107,59 @@ addEventListener('click', (e) => {
 
 // ---- refraccion (Chromium) ----
 
-/** Mapa de lente de un rectangulo redondeado w×h: cerca del filo el fondo se curva hacia dentro, como una lente convexa. */
-export function lensMapData(w, h, radius, bezel) {
+// Motor optico portado de la demo de referencia ("Liquid Glass — Optica de Refraccion Real"):
+// - menisco: centro plano y cristalino, borde curvo de `bezel` px. La normal sale del gradiente del SDF del rectangulo
+//   redondeado y la fuerza sigue (1 - u)^1.85 con u = profundidad / bezel; los ultimos 2 px del contorno se atenuan a 0.
+// - el desplazamiento apunta siempre hacia adentro y se recorta (clamping) para que ningun canal muestree fuera del
+//   elemento ni con la aberracion cromatica maxima: sin franjas ni bordes negros.
+// - dispersion cromatica: R, G y B se desplazan con escalas distintas (1 + c, 1, 1 - c) y se recombinan con
+//   feComposite aritmetico; el desenfoque previo usa edgeMode="duplicate".
+const smoothstep = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+
+/** SDF exacto de un rectangulo redondeado centrado en (0, 0): < 0 dentro, 0 en el contorno. */
+export function sdRoundedBox(px, py, bx, by, rad) {
+  const qx = Math.abs(px) - (bx - rad);
+  const qy = Math.abs(py) - (by - rad);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rad;
+}
+
+/**
+ * Mapa de desplazamiento (RGBA de w×h) del menisco: R = X, G = Y (128 = sin desplazamiento).
+ * maxScale: la escala mayor que lo usara (la del canal rojo con dispersion), para el clamping.
+ */
+export function lensMapData(w, h, radius, bezel, maxScale = 45) {
   const data = new Uint8ClampedArray(w * h * 4);
-  const r = Math.min(radius, w / 2, h / 2);
+  const halfW = w / 2, halfH = h / 2;
+  const r = Math.max(0, Math.min(radius, halfW, halfH));
+  const effBezel = Math.max(4, Math.min(bezel, halfW, halfH));
+  const halfMax = Math.max(0.5, maxScale * 0.5);
+  const eps = 1;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const px = x + 0.5 - w / 2, py = y + 0.5 - h / 2;
-      const qx = Math.abs(px) - (w / 2 - r), qy = Math.abs(py) - (h / 2 - r);
-      const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
-      const d = r - (Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0));   // > 0 dentro: distancia al filo
-      let nx = 0, ny = 0;
-      if (ox > 0 || oy > 0) { const l = Math.hypot(ox, oy) || 1; nx = ox / l; ny = oy / l; } else if (qx > qy) nx = 1; else ny = 1;
-      nx *= Math.sign(px) || 1; ny *= Math.sign(py) || 1;
-      const t = d < bezel ? Math.pow(1 - Math.max(d, 0) / bezel, 2) : 0;   // fuerza: maxima en el filo, nula en el centro
+      const px = x - halfW + 0.5, py = y - halfH + 0.5;
+      const dist = sdRoundedBox(px, py, halfW, halfH, r);
+      let dispX = 0, dispY = 0;
+      if (dist < 0) {
+        const inset = -dist;
+        const outerFeather = smoothstep(0, 2, inset);
+        if (inset < effBezel) {
+          const dx = sdRoundedBox(px + eps, py, halfW, halfH, r) - sdRoundedBox(px - eps, py, halfW, halfH, r);
+          const dy = sdRoundedBox(px, py + eps, halfW, halfH, r) - sdRoundedBox(px, py - eps, halfW, halfH, r);
+          const len = Math.hypot(dx, dy) || 1;
+          const t = 1 - inset / effBezel;
+          const mag = Math.pow(t, 1.85) * smoothstep(0, 0.12, t) * outerFeather;
+          dispX = -(dx / len) * mag;
+          dispY = -(dy / len) * mag;
+        }
+      }
+      // clamping estricto dentro de [2, w - 3] x [2, h - 3] para el canal de mayor escala
+      const maxRight = Math.max(0, (w - 3 - x) / halfMax), maxLeft = Math.min(0, (2 - x) / halfMax);
+      const maxDown = Math.max(0, (h - 3 - y) / halfMax), maxUp = Math.min(0, (2 - y) / halfMax);
+      const sx = Math.max(-1, Math.min(1, Math.max(maxLeft, Math.min(maxRight, dispX))));
+      const sy = Math.max(-1, Math.min(1, Math.max(maxUp, Math.min(maxDown, dispY))));
       const i = (y * w + x) * 4;
-      data[i] = Math.round(128 - nx * t * 127);
-      data[i + 1] = Math.round(128 - ny * t * 127);
+      data[i] = Math.round(128 + sx * 127);
+      data[i + 1] = Math.round(128 + sy * 127);
       data[i + 2] = 128;
       data[i + 3] = 255;
     }
@@ -145,10 +181,13 @@ function ensureSvg() {
   return svg;
 }
 
-// paneles grandes (fichas, leyenda, buscador): material "mas grueso" segun la guia: el desenfoque va dentro del
-// filtro (antes de desplazar), la lente del filo es mas ancha y el desplazamiento mayor
+// paneles grandes (fichas, leyenda, buscador) y controles chicos usan el mismo motor con valores de la demo:
+// tarjeta = bisel 36 px, refraccion 36, dispersion 14 %, blur 1 px; controles = bisel 30 % del lado menor, blur 0.4 px
 const CARDS = '.ent-panel, .cl-card, .bus-panel';
 const MAX_FILTERS = 40;   // cada alto distinto de ficha crea un filtro: se descartan los mas viejos
+const CHROMA = 0.14;
+const set = (el, attrs) => { for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v)); return el; };
+const fe = (name, attrs) => set(document.createElementNS(NS, name), attrs);
 
 function filterFor(w, h, radius, thick = false) {
   const key = `${w}x${h}x${radius}${thick ? 't' : ''}`;
@@ -158,39 +197,47 @@ function filterFor(w, h, radius, thick = false) {
     filters.delete(oldKey);
     svg?.querySelector(`#${CSS.escape(oldId)}`)?.remove();
   }
-  const bezel = thick ? Math.min(52, Math.max(26, Math.min(w, h) * 0.18)) : Math.max(6, Math.min(w, h) * 0.3);
+  const bezel = thick ? 36 : Math.max(6, Math.round(Math.min(w, h) * 0.3));
+  const base = thick ? 36 : Math.round(Math.min(26, Math.max(12, Math.min(w, h) * 0.42)));
+  const scales = [base * (1 + CHROMA), base, base * (1 - CHROMA)];
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  ctx.putImageData(new ImageData(lensMapData(w, h, radius, bezel), w, h), 0, 0);
+  canvas.getContext('2d').putImageData(new ImageData(lensMapData(w, h, radius, bezel, scales[0]), w, h), 0, 0);
   const id = 'lg-lens-' + key;
-  const f = document.createElementNS(NS, 'filter');
-  f.setAttribute('id', id);
-  for (const [k, v] of Object.entries({ x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' })) f.setAttribute(k, String(v));
-  const img = document.createElementNS(NS, 'feImage');
-  for (const [k, v] of Object.entries({ href: canvas.toDataURL(), x: 0, y: 0, width: w, height: h, result: 'map', preserveAspectRatio: 'none' })) img.setAttribute(k, String(v));
-  const blur = document.createElementNS(NS, 'feGaussianBlur');
-  blur.setAttribute('in', 'SourceGraphic'); blur.setAttribute('stdDeviation', thick ? '2.5' : '1.5');   // fichas casi transparentes: el material lo da el filo blur.setAttribute('result', 'soft');
-  const disp = document.createElementNS(NS, 'feDisplacementMap');
-  const scale = thick ? 74 : Math.round(Math.min(28, Math.max(12, Math.min(w, h) * 0.45)));
-  for (const [k, v] of Object.entries({ in: 'soft', in2: 'map', scale, xChannelSelector: 'R', yChannelSelector: 'G' })) disp.setAttribute(k, String(v));
-  f.append(img, blur, disp);
+  const f = fe('filter', { id, x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
+  f.append(
+    fe('feImage', { href: canvas.toDataURL(), x: 0, y: 0, width: w, height: h, preserveAspectRatio: 'none', result: 'map' }),
+    fe('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: thick ? 1 : 0.4, edgeMode: 'duplicate', result: 'soft' }),
+  );
+  // un desplazamiento por canal, cada uno con su escala, y se aisla su color
+  const MATRIX = ['1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0'];
+  const disps = scales.map((sc, i) => {
+    const d = fe('feDisplacementMap', { in: 'soft', in2: 'map', scale: sc.toFixed(2), xChannelSelector: 'R', yChannelSelector: 'G', result: 'd' + i });
+    f.append(d, fe('feColorMatrix', { in: 'd' + i, type: 'matrix', values: MATRIX[i], result: 'c' + i }));
+    return d;
+  });
+  // recombinacion aritmetica exacta (suma de canales) sin franjas negras
+  f.append(
+    fe('feComposite', { in: 'c0', in2: 'c1', operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result: 'rg' }),
+    fe('feComposite', { in: 'rg', in2: 'c2', operator: 'arithmetic', k1: 0, k2: 1, k3: 1, k4: 0, result: 'rgb' }),
+  );
   ensureSvg().appendChild(f);
   filters.set(key, id);
-  materialize(disp, scale);
+  materialize(disps, scales);
   return id;
 }
 
-/** La lente crece de 0 a su fuerza en ~0.5 s: el vidrio se materializa modulando la refraccion. */
-function materialize(disp, target) {
+/** La lente crece de 0 a su fuerza en ~0.5 s: el vidrio se materializa modulando la refraccion (los tres canales). */
+function materialize(disps, targets) {
   if (mq('(prefers-reduced-motion: reduce)')) return;
   const t0 = performance.now();
   const step = (now) => {
     const k = Math.min(1, (now - t0) / 520);
-    disp.setAttribute('scale', String(Math.round(target * (1 - Math.pow(1 - k, 3)))));
+    const e = 1 - Math.pow(1 - k, 3);
+    disps.forEach((d, i) => d.setAttribute('scale', (targets[i] * e).toFixed(2)));
     if (k < 1) requestAnimationFrame(step);
   };
-  disp.setAttribute('scale', '0');
+  disps.forEach((d) => d.setAttribute('scale', '0'));
   requestAnimationFrame(step);
 }
 
@@ -210,7 +257,7 @@ function applyLens(el) {
   // la atenuacion la decide liquid-glass.css (--lg-dim segun modo y fondo del mapa): mismo valor con o sin lente
   const dim = thick ? (parseFloat(getComputedStyle(el).getPropertyValue('--lg-dim')) || 1) : 1.04;
   // fichas: colores de detras naturales (con mucha saturacion el mar se volvia neon)
-  el.style.backdropFilter = `url(#${filterFor(w, h, radius, thick)}) saturate(${thick ? 125 : 185}%) brightness(${dim})`;
+  el.style.backdropFilter = `url(#${filterFor(w, h, radius, thick)}) saturate(${thick ? 1.18 : 1.24}) brightness(${thick ? dim : 1.05})`;
 }
 
 const refractOn = () => isGlass() && isChromium() && !reduced();
