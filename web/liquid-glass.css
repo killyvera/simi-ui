@@ -256,9 +256,10 @@ html[data-theme="glass"] :is(.ent-panel, .cl-card) {
    del mapa y del modo: interfaz oscura sobre mapa claro oscurece mas; interfaz clara sobre satelite aclara mas. */
 html[data-theme="glass"] { --lg-card-clear: color-mix(in srgb, var(--surface-solid) 14%, transparent); --lg-dim: .8; }
 html[data-theme="glass"][data-mode="light"] { --lg-card-clear: color-mix(in srgb, var(--hi) 20%, transparent); --lg-dim: 1.1; }
-html[data-theme="glass"]:not([data-mode="light"]) #globe[data-map-tone="light"] { --lg-dim: .62; }
+html[data-theme="glass"]:not([data-mode="light"]) #globe[data-map-tone="light"] { --lg-dim: .62; --lg-card-clear: color-mix(in srgb, var(--surface-solid) 24%, transparent); }
 html[data-theme="glass"]:not([data-mode="light"]) #globe[data-map-tone="dark"] { --lg-dim: .9; }
-html[data-theme="glass"][data-mode="light"] #globe[data-map-tone="dark"] { --lg-dim: 1.45; }
+/* contraste opuesto (interfaz clara sobre satelite): ademas de aclarar el fondo, el vidrio sube su tinte como el Regular adaptable */
+html[data-theme="glass"][data-mode="light"] #globe[data-map-tone="dark"] { --lg-dim: 1.5; --lg-card-clear: color-mix(in srgb, var(--hi) 44%, transparent); }
 html[data-theme="glass"][data-mode="light"] #globe[data-map-tone="light"] { --lg-dim: 1.04; }
 
 html[data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel) {
@@ -307,6 +308,68 @@ html[data-theme="glass"] .ent-panel :is(.exe-step, .exe-diag-name, .exe-filtros 
 }
 html[data-theme="glass"] .cl-bands li:hover { background: color-mix(in srgb, var(--hi) 10%, transparent); }
 
+/* ---------- bisel pulido asimetrico (referencia: vidrio grueso con canto pulido) ----------
+   De fuera hacia dentro: un contorno fino brillante, una linea oscura delgada y un bisel ancho pulido. Los reflejos del bisel
+   dependen del angulo, como la luz sobre un canto de vidrio: el mas fuerte en la esquina superior izquierda, una franja en la
+   esquina superior derecha, un destello chico abajo a la derecha y el canto inferior oscuro. El bisel es un anillo (mascara
+   de alfa: black = visible) con un degradado conico; la lente del borde (liquid-glass.js) deforma el fondo en esa misma franja. */
+html[data-theme="glass"] {
+  --lg-b1: color-mix(in srgb, var(--hi) 78%, transparent);   /* reflejo fuerte */
+  --lg-b2: color-mix(in srgb, var(--hi) 40%, transparent);   /* reflejo medio */
+  --lg-b3: color-mix(in srgb, var(--hi) 14%, transparent);   /* canto apenas iluminado */
+  --lg-dk: color-mix(in srgb, var(--lo) 34%, transparent);   /* canto en sombra */
+  --lg-bevel: conic-gradient(from 0deg,
+    var(--lg-b2) 0deg, var(--lg-b3) 26deg, var(--lg-b1) 58deg, var(--lg-b2) 74deg, var(--lg-b3) 96deg, transparent 116deg,
+    var(--lg-b2) 136deg, transparent 152deg, var(--lg-dk) 196deg, var(--lg-dk) 214deg, transparent 240deg,
+    var(--lg-b3) 262deg, var(--lg-b1) 300deg, var(--lg-b1) 324deg, var(--lg-b2) 346deg, var(--lg-b2) 360deg);
+}
+html[data-theme="glass"][data-mode="light"] {
+  --lg-b1: color-mix(in srgb, var(--hi) 100%, transparent);
+  --lg-b2: color-mix(in srgb, var(--hi) 72%, transparent);
+  --lg-b3: color-mix(in srgb, var(--hi) 34%, transparent);
+  --lg-dk: color-mix(in srgb, var(--lo) 16%, transparent);
+}
+
+/* anillo del bisel: en las fichas va en .ent-tilt (la ficha de ExE hace scroll y el anillo no debe moverse con el contenido) */
+html[data-theme="glass"] #globe :is(.ent-card .ent-tilt, .cl-card, .bus-panel) { position: relative; }
+html[data-theme="glass"] #globe :is(.ent-card .ent-tilt)::after,
+html[data-theme="glass"] #globe :is(.cl-card, .bus-panel)::before {
+  content: ""; position: absolute; inset: 2px; z-index: 6; pointer-events: none; border-radius: 16px;
+  padding: 11px;   /* ancho del bisel */
+  background: var(--lg-bevel);
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
+  opacity: .85;
+}
+html[data-theme="glass"] #globe .ent-card .ent-tilt::after { inset: 2px; }
+/* contorno fino brillante + linea oscura bajo el (los primeros dos filos), luego el resto del material de la ficha */
+html[data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel) {
+  border-color: color-mix(in srgb, var(--hi) 62%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--lo) 28%, transparent),      /* linea oscura entre contorno y bisel */
+    inset 0 0 0 2px color-mix(in srgb, var(--hi) 8%, transparent),
+    inset 0 0 30px color-mix(in srgb, var(--hi) 9%, transparent),
+    inset 0 -16px 28px -20px color-mix(in srgb, var(--lo) 34%, transparent),
+    0 0 0 .5px var(--lg-hairline),
+    0 24px 52px -22px var(--lg-map-shadow),
+    0 18px 40px -26px color-mix(in srgb, var(--acc, var(--card-accent)) 40%, transparent);
+}
+/* la ficha del pais tenia un velo casi opaco en los bordes (card-lo 92 %): en vidrio solo queda el brillo de arriba */
+html[data-theme="glass"] .ent-card.has-mini .ent-panel::after { background: radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--hi) 18%, transparent), transparent 50%); }
+
+/* controles chicos: el mismo canto, mas delgado */
+html[data-theme="glass"] #globe > :is(button, .exe-tab)::before,
+html[data-theme="glass"] :is(.ent-views button, .cp-card, .rmenu-item)::before {
+  content: ""; display: block; position: absolute; inset: 1.5px; pointer-events: none; border-radius: inherit;
+  padding: 3.5px;
+  background: var(--lg-bevel);
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
+  opacity: .9;
+}
+html[data-theme="glass"] :is(.ent-views button, .cp-card) { position: relative; }
+html[data-theme="glass"] .rmenu-item::before { mix-blend-mode: normal; animation: none; }
+
 /* ---------- accesibilidad ---------- */
 @media (prefers-reduced-transparency: reduce) {
   html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .rmenu-item, .win, .ent-panel, .cl-card, .bus-panel, .cp-card, .ah-ask, .ah-mic, .ah-send) {
@@ -314,6 +377,7 @@ html[data-theme="glass"] .cl-bands li:hover { background: color-mix(in srgb, var
   }
 }
 @media (prefers-contrast: more) {
+  html[data-theme="glass"] :is(.ent-card .ent-tilt)::after, html[data-theme="glass"] :is(.cl-card, .bus-panel, .ent-views button, .cp-card, .rmenu-item)::before, html[data-theme="glass"] #globe > :is(button, .exe-tab)::before { display: none; }
   html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .rmenu-item, .cp-card, .ent-panel, .cl-card) {
     background: var(--surface-solid); border: 1.5px solid var(--ink); box-shadow: none;
     -webkit-backdrop-filter: none; backdrop-filter: none;
