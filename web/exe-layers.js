@@ -4,7 +4,7 @@ import { getJson } from './assets.js';
 import { labelsOf } from './map-entidades.js';
 import { normEnt } from './map-unidades.js';
 import { overlayPaint } from './map-theme.js';
-import { token, onModeChange } from './theme-tokens.js';
+import { token, toneInk, onModeChange } from './theme-tokens.js';
 import { heatRadiusStops } from './exe-points.js';
 import { hitArea } from './map-touch.js';
 
@@ -67,9 +67,14 @@ function withData() {
   };
 }
 
-const riskColorExpr = () => ['match', ['get', 'risk'],
-  0, token('--data-exe-risk-0'), 1, token('--data-exe-risk-1'), 2, token('--data-exe-risk-2'), 3, token('--data-exe-risk-3'),
-  token('--data-band-none')];
+// ink: para contornos; en claro el color se oscurece sin cambiar el tono (el amarillo de la matriz no se veia sobre el mapa claro)
+const riskColorExpr = (ink = false) => {
+  const maxL = ink ? parseFloat(token('--tone-icon-l')) : 1;
+  const c = (name) => (maxL < 1 ? toneInk(token(name), maxL) : token(name));
+  return ['match', ['get', 'risk'],
+    0, c('--data-exe-risk-0'), 1, c('--data-exe-risk-1'), 2, c('--data-exe-risk-2'), 3, c('--data-exe-risk-3'),
+    c('--data-band-none')];
+};
 
 function paint(map) {
   if (!map.getLayer('exe-ent-fill')) return;
@@ -85,7 +90,7 @@ function paint(map) {
     ['boolean', ['feature-state', 'selected'], false], munOn || !choro ? 0 : 0.82,
     ['boolean', ['feature-state', 'hover'], false], choro ? 0.78 : 0.14,
     !choro ? 0.08 : dim ? 0.22 : 0.62]);
-  map.setPaintProperty('exe-ent-line', 'line-color', choro ? color : token('--map-mun-line'));
+  map.setPaintProperty('exe-ent-line', 'line-color', choro ? riskColorExpr(true) : token('--map-mun-line'));
   map.setPaintProperty('exe-ent-hi', 'line-color', token('--map-label'));
   map.setPaintProperty('exe-ent-hi', 'line-opacity', ['case',
     ['boolean', ['feature-state', 'selected'], false], 1,

@@ -564,12 +564,36 @@ export function paintCountryFill(map) {
   map.setPaintProperty('focus-fill', 'fill-opacity', +(0.5 * t * (1 - 0.9 * yield_)).toFixed(3));
 }
 
+// En claro el mapa (sobre todo el fondo Clásico) es claro y las bandas claras (menta, amarillo) se perdían: el relleno sube un
+// poco y el contorno usa el mismo color oscurecido sin cambiar el tono (regla de temas: en claro se agrega borde, no otro relleno)
+const lightMode = () => document.documentElement.dataset.mode === 'light';
+
+/** line-color de los contornos: cada color de banda con su luminosidad limitada a --tone-icon-l (1 en oscuro = el color tal cual). */
+function lineInk(map) {
+  const maxL = parseFloat(token('--tone-icon-l'));
+  const colors = new Set();
+  for (const p of map.__entById?.values() || []) if (/^#[0-9a-f]{6}$/i.test(p.color || '')) colors.add(p.color);
+  if (!colors.size || !(maxL < 1)) return ['get', 'color'];
+  const pairs = [];
+  for (const c of colors) pairs.push(c, toneInk(c, maxL));
+  return ['match', ['get', 'color'], ...pairs, ['get', 'color']];
+}
+
+function paintLines(map) {
+  if (!map.getLayer('ent-line')) return;
+  const ink = lineInk(map);
+  map.setPaintProperty('ent-line', 'line-color', ink);
+  map.setPaintProperty('ent-hi', 'line-color', ink);
+  map.setPaintProperty('ent-line', 'line-width', lightMode() ? 1.7 : 1.15);
+}
+
 function fillPaint(reveal, street, dim, zf) {
-  const calm = (0.2 * reveal * zf * (1 - 0.7 * street)).toFixed(3);
+  const k = lightMode() ? 1.6 : 1;   // en claro el relleno de datos se nota menos sobre la tierra clara
+  const calm = (0.2 * k * reveal * zf * (1 - 0.7 * street)).toFixed(3);
   // el estado elegido tine todo el mapa: a nivel calle queda apenas una pista, para que se lean calles y edificios
-  const hot = (0.46 * reveal * (1 - 0.85 * street)).toFixed(3);
-  const over = (0.34 * reveal * zf * (1 - 0.7 * street)).toFixed(3);
-  const low = (0.07 * reveal * zf).toFixed(3);
+  const hot = (Math.min(0.62, 0.46 * k) * reveal * (1 - 0.85 * street)).toFixed(3);
+  const over = (Math.min(0.5, 0.34 * k) * reveal * zf * (1 - 0.7 * street)).toFixed(3);
+  const low = (0.07 * k * reveal * zf).toFixed(3);
   return ['case',
     ['boolean', ['feature-state', 'selected'], false], Number(hot),
     ['boolean', ['feature-state', 'hover'], false], Number(over),
@@ -832,6 +856,8 @@ function hitUnits(map, point) {
 function bind(map) {
   if (map.__entBound) return;
   map.__entBound = true;
+  // al cambiar de modo: contornos (oscurecidos en claro) y relleno se vuelven a pintar
+  onModeChange(() => { paintLines(map); applyPaint(map); });
   let hover = null;
   map.on('mousemove', 'ent-fill', (e) => {
     const id = e.features?.[0]?.id;
@@ -942,6 +968,7 @@ function addLayers(map, data) {
   if (map.getSource('entidades')) {
     map.getSource('entidades').setData(data);
     map.getSource('entidades-labels').setData(labelsOf(data));
+    paintLines(map);
     return;
   }
   map.addSource('entidades', { type: 'geojson', data, promoteId: 'id' });
@@ -995,6 +1022,7 @@ function addLayers(map, data) {
     },
   }, before);
   bind(map);
+  paintLines(map);
 }
 
 /** Un nombre por país, en el centro de su contorno (mismo criterio que las regiones). */
