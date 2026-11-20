@@ -235,7 +235,10 @@ boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional:
   s.root.position.set(0, 0.45, 0);   // el centro de la cara, fijo en el origen de la camara
   s.model.position.set(0, -0.45, 0);
   scene.add(s.root);
-  if (avatarBake()) {   // luces y materiales horneados en texturas (simi-bake.js), al tamano del nivel de decimacion
+  // luces y materiales horneados en texturas (simi-bake.js), al tamano del nivel de decimacion. Va DENTRO de la pantalla de carga,
+  // antes de que arranque el bucle que dibuja a Simi: cuando aparece ya esta horneada
+  if (avatarBake()) {
+    boot.step('Horneando luces y materiales de Simi');
     const b = bakeSimi(s, renderer, { lod: bakeLod() });   // las texturas valen para todos los niveles (mismas UV)
     console.info(`[simi-bake] ${b.meshes} mallas, ${(b.texels / 1e6).toFixed(2)} Mtexeles en ${b.ms.toFixed(0)} ms`);
   }
