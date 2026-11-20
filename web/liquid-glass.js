@@ -158,7 +158,7 @@ function filterFor(w, h, radius, thick = false) {
     filters.delete(oldKey);
     svg?.querySelector(`#${CSS.escape(oldId)}`)?.remove();
   }
-  const bezel = thick ? Math.min(44, Math.max(22, Math.min(w, h) * 0.16)) : Math.max(6, Math.min(w, h) * 0.3);
+  const bezel = thick ? Math.min(52, Math.max(26, Math.min(w, h) * 0.18)) : Math.max(6, Math.min(w, h) * 0.3);
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
@@ -170,9 +170,9 @@ function filterFor(w, h, radius, thick = false) {
   const img = document.createElementNS(NS, 'feImage');
   for (const [k, v] of Object.entries({ href: canvas.toDataURL(), x: 0, y: 0, width: w, height: h, result: 'map', preserveAspectRatio: 'none' })) img.setAttribute(k, String(v));
   const blur = document.createElementNS(NS, 'feGaussianBlur');
-  blur.setAttribute('in', 'SourceGraphic'); blur.setAttribute('stdDeviation', thick ? '6' : '1.5'); blur.setAttribute('result', 'soft');
+  blur.setAttribute('in', 'SourceGraphic'); blur.setAttribute('stdDeviation', thick ? '2.5' : '1.5');   // fichas casi transparentes: el material lo da el filo blur.setAttribute('result', 'soft');
   const disp = document.createElementNS(NS, 'feDisplacementMap');
-  const scale = thick ? 60 : Math.round(Math.min(28, Math.max(12, Math.min(w, h) * 0.45)));
+  const scale = thick ? 74 : Math.round(Math.min(28, Math.max(12, Math.min(w, h) * 0.45)));
   for (const [k, v] of Object.entries({ in: 'soft', in2: 'map', scale, xChannelSelector: 'R', yChannelSelector: 'G' })) disp.setAttribute(k, String(v));
   f.append(img, blur, disp);
   ensureSvg().appendChild(f);
@@ -207,8 +207,10 @@ function applyLens(el) {
   if (w < 16 || h < 16 || w > max || h > max) { el.style.removeProperty('backdrop-filter'); return; }
   const radius = Math.round(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0);
   // paneles: atenuacion adaptable segun el modo (oscurece el mapa en oscuro, lo aclara en claro) para que el texto se lea
-  const dim = thick ? (document.documentElement.dataset.mode === 'light' ? 1.06 : 0.86) : 1.04;
-  el.style.backdropFilter = `url(#${filterFor(w, h, radius, thick)}) saturate(190%) brightness(${dim})`;
+  // la atenuacion la decide liquid-glass.css (--lg-dim segun modo y fondo del mapa): mismo valor con o sin lente
+  const dim = thick ? (parseFloat(getComputedStyle(el).getPropertyValue('--lg-dim')) || 1) : 1.04;
+  // fichas: colores de detras naturales (con mucha saturacion el mar se volvia neon)
+  el.style.backdropFilter = `url(#${filterFor(w, h, radius, thick)}) saturate(${thick ? 125 : 185}%) brightness(${dim})`;
 }
 
 const refractOn = () => isGlass() && isChromium() && !reduced();
@@ -241,6 +243,9 @@ function start() {
   new MutationObserver(() => { if (isGlass()) schedule(); }).observe(document.body, { childList: true, subtree: true });
   addEventListener('themechange', schedule);
   addEventListener('modechange', () => { for (const el of watched) applyLens(el); });   // la atenuacion de los paneles depende del modo
+  // ...y del fondo del mapa (stage.js cambia data-map-tone al elegir Terreno, Satelite, Clasico...)
+  new MutationObserver(() => { if (isGlass()) for (const el of watched) applyLens(el); })
+    .observe(document.body, { attributes: true, subtree: true, attributeFilter: ['data-map-tone'] });
   for (const q of ['(prefers-reduced-transparency: reduce)', '(prefers-contrast: more)']) {
     try { matchMedia(q).addEventListener('change', schedule); } catch (e) { /* navegador sin esa consulta */ }
   }
