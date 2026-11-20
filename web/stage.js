@@ -526,6 +526,9 @@ function applyTerreno(map) {
   for (const m of TERRENO_MODES) {
     for (const id of m.layers) if (map?.getLayer(id)) map.setLayoutProperty(id, 'visibility', m === mode ? 'visible' : 'none');
   }
+  // tono del fondo para el vidrio chico (tema "Vidrio líquido": los controles se aclaran u oscurecen según lo que tienen
+  // detrás). Clásico es claro y Satélite oscuro en ambos modos; los demás siguen al modo de la interfaz
+  globe?.setAttribute('data-map-tone', globeUseSatellite() || mode.key === 'satelite' ? 'dark' : mode.key === 'clasico' ? 'light' : 'auto');
   // con el estilo satélite antiguo (?mapSatellite=1) no existen estas capas: el botón no tendría efecto y se oculta
   applyClassicLabels(map);
   entCard?.setTerreno({ label: mode.label, on: mode.layers.length > 0, hidden: globeUseSatellite() });

@@ -35,7 +35,75 @@ addEventListener('pointerdown', (e) => {   // en tactil no hay pointermove previ
   if (!r.width || !r.height) return;
   el.style.setProperty('--lx', (((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
   el.style.setProperty('--ly', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
+  lightNeighbors(el);
 }, { passive: true });
+
+// ---- la luz del toque se extiende a los vidrios vecinos (mismo grupo: columna de vistas, menu radial, barra) ----
+const GROUPS = '.ent-views, .rmenu, .chatBar, .ah-ask, .country-picker, .exe-viz';
+function lightNeighbors(el) {
+  if (mq('(prefers-reduced-motion: reduce)')) return;
+  const group = el.closest(GROUPS);
+  if (!group) return;
+  const r0 = el.getBoundingClientRect();
+  for (const n of group.querySelectorAll(SELECTOR + ', .cp-card, .exe-viz button')) {
+    if (n === el) continue;
+    const r = n.getBoundingClientRect();
+    // mas luz mientras mas cerca; desde el lado que mira al toque
+    const d = Math.hypot(r.left + r.width / 2 - (r0.left + r0.width / 2), r.top + r.height / 2 - (r0.top + r0.height / 2));
+    const k = Math.max(0, 1 - d / 220);
+    if (!k) continue;
+    n.style.setProperty('--lg-near', k.toFixed(2));
+    n.style.setProperty('--lx', ((r0.left + r0.width / 2 - r.left) / r.width * 100).toFixed(0) + '%');
+    n.style.setProperty('--ly', ((r0.top + r0.height / 2 - r.top) / r.height * 100).toFixed(0) + '%');
+    n.classList.add('lg-near');
+    clearTimeout(n.__lgNear);
+    n.__lgNear = setTimeout(() => n.classList.remove('lg-near'), 420);
+  }
+}
+
+// ---- el vidrio retrocede cuando la ventana pierde el foco (como en iPad / Mac) ----
+addEventListener('blur', () => document.documentElement.classList.add('lg-away'));
+addEventListener('focus', () => document.documentElement.classList.remove('lg-away'));
+
+// ---- los brillos responden a la inclinacion del dispositivo (pantallas tactiles; sin pedir permisos) ----
+if (typeof DeviceOrientationEvent !== 'undefined' && mq('(pointer: coarse)')) {
+  let raf = 0;
+  addEventListener('deviceorientation', (e) => {
+    if (!isGlass() || mq('(prefers-reduced-motion: reduce)') || e.gamma == null) return;
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const x = Math.max(0, Math.min(100, 50 + (e.gamma || 0) * 1.4));          // izquierda / derecha
+      const y = Math.max(0, Math.min(100, 30 + ((e.beta || 45) - 45) * 1.2));   // inclinado hacia el usuario = luz arriba
+      document.documentElement.style.setProperty('--lgx', x.toFixed(0) + '%');
+      document.documentElement.style.setProperty('--lgy', y.toFixed(0) + '%');
+    });
+  }, { passive: true });
+}
+
+// ---- bordes de desplazamiento: el contenido se disuelve solo del lado por donde hay mas (arriba si ya bajo, abajo si falta) ----
+const SCROLLERS = '.bus-results, .win .winBody, .chatWin .log, .exe-diag-pop ul, .deck-body';
+function edges(el) {
+  el.classList.toggle('lg-st', el.scrollTop > 2);
+  el.classList.toggle('lg-sb', el.scrollTop + el.clientHeight < el.scrollHeight - 2);
+}
+addEventListener('scroll', (e) => {
+  if (isGlass() && e.target instanceof Element && e.target.matches(SCROLLERS)) edges(e.target);
+}, { passive: true, capture: true });
+
+// ---- selectores de segmentos: un lente de vidrio se desliza (y se estira) hasta la opcion elegida ----
+const SEGMENTS = '.exe-viz, .seg';
+function segments() {
+  for (const g of document.querySelectorAll(SEGMENTS)) {
+    const on = g.querySelector('[aria-checked="true"], button.on');
+    if (!on || !g.offsetWidth) { g.style.removeProperty('--seg-w'); continue; }
+    g.style.setProperty('--seg-l', on.offsetLeft + 'px');
+    g.style.setProperty('--seg-w', on.offsetWidth + 'px');
+  }
+}
+addEventListener('click', (e) => {
+  if (isGlass() && e.target instanceof Element && e.target.closest(SEGMENTS)) setTimeout(segments, 30);   // tras el repintado de la opcion elegida
+}, true);   // en captura: la ficha redibuja sus botones en el mismo clic y el boton tocado sale del documento
 
 // ---- refraccion (Chromium) ----
 
@@ -109,7 +177,21 @@ function filterFor(w, h, radius, thick = false) {
   f.append(img, blur, disp);
   ensureSvg().appendChild(f);
   filters.set(key, id);
+  materialize(disp, scale);
   return id;
+}
+
+/** La lente crece de 0 a su fuerza en ~0.5 s: el vidrio se materializa modulando la refraccion. */
+function materialize(disp, target) {
+  if (mq('(prefers-reduced-motion: reduce)')) return;
+  const t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / 520);
+    disp.setAttribute('scale', String(Math.round(target * (1 - Math.pow(1 - k, 3)))));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  disp.setAttribute('scale', '0');
+  requestAnimationFrame(step);
 }
 
 const ro = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => { for (const e of entries) applyLens(e.target); }) : null;
@@ -132,6 +214,10 @@ function applyLens(el) {
 const refractOn = () => isGlass() && isChromium() && !reduced();
 
 function scan() {
+  if (isGlass()) {
+    segments();
+    for (const el of document.querySelectorAll(SCROLLERS)) edges(el);
+  }
   if (!refractOn()) {
     for (const el of watched) { el.style.removeProperty('backdrop-filter'); ro?.unobserve(el); }
     watched.clear();

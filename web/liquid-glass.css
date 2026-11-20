@@ -37,7 +37,7 @@ html[data-theme="glass"][data-mode="light"] {
 /* ---------- material Regular: controles flotantes ---------- */
 html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn) {
   background:
-    radial-gradient(120% 90% at var(--lx, 28%) var(--ly, 0%), var(--lg-spec), transparent 58%),
+    radial-gradient(120% 90% at var(--lx, var(--lgx, 28%)) var(--ly, var(--lgy, 0%)), var(--lg-spec), transparent 58%),
     var(--float-bg);
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
   border-color: var(--edge-neon);
@@ -47,7 +47,7 @@ html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #glob
     inset 0 0 16px var(--lg-inner),
     0 8px 26px var(--lg-shadow);
 }
-html[data-theme="glass"] :is(.chatBar, .voiceBar) { background: radial-gradient(140% 120% at var(--lx, 22%) var(--ly, 0%), var(--lg-spec), transparent 55%), var(--bar-bg); }
+html[data-theme="glass"] :is(.chatBar, .voiceBar) { background: radial-gradient(140% 120% at var(--lx, var(--lgx, 22%)) var(--ly, var(--lgy, 0%)), var(--lg-spec), transparent 55%), var(--bar-bg); }
 html[data-theme="glass"] #toast { background: radial-gradient(120% 90% at 30% 0%, var(--lg-spec), transparent 58%), var(--toast-bg); }
 
 /* respuesta al tacto en los botones: luz que nace bajo el dedo y flexion con resorte (los contenedores grandes no se flexionan) */
@@ -74,7 +74,7 @@ html[data-theme="glass"] #globe > .exe-tab.on {
    puntero); microfono y enviar se iluminan y se flexionan al tocar. El microfono (accion principal) es el unico teñido. ---------- */
 html[data-theme="glass"] .ah-ask {
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  background: radial-gradient(140% 120% at var(--lx, 22%) var(--ly, 0%), var(--lg-spec), transparent 55%);
+  background: radial-gradient(140% 120% at var(--lx, var(--lgx, 22%)) var(--ly, var(--lgy, 0%)), var(--lg-spec), transparent 55%);
 }
 html[data-theme="glass"] :is(.ah-mic, .ah-send) {
   -webkit-backdrop-filter: blur(10px) saturate(180%); backdrop-filter: blur(10px) saturate(180%);
@@ -93,7 +93,7 @@ html[data-theme="glass"] :is(.ah-mic, .ah-send):active::after { opacity: .7; tra
 /* ---------- menu radial: esferas de vidrio liquido (sin la iridiscencia de las burbujas) ---------- */
 html[data-theme="glass"] .rmenu-item {
   background:
-    radial-gradient(90% 70% at var(--lx, 32%) var(--ly, 18%), var(--lg-spec), transparent 60%),
+    radial-gradient(90% 70% at var(--lx, var(--lgx, 32%)) var(--ly, var(--lgy, 18%)), var(--lg-spec), transparent 60%),
     radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--c) 22%, transparent), transparent 65%),
     var(--float-bg);
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
@@ -135,7 +135,7 @@ html[data-theme="glass"] :is(.win, .ent-panel, .cl-card) {
    con cuerpo (oscuro en modo oscuro, blanco en claro), sombra mas marcada y un filo exterior fino que los recorta del fondo. */
 html[data-theme="glass"] :is(#globe > button, #globe > .exe-tab, .ent-views button, .cp-card) {
   background:
-    radial-gradient(120% 90% at var(--lx, 28%) var(--ly, 0%), var(--lg-spec), transparent 58%),
+    radial-gradient(120% 90% at var(--lx, var(--lgx, 28%)) var(--ly, var(--lgy, 0%)), var(--lg-spec), transparent 58%),
     var(--lg-map-tint);
   color: var(--ink);
   border-color: var(--edge-neon);
@@ -149,7 +149,7 @@ html[data-theme="glass"] .ent-views button .ent-lb { opacity: 1; }
 /* vista encendida: el color de la vista tiñe el vidrio (mezclado, no opaco); apagada queda neutra y algo atenuada */
 html[data-theme="glass"] .ent-views button.on {
   background:
-    radial-gradient(120% 90% at var(--lx, 28%) var(--ly, 0%), var(--lg-spec), transparent 58%),
+    radial-gradient(120% 90% at var(--lx, var(--lgx, 28%)) var(--ly, var(--lgy, 0%)), var(--lg-spec), transparent 58%),
     color-mix(in srgb, var(--vc) 24%, var(--lg-map-tint));
   border-color: color-mix(in srgb, var(--vc) 60%, var(--edge-neon));
 }
@@ -180,6 +180,75 @@ html[data-theme="glass"] :is(.ent-sheen, .cl-sheen) { opacity: .4; }
 /* dentro del vidrio no hay otro vidrio: los mosaicos, la barra de meta y los botones internos son rellenos translucidos */
 html[data-theme="glass"] .ent-panel :is(.cty-tile, .exe-step, .exe-diag-name, .exe-filtros select, .exe-viz) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
+/* ---------- efectos de la sesion de Apple que faltaban ---------- */
+
+/* 1) materializar: las fichas aparecen creciendo con un resorte (y su lente crece de 0, liquid-glass.js), no con un fundido */
+html[data-theme="glass"] #globe .ent-card { scale: .94; transition: opacity .35s ease, transform .55s cubic-bezier(.2,.8,.2,1), visibility .45s, scale .6s var(--lg-spring); }
+html[data-theme="glass"] #globe .ent-card.on { scale: 1; }
+
+/* 2) un menu brota del boton que lo abrio: el buscador de diagnosticos desde su boton y el buscador del mapa desde la lupa */
+html[data-theme="glass"] .exe-diag-pop:not([hidden]) { animation: lgPop .42s var(--lg-spring) both; transform-origin: 50% 0; }
+html[data-theme="glass"] .buscador { animation: lgPop .48s var(--lg-spring) both; transform-origin: 100% 0; }
+@keyframes lgPop { from { opacity: 0; scale: .6 .4; } 60% { opacity: 1; } to { opacity: 1; scale: 1; } }
+
+/* 3) la luz del toque se extiende a los vidrios vecinos, mas fuerte cuanto mas cerca (--lg-near 0-1) */
+html[data-theme="glass"] .lg-near {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hi) calc(var(--lg-near, 0) * 45%), transparent),
+    inset 0 0 18px color-mix(in srgb, var(--hi) calc(var(--lg-near, 0) * 35%), transparent),
+    0 6px 20px var(--lg-map-shadow) !important;   /* destello breve: gana a las sombras de cada control */
+  transition: box-shadow .12s;
+}
+
+/* 4) el vidrio chico se aclara u oscurece segun lo que tiene detras (fondo del mapa; stage.js pone data-map-tone). Las fichas
+   grandes no cambian: su superficie es grande y el cambio distraeria */
+html[data-theme="glass"] #globe[data-map-tone="light"] > :is(button, .exe-tab), html[data-theme="glass"] #globe[data-map-tone="light"] :is(.ent-views button, .cp-card) {
+  background: radial-gradient(120% 90% at var(--lx, var(--lgx, 28%)) var(--ly, var(--lgy, 0%)), color-mix(in srgb, var(--hi) 80%, transparent), transparent 58%),
+    color-mix(in srgb, var(--hi) 72%, transparent);
+  color: color-mix(in srgb, var(--lo) 86%, var(--hi));
+  border-color: color-mix(in srgb, var(--hi) 85%, transparent);
+  box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--hi) 95%, transparent), inset -1px -1px 0 color-mix(in srgb, var(--hi) 50%, transparent),
+    0 0 0 .5px color-mix(in srgb, var(--lo) 22%, transparent), 0 6px 18px color-mix(in srgb, var(--lo) 22%, transparent);
+}
+html[data-theme="glass"] #globe[data-map-tone="dark"] > :is(button, .exe-tab), html[data-theme="glass"] #globe[data-map-tone="dark"] :is(.ent-views button, .cp-card) {
+  background: radial-gradient(120% 90% at var(--lx, var(--lgx, 28%)) var(--ly, var(--lgy, 0%)), color-mix(in srgb, var(--hi) 24%, transparent), transparent 58%),
+    color-mix(in srgb, var(--lo) 52%, transparent);
+  color: var(--hi);
+  border-color: color-mix(in srgb, var(--hi) 26%, transparent);
+  box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--hi) 42%, transparent), inset -1px -1px 0 color-mix(in srgb, var(--hi) 10%, transparent),
+    0 0 0 .5px color-mix(in srgb, var(--lo) 40%, transparent), 0 6px 20px color-mix(in srgb, var(--lo) 50%, transparent);
+}
+html[data-theme="glass"] #globe[data-map-tone] .ent-views button.on { background: radial-gradient(120% 90% at 28% 0%, color-mix(in srgb, var(--hi) 30%, transparent), transparent 58%), color-mix(in srgb, var(--vc) 34%, transparent); }
+
+/* 5) bordes de desplazamiento: lo que pasa bajo el borde del panel se disuelve (mascara de alfa: black = opaco) */
+html[data-theme="glass"] :is(.bus-results, .win .winBody, .chatWin .log, .exe-diag-pop ul, .deck-body):is(.lg-st, .lg-sb) {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black var(--lg-top, 0px), black calc(100% - var(--lg-bot, 0px)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, black var(--lg-top, 0px), black calc(100% - var(--lg-bot, 0px)), transparent 100%);
+}
+html[data-theme="glass"] .lg-st { --lg-top: 22px; }
+html[data-theme="glass"] .lg-sb { --lg-bot: 22px; }
+
+/* 6) selectores de segmentos: la opcion elegida se eleva a un lente de vidrio que se desliza y se estira entre opciones */
+html[data-theme="glass"] :is(.exe-viz, .seg) { position: relative; isolation: isolate; }
+html[data-theme="glass"] :is(.exe-viz, .seg)::before {
+  content: ""; position: absolute; z-index: -1; top: 3px; bottom: 3px; left: var(--seg-l, 0); width: var(--seg-w, 0); border-radius: 9px;
+  background: radial-gradient(120% 90% at 30% 0%, var(--lg-spec), transparent 60%), color-mix(in srgb, var(--acc, var(--accent)) 26%, var(--card-btn));
+  box-shadow: inset 1px 1px 0 var(--lg-rim-hi), inset -1px -1px 0 var(--lg-rim-lo), 0 3px 10px var(--lg-shadow);
+  transition: left .55s var(--lg-spring), width .45s var(--lg-spring);
+}
+html[data-theme="glass"] .seg::before { top: 0; bottom: 0; border-radius: 999px; }
+html[data-theme="glass"] .exe-viz button[aria-checked="true"], html[data-theme="glass"] .seg button.on { background: transparent; }
+html[data-theme="glass"] .seg button + button { border-left-color: transparent; }
+
+/* 7) cuando la ventana pierde el foco, el vidrio retrocede: menos brillo y filos apagados */
+html[data-theme="glass"].lg-away { --lg-spec: transparent; --lg-rim-hi: color-mix(in srgb, var(--hi) 14%, transparent); --lg-inner: transparent; }
+
+/* 8) la luz del contenido se derrama en la sombra: el color del dato de la ficha tiñe su sombra */
+html[data-theme="glass"] :is(.ent-panel, .cl-card) {
+  box-shadow: inset 1px 1px 0 var(--lg-rim-hi), inset -1px -1px 0 var(--lg-rim-lo), inset 0 0 32px var(--lg-inner),
+    0 0 0 .5px var(--lg-hairline), 0 30px 64px -20px var(--lg-map-shadow),
+    0 22px 46px -24px color-mix(in srgb, var(--acc, var(--card-accent)) 45%, transparent);
+}
+
 /* ---------- accesibilidad ---------- */
 @media (prefers-reduced-transparency: reduce) {
   html[data-theme="glass"] :is(.chatBar, .voiceBar, #toast, #globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .rmenu-item, .win, .ent-panel, .cl-card, .bus-panel, .cp-card, .ah-ask, .ah-mic, .ah-send) {
@@ -194,6 +263,9 @@ html[data-theme="glass"] .ent-panel :is(.cty-tile, .exe-step, .exe-diag-name, .e
   html[data-theme="glass"] .rmenu-item::after { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
+  html[data-theme="glass"] :is(.exe-diag-pop, .buscador) { animation: none; }
+  html[data-theme="glass"] #globe .ent-card, html[data-theme="glass"] #globe .ent-card.on { scale: none; }
+  html[data-theme="glass"] :is(.exe-viz, .seg)::before { transition: none; }
   html[data-theme="glass"] .rmenu-item { animation: none; }
   html[data-theme="glass"] :is(#globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .chatBar button, .rmenu-item, .ah-mic, .ah-send) { transition: none; }
   html[data-theme="glass"] :is(#globe > button, #globe > .exe-tab, .ent-views button, .deck-btn, .chatBar button, .rmenu-item, .ah-mic, .ah-send):active { scale: none; }
