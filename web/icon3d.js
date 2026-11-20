@@ -10,7 +10,8 @@
 // Los tokens (acento, luces --icon3d-*) se vuelven a leer al cambiar de tema o de modo (onModeChange); dispose() suelta el aviso.
 import * as THREE from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
-import { FOLLOW_POINTER } from './ui-mode.js';
+import { FOLLOW_POINTER, homeFps } from './ui-mode.js';
+import { drawThisFrame } from './frame-gate.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { getText } from './assets.js';
@@ -123,8 +124,10 @@ export function createIcons3D(canvas, slots) {
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let raf = 0, t0 = 0, last = 0, delay = 0, stagger = 0.11, dur = 0.9;
+  const FPS = homeFps();   // tope compartido con Simi (frame-gate.js): dibujan en los mismos cuadros
   const frame = (now) => {
     raf = requestAnimationFrame(frame);
+    if (!drawThisFrame(now, FPS)) return;
     const t = (now - t0) / 1000, dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
     renderer.setScissor(0, 0, innerWidth, innerHeight);

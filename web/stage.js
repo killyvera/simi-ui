@@ -1,5 +1,6 @@
 // stage.js: escena three.js a pantalla completa (renderer, cámara, luces) y utilidades comunes a home y demo.
 import * as THREE from 'three';
+import { setupStageRenderer, addStageLights } from './stage-look.js';
 import { bindUnidadHooks, loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry, setUnidadesView, setUnidadesGrupo, unidadesGrupoActivo, unidadesDeGlobo, statsDeUnidades } from './map-unidades.js';
 import { bindMunicipioHooks, clearMunicipio, frameMunicipio, selectMunicipioCve } from './map-municipios.js';
 import { openBuscador, closeBuscador, buscadorAbierto, municipioDe } from './map-buscador.js';
@@ -16,18 +17,7 @@ import { getJson } from './assets.js';
 import { mapPaint, fogFor, bindMapTheme, applyMapTheme, setClassicBase } from './map-theme.js';
 import { token as themeToken, tokenList } from './theme-tokens.js';   // alias: openGlobe ya usa "token" (el de Mapbox)
 
-/** Ajustes de color del lienzo de Simi (los comparte la grabacion del video del mapa, simi-video.js: si cambian aqui, cambian alli). */
-export function setupStageRenderer(renderer) {
-  renderer.setClearColor(0x000000, 0);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-}
-/** Luces de Simi (las comparte simi-video.js). */
-export function addStageLights(scene) {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x6b5a4c, 1.1));
-  const key = new THREE.DirectionalLight(0xffffff, 1.9); key.position.set(-1.2, 1.6, 2.5); scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.8); fill.position.set(2.0, 0.4, 2.0); scene.add(fill);
-}
+// luces y ajustes de color de Simi: stage-look.js (los comparten la grabacion del video, el horneado y la vista previa)
 
 export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });

@@ -6,7 +6,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createHelmet } from './helmet.js';
 import { createSprings } from './simi-springs.js';
 import { getBuffer, getJson } from './assets.js';
+import { decimate, buildLods } from './simi-lod.js';
+import { avatarLod } from './ui-mode.js';
 
+/** Niveles que prepara lod 'auto': home al 50 %, transiciones y la esquina del mapa al 30 % (home.js decide). */
+export const LOD_AUTO_LEVELS = [0.5, 0.3];
 const EXPRS = ['feliz', 'triste', 'enojado', 'sorpresa', 'miedo', 'asco', 'pensativo', 'guino'];
 const FADE = 0.25;
 
@@ -38,8 +42,10 @@ async function aplicarProduccion(mixer, actions) {
 }
 
 /** Carga a Simi. Devuelve { root, pick, nosePosition, expr, say, stop, setHelmet, helmetAnchor, followHelmet, update, physics }.
- *  El GLB viene del registro compartido (assets.js): si la pantalla de carga ya lo descargo, aqui solo se analiza. onProgress(loaded, total) opcional. */
-export function loadSimi(url = 'model/head_rigged.glb', { onProgress } = {}) {
+ *  El GLB viene del registro compartido (assets.js): si la pantalla de carga ya lo descargo, aqui solo se analiza. onProgress(loaded, total) opcional.
+ *  lod: fraccion de triangulos (simi-lod.js) fija (1, 0.5, 0.3, 0.1) o 'auto' (prepara 0.5 y 0.3 y la pagina elige con setLod);
+ *  por defecto la del interruptor avatarLod() de ui-mode.js. */
+export function loadSimi(url = 'model/head_rigged.glb', { onProgress, lod = avatarLod() } = {}) {
   return new Promise((resolve, reject) => {
     getBuffer(url, { onProgress }).then((buffer) => new GLTFLoader().parse(buffer, url.replace(/[^/]*$/, ''), async (gltf) => {
       const root = new THREE.Group();
@@ -55,6 +61,11 @@ export function loadSimi(url = 'model/head_rigged.glb', { onProgress } = {}) {
         o.frustumCulled = false;   // malla con huesos: el bounding box de reposo no sirve
         if (o.visible) meshes.push(o);
       });
+      // menos triangulos; vertices, huesos y morphs intactos. 'auto': varios niveles listos para cambiar al vuelo (setLod)
+      const lodCtl = lod === 'auto' ? await buildLods(model, LOD_AUTO_LEVELS) : null;
+      if (lodCtl) lodCtl.set(LOD_AUTO_LEVELS[0]);
+      const lodInfo = lodCtl ? { before: lodCtl.tris[1], after: lodCtl.tris[LOD_AUTO_LEVELS[0]], ms: lodCtl.ms, tris: lodCtl.tris }
+        : lod < 1 ? await decimate(model, lod) : null;
 
       // El casco no cuelga del modelo (giraria con la cara): va en un ancla aparte que la pagina agrega a la escena y que
       // followHelmet() mantiene sobre la cabeza copiando posicion y escala de root, sin su rotacion. Su tamano se ajusta al
@@ -152,7 +163,11 @@ export function loadSimi(url = 'model/head_rigged.glb', { onProgress } = {}) {
         _box.setFromObject(nariz).getCenter(target);
         return target;
       }
-      resolve({ root, model, pick, nosePosition, expr, say, stop, actions, helmetAnchor, followHelmet,
+      resolve({ root, model, pick, lod, lodInfo,
+        /** Nivel de decimacion actual (1 = completo). */
+        lodLevel: () => (lodCtl ? lodCtl.current : lod),
+        /** Solo con lod 'auto': cambia de nivel al vuelo (uno de LOD_AUTO_LEVELS o 1). */
+        setLod: lodCtl ? (r) => lodCtl.set(r) : null, nosePosition, expr, say, stop, actions, helmetAnchor, followHelmet,
         setHelmet: (on) => helmet.setAmount(on),
         setHelmetLower: (y) => helmet.setLower(y),
         // cada cuadro: los huesos con muelle vuelven a lo que escribio el mixer (sin el muelle encima), el mixer escribe el clip y se guarda

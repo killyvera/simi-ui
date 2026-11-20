@@ -5,7 +5,7 @@ import { createRadialMenu } from './radial-menu.js';
 import { createStage, toast, openGlobe, closeGlobe } from './stage.js';
 import { createSimiVideo, canShowVideo, videoKey, CLIP_VERSION, LOOP as VIDEO_LOOP } from './simi-video.js';
 import { prefetchUnidades } from './map-unidades.js';
-import { loadSimi } from './simi-lite.js';
+import { loadSimi, LOD_AUTO_LEVELS } from './simi-lite.js';
 import { createChat } from './chat.js';
 import { kpiRespond, KPI_CHIPS } from './kpi.js';
 import { createSummary } from './summary.js';
@@ -17,7 +17,9 @@ import { createVoice } from './voice.js';
 import { createSettings } from './settings.js';
 import { initTheme, initMode, getMode } from './themes.js';
 import { initHome, getHome } from './home-layouts.js';
-import { initUiMode, FOLLOW_POINTER, avatarVideoOnMap, setAvatarVideoOnMap } from './ui-mode.js';
+import { initUiMode, FOLLOW_POINTER, avatarVideoOnMap, setAvatarVideoOnMap, avatarLod, setAvatarLod, avatarBake, setAvatarBake, avatarMapFps, setAvatarMapFps, homeFps, setHomeFps } from './ui-mode.js';
+import { drawThisFrame } from './frame-gate.js';
+import { bakeSimi } from './simi-bake.js';
 import { createAssistantHome } from './home-assistant.js';
 import { getAvatarScale, bindAvatarPinch, exposeAvatarScaleGlobal, effectiveAvatarScale, AVATAR_SCALE_MIN } from './simi-scale.js';
 import { createAvatarInput, installPageTouchGuards } from './simi-input.js';
@@ -152,12 +154,16 @@ const mapCornerTarget = () => {
 };
 // Simi en reposo en la esquina del mapa, tal cual la dibuja el bucle (mismas formulas de pose, giro e inclinacion con el puntero en 0):
 // lo que graba simi-video.js. Si cambia la pose del mapa aqui, subir CLIP_VERSION en simi-video.js.
+// nivel de decimacion con Simi en la esquina del mapa (lo que se graba en el video) y tamano de texturas del horneado
+const mapLod = () => { const l = avatarLod(); return l === 'auto' ? LOD_AUTO_LEVELS[1] : l; };
+const bakeLod = () => { const l = avatarLod(); return l === 'auto' ? LOD_AUTO_LEVELS[0] : l; };
 const mapRestSpec = () => {
   const g = mapCornerTarget(), W = innerWidth, H = innerHeight, ppw = (H / 2) / half(), pr = renderer.getPixelRatio();
   const space = document.documentElement.dataset.theme === 'space', rk = space ? 0.6 : 1;
   const ax = g.x / (half() * camera.aspect), ay = (g.y - 0.45) / half();
   return {
-    key: videoKey({ w: W, h: H, dpr: pr, helmet: space, mode: getMode(), version: CLIP_VERSION }),
+    key: videoKey({ w: W, h: H, dpr: pr, helmet: space, mode: getMode(), version: CLIP_VERSION, lod: mapLod(), bake: avatarBake() }),
+    bake: avatarBake(), lod: mapLod(), bakeLod: bakeLod(),
     W, H, ppw, pr, camera,
     pose: { x: g.x, y: g.y, s: g.s, scale: g.s * effectiveAvatarScale({ mapCorner: true }),
       yaw: THREE.MathUtils.clamp(-ax * 0.35, -0.4, 0.4) * rk + g.bias, pitch: THREE.MathUtils.clamp(ay * 0.2, -0.25, 0.25) * rk },
@@ -229,6 +235,18 @@ boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional:
   s.root.position.set(0, 0.45, 0);   // el centro de la cara, fijo en el origen de la camara
   s.model.position.set(0, -0.45, 0);
   scene.add(s.root);
+  if (avatarBake()) {   // luces y materiales horneados en texturas (simi-bake.js), al tamano del nivel de decimacion
+    const b = bakeSimi(s, renderer, { lod: bakeLod() });   // las texturas valen para todos los niveles (mismas UV)
+    console.info(`[simi-bake] ${b.meshes} mallas, ${(b.texels / 1e6).toFixed(2)} Mtexeles en ${b.ms.toFixed(0)} ms`);
+  }
+  if (s.setLod) {   // LOD 'auto': cada nivel se dibuja una vez ahora (oculto) para que su indice ya este en la GPU al cambiar
+    const rt = new THREE.WebGLRenderTarget(1, 1);
+    renderer.setRenderTarget(rt);
+    for (const r of [...LOD_AUTO_LEVELS].reverse()) { s.setLod(r); renderer.render(scene, camera); }
+    renderer.setRenderTarget(null);
+    rt.dispose();
+    s.setLod(LOD_AUTO_LEVELS[0]);
+  }
   // el casco de astronauta acompana al tema Espacio
   const syncHelmet = () => {
     const space = document.documentElement.dataset.theme === 'space';
@@ -271,7 +289,17 @@ boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional:
   // #stage deja de dibujarse: medido ~41 fps con el 3D y ~58 con el video con el mapa en reposo. El video es el reloj del bucle
   // (cycleT, 4 s): el 3D sigue animandose por debajo (mixer, muelles; solo se salta el render) con ese mismo reloj, asi que al tocarla,
   // hablar o cambiar de estado el 3D aparece en el mismo cuadro sin salto. bobT: reloj de la flotacion fuera del mapa.
-  let bobT = 0, cycleT = 0, bobMix = 0, vCalm = 0;
+  let bobT = 0, cycleT = 0, bobMix = 0, vCalm = 0, lodCalm = 0;
+  // Simi a menos fps (ui-mode.js: avatarMapFps con el mapa abierto, homeFps en la home): su contexto WebGL entregando un cuadro en
+  // cada cuadro de pantalla dejaba el mapa en ~30 fps y la GPU de la home a ~97 %. Se dibuja en los cuadros que marca frame-gate.js
+  // (los mismos que los iconos 3D). La animacion avanza igual (solo se salta el dibujo).
+  const MAP_FPS = avatarMapFps(), HOME_FPS = homeFps();
+  // decimacion de Simi (simi-lod.js): simiAvatarLod(0.5 | 0.3 | 0.1 | 1); vista previa en /lod-preview.html
+  window.simiHomeFps = (v) => { if (v === undefined) return homeFps(); const f = setHomeFps(v); location.reload(); return f; };
+  window.simiAvatarMapFps = (v) => { if (v === undefined) return avatarMapFps(); const f = setAvatarMapFps(v); location.reload(); return f; };
+  window.simiAvatarLod = (v) => { if (v === undefined) return avatarLod(); const lod = setAvatarLod(v); location.reload(); return lod; };
+  if (s.lodInfo) console.info(`[simi-lod] ${s.lod === 'auto' ? 'auto 50/30 %' : Math.round(s.lod * 100) + ' %'}: ${s.lodInfo.before} -> ${s.lodInfo.after} triangulos en ${s.lodInfo.ms.toFixed(0)} ms`);
+  window.simiAvatarBake = (on) => { if (on === undefined) return avatarBake(); setAvatarBake(!!on); location.reload(); return !!on; };
   window.simiAvatarVideo = (on) => { if (on === undefined) return avatarVideoOnMap(); setAvatarVideoOnMap(!!on); location.reload(); return !!on; };
   const simiVideo = avatarVideoOnMap() && !FOLLOW_POINTER && typeof MediaRecorder !== 'undefined' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype
     ? createSimiVideo({ getSpec: mapRestSpec, onShown: () => { renderer.setRenderTarget(null); renderer.clear(); } })
@@ -283,7 +311,7 @@ boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional:
     const prepareIdle = () => (window.requestIdleCallback ? requestIdleCallback(() => simiVideo.prepare(), { timeout: 5000 }) : simiVideo.prepare());
     setTimeout(prepareIdle, 3000);   // tras la entrada
   }
-  renderer.setAnimationLoop(() => {
+  renderer.setAnimationLoop((frameTs) => {
     const dt = clock.getDelta(), k = 1 - Math.exp(-dt * 3.5);   // suavizado independiente del fps
     const g = target();
     setDockVars(dockLayout());
@@ -312,6 +340,11 @@ boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional:
     // video del mapa. cycleT es el reloj MAESTRO del bucle de 4 s: avanza con el tiempo real y nunca salta (ni al cambiar de
     // tamano, de clip o al reabrir el mapa); el video lo sigue (simiVideo.sync) y solo se muestra cuando va al paso.
     const corner = mapCornerOnly();
+    if (s.setLod) {   // LOD 'auto': 30 % mientras se mueve (transiciones, arrastre) y en la esquina del mapa; 50 % quieta en la home
+      const moving = Math.abs(g.x - pose.x) + Math.abs(g.y - pose.y) + Math.abs(g.s - pose.s) > 2e-3 || settle || !!intro.t0 || !!drag || mom.lengthSq() > 1e-6;
+      lodCalm = moving ? 0 : lodCalm + dt;
+      s.setLod(moving || corner ? LOD_AUTO_LEVELS[1] : lodCalm > 0.3 ? LOD_AUTO_LEVELS[0] : s.lodLevel());
+    }
     cycleT = (cycleT + dt) % VIDEO_LOOP;
     const vOn = !!simiVideo && mapOn;
     if (simiVideo) { if (mapOn) { simiVideo.start(); simiVideo.sync(cycleT); } else simiVideo.stop(); }
@@ -370,7 +403,10 @@ boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional:
       avatarScale,
       effectiveScale: effectiveAvatarScale({ mapCorner: mapCornerOnly() }),
     });
-    if (!videoShown) renderer.render(scene, camera);   // con el video visible #stage no se dibuja (ya se limpio en onShown)
+    // con tope: solo en los cuadros que marca frame-gate.js; a tope mientras la arrastran y al volver del video (ese cuadro ya).
+    // Con el video visible #stage no se dibuja.
+    const free = drag || pendingDrag || (simiVideo && simiVideo.visible);
+    if (!videoShown && (free || drawThisFrame(frameTs, mapOn ? MAP_FPS : HOME_FPS))) renderer.render(scene, camera);
     if (simiVideo && !videoShown) simiVideo.hide();    // salida: el 3D ya se pinto en este cuadro
   });
   const hitSimiStrict = (pt) => {

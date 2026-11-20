@@ -133,3 +133,74 @@ export function avatarVideoOnMap() {
 export function setAvatarVideoOnMap(on) {
   try { localStorage.setItem(KEY_AVATAR_VIDEO, on ? '1' : '0'); } catch { /* sin almacenamiento: queda el valor por defecto */ }
 }
+
+/**
+ * Decimacion de Simi (simi-lod.js). APAGADA por defecto (1 = modelo completo). 'auto': 50 % en la home, 30 % en las transiciones
+ * y en la esquina del mapa, cambiando al vuelo sin recalcular nada. O un nivel fijo: 0.5, 0.3 o 0.1. Por navegador desde la consola (recarga):
+ *   simiAvatarLod('auto')   simiAvatarLod(0.3)   simiAvatarLod(1)   // completo        simiAvatarLod()   // ver como esta
+ * Vista previa de los cuatro niveles: /lod-preview.html
+ */
+export const AVATAR_LOD_DEFAULT = 1;
+const KEY_AVATAR_LOD = 'simi-avatar-lod';
+const LODS = [1, 0.5, 0.3, 0.1];
+const parseLod = (v) => (v === 'auto' ? 'auto' : LODS.includes(Number(v)) && v !== null && v !== '' ? Number(v) : null);
+export function avatarLod() {
+  try { const v = parseLod(localStorage.getItem(KEY_AVATAR_LOD)); if (v !== null) return v; } catch { /* sin almacenamiento */ }
+  return AVATAR_LOD_DEFAULT;
+}
+export function setAvatarLod(v) {
+  const lod = parseLod(v) ?? AVATAR_LOD_DEFAULT;
+  try { localStorage.setItem(KEY_AVATAR_LOD, String(lod)); } catch { /* sin almacenamiento */ }
+  return lod;
+}
+
+/**
+ * Prueba: horneado de luces y materiales de Simi (simi-bake.js): cada malla pasa a una textura con su sombreado ya calculado y un
+ * material sin luces. El tamano de las texturas sigue a la decimacion (avatarLod). ACTIVO por defecto. Desde la consola:
+ *   simiAvatarBake(true)   // hornear      simiAvatarBake(false)   // materiales completos      simiAvatarBake()   // ver
+ */
+export const AVATAR_BAKE_DEFAULT = true;
+const KEY_AVATAR_BAKE = 'simi-avatar-bake';
+export function avatarBake() {
+  try { const v = localStorage.getItem(KEY_AVATAR_BAKE); if (v === '1') return true; if (v === '0') return false; } catch { /* sin almacenamiento */ }
+  return AVATAR_BAKE_DEFAULT;
+}
+export function setAvatarBake(on) {
+  try { localStorage.setItem(KEY_AVATAR_BAKE, on ? '1' : '0'); } catch { /* sin almacenamiento */ }
+}
+
+/**
+ * Simi a menos cuadros por segundo con el mapa abierto: su lienzo WebGL es un segundo contexto junto al del mapa y entregar un
+ * cuadro en CADA cuadro de pantalla deja el mapa en ~30 fps (medido: con Simi a 30 fps el mapa va a 60; achicar el lienzo, menos
+ * triangulos o materiales horneados no cambiaban nada). Mientras la arrastran se dibuja a tope. 30 por defecto; 60 = sin limite.
+ *   simiAvatarMapFps(30)   simiAvatarMapFps(60)   simiAvatarMapFps()   // ver
+ */
+export const AVATAR_MAP_FPS_DEFAULT = 30;
+const KEY_AVATAR_MAP_FPS = 'simi-avatar-map-fps';
+export function avatarMapFps() {
+  try { const v = Number(localStorage.getItem(KEY_AVATAR_MAP_FPS)); if ([20, 30, 60].includes(v)) return v; } catch { /* sin almacenamiento */ }
+  return AVATAR_MAP_FPS_DEFAULT;
+}
+export function setAvatarMapFps(v) {
+  const fps = [20, 30, 60].includes(Number(v)) ? Number(v) : AVATAR_MAP_FPS_DEFAULT;
+  try { localStorage.setItem(KEY_AVATAR_MAP_FPS, String(fps)); } catch { /* sin almacenamiento */ }
+  return fps;
+}
+
+/**
+ * Tope de fps de los lienzos WebGL de la home (Simi e iconos 3D del menu; frame-gate.js). Dos contextos WebGL de pantalla completa
+ * entregando un cuadro en cada cuadro de pantalla (y los vidrios recalculandose detras) llevaban la GPU integrada a ~97 % en reposo.
+ * 30 por defecto; 60 = sin tope. Mientras arrastran a Simi se dibuja a tope.
+ *   simiHomeFps(30)   simiHomeFps(60)   simiHomeFps()   // ver
+ */
+export const HOME_FPS_DEFAULT = 30;
+const KEY_HOME_FPS = 'simi-home-fps';
+export function homeFps() {
+  try { const v = Number(localStorage.getItem(KEY_HOME_FPS)); if ([20, 30, 60].includes(v)) return v; } catch { /* sin almacenamiento */ }
+  return HOME_FPS_DEFAULT;
+}
+export function setHomeFps(v) {
+  const fps = [20, 30, 60].includes(Number(v)) ? Number(v) : HOME_FPS_DEFAULT;
+  try { localStorage.setItem(KEY_HOME_FPS, String(fps)); } catch { /* sin almacenamiento */ }
+  return fps;
+}

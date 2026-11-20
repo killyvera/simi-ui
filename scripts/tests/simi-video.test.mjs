@@ -33,6 +33,9 @@ test('videoKey: cambia con tamano, densidad, casco y (solo con casco) el modo', 
   assert.notEqual(videoKey({ ...base, dpr: 2 }), k);
   assert.notEqual(videoKey({ ...base, helmet: true }), k);
   assert.notEqual(videoKey({ ...base, version: 2 }), k);
+  assert.notEqual(videoKey({ ...base, lod: 0.3 }), k);
+  assert.equal(videoKey({ ...base, lod: 1 }), k);
+  assert.notEqual(videoKey({ ...base, bake: true }), k);
   assert.equal(videoKey({ ...base, mode: 'light' }), k);
   assert.notEqual(videoKey({ ...base, helmet: true, mode: 'light' }), videoKey({ ...base, helmet: true }));
 });

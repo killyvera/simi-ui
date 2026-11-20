@@ -12,9 +12,10 @@
 // home.js decide cuando mostrarlo (canShowVideo) y deja de dibujar el 3D mientras se ve.
 import * as THREE from 'three';
 import { loadSimi } from './simi-lite.js';
-import { setupStageRenderer, addStageLights } from './stage.js';
+import { setupStageRenderer, addStageLights } from './stage-look.js';
 import { retimeWebm } from './webm-retime.js';
 import { faceBox } from './simi-video-core.js';
+import { bakeSimi } from './simi-bake.js';
 export { canShowVideo, videoKey } from './simi-video-core.js';
 
 export const CLIP_VERSION = 3;   // subir a mano si cambian el modelo, materiales, luces o la pose del mapa
@@ -56,7 +57,7 @@ async function record(spec) {
   const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8'].find((m) => MediaRecorder.isTypeSupported(m));
   if (!mime) throw new Error('sin MediaRecorder WebM');
   const box = restBox(spec);
-  const s = await loadSimi();
+  const s = await loadSimi(undefined, { lod: spec.lod });   // el nivel de decimacion de la esquina del mapa
   const scene = new THREE.Scene();
   addStageLights(scene);
   scene.add(s.root, s.helmetAnchor);
@@ -67,6 +68,7 @@ async function record(spec) {
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   setupStageRenderer(renderer);
+  if (spec.bake) bakeSimi(s, renderer, { lod: spec.bakeLod });   // igual que la Simi de la pagina
   renderer.setPixelRatio(spec.pr);
   renderer.setSize(box.w, box.h, false);
   // la misma camara de home.js con su lens shift (Simi en su sitio del mapa) y, encima, recortada al recuadro

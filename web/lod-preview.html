@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- Vista previa TEMPORAL de la optimizacion de Simi: decimacion (simi-lod.js) al 100, 50, 30 y 10 % de los triangulos, arriba con
+     los materiales completos (luces y shaders) y abajo con luces y materiales horneados en texturas (simi-bake.js). Misma camara,
+     luces y animacion en las ocho. No es parte de la app (no esta en app-files.js). Abrir: /lod-preview.html -->
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simi LOD</title>
+<link rel="stylesheet" href="tokens.css">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<style>
+  :root { color-scheme: dark; --bg: #14161c; --panel: #1e212a; --ink: #e9ecf2; --muted: #9aa3b2; --line: #2c303b; --accent: #4f8cff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); min-height: 54px; }
+  header h1 { font-size: 15px; margin: 0 12px 0 0; font-weight: 600; }
+  button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; }
+  button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+  #grid { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); height: calc(100% - 54px); }
+  #grid > div { position: relative; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .lbl { position: absolute; left: 12px; top: 10px; pointer-events: none; }
+  .lbl b { font-size: 15px; display: block; }
+  .lbl span { color: var(--muted); font-size: 12px; display: block; }
+  canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; pointer-events: none; }
+</style></head><body>
+<header>
+  <h1>Simi · decimación y horneado</h1>
+  <button id="rot" class="on">Girar</button>
+  <button id="wire">Malla</button>
+  <button id="talk">Hablar</button>
+  <button id="zoom">Acercar</button>
+  <span id="msg" style="color:var(--muted)">cargando…</span>
+</header>
+<div id="grid"><canvas id="c"></canvas></div>
+<script type="module">
+import * as THREE from 'three';
+import { loadSimi } from './simi-lite.js';
+import { bakeSimi, bakeSize } from './simi-bake.js';
+import { setupStageRenderer, addStageLights } from './stage-look.js';
+
+const LEVELS = [1, 0.5, 0.3, 0.1];
+const grid = document.getElementById('grid'), canvas = document.getElementById('c'), msg = document.getElementById('msg');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+setupStageRenderer(renderer);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
+camera.position.set(0, 0.45, 3.2); camera.lookAt(0, 0.45, 0);
+
+const views = [];
+for (const bake of [false, true]) for (const lod of LEVELS) {
+  const cell = document.createElement('div');
+  cell.innerHTML = `<div class="lbl"><b>${lod === 1 ? 'Original' : Math.round(lod * 100) + ' %'} · ${bake ? 'horneado' : 'materiales completos'}</b><span>cargando…</span><span></span></div>`;
+  grid.appendChild(cell);
+  const [, a, b] = cell.querySelectorAll('.lbl > *');
+  views.push({ lod, bake, info: a, info2: b });
+}
+const t0 = performance.now();
+for (const v of views) {   // de una en una: el horneado usa el renderer
+  const s = await loadSimi(undefined, { lod: v.lod });
+  const scene = new THREE.Scene();
+  addStageLights(scene);
+  s.root.position.set(0, 0.45, 0); s.model.position.set(0, -0.45, 0);
+  scene.add(s.root, s.helmetAnchor);
+  let tris = 0; s.model.traverse((o) => { if (o.isMesh && o.visible) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+  v.s = s; v.scene = scene; v.tris = tris;
+  v.info.textContent = `${tris.toLocaleString('es-MX')} triángulos` + (s.lodInfo ? ` · decimado en ${s.lodInfo.ms.toFixed(0)} ms` : '');
+  if (v.bake) {
+    const b = bakeSimi(s, renderer, { lod: v.lod });
+    v.info2.textContent = `texturas ${bakeSize(5000, v.lod)} / ${bakeSize(100, v.lod)} px · ${(b.texels * 4 / 1048576).toFixed(1)} MB · horneado en ${b.ms.toFixed(0)} ms`;
+  } else v.info2.textContent = 'MeshPhysical (sheen, clearcoat) + 3 luces';
+}
+const base = views[0].tris;
+for (const v of views) if (v.lod < 1) v.info.textContent += ` · ${(100 * v.tris / base).toFixed(1)} %`;
+msg.textContent = `listo en ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+
+let rotate = true, wire = false, zoom = false;
+const toggle = (id, fn) => document.getElementById(id).addEventListener('click', (e) => { const on = fn(); e.currentTarget.classList.toggle('on', on); });
+toggle('rot', () => (rotate = !rotate));
+toggle('wire', () => { wire = !wire; for (const v of views) v.s.model.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) m.wireframe = wire; }); return wire; });
+toggle('talk', () => { for (const v of views) v.s.say('[feliz] Hola, soy Dr. Simi y esta es una prueba de calidad de la malla.'); return false; });
+toggle('zoom', () => (zoom = !zoom));
+
+renderer.setScissorTest(true);
+const clock = new THREE.Clock();
+let t = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 1 / 20);
+  t += dt;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (canvas.width !== Math.round(W * renderer.getPixelRatio()) || canvas.height !== Math.round(H * renderer.getPixelRatio())) renderer.setSize(W, H, false);
+  const cols = 4, rows = 2, cw = W / cols, ch = H / rows;
+  camera.aspect = cw / ch;
+  camera.fov = zoom ? 13 : 28;
+  camera.updateProjectionMatrix();
+  views.forEach((v, i) => {
+    const s = v.s;
+    s.actions.idle.time = (((t - dt) % 2) + 2) % 2;   // las ocho al mismo instante del ciclo
+    s.update(dt);
+    s.root.rotation.set(-0.05, rotate ? Math.sin(t * 0.5) * 0.7 : 0, 0);
+    s.followHelmet();
+    s.physics(dt);
+    const x = (i % cols) * cw, y = H - (Math.floor(i / cols) + 1) * ch;
+    renderer.setViewport(x, y, cw, ch); renderer.setScissor(x, y, cw, ch);
+    renderer.render(v.scene, camera);
+  });
+});
+</script></body></html>

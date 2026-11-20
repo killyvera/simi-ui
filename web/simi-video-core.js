@@ -2,8 +2,8 @@
 
 /** Clave del clip grabado: el video solo empata con la pantalla, densidad y tema para los que se grabo. Con casco cuenta el modo
  *  claro/oscuro (la galaxia del visor cambia con el); sin casco el modo no cambia nada del modelo. */
-export function videoKey({ w, h, dpr, helmet, mode, version }) {
-  return `${w}x${h}@${dpr}/${helmet ? 'casco-' + mode : 'sin'}/v${version}`;
+export function videoKey({ w, h, dpr, helmet, mode, version, lod = 1, bake = false }) {
+  return `${w}x${h}@${dpr}/${helmet ? 'casco-' + mode : 'sin'}/v${version}${lod < 1 ? '/lod' + lod : ''}${bake ? '/bake' : ''}`;
 }
 
 /** Cuadrado (px CSS) alineado a pixeles de dispositivo que contiene el circulo (cx, cy, r). */

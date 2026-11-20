@@ -30,7 +30,7 @@ export const MIGRATED = [
   'deck.js', 'kpi.js', 'kpi-data.js', 'summary.js', 'strategies.js', 'viz.js', 'report-data.js', 'report-panel.js', 'report-sections.js', 'report-map.js', 'street-map.js',
   'sentiment.js', 'sentiment-phone.js', 'sentiment-feed.js', 'sentiment-fx.js',
   // mapa
-  'map-theme.js', 'map-core.js', 'map-countries.js', 'map-entidades.js', 'map-municipios.js', 'map-unidades.js', 'map-glow.js', 'map-proteccion.js', 'map-buscador.js', 'map-touch.js', 'simi-video.js', 'simi-video-core.js', 'webm-retime.js',
+  'map-theme.js', 'map-core.js', 'map-countries.js', 'map-entidades.js', 'map-municipios.js', 'map-unidades.js', 'map-glow.js', 'map-proteccion.js', 'map-buscador.js', 'map-touch.js', 'simi-video.js', 'simi-video-core.js', 'webm-retime.js', 'simi-lod.js', 'simi-bake.js', 'stage-look.js', 'frame-gate.js',
   // modo ExE diagnosticos
   'exe.css', 'exe-mode.js', 'exe-api.js', 'exe-state.js', 'exe-virality.js', 'exe-layers.js', 'exe-card.js', 'exe-legend.js', 'exe-muni-match.js', 'exe-points.js',
   // tema Vidrio liquido
