@@ -4,7 +4,7 @@
 // /api/* y los tiles de Mapbox no se guardan (token y condiciones de uso de Mapbox).
 // Qué se precarga lo dice web/app-files.js (la misma lista que usa la pantalla de carga, boot.js).
 importScripts('/app-files.js');
-const VERSION = 'simi-v158';
+const VERSION = 'simi-v162';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const NET_TIMEOUT = 3500;   // ms que se espera a la red antes de servir la copia guardada

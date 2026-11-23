@@ -41,7 +41,11 @@ body.listening .mic { background:var(--rec) !important; color:var(--ink-on-accen
 #globe.on { opacity:1; visibility:visible; transition:opacity .7s ease; }
 #globeMap { position:absolute; inset:0; }
 /* tactil: sin seleccion de texto ni menu de imagen al mantener el dedo; el campo del buscador si se edita */
-#globe { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+/* touch-action:none en todo el globo, no solo en el lienzo de Mapbox: si un dedo de un pellizco empieza sobre la ficha, la
+   leyenda o los botones (que flotan sobre el mapa), el navegador ya no toma el gesto y Mapbox puede cancelarlo (antes: aviso
+   "Ignored attempt to cancel a touchmove event with cancelable=false"). Los toques siguen funcionando; una lista con
+   desplazamiento propio recupera su gesto por ser contenedor de scroll */
+#globe { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
 #globe input { user-select:text; -webkit-user-select:text; }
 #globe img { -webkit-user-drag:none; }
 /* pantalla grande: la interfaz del mapa (fichas, leyenda, buscador, selector de pais, botones) crece con el ancho; el mapa no */
@@ -121,10 +125,14 @@ html[data-hover] .cl-toggle:hover { background:color-mix(in srgb, var(--card-acc
 .cl-body > div { overflow:hidden; min-height:0; }
 .cump-legend.collapsed .cl-body { grid-template-rows:0fr; opacity:0; }
 .cl-strip { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; list-style:none; margin:0; padding:0; max-height:0; opacity:0; overflow:hidden; transform:translateZ(16px); transition:max-height .4s cubic-bezier(.2, .8, .2, 1), opacity .3s, margin .4s; }
-.cl-strip li { display:grid; place-items:center; height:22px; padding:0 2px; border-radius:7px; background:var(--c); color:var(--data-on-light); font-size:.6rem; font-weight:700; letter-spacing:-.01em; text-align:center; white-space:nowrap; font-variant-numeric:tabular-nums;
-  box-shadow:inset 0 1px 0 color-mix(in srgb, var(--hi) 35%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--shade-k) 20%, transparent); }
+/* píldoras de vidrio (como las muestras de .cl-bands li i): van sobre la tarjeta de vidrio, así que sin backdrop-filter
+   (nada de vidrio sobre vidrio): tinte translúcido de la banda, reflejo superior y filos especulares */
+.cl-strip li { display:grid; place-items:center; height:22px; padding:0 2px; border-radius:999px;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--hi) 42%, transparent) 0%, color-mix(in srgb, var(--hi) 10%, transparent) 48%, transparent 52%), color-mix(in srgb, var(--c) 72%, transparent);
+  border:1px solid color-mix(in srgb, var(--hi) 30%, transparent); color:var(--data-on-light); font-size:.6rem; font-weight:700; letter-spacing:-.01em; text-align:center; white-space:nowrap; font-variant-numeric:tabular-nums;
+  box-shadow:0 0 8px color-mix(in srgb, var(--c) 35%, transparent), inset 0 1px 1px color-mix(in srgb, var(--hi) 70%, transparent), inset 0 -2px 4px color-mix(in srgb, var(--c) 60%, var(--shade-k)), inset 0 0 6px color-mix(in srgb, var(--hi) 12%, transparent); }
 .cl-strip li:last-child { color:var(--data-on-dark); }
-.cump-legend.collapsed .cl-strip { max-height:34px; opacity:1; margin-top:12px; padding-top:2px; }
+.cump-legend.collapsed .cl-strip { max-height:40px; opacity:1; margin-top:8px; padding:6px 5px 5px; }   /* aire para el aro del chip elegido */
 .cl-bands, .cl-pins { list-style:none; margin:10px 0 0; padding:0; }
 .cl-bands li { display:grid; grid-template-columns:30px 1fr auto auto; align-items:center; gap:8px; padding:6px 8px; border-radius:10px; font-size:.8rem; transition:background .2s; }
 .cl-bands li + li { margin-top:2px; }
@@ -134,7 +142,8 @@ html[data-hover] .cl-bands li:hover { background:color-mix(in srgb, var(--fill) 
 .cl-bands li i::after { content:""; position:absolute; inset:0; background:linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--hi) 28%, transparent) 50%, transparent 80%);
   transform:translateX(-100%); animation:clShimmer 1.3s ease-in-out infinite; animation-delay:calc(var(--i) * 120ms); }
 .cl-bands li.lit i { background:var(--c); animation:clPop .55s cubic-bezier(.2, .9, .3, 1.4);
-  box-shadow:0 0 12px color-mix(in srgb, var(--c) 55%, transparent), inset 0 1px 0 color-mix(in srgb, var(--hi) 50%, transparent), inset 0 -2px 3px color-mix(in srgb, var(--shade-k) 25%, transparent); }
+  background:linear-gradient(180deg, color-mix(in srgb, var(--hi) 48%, transparent) 0%, color-mix(in srgb, var(--hi) 12%, transparent) 48%, transparent 52%), color-mix(in srgb, var(--c) 90%, transparent);
+  box-shadow:0 0 12px color-mix(in srgb, var(--c) 55%, transparent), inset 0 1px 1px color-mix(in srgb, var(--hi) 80%, transparent), inset 0 -2px 4px color-mix(in srgb, var(--c) 60%, var(--shade-k)), inset 0 0 6px color-mix(in srgb, var(--hi) 15%, transparent); }
 .cl-bands li.lit i::after { animation:clSweep .7s ease-out 1 forwards; }
 .cl-bands li span, .cl-bands li em { opacity:.45; transition:opacity .4s; }
 .cl-bands li.lit span, .cl-bands li.lit em { opacity:1; }
@@ -171,7 +180,9 @@ html[data-hover] .cl-bands li:hover { background:color-mix(in srgb, var(--fill) 
 /* la banda de la selección resalta en la tira de la leyenda contraída */
 .cl-strip li { transition:transform .35s cubic-bezier(.2, .9, .3, 1.3), box-shadow .35s, opacity .35s; }
 .cump-legend.has-sel .cl-strip li:not(.sel) { opacity:.55; }
-.cl-strip li.sel { transform:translateY(-2px) scale(1.08); box-shadow:0 0 0 2px color-mix(in srgb, var(--hi) 80%, transparent), 0 4px 12px color-mix(in srgb, var(--c) 60%, transparent); }
+/* seleccionada: aro de su propio color (no blanco) separado del chip, sin escalar (el texto no se emborrona) */
+.cl-strip li.sel { transform:translateY(-1px); outline:2px solid color-mix(in srgb, var(--c) 75%, var(--shade-k)); outline-offset:2px;
+  box-shadow:0 0 12px color-mix(in srgb, var(--c) 55%, transparent), inset 0 1px 0 color-mix(in srgb, var(--hi) 50%, transparent), inset 0 -2px 3px color-mix(in srgb, var(--shade-k) 25%, transparent); }
 /* nombre y banda de la selección, solo con la leyenda contraída */
 .cl-focus { display:flex; justify-content:space-between; gap:8px; margin:0; max-height:0; opacity:0; overflow:hidden; font-size:.72rem;
   transform:translateZ(14px); transition:max-height .4s cubic-bezier(.2, .8, .2, 1), opacity .3s, margin .4s; }
@@ -449,4 +460,7 @@ html[data-hover] .bus-item:hover, .bus-item:focus-visible { background:color-mix
 .bus-icons3d { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:7; }
 @media (max-width:760px) { .buscador { top:70px; width:calc(100vw - 24px); } }
 @media (prefers-reduced-motion: reduce) { .bus-chev, .bus-tilt { transition:none; } }
+/* chips de la tira de bandas: sólidos sin transparencia, con borde marcado en alto contraste */
+@media (prefers-reduced-transparency: reduce) { .cl-strip li, .cl-strip li.sel { background:var(--c); } }
+@media (prefers-contrast: more) { .cl-strip li, .cl-strip li.sel { background:var(--c); border-color:var(--shade-k); } }
 @media (prefers-reduced-transparency: reduce) { .bus-panel { -webkit-backdrop-filter:none; backdrop-filter:none; background:color-mix(in srgb, var(--surface) 60%, var(--bg)); } }
