@@ -219,6 +219,19 @@ const PIN_KEY = [
 
 let legendEl = null;
 
+/** Posición (0–1) de un cumplimiento en la tira de la leyenda: cinco tramos iguales, de < 97 % a ≥ 105 %, con los cortes de
+ *  BANDS. Los extremos se estiran a 85 % y 115 % para que algo fuera de escala no quede pegado al borde. */
+const SCALE = [0.85, 0.97, 1, 1.03, 1.05, 1.15];
+function scalePos(c) {
+  if (!Number.isFinite(c)) return 0;
+  if (c <= SCALE[0]) return 0;
+  for (let i = 0; i < SCALE.length - 1; i++) {
+    if (c <= SCALE[i + 1]) return (i + (c - SCALE[i]) / (SCALE[i + 1] - SCALE[i])) / (SCALE.length - 1);
+  }
+  return 1;
+}
+const SHOW_PIN_KEY = false;   // sección "Pin de la unidad" de la leyenda de cumplimiento (apagada por ahora)
+
 /** Card de colorimetría (equivalente al tabulador “% CUMPLIMIENTO META” de Digital Room). */
 export function createCumpLegend() {
   const el = document.createElement('aside');
@@ -228,6 +241,7 @@ export function createCumpLegend() {
     <li style="--c:${b.color};--i:${i}" data-band="${i}">
       <i aria-hidden="true"></i><span>${b.label}</span><em>${b.note}</em><b class="cl-n">–</b>
     </li>`).join('');
+  // la sección "Pin de la unidad" está apagada (SHOW_PIN_KEY): la leyenda deja solo la colorimetría. true la vuelve a mostrar
   const pins = PIN_KEY.map(([file, label, hint], i) => `
     <li style="--i:${i}"><img src="/map/icons/${file}" alt="" width="18" height="25"><span>${label}<small>${hint}</small></span></li>`).join('');
   const strip = BANDS.map((b, i) => `<li style="--c:${b.color}" data-band="${i}" title="${b.note}">${b.label.replace(/ /g, '').replace('–', ' a ').replace('≥', '≥').replace('%', '')}</li>`).reverse().join('');
@@ -240,11 +254,11 @@ export function createCumpLegend() {
       </header>
       <ul class="cl-strip" aria-hidden="true">${strip}</ul>
       <div class="cl-progress" aria-hidden="true"><i></i></div>
+      <p class="cl-focus" aria-live="polite"><b></b><span></span></p>
       <p class="cl-status" role="status">Cargando unidades…</p>
       <div class="cl-body"><div>
         <ul class="cl-bands">${bands}</ul>
-        <h5>Pin de la unidad</h5>
-        <ul class="cl-pins">${pins}</ul>
+        ${SHOW_PIN_KEY ? `<h5>Pin de la unidad</h5><ul class="cl-pins">${pins}</ul>` : ''}
         <p class="cl-note">Grupos: Σ importe ÷ Σ meta</p>
       </div></div>
     </div>`;
@@ -271,6 +285,26 @@ export function createCumpLegend() {
     card.style.removeProperty('--ry');
     card.style.removeProperty('--rx');
     card.style.removeProperty('--mx');
+  });
+  // La barra de la leyenda sigue a la selección: lo que muestra la ficha (país, estado, municipio o unidad, map-entidades.js)
+  // avisa con su color y su % de cumplimiento. Con la leyenda contraída, la barra (el degradado de las cinco bandas, en el
+  // mismo orden que la tira: de < 97 % a ≥ 105 %) se llena animada solo hasta ese %, con una marca de su color al final;
+  // la banda se resalta en la tira y debajo van el nombre, el % y la banda. Expandida, el degradado se ve completo.
+  document.addEventListener('simi-cump-focus', (e) => {
+    const { color, title, cump } = e.detail || {};
+    const band = BANDS.findIndex((b) => b.color.toLowerCase() === String(color || '').toLowerCase());
+    el.classList.toggle('has-sel', band >= 0);
+    if (band < 0) return;
+    el.style.setProperty('--sel', color);
+    for (const li of el.querySelectorAll('.cl-strip li')) li.classList.toggle('sel', Number(li.dataset.band) === band);
+    el.style.setProperty('--pct', (scalePos(Number(cump)) * 100).toFixed(1) + '%');
+    el.querySelector('.cl-focus b').textContent = title || '';
+    const pct = Number.isFinite(Number(cump)) && cump !== null && cump !== '' ? (Number(cump) * 100).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' % · ' : '';
+    el.querySelector('.cl-focus span').textContent = pct + BANDS[band].note;
+    // reinicia el barrido aunque el color sea el mismo: la nueva selección se nota
+    el.classList.remove('sel-anim');
+    void el.offsetWidth;
+    el.classList.add('sel-anim');
   });
   legendEl = el;
   prefetchUnidades().then(

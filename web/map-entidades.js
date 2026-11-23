@@ -184,9 +184,36 @@ function fichaHtml(d) {
     <div class="cty-list">${list}</div>`;
 }
 
+// Ficha bajo demanda: la ficha (país, estado, municipio, unidad) y su columna de botones nacen ocultas y aparecen solo al
+// tocar un estado, un municipio o un marcador. El zoom con gestos sigue cambiando su contenido sin mostrarla. Con false
+// vuelve el comportamiento anterior (ficha siempre visible); nada más cambia.
+const CARD_ON_TAP = true;
+
 export function createEntidadCard() {
   const el = document.createElement('aside');
   el.className = 'ent-card';
+  if (CARD_ON_TAP) el.dataset.tap = '';
+  let revealed = !CARD_ON_TAP;   // la ficha se ve (además de tener contenido, .on)
+  // La ficha cabe siempre en el alto libre de la pantalla: de CARD_TOP (bajo el menú Ventas | ExE) a CARD_BOTTOM (sobre el
+  // avatar de Simi), en fracciones del alto de la ventana. Si su contenido es más alto, se escala (--card-z) en vez de recortarse;
+  // nunca crece más que el resto de la interfaz (--mz). En celular (≤ 760 px) va abajo, como antes.
+  const CARD_TOP = 0.09, CARD_BOTTOM = 0.8;
+  let fitRaf = 0;
+  const fit = () => {
+    fitRaf = 0;
+    if (innerWidth <= 760) { el.style.removeProperty('--card-z'); return; }
+    const globeEl = el.closest('#globe');
+    const mz = parseFloat(globeEl ? getComputedStyle(globeEl).getPropertyValue('--mz') : '') || 1;
+    const z = parseFloat(el.style.getPropertyValue('--card-z')) || mz;
+    const h = el.getBoundingClientRect().height / z;   // alto sin escala (getBoundingClientRect ya trae el zoom)
+    if (!h) return;
+    const next = Math.min(mz, (innerHeight * (CARD_BOTTOM - CARD_TOP)) / h);
+    el.style.setProperty('--card-z', next.toFixed(3));
+  };
+  const fitSoon = () => { if (!fitRaf) fitRaf = requestAnimationFrame(fit); };
+  addEventListener('resize', fitSoon);
+  /** El globo sabe si la ficha está a la vista (muestra su botón de cerrar flotante mientras no). */
+  const markGlobe = () => el.closest('#globe')?.classList.toggle('card-hidden', !(revealed && el.classList.contains('on')));
   el.setAttribute('role', 'region');
   el.setAttribute('aria-label', 'Datos de la entidad');
   el.innerHTML = `
@@ -278,8 +305,9 @@ export function createEntidadCard() {
   };
   // el lienzo solo corre con la ficha en pantalla y el globo abierto; con el tema 2D se quita
   const sync = () => {
+    markGlobe();
     if (!use3D('icons')) { if (viewIcons) unmountViewIcons(); return; }
-    const shown = el.classList.contains('on') && !!el.closest('#globe.on');
+    const shown = el.classList.contains('on') && revealed && !!el.closest('#globe.on');
     if (!viewIcons) { if (shown) mountViewIcons(); return; }
     if (shown) viewIcons.start(); else viewIcons.stop();
   };
@@ -344,6 +372,9 @@ export function createEntidadCard() {
       el.classList.add('on');
       el.classList.remove('swap');
       sync();
+      fitSoon();   // otro contenido, otro alto
+      // la leyenda de cumplimiento (map-unidades.js) lleva su barra al color de lo que se muestra
+      document.dispatchEvent(new CustomEvent('simi-cump-focus', { detail: { color: next.accent, title: next.title, cump: next.cump } }));
     };
     if (!el.classList.contains('on') || reducedMotion()) { apply(); return; }
     el.classList.add('swap');
@@ -361,6 +392,7 @@ export function createEntidadCard() {
         country: true,
         mini: { iso: p.iso, cumpl: p.CumpMeta },
         accent: cumpColor(p.CumpMeta),
+        cump: p.CumpMeta,   // % de cumplimiento (la barra de la leyenda llega hasta aquí)
         kicker: 'Reporte de ventas',
         title: p.name || p.pais || '',
         periodo: periodo(p.Periodo),
@@ -376,6 +408,7 @@ export function createEntidadCard() {
         country: true,
         mini: p.iso ? { iso: p.iso, cumpl: p.CumpMeta } : null,
         accent: p.hasData === false ? 'var(--data-band-none)' : cumpColor(p.CumpMeta),
+        cump: p.CumpMeta,   // % de cumplimiento (la barra de la leyenda llega hasta aquí)
         kicker: LEVEL[p.iso] || 'Entidad',
         title: p.nombre || '',
         periodo: periodo(p.Periodo),
@@ -395,6 +428,7 @@ export function createEntidadCard() {
         country: true,
         mini: p.pais ? { iso: p.pais, cumpl: p.cump } : null,
         accent: cumpColor(p.cump),
+        cump: p.cump,   // % de cumplimiento (la barra de la leyenda llega hasta aquí)
         kicker: p.div === 'SUC' ? 'Sucursal' : p.div === 'FRA' ? 'Franquicia' : 'Unidad',
         title: p.name || p.cve || '',
         periodo: '',
@@ -411,6 +445,7 @@ export function createEntidadCard() {
         country: true,
         mini: null,
         accent: cumpColor(m.cump),
+        cump: m.cump,   // % de cumplimiento (la barra de la leyenda llega hasta aquí)
         kicker: 'Municipio',
         title: m.name || '',
         periodo: '',
@@ -442,6 +477,7 @@ export function createEntidadCard() {
         country: true,
         mini: null,
         accent: cumpColor(stats.cump),
+        cump: stats.cump,   // % de cumplimiento (la barra de la leyenda llega hasta aquí)
         kicker: GRUPO_LABEL[field] || 'Filtro',
         title: label || '',
         periodo: '',
@@ -502,6 +538,23 @@ export function createEntidadCard() {
       if (back) paint(back); else { el.classList.remove('on'); sync(); }
       return true;
     },
+    /** Muestra la ficha (y sus botones): un toque sobre un estado, un municipio o un marcador. */
+    reveal() {
+      if (revealed) return;
+      revealed = true;
+      el.classList.add('revealed');
+      sync();
+    },
+    /** Vuelve a ocultarla (de vuelta al país): su contenido se queda al día para el siguiente toque. */
+    conceal() {
+      if (!CARD_ON_TAP || !revealed) return;
+      revealed = false;
+      el.classList.remove('revealed');
+      sync();
+    },
+    isRevealed() { return revealed; },
+    /** Qué muestra la ficha (nivel y nombre): si un toque no lo cambia, el toque la oculta o la muestra. */
+    contentKey() { return current ? (current.kicker || '') + '|' + (current.title || '') : ''; },
     hide() {
       if (current?.unit) hooks.onUnitLeave({ fly: false });   // al ocultar la ficha solo se quita el radio, sin vuelo
       const wasMuni = !!current?.muni, wasGrupo = !!current?.grupo || !!unitParent?.grupo;
@@ -649,6 +702,11 @@ function focusOf(map) {
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
+/** A nivel país: hasta medio nivel sobre su encuadre (COUNTRY_KEEP), sin estado elegido. */
+function atCountryLevel(map) {
+  return !map.__entSelected && map.__entBaseZoom != null && map.getZoom() < map.__entBaseZoom + COUNTRY_KEEP;
+}
+
 /** Recalcula el estado que se mira y cuánto se desvanecen relleno y contorno. true si algo cambió (hay que repintar). */
 function updateFocusFade(map) {
   map.__viewCenterPt = viewCenter(map).pt;   // map-municipios.js mira el mismo centro (null fuera del globo)
@@ -789,6 +847,7 @@ function clearState(map, id, key) {
 export function clearEntidadSelection(map) {
   // el minimapa vuelve al país aunque no hubiera entidad elegida (p. ej. una unidad elegida desde el país)
   setMinimapFocus(null);
+  card?.conceal();   // a nivel país la ficha vuelve a ocultarse hasta el siguiente toque
   const sel = map?.__entSelected;
   if (!sel) return false;
   clearState(map, sel.id, 'selected');
@@ -1050,10 +1109,32 @@ function bind(map) {
   let swallowed = false;
   map.on('click', 'ent-fill', (e) => {
     if (hitUnits(map, e.point) || !zoomShown(map)) return;
+    // a nivel país un toque abre la ficha del país (la reveal de abajo): a los estados se entra acercando o tocando ya cerca
+    if (atCountryLevel(map)) return;
     const feature = e.features?.[0];
     if (!feature) return;
     swallowed = true;
     selectEntidad(map, feature);
+  });
+  // Toque sobre un estado, un municipio, un marcador o el país: alterna la ficha (CARD_ON_TAP), en todos los niveles. Si el
+  // toque no cambió lo que muestra (el mismo país, estado, municipio o unidad) y ya se veía, se oculta; si se ocultaba o el
+  // toque llevó a otra cosa (otro estado, un municipio, una unidad), se muestra con eso. En el vacío no hace nada.
+  // Lo que había antes del toque se toma al apoyar el dedo: los manejadores del clic cambian la ficha antes que este
+  let beforeTap = null;
+  const snapTap = () => { beforeTap = { key: card?.contentKey(), shown: !!card?.isRevealed() }; };
+  map.on('mousedown', snapTap);
+  map.on('touchstart', snapTap);
+  map.on('click', (e) => {
+    // un grupo de unidades (burbuja con número) solo acerca el mapa: no abre la ficha aunque haya un estado debajo
+    const groups = unidadesPointerLayers().filter((id) => !/-pt-/.test(id) && map.getLayer(id));
+    if (groups.length && map.queryRenderedFeatures(hitArea(e.point), { layers: groups }).length) return;
+    const tapLayers = ['ent-fill', 'mun-fill', 'focus-fill', ...unidadesPointerLayers().filter((id) => /-pt-/.test(id))].filter((id) => map.getLayer(id));
+    if (!tapLayers.length || !map.queryRenderedFeatures(hitArea(e.point), { layers: tapLayers }).length) return;
+    const snap = beforeTap;
+    setTimeout(() => {   // tras los demás manejadores del clic (estado, municipio, unidad)
+      if (snap?.shown && card?.contentKey() === snap.key) card.conceal();
+      else card?.reveal();
+    }, 0);
   });
   map.on('click', (e) => {
     if (swallowed) { swallowed = false; return; }

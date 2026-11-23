@@ -252,7 +252,9 @@ function bindMunicipios(map) {
     if (map.queryRenderedFeatures(e.point, { layers: unitLayers() }).length) return;   // un pin gana al municipio
     const cve = e.features?.[0]?.properties?.cve;
     if (!cve) return;
-    if (cve === selCve) clearMunicipio(map); else selectMunicipio(map, cve);
+    // tocar el municipio ya elegido no lo suelta: el toque alterna la ficha (map-entidades.js). Se sale de él tocando fuera,
+    // alejando o con la flecha de la ficha. Antes: if (cve === selCve) clearMunicipio(map);
+    if (cve !== selCve) selectMunicipio(map, cve);
   });
   // clic fuera de todos los municipios (sobre el estado o el mapa): se quita el municipio elegido y se vuelve al estado.
   // Si ese clic ya cerró una unidad (simiHandled, ficha de map-entidades.js), se sube un solo nivel: el municipio se queda

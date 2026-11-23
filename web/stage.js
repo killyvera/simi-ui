@@ -938,7 +938,9 @@ export async function openGlobe(onClose) {
     await Promise.all([loadOnce(css), loadOnce(Object.assign(document.createElement('script'), { src: MAPBOX + 'mapbox-gl.js' }))]);
     globe = document.createElement('div');
     globe.id = 'globe';
-    globe.innerHTML = '<div id="globeMap"></div>';
+    // la ficha nace oculta (CARD_ON_TAP de map-entidades.js) y con ella su botón de cerrar: mientras no se vea, este lo sustituye
+    globe.innerHTML = '<div id="globeMap"></div><button type="button" class="globe-x" aria-label="Cerrar mapa" title="Cerrar mapa"><i class="ti ti-x" aria-hidden="true"></i></button>';
+    globe.classList.add('card-hidden');
     globe.appendChild(createCumpLegend());
     // menu superior: cambia entre la vista inicial (Ventas: reporte de ventas) y las consultas ExE diagnosticos.
     // El boton de cerrar el mapa ya no flota aqui: va en la ficha de nivel pais (.ent-close, ver mas abajo)
@@ -1019,7 +1021,7 @@ export async function openGlobe(onClose) {
     trackPointer(globe);   // dedo o raton: las consultas al mapa y las inclinaciones lo miran (map-touch.js)
     if (globeActive) requestAnimationFrame(() => { if (globe) { globe.classList.add('on'); entCard?.sync(); } });
     // cerrar el mapa: boton de la ficha de nivel pais (ventas o ExE); las fichas solo lo muestran en ese nivel
-    globe.addEventListener('click', (e) => { if (e.target.closest?.('.ent-close')) closeGlobe(); });
+    globe.addEventListener('click', (e) => { if (e.target.closest?.('.ent-close, .globe-x')) closeGlobe(); });
     addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !globeActive) return;
       if (exeSaved) { exeMod?.exeEscape(); return; }   // en ExE, Escape sube un nivel (estado → país) y no cierra el globo
