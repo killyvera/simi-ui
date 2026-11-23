@@ -10,7 +10,9 @@ const SELECTOR = '.ent-card .ent-tilt, .cl-card, .bus-panel, .rmenu-item, #globe
 // lente del laboratorio (refraccion SVG) solo en paneles y barras anchas. Los controles chicos (botones redondos, chips, menu
 // radial, columna de vistas) llevan el vidrio con blur CSS de liquid-glass.css: en 48 px la refraccion casi no se ve y eran 32
 // filtros SVG de 3 pasadas que Chromium recalcula en CADA cuadro en que algo cambia en pantalla (medido: 30 fps -> 42 fps sin ellos)
-const REFRACT = '#globe > .globe-modes, .ent-panel, .cl-card, .bus-panel, .chatBar, .voiceBar, .ah-ask, .lg-lab';
+// Sin el buscador del mapa (.bus-panel): la lente deja ver nitidos los pines de detras y el texto se perdia con el fondo; lleva el
+// vidrio esmerilado casi opaco de ui.css (#globe .bus-panel). Para volver a refractarlo, agregarlo aqui.
+const REFRACT = '#globe > .globe-modes, .ent-panel, .cl-card, .chatBar, .voiceBar, .ah-ask, .lg-lab';
 const NS = 'http://www.w3.org/2000/svg';
 import { FOLLOW_POINTER } from './ui-mode.js';
 

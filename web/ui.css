@@ -212,6 +212,54 @@ html[data-hover] .cl-bands li:hover { background:color-mix(in srgb, var(--fill) 
   width:40px; height:40px; border-radius:50%; display:grid; place-items:center; cursor:pointer; color:var(--ink);
   background:color-mix(in srgb, var(--card-lo) 88%, transparent); border:1px solid color-mix(in srgb, var(--card-accent) 40%, transparent); }
 #globe:not(.card-hidden) .globe-x, #globe.exe-on .globe-x { display:none; }
+/* control del mapa por voz (voice-nlu.js): micrófono abajo a la derecha, a la izquierda de Simi; lo oído y la respuesta en una
+   burbuja sobre él. Solo existe dentro del globo y no en ExE */
+#globe .map-mic { position:absolute; bottom:max(28px, env(safe-area-inset-bottom)); right:calc(max(16px, env(safe-area-inset-right)) + 200px); z-index:5; zoom:var(--mz);
+  display:flex; flex-direction:column; align-items:flex-end; gap:8px; pointer-events:none; }
+#globe.exe-on .map-mic { display:none; }
+#globe .map-mic-btn { pointer-events:auto; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; cursor:pointer; font-size:24px; color:var(--ink);
+  background:color-mix(in srgb, var(--card-lo) 88%, transparent); border:1px solid color-mix(in srgb, var(--card-accent) 40%, transparent);
+  transition:transform .2s ease, color .2s ease; }
+#globe .map-mic-btn:active { transform:scale(.94); }
+#globe .map-mic[data-state=listening] .map-mic-btn { color:var(--listen); border-color:var(--listen); animation:map-mic-pulse 1.2s ease-in-out infinite; }
+#globe .map-mic[data-state=thinking] .map-mic-btn { opacity:.6; }
+@keyframes map-mic-pulse { 50% { box-shadow:0 0 0 10px color-mix(in srgb, var(--listen) 22%, transparent); } }
+#globe .map-mic-said { max-width:min(320px, 60vw); padding:8px 12px; border-radius:14px; font-size:14px; line-height:1.35; color:var(--ink);
+  background:color-mix(in srgb, var(--card-lo) 92%, transparent); border:1px solid color-mix(in srgb, var(--card-accent) 30%, transparent);
+  opacity:0; transform:translateY(6px); transition:opacity .25s ease, transform .25s ease; }
+#globe .map-mic.has-text .map-mic-said { opacity:1; transform:none; }
+@media (prefers-reduced-motion: reduce) { #globe .map-mic[data-state=listening] .map-mic-btn { animation:none; } }
+/* sin botón (MIC_BUTTON de voice-nlu.js): el micrófono se abre desde el menú de mantener presionado; queda la burbuja, que
+   mientras escucha lleva el micrófono pulsando y se toca para cancelar */
+#globe .map-mic[data-nobutton] .map-mic-btn { display:none; }
+#globe .map-mic[data-state=listening] .map-mic-said { pointer-events:auto; cursor:pointer; border-color:var(--listen); }
+#globe .map-mic-live { display:none; margin-right:8px; color:var(--listen); }
+#globe .map-mic[data-state=listening] .map-mic-live { display:inline-block; animation:map-mic-blink 1s ease-in-out infinite; }
+@keyframes map-mic-blink { 50% { opacity:.35; } }
+
+/* menú de mantener presionado (map-hold-menu.js): anillo que se llena mientras se sostiene y lista de iconos animada */
+#globe .hold-ring { position:absolute; z-index:6; width:64px; height:64px; margin:-32px 0 0 -32px; border-radius:50%; pointer-events:none;
+  opacity:0; transform:scale(.6); transition:opacity .2s ease, transform .2s ease;
+  background:conic-gradient(var(--card-accent) calc(var(--hold-p, 0) * 1turn), color-mix(in srgb, var(--card-lo) 60%, transparent) 0);
+  -webkit-mask:radial-gradient(circle, transparent 23px, var(--ink) 24px); mask:radial-gradient(circle, transparent 23px, var(--ink) 24px); }
+@property --hold-p { syntax:'<number>'; inherits:false; initial-value:0; }
+#globe .hold-ring.on { opacity:1; transform:none; animation:hold-fill var(--hold-ms, 1750ms) linear forwards; }
+@keyframes hold-fill { to { --hold-p:1; } }
+#globe .hold-menu { position:absolute; z-index:7; display:flex; flex-direction:column; gap:8px; pointer-events:none; visibility:hidden; }
+#globe .hold-menu.measuring { visibility:hidden; display:flex; }
+#globe .hold-menu.on { visibility:visible; pointer-events:auto; }
+#globe .hold-menu button { display:flex; align-items:center; gap:12px; min-height:52px; padding:6px 18px 6px 6px; border-radius:26px; cursor:pointer;
+  font:inherit; font-size:15px; font-weight:600; color:var(--ink); text-align:left; white-space:nowrap;
+  background:color-mix(in srgb, var(--card-lo) 92%, transparent); border:1px solid color-mix(in srgb, var(--card-accent) 40%, transparent);
+  box-shadow:0 8px 24px color-mix(in srgb, var(--map-space) 45%, transparent);
+  opacity:0; transform-origin:var(--ox, 0) var(--oy, 50%); transform:translateX(-18px) scale(.7);
+  transition:opacity .22s ease, transform .38s cubic-bezier(.2,1.4,.4,1); transition-delay:0s; }
+#globe .hold-menu.on button { opacity:1; transform:none; transition-delay:calc(var(--i, 0) * 70ms); }
+#globe .hold-menu.instant button { transition:none; }
+#globe .hold-menu button:active { transform:scale(.96); }
+#globe .hold-menu .hold-ic { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font-size:21px;
+  color:var(--card-accent); background:color-mix(in srgb, var(--card-accent) 16%, transparent); }
+@media (prefers-reduced-motion: reduce) { #globe .hold-ring.on { animation-duration:1ms; } }
 .ent-panel { position:relative; padding:16px 16px 14px; border-radius:18px; color:var(--ink); font-family:Inter, system-ui, sans-serif; overflow:hidden;
   background:linear-gradient(155deg, color-mix(in srgb, var(--acc, var(--card-accent)) 18%, color-mix(in srgb, var(--card-hi) 84%, transparent)), color-mix(in srgb, var(--card-lo) 92%, transparent));
   border:1px solid color-mix(in srgb, var(--acc, var(--card-accent)) 60%, transparent);
@@ -431,6 +479,11 @@ html[data-ui-cards="2d"] .bus-tilt { transform:none; }
   background:color-mix(in srgb, var(--surface) 88%, var(--shade-k)); border:1px solid var(--edge-neon);
   box-shadow:0 1px 0 color-mix(in srgb, var(--hi) 12%, transparent) inset, 0 24px 48px -16px color-mix(in srgb, var(--shade-k) 70%, transparent), 0 0 28px color-mix(in srgb, var(--accent) 18%, transparent);
   -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); }
+/* legible sobre cualquier fondo del mapa (pines, satelite, calles, relieve) y en todos los temas y modos: el panel es casi opaco
+   (--surface-solid, el fondo solido de cada tema) y desenfoca fuerte lo de detras. Con #globe gana a los vidrios de cada tema
+   (liquid-glass.css y las cartas 2D); antes era translucido y los pines se leian a traves del texto */
+#globe .bus-panel { background:color-mix(in srgb, var(--surface-solid) 90%, transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(150%); backdrop-filter:blur(22px) saturate(150%); }
 .bus-sheen { position:absolute; inset:0; pointer-events:none; border-radius:inherit;
   background:radial-gradient(120% 60% at var(--mx, 50%) -10%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%); transition:background .3s; }
 html[data-ui-cards="2d"] .bus-panel { background:color-mix(in srgb, var(--surface) 70%, var(--bg)); box-shadow:0 18px 40px color-mix(in srgb, var(--shade-k) 50%, transparent); -webkit-backdrop-filter:none; backdrop-filter:none; }
@@ -463,4 +516,4 @@ html[data-hover] .bus-item:hover, .bus-item:focus-visible { background:color-mix
 /* chips de la tira de bandas: sólidos sin transparencia, con borde marcado en alto contraste */
 @media (prefers-reduced-transparency: reduce) { .cl-strip li, .cl-strip li.sel { background:var(--c); } }
 @media (prefers-contrast: more) { .cl-strip li, .cl-strip li.sel { background:var(--c); border-color:var(--shade-k); } }
-@media (prefers-reduced-transparency: reduce) { .bus-panel { -webkit-backdrop-filter:none; backdrop-filter:none; background:color-mix(in srgb, var(--surface) 60%, var(--bg)); } }
+@media (prefers-reduced-transparency: reduce) { #globe .bus-panel, .bus-panel { -webkit-backdrop-filter:none; backdrop-filter:none; background:color-mix(in srgb, var(--surface) 60%, var(--bg)); } }

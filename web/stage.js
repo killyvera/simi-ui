@@ -681,6 +681,7 @@ function leaveEntidad(map) {
 /** Selector de país: apaga el país actual, vuela al elegido y al llegar lo ilumina con sus unidades. */
 function flyToCountry(map, country) {
   FOCUS_COUNTRY = country;
+  countryPicker?.setActive(country.iso);   // al cambiar de país por voz o desde el buscador, el selector de abajo lo sigue
   cancelAnimationFrame(focusRaf);
   setFocusGlow(map, 0);
   countryGlow?.hide();
@@ -727,6 +728,81 @@ function pickResult(row) {
   frameGrupo(mapInstance);
 }
 
+// ---- control del mapa desde fuera (voz y chat: voice-nlu.js) ----
+// Las mismas acciones que el buscador y los botones de la ficha, con lo que falta para pedirlas sin tocar: esperar a que el globo
+// termine de entrar, cambiar de país si lo pedido es de otro y mostrar la ficha (que con CARD_ON_TAP solo aparece al tocar).
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** El globo terminó de entrar o de volar: país iluminado, estados cargados y la cámara quieta. */
+const mapSettled = () => !!(globeActive && mapInstance && mapInstance.__entById?.size && mapInstance.__focusT >= 1 && !focusRaf && !mapInstance.isMoving());
+async function whenMapSettled(timeout = 25000) {   // la primera vez incluye bajar Mapbox y la entrada del globo
+  const t0 = performance.now();
+  while (!mapSettled()) {
+    if (!globeActive || performance.now() - t0 > timeout) return false;
+    await sleep(120);
+  }
+  return true;
+}
+async function focusCountryIso(iso) {
+  if (!iso || iso === FOCUS_COUNTRY.iso) return true;
+  let countries;
+  try { countries = await getJson('/map/paises.json'); } catch (e) { return false; }
+  const c = countries.find((x) => x.iso === iso);
+  if (!c || !mapInstance) return false;
+  clearEntidadSelection(mapInstance);
+  flyToCountry(mapInstance, c);
+  await sleep(300);   // el vuelo ya empezó: settled no se cumple por error con la cámara aún quieta
+  return whenMapSettled();
+}
+/** País de una fila del buscador ('' si no se sabe: se queda en el país actual). Los municipios son solo de México. */
+function rowIso(row) {
+  if (row.section === 'PAÍSES' || row.section === 'ESTADOS') return row.doc?.iso || '';
+  if (row.section === 'MUNICIPIOS') return 'MX';
+  return row.doc?.props?.pais || '';   // unidades y filtros (contacto, razón social, ciudad…): el país de la unidad que los trajo
+}
+export const mapControl = {
+  isOpen: () => globeActive,
+  /** Espera a que el globo esté listo para recibir órdenes (false si se cerró o no llegó a tiempo). */
+  ready: whenMapSettled,
+  focusIso: () => FOCUS_COUNTRY.iso,
+  /** Elige una fila con la forma del buscador ({ section, label, doc, field }); cambia de país si hace falta. */
+  async pick(row) {
+    if (!(await whenMapSettled())) return false;
+    const iso = rowIso(row);
+    if (row.section === 'PAÍSES') {
+      if (iso === FOCUS_COUNTRY.iso) mapControl.home(); else await focusCountryIso(iso);
+      entCard?.reveal();
+      return true;
+    }
+    if (!(await focusCountryIso(iso))) return false;
+    pickResult(row);
+    entCard?.reveal();
+    return true;
+  },
+  /** Vuelve al país enfocado desde cualquier nivel (como "País" en la ruta de la ficha). */
+  home() {
+    if (!mapInstance) return;
+    grupoBounds = null;
+    setUnidadesGrupo(null);
+    entCard?.hide();
+    clearEntidadSelection(mapInstance);
+    flyToCountry(mapInstance, FOCUS_COUNTRY);
+  },
+  zoom(dir) { mapInstance?.[dir > 0 ? 'zoomIn' : 'zoomOut']({ duration: reducedMotion() ? 0 : 600 }, { simiUser: true }); },
+  frame() {
+    if (!mapInstance) return;
+    if (frameGrupo(mapInstance) || frameMunicipio(mapInstance) || frameEntidadSel(mapInstance)) return;
+    mapInstance.stop();
+    mapInstance.flyTo({ ...focusCamera(mapInstance), pitch: 0, bearing: 0, duration: reducedMotion() ? 0 : 1200, essential: true });
+  },
+  revealCard() { entCard?.reveal(); },
+  /** Abre el buscador del mapa (el mismo de la lupa de la ficha); el resultado elegido muestra su ficha. */
+  search() {
+    if (!globe || buscadorAbierto(globe)) return;
+    openBuscador(globe, (row) => { pickResult(row); entCard?.reveal(); }, () => setLupa(false));
+    setLupa(true);
+  },
+};
+
 let grupoBounds = null;   // caja de las unidades del filtro activo (para encuadrar y para volver de una unidad)
 /** Encuadra las unidades del filtro del buscador. Devuelve false si no hay filtro. */
 function frameGrupo(map) {
@@ -736,6 +812,7 @@ function frameGrupo(map) {
   return true;
 }
 
+let countryPicker = null;
 async function addCountryPicker(map) {
   let countries;
   try { countries = await getJson('/map/paises.json'); } catch (e) { return; }
@@ -743,6 +820,7 @@ async function addCountryPicker(map) {
   const first = countries.find((c) => c.iso === FOCUS_COUNTRY.iso);
   if (first) FOCUS_COUNTRY = first;
   const picker = createCountryPicker(countries, (c) => flyToCountry(map, c));
+  countryPicker = picker;
   picker.setActive(FOCUS_COUNTRY.iso);
   globe.appendChild(picker.el);
 }

@@ -2,7 +2,7 @@
 // aqui se monta la escena y, con todo listo, boot.finish() quita la pantalla y empieza la entrada del inicio Asistente.
 import { boot } from './boot.js';
 import { createRadialMenu } from './radial-menu.js';
-import { createStage, toast, openGlobe, closeGlobe } from './stage.js';
+import { createStage, toast, openGlobe, closeGlobe, mapControl } from './stage.js';
 import { createSimiVideo, canShowVideo, videoKey, CLIP_VERSION, LOOP as VIDEO_LOOP } from './simi-video.js';
 import { prefetchUnidades } from './map-unidades.js';
 import { startWarmup } from './warmup.js';
@@ -15,6 +15,8 @@ import { createSentiment } from './sentiment.js';
 import { createReportPanel } from './report-panel.js';
 import { CHAT_SECTIONS, CHAT_CHIPS, chatRespond, setChatLog } from './chat-data.js';
 import { createVoice } from './voice.js';
+import { attachMapMic, loadNlu, listenMapCommand } from './voice-nlu.js';
+import { attachHoldMenu } from './map-hold-menu.js';
 import { createSettings } from './settings.js';
 import { initTheme, initMode, getMode } from './themes.js';
 import { initHome, getHome } from './home-layouts.js';
@@ -228,7 +230,17 @@ function showMap() {
   mapOn = true; menu.setLabel('map', 'Cerrar mapa', 'ti ti-home'); hint.style.opacity = 0;
   mom.set(0, 0); user.x = user.y = 0; settle = false;
   simi.say('[feliz] ¡Aquí está México!', () => simi.expr('neutro'));
-  openGlobe(() => { mapOn = false; menu.setLabel('map', 'Mapa', 'ti ti-map-2'); backHome(); });
+  openGlobe(() => { mapOn = false; menu.setLabel('map', 'Mapa', 'ti ti-map-2'); backHome(); })
+    // control por voz SOLO dentro del mapa (voice-nlu.js): su micrófono vive en el globo; NLP.js se entrena al abrirlo
+    .then(() => {
+      attachMapMic({ simi, closeMap: () => { if (mapOn) closeGlobe(); } });
+      // mantener presionado el mapa 1 s: menú animado con el micrófono y el buscador (map-hold-menu.js)
+      attachHoldMenu([
+        { icon: 'ti ti-microphone', label: 'Hablar con Simi', run: listenMapCommand },
+        { icon: 'ti ti-search', label: 'Buscar', run: () => mapControl.search() },
+      ]);
+      loadNlu().catch((e) => console.warn('[simi-nlu]', e));
+    });
 }
 
 boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional: false }).then(async (s) => {
