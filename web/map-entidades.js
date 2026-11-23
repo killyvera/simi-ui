@@ -6,7 +6,7 @@ import { createIcons3D } from './icon3d.js';
 import { hitArea, canHover, mouseOnly } from './map-touch.js';
 import { use3D, onUiChange, FOLLOW_POINTER } from './ui-mode.js';
 import { growProteccion, setProteccionSelected, M_PER_PX } from './map-proteccion.js';
-import { applyMunicipios, ensureMunicipios, setMunicipiosEntity } from './map-municipios.js';
+import { applyMunicipios, ensureMunicipios, setMunicipiosEntity, followMunicipioZoom } from './map-municipios.js';
 import { getJson } from './assets.js';
 import { overlayPaint } from './map-theme.js';
 import { token, toneInk, onModeChange } from './theme-tokens.js';
@@ -490,12 +490,12 @@ export function createEntidadCard() {
       hooks.onFrameEstado();
     },
     /** Cierra la ficha de unidad y vuelve a la de entidad o pais. */
-    leaveUnit() {
+    leaveUnit({ fly = true } = {}) {
       if (!current?.unit) return false;
       // la ficha deja de ser de unidad antes de avisar: si el aviso oculta la ficha (hide), no vuelve a avisar
       current = null;
       clearTimeout(swapTimer);
-      hooks.onUnitLeave();   // la unidad deja de estar elegida: se quita su radio
+      hooks.onUnitLeave({ fly });   // la unidad deja de estar elegida: se quita su radio (fly: false al alejar a mano)
       setMinimapFocus({ entity: minimapFocus?.entity || null, unit: null });
       const back = unitParent || before;   // se lee después del aviso: si este ocultó la ficha, no vuelve nada
       unitParent = null;
@@ -838,7 +838,80 @@ export function focusUnidad(map, p, c) {
   const zoom = c ? unitZoomFor(c, p.prot) : UNIT_ZOOM;   // el zoom de llegada depende del radio: el anillo entero debe caber
   const aim = c ? cameraCenterFor(map, c, zoom) : null;   // la unidad queda en el hueco libre, no bajo las fichas
   if (aim) growWhenArrived(map, aim, zoom);
+  map.__unitZoom = zoom;   // alejarse a mano por debajo de este zoom suelta la unidad (followZoom)
   flyUnidad(map, aim, zoom);
+}
+
+// Navegación con el zoom (pellizco, rueda o los botones Acercar/Alejar): país → estado → municipio al acercar y unidad →
+// municipio → estado → país al alejar, siempre sobre lo que queda al centro de la vista. Se entra a un nivel a medio zoom de
+// su encuadre y se sale un zoom por debajo (la diferencia evita parpadeos). La unidad se elige con un toque y se suelta al
+// alejarse 1.5 niveles de su llegada. Solo cuentan los gestos del usuario: los vuelos de la app no cambian de nivel.
+const ENTER_BELOW = 0.5;
+const LEAVE_BELOW = 1;
+const UNIT_LEAVE_BELOW = 1.5;
+
+/** Centro del hueco libre entre las fichas (donde mira el usuario), en px y en coordenadas. */
+function viewCenter(map) {
+  const pad = padding();
+  const el = map.getContainer();
+  const x = (pad.left + el.clientWidth - pad.right) / 2;
+  const y = (pad.top + el.clientHeight - pad.bottom) / 2;
+  const ll = map.unproject([x, y]);
+  return { point: [x, y], pt: [ll.lng, ll.lat] };
+}
+
+/** Zoom al que se encuadra un estado (el mismo de selectEntidad). */
+function entityFrameZoom(map, p) {
+  return map.cameraForBounds([[p.bw, p.bs], [p.be, p.bn]], { padding: padding() })?.zoom;
+}
+
+/** zoomingOut: el gesto alejó la vista. Al alejar solo se sale de niveles: pasar sobre otro estado o municipio de camino al
+ *  país no lo elige. */
+function followZoom(map, zoomingOut) {
+  if (!card || !map.__entOn || card.isGrupo()) return;
+  const z = map.getZoom();
+  let fromUnit = false;
+  if (card.isUnit()) {
+    if (map.__unitZoom == null || z >= map.__unitZoom - UNIT_LEAVE_BELOW) return;
+    map.__unitZoom = null;
+    card.leaveUnit({ fly: false });
+    fromUnit = true;
+  }
+  const sel = map.__entSelected;
+  if (sel && z < sel.frameZoom - LEAVE_BELOW) {
+    // de vuelta al país, sin vuelo: la ficha vuelve a la del país
+    clearEntidadSelection(map);
+    card.showCountry((map.__entPaises || []).find((p) => p.iso === (map.__entIso || 'MX')));
+    return;
+  }
+  if (!estadosOn || !map.getLayer('ent-fill')) return;
+  const { point, pt } = viewCenter(map);
+  const f = map.queryRenderedFeatures(point, { layers: ['ent-fill'] })[0];
+  if (f && f.id !== sel?.id && !zoomingOut) {
+    const frame = entityFrameZoom(map, propsOf(map, f));
+    if (frame != null && z >= frame - ENTER_BELOW) selectEntidad(map, f, { fly: false });
+  }
+  if (map.__entSelected) followMunicipioZoom(map, pt, { enter: !zoomingOut, fromBelow: fromUnit });
+}
+
+/** Marca los movimientos hechos por el usuario y, al terminar cada uno, ajusta el nivel (followZoom). */
+function watchZoomNavigation(map) {
+  if (map.__zoomNavBound) return;
+  map.__zoomNavBound = true;
+  // la rueda y el pellizco no animan (isEasing false) y en mapbox v3 llegan sin originalEvent; los botones sí animan y se marcan
+  // con simiUser. Arrastrar también cuenta: al mover la vista a otro estado, el nivel lo sigue
+  const mark = (e) => { if (e.simiUser || e.originalEvent || !map.isEasing()) map.__userMoved = true; };
+  map.on('zoom', mark);
+  map.on('drag', mark);
+  // cada fin de movimiento (también los vuelos de la app) deja el zoom de partida del siguiente gesto
+  map.on('moveend', () => {
+    const z = map.getZoom();
+    const from = map.__navZoom ?? z;
+    map.__navZoom = z;
+    if (!map.__userMoved) return;
+    map.__userMoved = false;
+    followZoom(map, z < from - 0.05);
+  });
 }
 
 /** Encuadra el estado seleccionado. Devuelve false si no hay ninguno. */
@@ -903,6 +976,7 @@ function bind(map) {
     hooks.onLeave();
   });
   watchStreets(map);
+  watchZoomNavigation(map);
 }
 
 function remember(map, geo) {

@@ -122,6 +122,7 @@ export function frameMunicipio(map) {
 export function clearMunicipio(map) {
   const had = !!selCve;
   selCve = '';
+  selFrame = null;
   setUnidadesMunicipio(null);
   if (map.getLayer('mun-hi')) map.setFilter('mun-hi', ['==', ['get', 'cve'], '']);
   if (map.getLayer('mun-sel')) { map.setFilter('mun-sel', ['==', ['get', 'cve'], '']); map.setPaintProperty('mun-sel', 'fill-opacity', 0); }
@@ -135,10 +136,11 @@ export function clearMunicipio(map) {
   }
 }
 
-function selectMunicipio(map, cve) {
+function selectMunicipio(map, cve, { fly = true } = {}) {
   const f = byCve?.get(cve);
   if (!f) return;
   selCve = cve;
+  selFrame = frameZoomOf(map, f);
   const stats = statsOf(f);
   const color = cumpColor(stats.cump);
   hooks.onSelect(stats);
@@ -156,7 +158,44 @@ function selectMunicipio(map, cve) {
   }
   setStateGeom(map, true);
   applyMunicipios(map);
-  frameMunicipio(map);
+  if (fly) frameMunicipio(map);
+}
+
+// Navegación con el zoom (pellizco, rueda o botones): se entra a un municipio al acercarse a medio nivel de su encuadre y se
+// sale al alejarse un nivel por debajo de él. La diferencia entre los dos umbrales evita que un gesto pequeño entre y salga
+const ENTER_BELOW = 0.5;
+const LEAVE_BELOW = 1;
+let selFrame = null;   // zoom del encuadre del municipio elegido
+
+/** Zoom al que fitBounds encuadra el municipio (el mismo encuadre que frameMunicipio). */
+function frameZoomOf(map, f) {
+  const [x0, y0, x1, y1] = boxOf(f.geometry);
+  return map.cameraForBounds([[x0, y0], [x1, y1]], { padding: 80, maxZoom: 15 })?.zoom ?? 15;
+}
+
+/** Municipio del estado elegido que contiene el punto [lng, lat] ('' si ninguno). */
+function municipioAt(map, pt) {
+  if (!byCve || !map.__munEnt) return '';
+  for (const [cve, f] of byCve) {
+    if (f.properties.ent === map.__munEnt && pointInGeom(pt, f.geometry)) return cve;
+  }
+  return '';
+}
+
+/**
+ * Al terminar un gesto del usuario con un estado elegido (map-entidades.js): el municipio sigue al zoom y al centro de la vista.
+ * Alejarse suelta el municipio; acercarse sobre otro lo elige, sin volar (el usuario ya puso la cámara donde quiere).
+ * enter: false al alejar (solo se sale de niveles); fromBelow: se viene de una unidad, así que se entra con el umbral de salida
+ * (de la unidad se pasa a su municipio, no directo al estado).
+ */
+export function followMunicipioZoom(map, pt, { enter = true, fromBelow = false } = {}) {
+  if (!byCve || !map.__munEnt) return;
+  const z = map.getZoom();
+  if (selCve && selFrame != null && z < selFrame - LEAVE_BELOW) { clearMunicipio(map); return; }
+  if (!enter && !fromBelow) return;
+  const cve = municipioAt(map, pt);
+  if (!cve || cve === selCve) return;
+  if (z >= frameZoomOf(map, byCve.get(cve)) - (fromBelow ? LEAVE_BELOW : ENTER_BELOW)) selectMunicipio(map, cve, { fly: false });
 }
 
 /** Filtra los municipios al estado elegido ('' oculta todos) y quita cualquier municipio elegido. */
