@@ -756,8 +756,54 @@ function setFocusGlow(map, t) {
   map.setPaintProperty('focus-line', 'line-width', 0.4 + 1.1 * t);
 }
 
+// Alejar tiene un tope: el globo nunca ocupa menos de GLOBE_MIN_FILL del lado corto de la pantalla. Sin tope, mapbox deja
+// llegar a zoom -2 (un globo de ~50 px) y a esa escala sus cálculos dan coordenadas NaN ("Invalid LngLat object").
+// La entrada (el globo pequeño que gira) va antes del tope: se fija al llegar al país y se recalcula al cambiar la ventana.
+const GLOBE_MIN_FILL = 0.9;
+const ZOOM_FLOOR = -2;   // el mínimo de mapbox, durante la entrada
+
+/** Diámetro en px del globo a un zoom (mismo centro), con una copia de la cámara: el mapa no se mueve. */
+function globeDiameterAt(map, zoom) {
+  const t = map.transform.clone();
+  t.zoom = zoom;
+  const lng = map.getCenter().lng;
+  t.center = new mapboxgl.LngLat(lng, 0);
+  const a = t.locationPoint(new mapboxgl.LngLat(lng - 89.9, 0));
+  const b = t.locationPoint(new mapboxgl.LngLat(lng + 89.9, 0));
+  return Math.abs(b.x - a.x);
+}
+
+/** Zoom al que el globo llena GLOBE_MIN_FILL del lado corto de la pantalla (búsqueda binaria sobre globeDiameterAt). */
+function globeMinZoom(map) {
+  const el = map.getContainer();
+  const target = GLOBE_MIN_FILL * Math.min(el.clientWidth, el.clientHeight);
+  let lo = ZOOM_FLOOR, hi = 6;
+  try {
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      const d = globeDiameterAt(map, mid);
+      if (!Number.isFinite(d)) throw new Error('NaN');
+      if (d < target) lo = mid; else hi = mid;
+    }
+    return hi;
+  } catch (e) {
+    // sin la cámara interna de mapbox: aproximación (diámetro del globo ~ 512·2^z / π)
+    return Math.log2(target * Math.PI / 512);
+  }
+}
+
+/** Pone el tope de alejar (y lo deja al día si cambia el tamaño de la ventana). */
+function limitZoomOut(map) {
+  map.setMinZoom(Math.max(ZOOM_FLOOR, globeMinZoom(map)));
+  if (!map.__minZoomBound) {
+    map.__minZoomBound = true;
+    map.on('resize', () => { if (map.getMinZoom() > ZOOM_FLOOR) map.setMinZoom(Math.max(ZOOM_FLOOR, globeMinZoom(map))); });
+  }
+}
+
 /** Enciende el contorno del país y, al terminar, deja aparecer las unidades. */
 function lightCountry(map) {
+  limitZoomOut(map);
   cancelAnimationFrame(focusRaf);
   const t0 = performance.now();
   const RISE = 1200;
@@ -781,8 +827,10 @@ function introToCountry(map) {
   hideEntidades(map);
   const cam = focusCamera(map);
   map.stop();
+  map.setMinZoom(ZOOM_FLOOR);   // la entrada arranca con el globo pequeño; el tope vuelve al llegar (lightCountry)
   if (reducedMotion()) {
     map.jumpTo({ ...cam, pitch: 0, bearing: 0 });
+    limitZoomOut(map);
     setFocusGlow(map, 1);
     countryGlow?.show(cam.zoom);
     revealEntidades(map);

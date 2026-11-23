@@ -589,33 +589,90 @@ function paintLines(map) {
   map.setPaintProperty('ent-line', 'line-width', lightMode() ? 1.7 : 1.15);
 }
 
-function fillPaint(reveal, street, dim, zf) {
+// Colorimetría al acercar: el estado que se mira (el elegido o, en pleno gesto, el que queda al centro de la vista: "focus")
+// se pinta con su color de cumplimiento todo el camino. Cuando ya casi llena la pantalla (su encuadre) el relleno empieza a
+// desvanecerse y en FADE_SPAN niveles más desaparece; el contorno, con su color, se queda un nivel más y luego también se
+// va. Así al nivel de las unidades el pin queda limpio, sin color encima. Al alejar es el mismo camino al revés.
+const FADE_SPAN = 1.5;
+const LINE_FADE_AFTER = 1;   // el contorno empieza a irse un nivel después que el relleno
+
+/** fade: 0 = color pleno, 1 = sin relleno (encuadre del estado que se mira superado en FADE_SPAN niveles). */
+function fillPaint(reveal, fade, dim, zf) {
   const k = lightMode() ? 1.6 : 1;   // en claro el relleno de datos se nota menos sobre la tierra clara
-  const calm = (0.2 * k * reveal * zf * (1 - 0.7 * street)).toFixed(3);
-  // el estado elegido tine todo el mapa: a nivel calle queda apenas una pista, para que se lean calles y edificios
-  const hot = (Math.min(0.62, 0.46 * k) * reveal * (1 - 0.85 * street)).toFixed(3);
-  const over = (Math.min(0.5, 0.34 * k) * reveal * zf * (1 - 0.7 * street)).toFixed(3);
-  const low = (0.07 * k * reveal * zf).toFixed(3);
+  const keep = 1 - fade;
+  const calm = (0.2 * k * reveal * zf * keep).toFixed(3);
+  const hot = (Math.min(0.62, 0.46 * k) * reveal * keep).toFixed(3);
+  const over = (Math.min(0.5, 0.34 * k) * reveal * zf * keep).toFixed(3);
+  const low = (0.07 * k * reveal * zf * keep).toFixed(3);
   return ['case',
     ['boolean', ['feature-state', 'selected'], false], Number(hot),
+    ['boolean', ['feature-state', 'focus'], false], Number(hot),
     ['boolean', ['feature-state', 'hover'], false], Number(over),
     dim ? Number(low) : Number(calm),
   ];
 }
 
-function linePaint(reveal, street, zf) {
-  const base = (0.55 * reveal * zf * (1 - 0.35 * street)).toFixed(3);
+function linePaint(reveal, lineFade, zf) {
+  const keep = 1 - lineFade;
+  const base = (0.55 * reveal * zf * keep).toFixed(3);
+  const sel = Number((0.95 * reveal * keep).toFixed(3));
   return ['case',
-    ['boolean', ['feature-state', 'selected'], false], Number((0.95 * reveal).toFixed(3)),
-    ['boolean', ['feature-state', 'hover'], false], Number((0.8 * reveal * zf).toFixed(3)),
+    ['boolean', ['feature-state', 'selected'], false], sel,
+    ['boolean', ['feature-state', 'focus'], false], sel,
+    ['boolean', ['feature-state', 'hover'], false], Number((0.8 * reveal * zf * keep).toFixed(3)),
     Number(base),
   ];
+}
+
+/** Zoom de encuadre de cada estado (depende del tamaño de la ventana: se olvida al cambiarlo). */
+const frameCache = new Map();
+function cachedFrame(map, id) {
+  if (!frameCache.has(id)) {
+    const p = map.__entById?.get(id);
+    frameCache.set(id, p ? entityFrameZoom(map, p) : null);
+  }
+  return frameCache.get(id);
+}
+
+/** El estado que se mira: el elegido o el del centro de la vista (desde medio nivel sobre el país). null a nivel país. */
+function focusOf(map) {
+  const sel = map.__entSelected;
+  if (sel) return { id: sel.id, frame: sel.frameZoom };
+  const base = map.__entBaseZoom;
+  if (!estadosOn || base == null || map.getZoom() < base + COUNTRY_KEEP || !map.getLayer('ent-fill')) return null;
+  const f = map.queryRenderedFeatures(viewCenter(map).point, { layers: ['ent-fill'] })[0];
+  if (!f || f.id == null) return null;
+  const frame = cachedFrame(map, f.id);
+  return frame == null ? null : { id: f.id, frame };
+}
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+/** Recalcula el estado que se mira y cuánto se desvanecen relleno y contorno. true si algo cambió (hay que repintar). */
+function updateFocusFade(map) {
+  map.__viewCenterPt = viewCenter(map).pt;   // map-municipios.js mira el mismo centro (null fuera del globo)
+  const f = focusOf(map);
+  const z = map.getZoom();
+  const fade = f ? clamp01((z - f.frame) / FADE_SPAN) : 0;
+  const lineFade = f ? clamp01((z - f.frame - LINE_FADE_AFTER) / FADE_SPAN) : 0;
+  const id = f && !map.__entSelected ? f.id : null;   // el elegido ya se pinta como tal
+  let changed = false;
+  if (id !== map.__entFocusId) {
+    clearState(map, map.__entFocusId, 'focus');
+    if (id != null) map.setFeatureState({ source: 'entidades', id }, { focus: true });
+    map.__entFocusId = id;
+    changed = true;
+  }
+  if (Math.abs(fade - (map.__entFade || 0)) > 0.02 || (fade !== map.__entFade && (fade === 0 || fade === 1))) { map.__entFade = fade; changed = true; }
+  if (Math.abs(lineFade - (map.__entLineFade || 0)) > 0.02 || (lineFade !== map.__entLineFade && (lineFade === 0 || lineFade === 1))) { map.__entLineFade = lineFade; changed = true; }
+  return changed;
 }
 
 function applyPaint(map) {
   if (!map.getLayer('ent-fill')) return;
   const reveal = estadosOn ? (map.__entReveal || 0) : 0;   // capa de estados apagada: ni polígonos ni etiquetas
-  const street = map.__entStreet || 0;
+  const fade = map.__entFade || 0;
+  const lineFade = map.__entLineFade || 0;
   const dim = !!map.__entSelected;
   const zf = +(map.__entZoom = zoomFactor(map)).toFixed(2);
   paintCountryFill(map);
@@ -625,10 +682,10 @@ function applyPaint(map) {
   // polígonos (relleno con su colorimetría y contorno): con "Estados" se ven desde el nivel país, sin esperar al zoom;
   // con "Países" nacen al acercar. Las etiquetas siempre llegan al acercar (abajo), para no amontonarse con los pines
   const zp = estadosView ? 1 : zf;
-  map.setPaintProperty('ent-fill', 'fill-opacity', fillPaint(reveal, street, dim, zp));
-  map.setPaintProperty('ent-line', 'line-opacity', linePaint(reveal, street, zp));
+  map.setPaintProperty('ent-fill', 'fill-opacity', fillPaint(reveal, fade, dim, zp));
+  map.setPaintProperty('ent-line', 'line-opacity', linePaint(reveal, lineFade, zp));
   map.setPaintProperty('ent-hi', 'line-opacity', ['case',
-    ['boolean', ['feature-state', 'selected'], false], reveal,
+    ['boolean', ['feature-state', 'selected'], false], reveal * (1 - lineFade),
     ['boolean', ['feature-state', 'hover'], false], reveal * 0.7,   // también a nivel país: es la pista de que el estado se puede elegir
     0,
   ]);
@@ -715,10 +772,12 @@ function watchStreets(map) {
   const tick = () => {
     raf = 0;
     setStreet(map, streetTarget(map));
-    if (Math.abs(zoomFactor(map) - (map.__entZoom || 0)) > 0.02) applyPaint(map);
+    const faded = updateFocusFade(map);
+    if (faded || Math.abs(zoomFactor(map) - (map.__entZoom || 0)) > 0.02) applyPaint(map);
     applyMunicipios(map);
   };
   map.on('move', () => { if (!raf) raf = requestAnimationFrame(tick); });
+  map.on('resize', () => frameCache.clear());
 }
 
 function clearState(map, id, key) {
@@ -737,6 +796,7 @@ export function clearEntidadSelection(map) {
   setUnidadesEntity('');
   setMunicipiosEntity(map, '');
   setStreet(map, 0);
+  updateFocusFade(map);
   applyPaint(map);
   card?.hide();
   return true;
@@ -756,6 +816,7 @@ function selectEntidad(map, feature, { fly = true } = {}) {
   setMunicipiosEntity(map, p.nombre);
   ensureMunicipios(map);
   card?.showEntity(p);
+  updateFocusFade(map);
   applyPaint(map);
   if (!fly) return;
   const motion = reducedMotion();
@@ -858,8 +919,12 @@ function viewCenter(map) {
   const el = map.getContainer();
   const x = (pad.left + el.clientWidth - pad.right) / 2;
   const y = (pad.top + el.clientHeight - pad.bottom) / 2;
-  const ll = map.unproject([x, y]);
-  return { point: [x, y], pt: [ll.lng, ll.lat] };
+  let pt = null;
+  try {
+    const ll = map.unproject([x, y]);
+    if (Number.isFinite(ll.lng) && Number.isFinite(ll.lat)) pt = [ll.lng, ll.lat];
+  } catch (e) { /* fuera del globo: sin centro geográfico */ }
+  return { point: [x, y], pt };
 }
 
 /** Zoom al que se encuadra un estado (el mismo de selectEntidad). */
@@ -897,7 +962,7 @@ function followZoom(map, zoomingOut) {
     if (frame != null && z >= frame - ENTER_BELOW && !countryLevel) selectEntidad(map, f, { fly: false });
   }
   // la primera vez que se entra a un estado sus municipios aún se cargan: se decide al tenerlos (si la vista no se movió)
-  if (map.__entSelected) {
+  if (map.__entSelected && pt) {
     const sel2 = map.__entSelected;
     ensureMunicipios(map).then(() => {
       if (map.__entSelected === sel2 && !map.isMoving()) followMunicipioZoom(map, pt, { enter: !zoomingOut, fromBelow: fromUnit });

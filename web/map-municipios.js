@@ -328,16 +328,33 @@ export async function ensureMunicipios(map) {
 }
 
 /** Opacidad de los municipios según el zoom. Se llama en cada movimiento del mapa. */
+/** Cuánto se desvanecen relleno y contorno de los municipios: según el encuadre del municipio elegido o, sin él, del que
+ *  queda al centro de la vista (map.__viewCenterPt lo deja map-entidades.js en cada cuadro). */
+const munFrames = new Map();
+function municipioFade(map) {
+  let frame = selFrame;
+  if (frame == null && map.__munEnt && map.__viewCenterPt) {
+    const cve = municipioAt(map, map.__viewCenterPt);
+    if (cve) {
+      if (!munFrames.has(cve)) munFrames.set(cve, frameZoomOf(map, byCve.get(cve)));
+      frame = munFrames.get(cve);
+    }
+  }
+  if (frame == null) return { fade: 0, lineFade: 0 };
+  const z = map.getZoom();
+  return { fade: clamp((z - frame) / 1.5), lineFade: clamp((z - frame - 1) / 1.5) };
+}
+
 export function applyMunicipios(map) {
   if (!map.getLayer('mun-fill')) return;
   const k = municipioShown(map);
-  // a nivel calle los rellenos se apagan como el del estado (fillPaint de map-entidades.js): el color del municipio elegido
-  // no debe tapar los pines de las unidades. Solo queda una pista de color y el contorno
-  const calle = 1 - 0.85 * (map.__entStreet || 0);
-  map.setPaintProperty('mun-fill', 'fill-opacity', Number((0.14 * k * calle).toFixed(3)));
-  if (selCve) map.setPaintProperty('mun-sel', 'fill-opacity', Number((SEL_FILL * calle).toFixed(3)));
-  map.setPaintProperty('mun-line', 'line-opacity', Number((0.85 * k).toFixed(3)));
+  // como el estado (map-entidades.js): el municipio que se mira (el elegido o el del centro) conserva su color hasta casi
+  // llenar la pantalla; luego el relleno se desvanece en 1.5 niveles y el contorno un nivel después. El pin queda limpio
+  const { fade, lineFade } = municipioFade(map);
+  map.setPaintProperty('mun-fill', 'fill-opacity', Number((0.14 * k * (1 - fade)).toFixed(3)));
+  if (selCve) map.setPaintProperty('mun-sel', 'fill-opacity', Number((SEL_FILL * (1 - fade)).toFixed(3)));
   // el municipio elegido se queda con su contorno a cualquier zoom (también al volver de la unidad al estado)
-  map.setPaintProperty('mun-hi', 'line-opacity', Number((0.95 * (selCve ? 1 : k)).toFixed(3)));
+  map.setPaintProperty('mun-hi', 'line-opacity', Number((0.95 * (selCve ? 1 : k) * (1 - lineFade)).toFixed(3)));
+  map.setPaintProperty('mun-line', 'line-opacity', Number((0.85 * k * (1 - lineFade)).toFixed(3)));
   map.setPaintProperty('mun-label', 'text-opacity', Number(Math.min(1, k * 1.5).toFixed(3)));
 }
