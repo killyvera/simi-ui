@@ -28,7 +28,7 @@ body.space #hint { color:var(--hint-ink); text-shadow:var(--hint-shadow); }
 .chatChips.show { opacity:1; pointer-events:auto; transform:translate(-50%, 0); }
 .chatChips:empty { display:none; }
 .chip { flex:none; white-space:nowrap; font:inherit; font-size:calc(var(--fs) * .85); color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:.35em .9em; cursor:pointer; box-shadow:0 2px 10px color-mix(in srgb, var(--shade-k) 20%, transparent); transition:border-color .2s, transform .2s; }
-.chip:hover { border-color:var(--accent); transform:translateY(-1px); }
+html[data-hover] .chip:hover { border-color:var(--accent); transform:translateY(-1px); }
 
 /* ---------- tarjetas de KPI ---------- */
 .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(calc(var(--u) * 21), 1fr)); gap:calc(var(--u) * 1.4); margin-top:calc(var(--u) * 1.2); }
@@ -91,7 +91,7 @@ body.side .chatChips { width:min(var(--dock-bar-w, 92vw), calc(var(--u) * 90)); 
 .deck-card > header { display:flex; align-items:flex-start; justify-content:space-between; gap:calc(var(--u) * 1); }
 .deck-card > header h3 { flex:1; min-width:0; }
 .deck-close { flex:none; border:0; background:transparent; color:var(--ink-muted); font-size:1.05em; cursor:pointer; padding:calc(var(--u) * .35); margin:calc(var(--u) * -.35) calc(var(--u) * -.2) 0 0; line-height:1; transition:color .2s, transform .2s; }
-.deck-close:hover { color:var(--ink); transform:scale(1.1); }
+html[data-hover] .deck-close:hover { color:var(--ink); transform:scale(1.1); }
 .deck-card:not(.active) .deck-close { visibility:hidden; pointer-events:none; }
 .badge { font-size:.7em; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-on-accent); background:linear-gradient(90deg, var(--badge-1), var(--badge-2)); padding:.25em .8em; border-radius:999px; flex:none; }
 .report { line-height:1.55; }
@@ -107,7 +107,7 @@ body.side .chatChips { width:min(var(--dock-bar-w, 92vw), calc(var(--u) * 90)); 
 .report footer { margin-top:1.6em; color:var(--ink-muted); font-size:.8em; border-top:1px dashed var(--line); padding-top:.8em; }
 .actions { display:flex; gap:calc(var(--u) * 1); margin-top:calc(var(--u) * 1.6); }
 .actions button { font:inherit; font-size:.9em; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:999px; padding:.4em 1em; cursor:pointer; }
-.actions button:hover { border-color:var(--accent); color:var(--accent); }
+html[data-hover] .actions button:hover { border-color:var(--accent); color:var(--accent); }
 @media (max-aspect-ratio: 1/1) {
   body.side { --bx:50%; }
   body.side .chatBar { top:auto; bottom:calc(56vh + var(--u) * 3.5); width:min(92vw, calc(var(--u) * 80)); }

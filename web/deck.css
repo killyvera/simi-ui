@@ -20,7 +20,7 @@
 /* navegacion fija bajo las tarjetas */
 .deck-nav { flex:none; display:flex; align-items:center; justify-content:space-between; gap:calc(var(--u) * 1); padding:calc(var(--u) * 1) calc(var(--u) * 1.6) calc(var(--u) * .6); }
 .deck-btn { flex:none; width:max(44px, calc(var(--u) * 6.2)); height:max(44px, calc(var(--u) * 6.2)); border-radius:50%; border:1px solid var(--line); background:var(--surface); color:var(--ink); font-size:calc(var(--fs) * 1.5); line-height:1; cursor:pointer; display:grid; place-items:center; padding:0 0 .12em; transition:transform .2s, border-color .2s, opacity .3s; }
-.deck-btn:hover:not(:disabled) { border-color:var(--accent); transform:scale(1.06); }
+html[data-hover] .deck-btn:hover:not(:disabled) { border-color:var(--accent); transform:scale(1.06); }
 .deck-btn:active:not(:disabled) { transform:scale(.94); }
 .deck-btn:disabled { opacity:.3; cursor:default; }
 .deck-mid { display:flex; flex-direction:column; align-items:center; gap:0; }
@@ -28,7 +28,7 @@
 .deck-dot { width:max(44px, calc(var(--u) * 5)); height:max(44px, calc(var(--u) * 5)); margin:0 -6px; border:0; background:transparent; display:grid; place-items:center; cursor:pointer; padding:0; }
 .deck-dot span { display:block; width:calc(var(--u) * 1.1); height:calc(var(--u) * 1.1); min-width:8px; min-height:8px; border-radius:999px; background:var(--ink-muted); opacity:.45; transition:width .35s cubic-bezier(.2,.9,.3,1), opacity .3s, background .3s; }
 .deck-dot.on span { width:calc(var(--u) * 3.2); min-width:22px; background:var(--accent); opacity:1; }
-.deck-dot:hover span { opacity:.9; }
+html[data-hover] .deck-dot:hover span { opacity:.9; }
 .deck-count { font-size:calc(var(--fs) * .8); color:var(--ink-muted); font-variant-numeric:tabular-nums; margin-top:calc(var(--u) * -.8); }
 .deck.single .deck-nav { display:none; }
 
@@ -63,7 +63,7 @@
 .report-card footer { color:var(--ink-muted); font-size:.8em; border-top:1px dashed var(--line); padding-top:.8em; }
 .deck-body .actions { display:flex; flex-wrap:wrap; gap:calc(var(--u) * 1); }
 .deck-body .actions button { min-height:44px; font:inherit; font-size:.92em; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:999px; padding:.4em 1.2em; cursor:pointer; }
-.deck-body .actions button:hover { border-color:var(--accent); color:var(--accent); }
+html[data-hover] .deck-body .actions button:hover { border-color:var(--accent); color:var(--accent); }
 
 /* aparicion escalonada del texto de una tarjeta cuando se llega a ella */
 .deck-card .stag { opacity:0; }

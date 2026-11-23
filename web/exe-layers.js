@@ -7,6 +7,7 @@ import { overlayPaint } from './map-theme.js';
 import { token, toneInk, onModeChange } from './theme-tokens.js';
 import { heatRadiusStops } from './exe-points.js';
 import { hitArea } from './map-touch.js';
+import { FOLLOW_POINTER } from './ui-mode.js';
 
 const SRC = 'exe-ent', SRC_LABELS = 'exe-ent-labels', SRC_MUN = 'exe-mun', SRC_MUN_LABELS = 'exe-mun-labels';
 export const EXE_LAYERS = ['exe-ent-fill', 'exe-ent-line', 'exe-ent-hi', 'exe-ent-label', 'exe-mun-fill', 'exe-mun-line', 'exe-mun-hi', 'exe-mun-label',
@@ -287,7 +288,8 @@ function restoreStates(map) {
 function bind(map) {
   if (map.__exeBound) return;
   map.__exeBound = true;
-  map.on('mousemove', 'exe-ent-fill', (e) => {
+  // resaltar bajo el ratón: solo con FOLLOW_POINTER (ui-mode.js); la interfaz es táctil
+  if (FOLLOW_POINTER) map.on('mousemove', 'exe-ent-fill', (e) => {
     const id = e.features?.[0]?.id;
     if (id == null) return;
     if (hoverId !== id) {
@@ -297,12 +299,12 @@ function bind(map) {
     }
     map.getCanvas().style.cursor = 'pointer';
   });
-  map.on('mouseleave', 'exe-ent-fill', () => {
+  if (FOLLOW_POINTER) map.on('mouseleave', 'exe-ent-fill', () => {
     if (hoverId != null && map.getSource(SRC)) map.setFeatureState({ source: SRC, id: hoverId }, { hover: false });
     hoverId = null;
     map.getCanvas().style.cursor = '';
   });
-  map.on('mousemove', 'exe-mun-fill', (e) => {
+  if (FOLLOW_POINTER) map.on('mousemove', 'exe-mun-fill', (e) => {
     const id = e.features?.[0]?.id;
     if (id == null) return;
     if (munHoverId !== id) {
@@ -311,7 +313,7 @@ function bind(map) {
       map.setFeatureState({ source: SRC_MUN, id }, { hover: true });
     }
   });
-  map.on('mouseleave', 'exe-mun-fill', () => {
+  if (FOLLOW_POINTER) map.on('mouseleave', 'exe-mun-fill', () => {
     if (munHoverId != null && map.getSource(SRC_MUN)) map.setFeatureState({ source: SRC_MUN, id: munHoverId }, { hover: false });
     munHoverId = null;
   });

@@ -219,7 +219,7 @@ export function openBuscador(container, onPick, onClose) {
       // sin colores propios: la pieza toma --accent del tema y cambia con él (themechange)
       const mine = createIcons3D(canvas, slots.map((el) => ({
         el, name: el.dataset.icon,
-        hover: () => { const b = el.closest('button'); return !!b && ((canHover && b.matches(':hover')) || b.matches(':focus-visible')); },
+        hover: () => { const b = el.closest('button'); return !!b && ((FOLLOW_POINTER && canHover && b.matches(':hover')) || b.matches(':focus-visible')); },
       })));
       icons = mine;
       mine.ready.then(() => { if (icons !== mine) return; panel.classList.add('icons3d'); mine.start(); },

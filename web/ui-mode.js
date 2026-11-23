@@ -77,6 +77,9 @@ export const FOLLOW_POINTER = false;
 
 function applyAttrs() {
   for (const p of UI_PARTS) html.dataset['ui' + p.id[0].toUpperCase() + p.id.slice(1)] = resolve(p.id);
+  // efectos :hover de los CSS (botones que crecen, brillos, tarjetas que se resaltan): solo existen con html[data-hover],
+  // es decir con FOLLOW_POINTER. En la interfaz táctil el :hover se queda pegado tras cada toque
+  html.toggleAttribute('data-hover', FOLLOW_POINTER);
 }
 function emit() {
   applyAttrs();

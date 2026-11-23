@@ -116,7 +116,7 @@ html[data-theme="glass"] .rmenu-item::after {
   background: linear-gradient(180deg, color-mix(in srgb, var(--hi) 55%, transparent), transparent);
   opacity: .55;
 }
-html[data-theme="glass"] .rmenu-item:hover, html[data-theme="glass"] .rmenu-item:focus-visible {
+html[data-hover][data-theme="glass"] .rmenu-item:hover, html[data-theme="glass"] .rmenu-item:focus-visible {
   border-color: var(--line-strong);
   box-shadow: inset 1.5px 1.5px 0 var(--lg-rim-hi), inset -1px -1px 0 var(--lg-rim-lo), inset 0 0 calc(var(--s) * .26) var(--lg-inner),
     0 calc(var(--s) * .14) calc(var(--s) * .4) var(--lg-shadow), 0 0 calc(var(--s) * .3) color-mix(in srgb, var(--c) 35%, transparent);
@@ -175,7 +175,7 @@ html[data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel) {
     0 0 0 .5px var(--lg-hairline),
     0 30px 64px -20px var(--lg-map-shadow);
 }
-html[data-theme="glass"] :is(.ent-panel, .cl-card):hover {
+html[data-hover][data-theme="glass"] :is(.ent-panel, .cl-card):hover {
   box-shadow: inset 1px 1px 0 var(--lg-rim-hi), inset -1px -1px 0 var(--lg-rim-lo), inset 0 0 36px var(--lg-inner),
     0 0 0 .5px var(--lg-hairline), 0 34px 70px -18px var(--lg-map-shadow);
 }
@@ -281,7 +281,7 @@ html[data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel) {
     0 24px 52px -22px var(--lg-map-shadow),
     0 18px 40px -26px color-mix(in srgb, var(--acc, var(--card-accent)) 40%, transparent);
 }
-html[data-theme="glass"] :is(.ent-panel, .cl-card):hover {
+html[data-hover][data-theme="glass"] :is(.ent-panel, .cl-card):hover {
   box-shadow:
     inset 2px 2px 1px -1px color-mix(in srgb, var(--hi) 85%, transparent),
     inset -2px -2px 2px -1px color-mix(in srgb, var(--hi) 32%, transparent),
@@ -309,7 +309,7 @@ html[data-theme="glass"] .ent-panel :is(.exe-step, .exe-diag-name, .exe-filtros 
   background: color-mix(in srgb, var(--hi) 10%, transparent);
   border-color: color-mix(in srgb, var(--hi) 24%, transparent);
 }
-html[data-theme="glass"] .cl-bands li:hover { background: color-mix(in srgb, var(--hi) 10%, transparent); }
+html[data-hover][data-theme="glass"] .cl-bands li:hover { background: color-mix(in srgb, var(--hi) 10%, transparent); }
 
 /* ---------- superficie de la demo de referencia ("Liquid Glass — Optica de Refraccion Real") ----------
    Cero bordes artificiales: el canto no es un anillo dibujado sino sombras internas difusas y desplazadas (luz fuerte
@@ -332,7 +332,7 @@ html[data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel, .lg-lab) {
     inset 0 0 22px color-mix(in srgb, var(--hi) 5%, transparent),
     0 18px 50px color-mix(in srgb, var(--lo) 50%, transparent);
 }
-html[data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel, .lg-lab):hover {
+html[data-hover][data-theme="glass"] :is(.ent-panel, .cl-card, .bus-panel, .lg-lab):hover {
   box-shadow:
     inset 1px 1px 0 color-mix(in srgb, var(--hi) calc(55% * var(--fresnel)), transparent),
     inset -1px -1px 0 color-mix(in srgb, var(--hi) calc(14% * var(--fresnel)), transparent),
@@ -398,9 +398,9 @@ html[data-theme="glass"] :is(.rmenu-item, .deck-btn) {
     0 0 0 1px color-mix(in srgb, var(--hi) 42%, transparent);
   border-color: transparent;
 }
-html[data-theme="glass"] #globe[data-map-tone] > :is(button, .globe-modes):hover,
-html[data-theme="glass"] #globe[data-map-tone] :is(.ent-views button, .cp-card):hover,
-html[data-theme="glass"] .rmenu-item:hover {
+html[data-hover][data-theme="glass"] #globe[data-map-tone] > :is(button, .globe-modes):hover,
+html[data-hover][data-theme="glass"] #globe[data-map-tone] :is(.ent-views button, .cp-card):hover,
+html[data-hover][data-theme="glass"] .rmenu-item:hover {
   box-shadow:
     0 8px 18px color-mix(in srgb, var(--lo) 16%, transparent),
     inset 2px 2px 3px color-mix(in srgb, var(--hi) 96%, transparent),
@@ -468,7 +468,7 @@ html[data-theme="glass"] :is(.chatBar:not([data-state]), .voiceBar:not([data-sta
 .lab-ttl b { font-size: 13px; }
 .lab-fps { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .lab-ic { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 0; color: var(--ink); background: var(--surface); cursor: pointer; }
-.lab-ic:hover { background: var(--surface-raised); }
+html[data-hover] .lab-ic:hover { background: var(--surface-raised); }
 .lg-lab.collapsed .lab-min .ti { transform: rotate(-90deg); }
 .lg-lab.collapsed :is(.lab-body, .lab-foot) { display: none; }
 .lab-body { display: flex; flex-direction: column; gap: 11px; padding: 4px 14px 12px; max-height: min(64vh, 520px); overflow-y: auto; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -487,7 +487,7 @@ html[data-theme="glass"] :is(.chatBar:not([data-state]), .voiceBar:not([data-sta
 .lab-map p { margin: 0; color: var(--ink-muted); font-size: 10.5px; }
 .lab-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); }
 .lab-reset { border: 0; background: none; padding: 0; font: inherit; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.lab-reset:hover { color: var(--ink); }
+html[data-hover] .lab-reset:hover { color: var(--ink); }
 .lab-badge { color: var(--ink-muted); font-family: ui-monospace, Consolas, monospace; font-size: 10px; }
 
 /* ---------- accesibilidad ---------- */

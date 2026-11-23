@@ -267,7 +267,7 @@ export function createEntidadCard() {
         const action = b.classList.contains('ent-search') || b.hasAttribute('data-act');
         return {
           el: b.querySelector('.ent-ic'), name: b.dataset.icon, colors: [iconInk(getComputedStyle(b).getPropertyValue('--vc').trim() || token('--data-view-action'))],
-          hover: () => (canHover && b.matches(':hover')) || b.matches(':focus-visible'),   // en tactil el :hover se queda pegado: no cuenta
+          hover: () => (FOLLOW_POINTER && canHover && b.matches(':hover')) || b.matches(':focus-visible'),   // sin efectos hover (táctil)
           off: () => !action && !b.classList.contains('on'),   // la lupa, el zoom y el encuadre no son interruptores: nunca se atenúan
         };
       }));
@@ -849,6 +849,8 @@ export function focusUnidad(map, p, c) {
 const ENTER_BELOW = 0.5;
 const LEAVE_BELOW = 1;
 const UNIT_LEAVE_BELOW = 1.5;
+const COUNTRY_KEEP = 0.6;   // hasta medio nivel sobre el encuadre del país se está a nivel país
+const NAV_SETTLE_MS = 350;   // reposo tras el último gesto antes de cambiar de nivel
 
 /** Centro del hueco libre entre las fichas (donde mira el usuario), en px y en coordenadas. */
 function viewCenter(map) {
@@ -878,7 +880,10 @@ function followZoom(map, zoomingOut) {
     fromUnit = true;
   }
   const sel = map.__entSelected;
-  if (sel && z < sel.frameZoom - LEAVE_BELOW) {
+  // a nivel país (medio nivel sobre su encuadre) no queda ningún estado elegido: en los estados grandes su encuadre está casi
+  // al del país y "un nivel por debajo" no llegaba nunca
+  const countryLevel = map.__entBaseZoom != null && z < map.__entBaseZoom + COUNTRY_KEEP;
+  if (sel && (z < sel.frameZoom - LEAVE_BELOW || countryLevel)) {
     // de vuelta al país, sin vuelo: la ficha vuelve a la del país
     clearEntidadSelection(map);
     card.showCountry((map.__entPaises || []).find((p) => p.iso === (map.__entIso || 'MX')));
@@ -889,9 +894,15 @@ function followZoom(map, zoomingOut) {
   const f = map.queryRenderedFeatures(point, { layers: ['ent-fill'] })[0];
   if (f && f.id !== sel?.id && !zoomingOut) {
     const frame = entityFrameZoom(map, propsOf(map, f));
-    if (frame != null && z >= frame - ENTER_BELOW) selectEntidad(map, f, { fly: false });
+    if (frame != null && z >= frame - ENTER_BELOW && !countryLevel) selectEntidad(map, f, { fly: false });
   }
-  if (map.__entSelected) followMunicipioZoom(map, pt, { enter: !zoomingOut, fromBelow: fromUnit });
+  // la primera vez que se entra a un estado sus municipios aún se cargan: se decide al tenerlos (si la vista no se movió)
+  if (map.__entSelected) {
+    const sel2 = map.__entSelected;
+    ensureMunicipios(map).then(() => {
+      if (map.__entSelected === sel2 && !map.isMoving()) followMunicipioZoom(map, pt, { enter: !zoomingOut, fromBelow: fromUnit });
+    }, () => {});
+  }
 }
 
 /** Marca los movimientos hechos por el usuario y, al terminar cada uno, ajusta el nivel (followZoom). */
@@ -903,14 +914,31 @@ function watchZoomNavigation(map) {
   const mark = (e) => { if (e.simiUser || e.originalEvent || !map.isEasing()) map.__userMoved = true; };
   map.on('zoom', mark);
   map.on('drag', mark);
-  // cada fin de movimiento (también los vuelos de la app) deja el zoom de partida del siguiente gesto
-  map.on('moveend', () => {
-    const z = map.getZoom();
-    const from = map.__navZoom ?? z;
-    map.__navZoom = z;
+  // Cambiar de nivel cuesta (ficha, filtro de unidades, municipios: 100–250 ms en escritorio, más en una pantalla táctil). Si se
+  // hiciera al terminar cada gesto, el siguiente pellizco arrancaría con el hilo ocupado y el zoom se sentiría trabado. Por eso
+  // el nivel se ajusta cuando el usuario descansa: sin dedos en la pantalla y NAV_SETTLE_MS sin moverse. Un gesto nuevo lo pospone
+  let touches = 0;
+  let timer = 0;
+  const canvas = map.getCanvasContainer();
+  const run = () => {
+    timer = 0;
+    if (touches > 0 || map.isMoving()) return;   // touchend o el siguiente moveend lo vuelven a programar
     if (!map.__userMoved) return;
     map.__userMoved = false;
+    const z = map.getZoom();
+    const from = map.__navZoom ?? z;   // zoom al terminar el último ajuste: así una serie de pellizcos cuenta como un solo gesto
+    map.__navZoom = z;
     followZoom(map, z < from - 0.05);
+  };
+  const later = () => { clearTimeout(timer); timer = setTimeout(run, NAV_SETTLE_MS); };
+  canvas.addEventListener('touchstart', (e) => { touches = e.touches.length; clearTimeout(timer); }, { passive: true });
+  canvas.addEventListener('touchend', (e) => { touches = e.touches.length; if (!touches && map.__userMoved) later(); }, { passive: true });
+  canvas.addEventListener('touchcancel', (e) => { touches = e.touches.length; if (!touches && map.__userMoved) later(); }, { passive: true });
+  map.on('movestart', () => clearTimeout(timer));
+  map.on('moveend', () => {
+    // los vuelos de la app (sin gesto pendiente) dejan el zoom de partida del siguiente gesto
+    if (!map.__userMoved) { map.__navZoom = map.getZoom(); return; }
+    later();
   });
 }
 
@@ -934,7 +962,9 @@ function bind(map) {
   // al cambiar de modo: contornos (oscurecidos en claro) y relleno se vuelven a pintar
   onModeChange(() => { paintLines(map); applyPaint(map); });
   let hover = null;
-  map.on('mousemove', 'ent-fill', (e) => {
+  // resaltar el estado bajo el ratón: solo con FOLLOW_POINTER (ui-mode.js). La interfaz es táctil: sin hover, ni contorno que
+  // se remarca al pasar ni relleno que cambia; el toque elige directo
+  if (FOLLOW_POINTER) map.on('mousemove', 'ent-fill', (e) => {
     const id = e.features?.[0]?.id;
     if (id == null || !zoomShown(map)) return;
     if (hover !== id) {
@@ -945,7 +975,7 @@ function bind(map) {
     }
     map.getCanvas().style.cursor = 'pointer';
   });
-  map.on('mouseleave', 'ent-fill', () => {
+  if (FOLLOW_POINTER) map.on('mouseleave', 'ent-fill', () => {
     clearState(map, hover, 'hover');
     hover = null;
     map.getCanvas().style.cursor = '';

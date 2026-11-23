@@ -6,6 +6,7 @@ import { getJson } from './assets.js';
 import { overlayPaint } from './map-theme.js';
 
 const FILE = '/map/municipios.geojson';
+const SEL_FILL = 0.55;   // relleno del municipio elegido lejos de las calles (a nivel calle baja a 15 %)
 const FONT = ['DIN Pro Medium', 'Arial Unicode MS Regular'];
 
 let data = null;
@@ -150,7 +151,7 @@ function selectMunicipio(map, cve, { fly = true } = {}) {
   if (map.getLayer('mun-sel')) {
     map.setFilter('mun-sel', ['==', ['get', 'cve'], cve]);
     map.setPaintProperty('mun-sel', 'fill-color', color);
-    map.setPaintProperty('mun-sel', 'fill-opacity', 0.55);
+    map.setPaintProperty('mun-sel', 'fill-opacity', SEL_FILL * (1 - 0.85 * (map.__entStreet || 0)));
   }
   if (map.getLayer('mun-hi')) {
     map.setFilter('mun-hi', ['==', ['get', 'cve'], cve]);
@@ -191,7 +192,9 @@ function municipioAt(map, pt) {
 export function followMunicipioZoom(map, pt, { enter = true, fromBelow = false } = {}) {
   if (!byCve || !map.__munEnt) return;
   const z = map.getZoom();
-  if (selCve && selFrame != null && z < selFrame - LEAVE_BELOW) { clearMunicipio(map); return; }
+  const stateFrame = map.__entSelected?.frameZoom;
+  const leaveAt = Math.max(selFrame != null ? selFrame - LEAVE_BELOW : -Infinity, stateFrame != null ? stateFrame + 0.25 : -Infinity);
+  if (selCve && z < leaveAt) { clearMunicipio(map); return; }
   if (!enter && !fromBelow) return;
   const cve = municipioAt(map, pt);
   if (!cve || cve === selCve) return;
@@ -257,14 +260,8 @@ function bindMunicipios(map) {
     e.simiHandled = true;
     clearMunicipio(map);
   });
-  // alejar a mano (rueda, pellizco o el botón Alejar) hasta el nivel del estado suelta el municipio: vuelven el estado, sus
-  // municipios y sus unidades. Los vuelos del propio mapa (encuadres, buscador) no cuentan: son animaciones (isEasing). La
-  // rueda y el pellizco no lo son y en mapbox v3 llegan sin originalEvent; el botón Alejar sí anima y se marca con simiUser
-  map.on('zoom', (e) => {
-    if (!selCve || !(e.simiUser || !map.isEasing())) return;
-    const sel = map.__entSelected;
-    if (sel?.frameZoom != null && map.getZoom() < sel.frameZoom + 0.25) clearMunicipio(map);
-  });
+  // alejar a mano hasta el nivel del estado suelta el municipio: lo decide followMunicipioZoom al terminar el gesto (no en
+  // pleno pellizco: soltar el municipio refiltra las unidades y trababa el zoom)
   map.on('mouseenter', 'mun-fill', () => { if (municipioShown(map) >= 0.5) map.getCanvas().style.cursor = 'pointer'; });
   map.on('mouseleave', 'mun-fill', () => { map.getCanvas().style.cursor = ''; });
 }
@@ -334,7 +331,11 @@ export async function ensureMunicipios(map) {
 export function applyMunicipios(map) {
   if (!map.getLayer('mun-fill')) return;
   const k = municipioShown(map);
-  map.setPaintProperty('mun-fill', 'fill-opacity', Number((0.14 * k).toFixed(3)));
+  // a nivel calle los rellenos se apagan como el del estado (fillPaint de map-entidades.js): el color del municipio elegido
+  // no debe tapar los pines de las unidades. Solo queda una pista de color y el contorno
+  const calle = 1 - 0.85 * (map.__entStreet || 0);
+  map.setPaintProperty('mun-fill', 'fill-opacity', Number((0.14 * k * calle).toFixed(3)));
+  if (selCve) map.setPaintProperty('mun-sel', 'fill-opacity', Number((SEL_FILL * calle).toFixed(3)));
   map.setPaintProperty('mun-line', 'line-opacity', Number((0.85 * k).toFixed(3)));
   // el municipio elegido se queda con su contorno a cualquier zoom (también al volver de la unidad al estado)
   map.setPaintProperty('mun-hi', 'line-opacity', Number((0.95 * (selCve ? 1 : k)).toFixed(3)));

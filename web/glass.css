@@ -22,7 +22,7 @@ body.space #hint { color: var(--hint-ink); text-shadow: var(--hint-shadow); }
   box-shadow: var(--win-shadow); }
 .win header { border-bottom-color: color-mix(in srgb, var(--tint) 16%, transparent); }
 .win header .x, .deck-close, #globe > button { color: var(--ink-muted); transition: color .2s, transform .2s; }
-.win header .x:hover, .deck-close:hover { color: var(--ink); transform: scale(1.12); }
+html[data-hover] .win header .x:hover, html[data-hover] .deck-close:hover { color: var(--ink); transform: scale(1.12); }
 .deck-card { background: var(--deck-bg); border: 1px solid var(--line);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hi) 8%, transparent), 0 10px 36px color-mix(in srgb, var(--shade) 45%, transparent); }
 .deck-card.active { border-color: var(--line-strong); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--hi) 12%, transparent), 0 10px 40px color-mix(in srgb, var(--shade) 50%, transparent), 0 0 28px color-mix(in srgb, var(--neon) 16%, transparent); }
@@ -40,7 +40,7 @@ body.space #hint { color: var(--hint-ink); text-shadow: var(--hint-shadow); }
 .chatBar input::placeholder { color: var(--ink-faint); }
 .chatBar .send, .chatWin .send, .chatBar button.send { background: linear-gradient(135deg, var(--btn-1), var(--btn-2)); color: var(--ink-on-accent); box-shadow: 0 0 18px color-mix(in srgb, var(--neon) 50%, transparent); }
 .chatBar .mic, .chatWin .mic { color: var(--accent); }
-.chatBar .mic:hover { background: color-mix(in srgb, var(--neon) 16%, transparent); }
+html[data-hover] .chatBar .mic:hover { background: color-mix(in srgb, var(--neon) 16%, transparent); }
 .dots i { background: var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--neon) 70%, transparent); }
 .voiceBar[data-state="listening"] { border-color: var(--listen); box-shadow: 0 0 40px color-mix(in srgb, var(--listen) 40%, transparent), 0 10px 40px color-mix(in srgb, var(--shade) 55%, transparent); }
 .voiceBar[data-state="speaking"] { border-color: var(--accent-2); box-shadow: 0 0 40px color-mix(in srgb, var(--accent-2) 35%, transparent), 0 10px 40px color-mix(in srgb, var(--shade) 55%, transparent); }
@@ -52,7 +52,7 @@ body.space #hint { color: var(--hint-ink); text-shadow: var(--hint-shadow); }
 .msg.user { background: linear-gradient(135deg, var(--msg-1), var(--msg-2)); color: var(--ink-on-accent); box-shadow: 0 0 20px color-mix(in srgb, var(--msg-2) 35%, transparent); }
 .msg.bot { background: color-mix(in srgb, var(--fill) 7%, transparent); border: 1px solid color-mix(in srgb, var(--tint) 16%, transparent); }
 .chip { background: var(--chip-bg); border-color: var(--edge-neon); color: var(--ink-soft); }
-.chip:hover { border-color: var(--accent); color: var(--ink-strong); box-shadow: 0 0 18px color-mix(in srgb, var(--neon) 35%, transparent); }
+html[data-hover] .chip:hover { border-color: var(--accent); color: var(--ink-strong); box-shadow: 0 0 18px color-mix(in srgb, var(--neon) 35%, transparent); }
 #toast { background: var(--toast-bg); border: 1px solid var(--edge-neon); box-shadow: var(--toast-shadow); }
 #toast code { background: color-mix(in srgb, var(--tint) 16%, transparent); }
 .badge { background: linear-gradient(90deg, var(--badge-1), var(--badge-2)); box-shadow: var(--badge-glow); }
@@ -68,7 +68,7 @@ body.space #hint { color: var(--hint-ink); text-shadow: var(--hint-shadow); }
 .rmenu-item[data-id="summary"] { --c: var(--sec-summary); --cg: var(--sec-summary-glow); }
 .rmenu-item[data-id="mic"] { --c: var(--sec-mic); --cg: var(--sec-mic-glow); }
 .rmenu-item[data-id="sentiment"] { --c: var(--sec-sentiment); --cg: var(--sec-sentiment-glow); }
-.rmenu-item:hover, .rmenu-item:focus-visible { border-color: var(--hi); box-shadow: 0 0 34px var(--c), inset 0 0 20px var(--cg), 0 8px 24px color-mix(in srgb, var(--shade) 50%, transparent); }
+html[data-hover] .rmenu-item:hover, .rmenu-item:focus-visible { border-color: var(--hi); box-shadow: 0 0 34px var(--c), inset 0 0 20px var(--cg), 0 8px 24px color-mix(in srgb, var(--shade) 50%, transparent); }
 .rmenu-item .ic { font-size: calc(var(--s) * .46); filter: drop-shadow(0 0 8px var(--c)); }
 .rmenu-item .lb { opacity: 1; font-weight: 600; letter-spacing: .02em; color: var(--ink); background: var(--label-bg); border: 1px solid color-mix(in srgb, var(--tint) 28%, transparent);
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); font-size: calc(var(--s) * .21); top: calc(100% + var(--s) * .08); margin-top: 0; }
@@ -76,7 +76,7 @@ body.space #hint { color: var(--hint-ink); text-shadow: var(--hint-shadow); }
 
 /* ---------- mazo de tarjetas ---------- */
 .deck-btn { background: var(--chip-bg); border-color: var(--edge-neon); color: var(--accent); font-size: calc(var(--fs) * 1.35); }
-.deck-btn:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 20px color-mix(in srgb, var(--neon) 45%, transparent); color: var(--ink-strong); }
+html[data-hover] .deck-btn:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 20px color-mix(in srgb, var(--neon) 45%, transparent); color: var(--ink-strong); }
 .deck-dot span { background: var(--ink-faint); }
 .deck-dot.on span { background: linear-gradient(90deg, var(--meter-1), var(--meter-2)); box-shadow: 0 0 14px color-mix(in srgb, var(--neon) 80%, transparent); }
 .deck-hint { background: var(--label-bg); border: 1px solid var(--edge-neon); color: var(--ink-soft); box-shadow: 0 0 24px color-mix(in srgb, var(--neon) 30%, transparent); }
@@ -104,7 +104,7 @@ body.space #hint { color: var(--hint-ink); text-shadow: var(--hint-shadow); }
 .steps li::before { background: linear-gradient(135deg, var(--btn-1), var(--btn-2)); box-shadow: 0 0 14px color-mix(in srgb, var(--neon) 50%, transparent); }
 .finds li, .risks li, .steps li { border-color: color-mix(in srgb, var(--tint) 18%, transparent); }
 .deck-body .actions button { background: var(--chip-bg); border-color: var(--edge-neon); }
-.deck-body .actions button:hover { border-color: var(--accent); color: var(--ink-strong); box-shadow: 0 0 18px color-mix(in srgb, var(--neon) 35%, transparent); }
+html[data-hover] .deck-body .actions button:hover { border-color: var(--accent); color: var(--ink-strong); box-shadow: 0 0 18px color-mix(in srgb, var(--neon) 35%, transparent); }
 .nexttbl td { border-bottom-color: color-mix(in srgb, var(--tint) 14%, transparent); }
 
 /* mapa: el boton de cerrar en vidrio */
@@ -147,7 +147,7 @@ html:not([data-theme="space"]) .rmenu-item::before { content: ""; position: abso
 /* reflejo principal */
 html:not([data-theme="space"]) .rmenu-item::after { content: ""; position: absolute; left: 15%; top: 11%; width: 36%; height: 22%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(ellipse at 40% 40%, color-mix(in srgb, var(--hi) 95%, transparent), transparent 72%); transform: rotate(-30deg); }
-html:not([data-theme="space"]) .rmenu-item:hover, html:not([data-theme="space"]) .rmenu-item:focus-visible { border-color: var(--bubble-edge-on); box-shadow: inset 0 0 calc(var(--s) * .26) var(--c), 0 0 calc(var(--s) * .5) var(--c); }
+html[data-hover]:not([data-theme="space"]) .rmenu-item:hover, html:not([data-theme="space"]) .rmenu-item:focus-visible { border-color: var(--bubble-edge-on); box-shadow: inset 0 0 calc(var(--s) * .26) var(--c), 0 0 calc(var(--s) * .5) var(--c); }
 html:not([data-theme="space"]) .rmenu-item .ic { position: relative; z-index: 1; }
 html:not([data-theme="space"]) .rmenu-item .ic i { text-shadow: 0 1px 0 color-mix(in srgb, var(--hi) 55%, transparent), 0 calc(var(--s) * .05) calc(var(--s) * .07) color-mix(in srgb, var(--shade) 45%, transparent); }   /* relieve suave */
 .rmenu-item.popped { visibility: hidden; }
