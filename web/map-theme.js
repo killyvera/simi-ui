@@ -5,6 +5,10 @@
 // siguen al modo.
 import { token, tokenNumber, tokenList, onModeChange } from './theme-tokens.js';
 
+// opacidad de los rellenos de colorimetría a color pleno: país, estados y municipios (los desvanecimientos al acercar parten
+// de aquí; los estados que no se miran mientras hay uno elegido se atenúan aparte)
+export const FILL_OPACITY = 0.7;
+
 /** Colores de las capas del estilo propio del globo (GLOBE_COUNTRY_STYLE de stage.js), por id de capa. */
 // categorias de lugares de interes (clase de poi_label en mapbox-streets-v8), en el orden de la lista --map-poi
 const POI_GROUPS = [
@@ -105,7 +109,8 @@ export function overlayPaint() {
     'ent-label': label,
     'pais-label': label,
     'mun-label': label,
-    'mun-fill': { 'fill-color': t('--map-label') },
+    // cada municipio con el color de cumplimiento de sus unidades (feature-state color, map-municipios.js); sin unidades, neutro
+    'mun-fill': { 'fill-color': ['coalesce', ['feature-state', 'color'], t('--map-label')] },
     'mun-line': { 'line-color': t('--map-mun-line') },
     'proteccion-circulos': { 'circle-color': t('--map-prot'), 'circle-stroke-color': t('--map-prot-line') },
     'proteccion-sel': { 'circle-color': t('--map-prot-hi'), 'circle-stroke-color': t('--map-prot-hi') },

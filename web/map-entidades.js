@@ -8,7 +8,7 @@ import { use3D, onUiChange, FOLLOW_POINTER } from './ui-mode.js';
 import { growProteccion, setProteccionSelected, M_PER_PX } from './map-proteccion.js';
 import { applyMunicipios, ensureMunicipios, setMunicipiosEntity, followMunicipioZoom } from './map-municipios.js';
 import { getJson } from './assets.js';
-import { overlayPaint } from './map-theme.js';
+import { overlayPaint, FILL_OPACITY } from './map-theme.js';
 import { token, toneInk, onModeChange } from './theme-tokens.js';
 
 // Minimapa de la cabecera de la ficha: país, estado o unidad, según lo que el globo tiene elegido.
@@ -563,7 +563,7 @@ export function paintCountryFill(map) {
   // el relleno del país cede su sitio a los estados en cuanto estos se ven: desde el nivel país con "Estados", al acercar con "Países"
   // (con la capa de estados apagada no hay quien lo reemplace: el país conserva su relleno a cualquier zoom)
   const yield_ = !estadosOn ? 0 : estadosView ? Math.max(map.__entZoom || 0, map.__entReveal || 0) : (map.__entZoom || 0);
-  map.setPaintProperty('focus-fill', 'fill-opacity', +(0.5 * t * (1 - 0.9 * yield_)).toFixed(3));
+  map.setPaintProperty('focus-fill', 'fill-opacity', +(FILL_OPACITY * t * (1 - 0.9 * yield_)).toFixed(3));
 }
 
 // En claro el mapa (sobre todo el fondo Clásico) es claro y las bandas claras (menta, amarillo) se perdían: el relleno sube un
@@ -600,10 +600,11 @@ const LINE_FADE_AFTER = 1;   // el contorno empieza a irse un nivel después que
 function fillPaint(reveal, fade, dim, zf) {
   const k = lightMode() ? 1.6 : 1;   // en claro el relleno de datos se nota menos sobre la tierra clara
   const keep = 1 - fade;
-  const calm = (0.2 * k * reveal * zf * keep).toFixed(3);
-  const hot = (Math.min(0.62, 0.46 * k) * reveal * keep).toFixed(3);
-  const over = (Math.min(0.5, 0.34 * k) * reveal * zf * keep).toFixed(3);
-  const low = (0.07 * k * reveal * zf * keep).toFixed(3);
+  const full = FILL_OPACITY;   // todos los estados a color pleno (país, el que se mira y los de alrededor)
+  const calm = (full * reveal * zf * keep).toFixed(3);
+  const hot = (full * reveal * keep).toFixed(3);
+  const over = (full * reveal * zf * keep).toFixed(3);
+  const low = (0.085 * k * reveal * zf * keep).toFixed(3);   // los demás mientras hay uno elegido: atenuados para destacarlo
   return ['case',
     ['boolean', ['feature-state', 'selected'], false], Number(hot),
     ['boolean', ['feature-state', 'focus'], false], Number(hot),

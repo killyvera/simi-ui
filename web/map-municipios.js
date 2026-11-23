@@ -1,12 +1,13 @@
 // Capa municipal (geoBoundaries ADM2 de Digital Room, el que usan las consultas EXE) dentro del estado elegido.
 // Aparece al acercar desde el encuadre del estado y se desvanece al llegar al nivel unidad.
 // Clic en un municipio: el mapa lo encuadra y solo se ven las unidades que caen dentro de su contorno.
-import { setUnidadesMunicipio, unidadesPointerLayers, unidadesDeGlobo, cumpColor, statsDeUnidades } from './map-unidades.js';
+import { setUnidadesMunicipio, unidadesPointerLayers, unidadesDeGlobo, cumpColor, statsDeUnidades, normEnt } from './map-unidades.js';
 import { getJson } from './assets.js';
-import { overlayPaint } from './map-theme.js';
+import { overlayPaint, FILL_OPACITY } from './map-theme.js';
 
 const FILE = '/map/municipios.geojson';
-const SEL_FILL = 0.55;   // relleno del municipio elegido lejos de las calles (a nivel calle baja a 15 %)
+const SEL_FILL = FILL_OPACITY;       // relleno del municipio que se mira (el elegido o el del centro)
+const CHORO_FILL = FILL_OPACITY;   // colorimetría de todos los municipios del estado (antes de quedarse solo con el del centro)
 const FONT = ['DIN Pro Medium', 'Arial Unicode MS Regular'];
 
 let data = null;
@@ -235,6 +236,7 @@ function upgradeEntityToHd(map, ent) {
 export function setMunicipiosEntity(map, ent) {
   map.__munEnt = ent || '';
   if (ent) loadData().then(() => upgradeEntityToHd(map, ent), () => {});
+  if (ent) ensureMunicipios(map).then(() => scheduleChoropleth(map, ent), () => {});
   const filter = ['==', ['get', 'ent'], map.__munEnt];
   for (const id of ['mun-fill', 'mun-line', 'mun-label']) if (map.getLayer(id)) map.setFilter(id, filter);
   clearMunicipio(map);
@@ -271,7 +273,7 @@ export async function ensureMunicipios(map) {
   if (map.getSource('municipios')) return;
   const geo = await loadData();
   if (!map.getStyle() || map.getSource('municipios')) return;
-  map.addSource('municipios', { type: 'geojson', data: geo });
+  map.addSource('municipios', { type: 'geojson', data: geo, promoteId: 'cve' });   // id = cve: el color va por feature-state
   // bajo los pines de competencia (si ya existen) y, si no, bajo las unidades
   const before = map.getLayer('competencia-pins') ? 'competencia-pins'
     : map.getLayer('unidades-cl-0-r2') ? 'unidades-cl-0-r2' : undefined;
@@ -333,26 +335,96 @@ export async function ensureMunicipios(map) {
 const munFrames = new Map();
 function municipioFade(map) {
   let frame = selFrame;
+  let cve = selCve;
   if (frame == null && map.__munEnt && map.__viewCenterPt) {
-    const cve = municipioAt(map, map.__viewCenterPt);
+    cve = municipioAt(map, map.__viewCenterPt);
     if (cve) {
       if (!munFrames.has(cve)) munFrames.set(cve, frameZoomOf(map, byCve.get(cve)));
       frame = munFrames.get(cve);
     }
   }
-  if (frame == null) return { fade: 0, lineFade: 0 };
+  if (frame == null) return { cve: '', frame: null, fade: 0, lineFade: 0, othersFade: 0 };
   const z = map.getZoom();
-  return { fade: clamp((z - frame) / 1.5), lineFade: clamp((z - frame - 1) / 1.5) };
+  return {
+    cve, frame,
+    fade: clamp((z - frame) / 1.5),
+    lineFade: clamp((z - frame - 1) / 1.5),
+    othersFade: clamp(z - (frame - 1)),   // los demás municipios se van en el nivel antes de que el del centro llene la pantalla
+  };
 }
+
+// ---- colorimetría por municipio ----
+// Al entrar a un estado, cada municipio toma el color de cumplimiento de sus unidades (Σ importe ÷ Σ meta, como la ficha).
+// Se calcula una vez por estado, en un momento libre (asigna cada unidad del estado a su municipio).
+let choroEnt = '';                 // estado con colores ya puestos
+const choroCves = new Set();       // municipios con feature-state de color
+let choroTimer = 0;
+
+function scheduleChoropleth(map, ent) {
+  if (choroEnt === ent) return;
+  if (window.cancelIdleCallback) cancelIdleCallback(choroTimer); else clearTimeout(choroTimer);
+  const run = () => paintChoropleth(map, ent);
+  choroTimer = window.requestIdleCallback ? requestIdleCallback(run, { timeout: 800 }) : setTimeout(run, 50);
+}
+
+function paintChoropleth(map, ent) {
+  if (map.__munEnt !== ent || !byCve || !map.getSource('municipios')) return;
+  if (!unidadesDeGlobo().length) { choroTimer = setTimeout(() => paintChoropleth(map, ent), 1000); return; }   // unidades aún cargando
+  for (const cve of choroCves) { try { map.removeFeatureState({ source: 'municipios', id: cve }); } catch (e) { /* ya no está */ } }
+  choroCves.clear();
+  const muns = [...byCve.values()].filter((f) => f.properties.ent === ent);
+  const key = normEnt(ent);
+  const groups = new Map();
+  for (const u of unidadesDeGlobo()) {
+    if (!u.geometry || u.properties?.ent !== key) continue;
+    const pt = u.geometry.coordinates;
+    const f = muns.find((m) => pointInGeom(pt, m.geometry));
+    if (!f) continue;
+    const cve = f.properties.cve;
+    if (!groups.has(cve)) groups.set(cve, []);
+    groups.get(cve).push(u);
+  }
+  for (const [cve, list] of groups) {
+    const st = statsDeUnidades(list);
+    map.setFeatureState({ source: 'municipios', id: cve }, { color: cumpColor(st.cump), has: true });
+    choroCves.add(cve);
+  }
+  choroEnt = ent;
+  applyMunicipios(map);
+}
+
+let focusCve = '';   // municipio con feature-state mfocus (el elegido o el del centro)
+let lastMunPaint = '';
 
 export function applyMunicipios(map) {
   if (!map.getLayer('mun-fill')) return;
   const k = municipioShown(map);
-  // como el estado (map-entidades.js): el municipio que se mira (el elegido o el del centro) conserva su color hasta casi
-  // llenar la pantalla; luego el relleno se desvanece en 1.5 niveles y el contorno un nivel después. El pin queda limpio
-  const { fade, lineFade } = municipioFade(map);
-  map.setPaintProperty('mun-fill', 'fill-opacity', Number((0.14 * k * (1 - fade)).toFixed(3)));
-  if (selCve) map.setPaintProperty('mun-sel', 'fill-opacity', Number((SEL_FILL * (1 - fade)).toFixed(3)));
+  // Narrativa al acercar dentro de un estado (su relleno se desvanece en map-entidades.js, map.__entFade):
+  //   1. conforme se va el color del estado, aparece la colorimetría de TODOS sus municipios
+  //   2. un nivel antes de que el municipio del centro (o el elegido) llene la pantalla, los demás se apagan: solo él queda
+  //      con su color
+  //   3. al llenar la pantalla también él se desvanece (1.5 niveles) y el contorno un nivel después: el pin queda limpio
+  // Al alejar, el mismo camino al revés.
+  const m = municipioFade(map);
+  const stateFade = map.__entFade || 0;
+  if (m.cve !== focusCve) {
+    if (focusCve) { try { map.setFeatureState({ source: 'municipios', id: focusCve }, { mfocus: false }); } catch (e) { /* */ } }
+    if (m.cve) map.setFeatureState({ source: 'municipios', id: m.cve }, { mfocus: true });
+    focusCve = m.cve;
+  }
+  const others = CHORO_FILL * k * stateFade * (1 - m.othersFade);
+  const focus = SEL_FILL * k * Math.max(stateFade, selCve ? 1 : 0) * (1 - m.fade);
+  const fillKey = others.toFixed(3) + '|' + focus.toFixed(3);
+  if (fillKey !== lastMunPaint) {
+    lastMunPaint = fillKey;
+    map.setPaintProperty('mun-fill', 'fill-opacity', ['case',
+      ['boolean', ['feature-state', 'mfocus'], false], Number(focus.toFixed(3)),
+      ['boolean', ['feature-state', 'has'], false], Number(others.toFixed(3)),
+      Number((others * 0.2).toFixed(3)),   // sin unidades: apenas una pista
+    ]);
+  }
+  const { lineFade } = m;
+  map.setPaintProperty('mun-sel', 'fill-opacity', 0);   // el color del elegido ya va en mun-fill (mfocus)
   // el municipio elegido se queda con su contorno a cualquier zoom (también al volver de la unidad al estado)
   map.setPaintProperty('mun-hi', 'line-opacity', Number((0.95 * (selCve ? 1 : k) * (1 - lineFade)).toFixed(3)));
   map.setPaintProperty('mun-line', 'line-opacity', Number((0.85 * k * (1 - lineFade)).toFixed(3)));
