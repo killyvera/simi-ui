@@ -234,7 +234,7 @@ function showMap() {
     // control por voz SOLO dentro del mapa (voice-nlu.js): su micrófono vive en el globo; NLP.js se entrena al abrirlo
     .then(() => {
       attachMapMic({ simi, closeMap: () => { if (mapOn) closeGlobe(); } });
-      // mantener presionado el mapa 1 s: menú animado con el micrófono y el buscador (map-hold-menu.js)
+      // mantener presionado el mapa 0.65 s: menú animado con el micrófono y el buscador (map-hold-menu.js)
       attachHoldMenu([
         { icon: 'ti ti-microphone', label: 'Hablar con Simi', run: listenMapCommand },
         { icon: 'ti ti-search', label: 'Buscar', run: () => mapControl.search() },

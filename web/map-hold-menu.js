@@ -1,8 +1,8 @@
-// map-hold-menu.js: menú del mapa al mantener presionado. Dedo (o clic) quieto sobre el mapa 1 s → aparece, junto al punto, una
+// map-hold-menu.js: menú del mapa al mantener presionado. Dedo (o clic) quieto sobre el mapa 0.65 s → aparece, junto al punto, una
 // lista de iconos que entra animada uno tras otro (Hablar con Simi, Buscar…). Mientras se sostiene, un anillo se va llenando
 // para que se note que algo va a pasar. Mover el dedo, pellizcar o soltar antes lo cancela (el mapa se usa como siempre).
 // Solo existe dentro del globo (#globe) y no en la vista ExE.
-const HOLD_MS = 1000;     // cuánto hay que sostener (antes 2 s: demasiada espera)
+const HOLD_MS = 650;      // cuánto hay que sostener (antes 2 s y luego 1 s: demasiada espera)
 const RING_DELAY = 250;   // el anillo aparece tras este tiempo (un toque normal no lo muestra)
 const MOVE_TOL = 10;      // px que puede moverse el dedo sin cancelar
 
