@@ -227,6 +227,25 @@ function paintCard() {
   });
 }
 
+/**
+ * Precalienta ExE en segundo plano (warmup.js, tras la carga inicial): pide las mismas consultas con que abre la pestaña
+ * (periodos, top de diagnósticos y casos por estado) para que queden en la caché de exe-api.js. No toca la pantalla ni el estado.
+ */
+export async function prewarmExe() {
+  const [max, cat] = await Promise.all([
+    exeQuery('periodosMvMax').catch(() => []),
+    exeQuery('periodosCatalogo').catch(() => []),
+  ]);
+  const periodos = [...new Set([...max, ...cat].map((r) => Number(r.periodo)).filter((p) => p > 0))].sort((a, b) => b - a);
+  const periodo = getExe().periodo || Number(max[0]?.periodo) || periodos[0] || null;
+  if (!periodo) return;
+  const rows = await exeQuery('diagnosticosList', { estado: getExe().estado, periodo }).catch(() => []);
+  const diagnostico = getExe().diagnostico || rows[0]?.diagnostico;
+  if (!diagnostico) return;
+  // mismos parámetros que loadEstados con el periodo ya fijado (exeFiltros lee el periodo del estado de ExE)
+  await exeQuery('estadosVirality', { diagnostico, ...exeFiltros(), periodo }).catch(() => {});
+}
+
 /** Periodos del selector y el último con datos (el que se usa al entrar). */
 async function loadPeriodos() {
   const [max, cat] = await Promise.all([

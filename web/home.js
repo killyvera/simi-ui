@@ -5,6 +5,7 @@ import { createRadialMenu } from './radial-menu.js';
 import { createStage, toast, openGlobe, closeGlobe } from './stage.js';
 import { createSimiVideo, canShowVideo, videoKey, CLIP_VERSION, LOOP as VIDEO_LOOP } from './simi-video.js';
 import { prefetchUnidades } from './map-unidades.js';
+import { startWarmup } from './warmup.js';
 import { loadSimi, LOD_AUTO_LEVELS } from './simi-lite.js';
 import { createChat } from './chat.js';
 import { kpiRespond, KPI_CHIPS } from './kpi.js';
@@ -279,6 +280,8 @@ boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional:
   await boot.track(prefetchUnidades(), 'Pines del mapa rasterizados', { weight: 300_000 }).catch((e) => console.warn('[simi] prefetch unidades', e));
   // la pantalla de carga espera lo que falte y se funde; la entrada empieza con todo en memoria
   await boot.finish();
+  // ya con todo lo necesario: en segundo plano, polígonos de detalle y la sección ExE (warmup.js)
+  startWarmup();
   // entrada del inicio Asistente: Simi espera oculta en su hueco hasta que todo cargo y entra primero, con un pequeno rebote
   const intro = { k: assistantOn() ? 0 : 1, t0: 0 };
   if (assistantOn()) { const a = assistantTarget(); Object.assign(pose, { x: a.x, y: a.y, s: a.s }); }

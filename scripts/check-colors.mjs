@@ -27,7 +27,7 @@ export const MIGRATED = [
   'home-assistant.js', 'icon3d.js', 'radial-menu.js', 'stage.js', 'simi-lite.js', 'simi-springs.js', 'simi-gaze.js', 'simi-input.js', 'simi-interaction-log.js', 'simi-scale.js',
   'helmet.js', 'voice.js', 'chat.js', 'chat-data.js',
   // paneles: resumen, KPI, estrategias, graficas, reporte, sentiment
-  'deck.js', 'kpi.js', 'kpi-data.js', 'summary.js', 'strategies.js', 'viz.js', 'report-data.js', 'report-panel.js', 'report-sections.js', 'report-map.js', 'street-map.js',
+  'deck.js', 'kpi.js', 'kpi-data.js', 'summary.js', 'strategies.js', 'viz.js', 'report-data.js', 'report-panel.js', 'report-sections.js', 'report-map.js', 'street-map.js', 'warmup.js',
   'sentiment.js', 'sentiment-phone.js', 'sentiment-feed.js', 'sentiment-fx.js',
   // mapa
   'map-theme.js', 'map-core.js', 'map-countries.js', 'map-entidades.js', 'map-municipios.js', 'map-unidades.js', 'map-glow.js', 'map-proteccion.js', 'map-buscador.js', 'map-touch.js', 'simi-video.js', 'simi-video-core.js', 'webm-retime.js', 'simi-lod.js', 'simi-bake.js', 'stage-look.js', 'frame-gate.js',

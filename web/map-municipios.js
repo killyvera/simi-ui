@@ -198,9 +198,40 @@ export function followMunicipioZoom(map, pt, { enter = true, fromBelow = false }
   if (z >= frameZoomOf(map, byCve.get(cve)) - (fromBelow ? LEAVE_BELOW : ENTER_BELOW)) selectMunicipio(map, cve, { fly: false });
 }
 
+// Contornos de detalle completo por estado (los originales sin simplificar, scripts/build-geometry-hd.mjs): al entrar a un
+// estado se piden los suyos y reemplazan a los reducidos de municipios.geojson. Si no llegan, se quedan los reducidos.
+const hdLoaded = new Set();   // CVE_ENT ya con detalle (o pidiéndose)
+
+/** Pide el detalle de los municipios del estado y, al llegar, lo pone en la fuente y en la búsqueda por punto. */
+function upgradeEntityToHd(map, ent) {
+  if (!ent || !byCve) return;
+  let cveEnt = '';
+  for (const [cve, f] of byCve) if (f.properties.ent === ent) { cveEnt = cve.slice(0, 2); break; }
+  if (!cveEnt || hdLoaded.has(cveEnt)) return;
+  hdLoaded.add(cveEnt);
+  getJson(`/map/municipios-hd/${cveEnt}.json`).then(async (hd) => {
+    const geo = await loadData();
+    let n = 0;
+    // cada feature se reemplaza por uno con la geometría de detalle (byCve y la fuente del mapa apuntan al nuevo)
+    geo.features = geo.features.map((f) => {
+      const g = hd[f.properties.cve];
+      if (!g) return f;
+      n++;
+      const next = { ...f, geometry: g };
+      byCve.set(f.properties.cve, next);
+      return next;
+    });
+    if (n && map.getSource('municipios')) map.getSource('municipios').setData(geo);
+  }).catch((e) => {
+    hdLoaded.delete(cveEnt);
+    console.warn('[simi] contornos de detalle de los municipios: se usan los reducidos', e);
+  });
+}
+
 /** Filtra los municipios al estado elegido ('' oculta todos) y quita cualquier municipio elegido. */
 export function setMunicipiosEntity(map, ent) {
   map.__munEnt = ent || '';
+  if (ent) loadData().then(() => upgradeEntityToHd(map, ent), () => {});
   const filter = ['==', ['get', 'ent'], map.__munEnt];
   for (const id of ['mun-fill', 'mun-line', 'mun-label']) if (map.getLayer(id)) map.setFilter(id, filter);
   clearMunicipio(map);

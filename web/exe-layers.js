@@ -1,7 +1,7 @@
 // exe-layers.js: capas del modo ExE sobre el globo. Fase 2: coropleta de estados por viralidad del diagnóstico elegido.
 // Fuente propia (exe-ent) con los mismos polígonos de /map/entidades.geojson: la capa normal de estados no se toca.
 import { getJson } from './assets.js';
-import { labelsOf } from './map-entidades.js';
+import { labelsOf, entidadesHdNow } from './map-entidades.js';
 import { normEnt } from './map-unidades.js';
 import { overlayPaint } from './map-theme.js';
 import { token, toneInk, onModeChange } from './theme-tokens.js';
@@ -45,10 +45,11 @@ export function bindExeLayerHooks(next) { Object.assign(hooks, next || {}); }
 async function loadBase() {
   if (base) return base;
   const geo = await getJson('/map/entidades.geojson');
+  const hd = entidadesHdNow();   // contornos de detalle si warmup.js ya los trajo; si no, los reducidos
   const features = (geo.features || []).filter((f) => f.properties?.iso === 'MX').map((f, i) => ({
     type: 'Feature',
     id: i + 1,
-    geometry: f.geometry,
+    geometry: hd?.[f.properties.eid] || f.geometry,
     properties: { id: i + 1, nombre: f.properties.nombre, bw: f.properties.bw, bs: f.properties.bs, be: f.properties.be, bn: f.properties.bn },
   }));
   base = { type: 'FeatureCollection', features };

@@ -1038,16 +1038,53 @@ export function labelsOf(geo) {
   return { type: 'FeatureCollection', features };
 }
 
+// Contornos de detalle completo (los originales de Digital Room sin simplificar, scripts/build-geometry-hd.mjs): el mapa nace
+// con entidades.geojson (reducido, ~0.4 MB) y cambia a estos en cuanto llegan. Si no llegan, se queda con el reducido.
+const HD_FILE = '/map/entidades-hd.geojson';
+let hdGeoms = null;   // promesa de { eid → geometría }; null tras un fallo, para reintentar la próxima vez
+
+let hdNow = null;     // el mismo diccionario ya descargado (para quien no puede esperar, como la capa de estados de ExE)
+
+/** Pide ya los contornos de detalle de los estados (warmup.js, con el mapa abierto o no). */
+export function prefetchEntidadesHd() { return loadHd(); }
+
+/** Contornos de detalle de los estados si ya llegaron ({ eid → geometría }); null si aún no. */
+export function entidadesHdNow() { return hdNow; }
+
+function loadHd() {
+  if (!hdGeoms) {
+    hdGeoms = getJson(HD_FILE);
+    hdGeoms.then((hd) => { hdNow = hd; }, () => {});
+    hdGeoms.catch((e) => { hdGeoms = null; console.warn('[simi] contornos de detalle de los estados: se usan los reducidos', e); });
+  }
+  return hdGeoms;
+}
+
+/** Copia de data con la geometría de detalle de cada estado que la tenga (no toca data: lo comparten la ficha y el resumen). */
+function withHd(data, hd) {
+  return { ...data, features: (data.features || []).map((f) => (hd[f.properties?.eid] ? { ...f, geometry: hd[f.properties.eid] } : f)) };
+}
+
+/** Cambia la fuente a los contornos de detalle cuando llegan (también tras un estilo nuevo, que vuelve a nacer reducido). */
+function upgradeToHd(map, data) {
+  loadHd().then((hd) => {
+    if (map.getSource('entidades') && map.__entData === data) map.getSource('entidades').setData(withHd(data, hd));
+  }, () => {});
+}
+
 function addLayers(map, data) {
   for (const f of data.features || []) if (f.properties) f.properties.id = f.id;
   remember(map, data);
+  map.__entData = data;
   if (map.getSource('entidades')) {
     map.getSource('entidades').setData(data);
     map.getSource('entidades-labels').setData(labelsOf(data));
     paintLines(map);
+    upgradeToHd(map, data);
     return;
   }
   map.addSource('entidades', { type: 'geojson', data, promoteId: 'id' });
+  upgradeToHd(map, data);
   map.addSource('entidades-labels', { type: 'geojson', data: labelsOf(data) });
   // bajo los pines de competencia (si ya existen) y, si no, bajo las unidades
   const before = map.getLayer('competencia-pins') ? 'competencia-pins'
