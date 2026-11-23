@@ -125,12 +125,13 @@ export function loadSimi(url = 'model/head_rigged.glb', { onProgress, lod = avat
         if (secs > 0) holdTimer = setTimeout(() => fadeTo(null), secs * 1000);
       }
 
-      /** Habla: mueve la boca con el clip `hablar` mientras dura el texto; las etiquetas [feliz] fijan la expresión. */
-      function say(text, onEnd) {
+      /** Habla: mueve la boca con el clip `hablar` mientras dura el texto; las etiquetas [feliz] fijan la expresión.
+       *  opts.secs: duración exacta (la de un audio que suena a la vez, voice-clips.js); sin ella se estima por el texto. */
+      function say(text, onEnd, opts = {}) {
         stop();
         const first = (text.match(/\[([a-zñ_]+)(?::[\d.,]+)?\]/i) || [])[1];
         const clean = text.replace(/\[[^\]]*\]/g, '').trim();
-        const secs = Math.min(20, Math.max(1.2, clean.length * 0.065));
+        const secs = opts.secs > 0 ? opts.secs : Math.min(20, Math.max(1.2, clean.length * 0.065));
         const talk = actions.hablar;
         if (talk) { talk.setLoop(THREE.LoopRepeat, Infinity); talk.reset().fadeIn(FADE).play(); }
         if (first && EXPRS.includes(first.toLowerCase())) expr(first.toLowerCase(), secs);

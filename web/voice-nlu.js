@@ -12,6 +12,7 @@ import { INTENTS, ESTADO_ALIAS, PAIS_ALIAS, FILLER } from './voice-nlu-corpus.js
 import { getJson } from './assets.js';
 import { buscar } from './map-buscador.js';
 import { mapControl } from './stage.js';
+import { sayWithClip, preloadClips, stopClip } from './voice-clips.js';
 
 const NLP_VERSION = '4.26.1';
 const nlpModule = (name) => import(`https://cdn.jsdelivr.net/npm/@nlpjs/${name}@${NLP_VERSION}/+esm`);
@@ -151,7 +152,9 @@ function nice(s) {
 const niceUnit = (label) => { const [key, ...rest] = String(label).split('-'); return rest.length ? `${key}, ${nice(rest.join('-'))}` : nice(label); };
 
 /**
- * Ejecuta una orden del mapa. Devuelve { reply } para que Simi lo diga, o null si no es una orden del mapa (sigue al chat).
+ * Ejecuta una orden del mapa. Devuelve { reply, clip } para que Simi lo diga (clip: id de su frase pregrabada en
+ * web/voice/frases, voice-clips.js; el texto puede traer el nombre exacto y el audio la versión general), o null si no es
+ * una orden del mapa.
  * host: { closeMap() } cierra el mapa ("cierra el mapa"). Con el mapa cerrado no hace nada (null).
  */
 export async function mapCommand(text, host = {}) {
@@ -160,16 +163,16 @@ export async function mapCommand(text, host = {}) {
   try { u = await understand(text); } catch (e) { console.warn('[simi-nlu] sin NLP.js', e); return null; }
   if (!u.intent.startsWith('mapa.')) return null;
   console.info('[simi-nlu]', u);
-  if (u.intent === 'mapa.cerrar') { host.closeMap?.(); return { reply: '[feliz] Listo, cerré el mapa.' }; }
-  if (u.intent === 'mapa.abrir') return { reply: '[feliz] Ya estamos en el mapa. Pídeme un estado, un municipio o una unidad.' };
-  if (!(await mapControl.ready())) return { reply: '[triste] El mapa no terminó de cargar. Intenta otra vez.' };
+  if (u.intent === 'mapa.cerrar') { host.closeMap?.(); return { reply: '[feliz] Listo, cerré el mapa.', clip: 'mapa_cerrado' }; }
+  if (u.intent === 'mapa.abrir') return { reply: '[feliz] Ya estamos en el mapa. Pídeme un estado, un municipio o una unidad.', clip: 'ya_en_mapa' };
+  if (!(await mapControl.ready())) return { reply: '[triste] El mapa no terminó de cargar. Intenta otra vez.', clip: 'no_cargo' };
   switch (u.intent) {
-    case 'mapa.pais': mapControl.home(); return { reply: '[feliz] De vuelta a todo el país.' };
-    case 'mapa.acercar': mapControl.zoom(1); return { reply: '[neutro] Me acerco.' };
-    case 'mapa.alejar': mapControl.zoom(-1); return { reply: '[neutro] Me alejo.' };
-    case 'mapa.encuadrar': mapControl.frame(); return { reply: '[neutro] Listo, centrado.' };
+    case 'mapa.pais': mapControl.home(); return { reply: '[feliz] De vuelta a todo el país.', clip: 'pais' };
+    case 'mapa.acercar': mapControl.zoom(1); return { reply: '[neutro] Me acerco.', clip: 'acercar' };
+    case 'mapa.alejar': mapControl.zoom(-1); return { reply: '[neutro] Me alejo.', clip: 'alejar' };
+    case 'mapa.encuadrar': mapControl.frame(); return { reply: '[neutro] Listo, centrado.', clip: 'centrar' };
     case 'mapa.cerrar_buscador':
-      return mapControl.closeSearch() ? { reply: '[feliz] Listo, quité la búsqueda.' } : { reply: '[neutro] No hay ninguna búsqueda abierta.' };
+      return mapControl.closeSearch() ? { reply: '[feliz] Listo, quité la búsqueda.', clip: 'busqueda_quitada' } : { reply: '[neutro] No hay ninguna búsqueda abierta.', clip: 'sin_busqueda' };
     default: break;
   }
   // un lugar: el estado o país reconocido manda en "mostrar"; si no, se busca lo dicho en el índice del mapa
@@ -184,9 +187,9 @@ export async function mapCommand(text, host = {}) {
     if (first && u.intent === 'mapa.mostrar') sections = [first, ...sections.filter((s) => s !== first)];
     row = await resolve(u.slot, sections);
   }
-  if (!row) return { reply: `[pensativo] No encontré "${u.slot || u.text}" en el mapa. ¿Me lo dices de otra forma?` };
+  if (!row) return { reply: `[pensativo] No encontré "${u.slot || u.text}" en el mapa. ¿Me lo dices de otra forma?`, clip: 'no_encontre' };
   const ok = await mapControl.pick(row);
-  if (!ok) return { reply: '[triste] No pude llevarte ahí.' };
+  if (!ok) return { reply: '[triste] No pude llevarte ahí.', clip: 'no_pude' };
   const name = row.section === 'PAÍSES' ? ({ MX: 'México', CL: 'Chile', CO: 'Colombia' }[row.label] || row.label)
     : row.section === 'UNIDADES' ? niceUnit(row.label) : nice(row.label);
   const what = {
@@ -194,7 +197,14 @@ export async function mapCommand(text, host = {}) {
     UNIDADES: `Aquí está la unidad ${name}.`, CONTACTOS: `Estas son las unidades de ${name}.`, 'RAZON SOCIAL': `Estas son las unidades de ${name}.`,
     'PAÍSES': `Vamos a ${name}.`, DIRECCIONES: `Aquí está ${name}.`,
   }[row.section] || `Te muestro ${name}.`;
-  return { reply: '[feliz] ' + what };
+  return { reply: '[feliz] ' + what, clip: clipFor(row) };
+}
+
+/** Frase pregrabada para un resultado: el estado por su nombre ("Te muestro Jalisco.") o la general de su tipo. */
+function clipFor(row) {
+  if (row.section === 'ESTADOS') return 'estado_' + norm(row.label).replace(/ /g, '_');   // sin clip propio (Chile, Colombia): sayWithClip cae a la boca sola
+  if (row.section === 'PAÍSES') return 'pais_' + String(row.label).toLowerCase();
+  return { MUNICIPIOS: 'te_muestro_municipio', UNIDADES: 'te_muestro_unidad', CIUDADES: 'grupo', CONTACTOS: 'grupo', 'RAZON SOCIAL': 'grupo', DIRECCIONES: 'aqui_esta' }[row.section] || 'listo';
 }
 
 // ---- micrófono del mapa ----
@@ -220,6 +230,7 @@ export function attachMapMic(host) {
   el.innerHTML = '<span class="map-mic-said" aria-live="polite"><i class="ti ti-microphone map-mic-live" aria-hidden="true"></i><span></span></span>'
     + '<button type="button" class="map-mic-btn" aria-label="Darle una orden al mapa por voz" title="Pídele a Simi: «muéstrame Jalisco»"><i class="ti ti-microphone" aria-hidden="true"></i></button>';
   globe.appendChild(el);
+  preloadClips(['listo', 'pais', 'acercar', 'alejar', 'no_encontre', 'solo_mapa', 'te_muestro_municipio', 'te_muestro_unidad', 'grupo']);
   const said = el.querySelector('.map-mic-said');
   const btn = el.querySelector('.map-mic-btn');
   mic = { el, host, rec: null };
@@ -231,9 +242,9 @@ export function attachMapMic(host) {
     if (ms) hideT = setTimeout(() => show(''), ms);
   };
   const setState = (st) => { if (st) el.dataset.state = st; else delete el.dataset.state; };
-  const speak = (reply) => {
+  const speak = (reply, clip) => {
     show(reply.replace(/\[[^\]]*\]/g, '').trim(), 4500);   // sin la expresión ([feliz]…), que es para Simi
-    mic.host.simi?.say?.(reply, () => mic.host.simi?.expr?.('neutro'));
+    sayWithClip(mic.host.simi, clip, reply, () => mic.host.simi?.expr?.('neutro'));
   };
   async function run(text) {
     setState('thinking');
@@ -241,7 +252,7 @@ export function attachMapMic(host) {
     let res = null;
     try { res = await mapCommand(text, { closeMap: mic.host.closeMap }); } catch (e) { console.warn('[simi-nlu]', e); }
     setState('');
-    speak(res ? res.reply : '[pensativo] Aquí en el mapa solo entiendo órdenes como «muéstrame Jalisco» o «regresa al país».');
+    speak(res ? res.reply : '[pensativo] Aquí en el mapa solo entiendo órdenes como «muéstrame Jalisco» o «regresa al país».', res ? res.clip : 'solo_mapa');
     return res;
   }
   function stop() {
@@ -253,6 +264,7 @@ export function attachMapMic(host) {
     if (!SR) { show('Tu navegador no tiene reconocimiento de voz (usa Chrome o Edge).', 4000); return; }
     loadNlu().catch(() => {});   // por si aún no terminaba de entrenar
     mic.host.simi?.stop?.();
+    stopClip();
     const rec = new SR();
     mic.rec = rec;
     rec.lang = 'es-MX'; rec.interimResults = true; rec.maxAlternatives = 1;
@@ -267,6 +279,7 @@ export function attachMapMic(host) {
       stop();
       const denied = e.error === 'not-allowed' || e.error === 'service-not-allowed';
       show(denied ? 'Permiso de micrófono denegado.' : e.error === 'no-speech' ? 'No escuché nada.' : '', 3000);
+      if (e.error === 'no-speech') sayWithClip(mic.host.simi, 'no_escuche', '[pensativo] No escuché nada. ¿Me lo repites?');
     };
     rec.onend = () => { if (mic.rec === rec) { stop(); show(''); } };
     try { rec.start(); } catch (e) { stop(); }

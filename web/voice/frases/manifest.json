@@ -1,0 +1,350 @@
+{
+  "listo": {
+    "text": "Listo.",
+    "file": "listo.wav",
+    "bytes": 53804,
+    "ms": 1120
+  },
+  "hola": {
+    "text": "¡Hola! Soy el Doctor Simi.",
+    "file": "hola.wav",
+    "bytes": 119084,
+    "ms": 2480
+  },
+  "te_escucho": {
+    "text": "Te escucho.",
+    "file": "te_escucho.wav",
+    "bytes": 61484,
+    "ms": 1280
+  },
+  "claro": {
+    "text": "¡Claro!",
+    "file": "claro.wav",
+    "bytes": 38444,
+    "ms": 800
+  },
+  "vamos": {
+    "text": "¡Vamos para allá!",
+    "file": "vamos.wav",
+    "bytes": 73004,
+    "ms": 1520
+  },
+  "aqui_esta": {
+    "text": "Aquí está.",
+    "file": "aqui_esta.wav",
+    "bytes": 65324,
+    "ms": 1360
+  },
+  "te_muestro_estado": {
+    "text": "Te muestro el estado.",
+    "file": "te_muestro_estado.wav",
+    "bytes": 84524,
+    "ms": 1760
+  },
+  "te_muestro_municipio": {
+    "text": "Te muestro el municipio.",
+    "file": "te_muestro_municipio.wav",
+    "bytes": 99884,
+    "ms": 2080
+  },
+  "te_muestro_unidad": {
+    "text": "Aquí está la unidad.",
+    "file": "te_muestro_unidad.wav",
+    "bytes": 73004,
+    "ms": 1520
+  },
+  "grupo": {
+    "text": "Estas son sus unidades.",
+    "file": "grupo.wav",
+    "bytes": 88364,
+    "ms": 1840
+  },
+  "pais": {
+    "text": "De vuelta a todo el país.",
+    "file": "pais.wav",
+    "bytes": 99884,
+    "ms": 2080
+  },
+  "acercar": {
+    "text": "Me acerco.",
+    "file": "acercar.wav",
+    "bytes": 53804,
+    "ms": 1120
+  },
+  "alejar": {
+    "text": "Me alejo.",
+    "file": "alejar.wav",
+    "bytes": 61484,
+    "ms": 1280
+  },
+  "centrar": {
+    "text": "Listo, centrado.",
+    "file": "centrar.wav",
+    "bytes": 73004,
+    "ms": 1520
+  },
+  "mapa_cerrado": {
+    "text": "Listo, cerré el mapa.",
+    "file": "mapa_cerrado.wav",
+    "bytes": 92204,
+    "ms": 1920
+  },
+  "ya_en_mapa": {
+    "text": "Ya estamos en el mapa. Pídeme un estado, un municipio o una unidad.",
+    "file": "ya_en_mapa.wav",
+    "bytes": 215084,
+    "ms": 4480
+  },
+  "busqueda_quitada": {
+    "text": "Listo, quité la búsqueda.",
+    "file": "busqueda_quitada.wav",
+    "bytes": 103724,
+    "ms": 2160
+  },
+  "sin_busqueda": {
+    "text": "No hay ninguna búsqueda abierta.",
+    "file": "sin_busqueda.wav",
+    "bytes": 103724,
+    "ms": 2160
+  },
+  "no_encontre": {
+    "text": "No lo encontré en el mapa. ¿Me lo dices de otra forma?",
+    "file": "no_encontre.wav",
+    "bytes": 157484,
+    "ms": 3280
+  },
+  "no_cargo": {
+    "text": "El mapa no terminó de cargar. Intenta otra vez.",
+    "file": "no_cargo.wav",
+    "bytes": 169004,
+    "ms": 3520
+  },
+  "no_pude": {
+    "text": "No pude llevarte ahí.",
+    "file": "no_pude.wav",
+    "bytes": 84524,
+    "ms": 1760
+  },
+  "solo_mapa": {
+    "text": "Aquí en el mapa solo entiendo órdenes como: muéstrame Jalisco, o regresa al país.",
+    "file": "solo_mapa.wav",
+    "bytes": 287084,
+    "ms": 5980
+  },
+  "no_escuche": {
+    "text": "No escuché nada. ¿Me lo repites?",
+    "file": "no_escuche.wav",
+    "bytes": 107564,
+    "ms": 2240
+  },
+  "pais_mx": {
+    "text": "Vamos a México.",
+    "file": "pais_mx.wav",
+    "bytes": 65324,
+    "ms": 1360
+  },
+  "pais_cl": {
+    "text": "Vamos a Chile.",
+    "file": "pais_cl.wav",
+    "bytes": 61484,
+    "ms": 1280
+  },
+  "pais_co": {
+    "text": "Vamos a Colombia.",
+    "file": "pais_co.wav",
+    "bytes": 84524,
+    "ms": 1760
+  },
+  "estado_aguascalientes": {
+    "text": "Te muestro Aguascalientes.",
+    "file": "estado_aguascalientes.wav",
+    "bytes": 103724,
+    "ms": 2160
+  },
+  "estado_baja_california": {
+    "text": "Te muestro Baja California.",
+    "file": "estado_baja_california.wav",
+    "bytes": 122924,
+    "ms": 2560
+  },
+  "estado_baja_california_sur": {
+    "text": "Te muestro Baja California Sur.",
+    "file": "estado_baja_california_sur.wav",
+    "bytes": 111404,
+    "ms": 2320
+  },
+  "estado_campeche": {
+    "text": "Te muestro Campeche.",
+    "file": "estado_campeche.wav",
+    "bytes": 73004,
+    "ms": 1520
+  },
+  "estado_chiapas": {
+    "text": "Te muestro Chiapas.",
+    "file": "estado_chiapas.wav",
+    "bytes": 76844,
+    "ms": 1600
+  },
+  "estado_chihuahua": {
+    "text": "Te muestro Chihuahua.",
+    "file": "estado_chihuahua.wav",
+    "bytes": 84524,
+    "ms": 1760
+  },
+  "estado_ciudad_de_mexico": {
+    "text": "Te muestro la Ciudad de México.",
+    "file": "estado_ciudad_de_mexico.wav",
+    "bytes": 99884,
+    "ms": 2080
+  },
+  "estado_coahuila": {
+    "text": "Te muestro Coahuila.",
+    "file": "estado_coahuila.wav",
+    "bytes": 73004,
+    "ms": 1520
+  },
+  "estado_colima": {
+    "text": "Te muestro Colima.",
+    "file": "estado_colima.wav",
+    "bytes": 73004,
+    "ms": 1520
+  },
+  "estado_durango": {
+    "text": "Te muestro Durango.",
+    "file": "estado_durango.wav",
+    "bytes": 80684,
+    "ms": 1680
+  },
+  "estado_estado_de_mexico": {
+    "text": "Te muestro el Estado de México.",
+    "file": "estado_estado_de_mexico.wav",
+    "bytes": 99884,
+    "ms": 2080
+  },
+  "estado_guanajuato": {
+    "text": "Te muestro Guanajuato.",
+    "file": "estado_guanajuato.wav",
+    "bytes": 92204,
+    "ms": 1920
+  },
+  "estado_guerrero": {
+    "text": "Te muestro Guerrero.",
+    "file": "estado_guerrero.wav",
+    "bytes": 80684,
+    "ms": 1680
+  },
+  "estado_hidalgo": {
+    "text": "Te muestro Hidalgo.",
+    "file": "estado_hidalgo.wav",
+    "bytes": 69164,
+    "ms": 1440
+  },
+  "estado_jalisco": {
+    "text": "Te muestro Jalisco.",
+    "file": "estado_jalisco.wav",
+    "bytes": 76844,
+    "ms": 1600
+  },
+  "estado_michoacan": {
+    "text": "Te muestro Michoacán.",
+    "file": "estado_michoacan.wav",
+    "bytes": 80684,
+    "ms": 1680
+  },
+  "estado_morelos": {
+    "text": "Te muestro Morelos.",
+    "file": "estado_morelos.wav",
+    "bytes": 73004,
+    "ms": 1520
+  },
+  "estado_nayarit": {
+    "text": "Te muestro Nayarit.",
+    "file": "estado_nayarit.wav",
+    "bytes": 80684,
+    "ms": 1680
+  },
+  "estado_nuevo_leon": {
+    "text": "Te muestro Nuevo León.",
+    "file": "estado_nuevo_leon.wav",
+    "bytes": 99884,
+    "ms": 2080
+  },
+  "estado_oaxaca": {
+    "text": "Te muestro Oaxaca.",
+    "file": "estado_oaxaca.wav",
+    "bytes": 73004,
+    "ms": 1520
+  },
+  "estado_puebla": {
+    "text": "Te muestro Puebla.",
+    "file": "estado_puebla.wav",
+    "bytes": 69164,
+    "ms": 1440
+  },
+  "estado_queretaro": {
+    "text": "Te muestro Querétaro.",
+    "file": "estado_queretaro.wav",
+    "bytes": 88364,
+    "ms": 1840
+  },
+  "estado_quintana_roo": {
+    "text": "Te muestro Quintana Roo.",
+    "file": "estado_quintana_roo.wav",
+    "bytes": 84524,
+    "ms": 1760
+  },
+  "estado_san_luis_potosi": {
+    "text": "Te muestro San Luis Potosí.",
+    "file": "estado_san_luis_potosi.wav",
+    "bytes": 107564,
+    "ms": 2240
+  },
+  "estado_sinaloa": {
+    "text": "Te muestro Sinaloa.",
+    "file": "estado_sinaloa.wav",
+    "bytes": 80684,
+    "ms": 1680
+  },
+  "estado_sonora": {
+    "text": "Te muestro Sonora.",
+    "file": "estado_sonora.wav",
+    "bytes": 96044,
+    "ms": 2000
+  },
+  "estado_tabasco": {
+    "text": "Te muestro Tabasco.",
+    "file": "estado_tabasco.wav",
+    "bytes": 76844,
+    "ms": 1600
+  },
+  "estado_tamaulipas": {
+    "text": "Te muestro Tamaulipas.",
+    "file": "estado_tamaulipas.wav",
+    "bytes": 92204,
+    "ms": 1920
+  },
+  "estado_tlaxcala": {
+    "text": "Te muestro Tlaxcala.",
+    "file": "estado_tlaxcala.wav",
+    "bytes": 92204,
+    "ms": 1920
+  },
+  "estado_veracruz": {
+    "text": "Te muestro Veracruz.",
+    "file": "estado_veracruz.wav",
+    "bytes": 84524,
+    "ms": 1760
+  },
+  "estado_yucatan": {
+    "text": "Te muestro Yucatán.",
+    "file": "estado_yucatan.wav",
+    "bytes": 80684,
+    "ms": 1680
+  },
+  "estado_zacatecas": {
+    "text": "Te muestro Zacatecas.",
+    "file": "estado_zacatecas.wav",
+    "bytes": 80684,
+    "ms": 1680
+  }
+}
