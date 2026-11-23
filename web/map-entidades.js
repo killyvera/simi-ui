@@ -1,6 +1,6 @@
 // Capa ADM1 (estados / regiones / departamentos) y ficha lateral.
 // Los polígonos y las métricas salen de Digital Room ya unidos en /map/entidades.geojson.
-import { cumpColor, normEnt, setUnidadesEntity, unidadesPointerLayers } from './map-unidades.js';
+import { cumpColor, normEnt, setUnidadesEntity, unidadesPointerLayers, unidadesGrupoFijo } from './map-unidades.js';
 import { mountCountryMap } from './report-map.js';
 import { createIcons3D } from './icon3d.js';
 import { hitArea, canHover, mouseOnly } from './map-touch.js';
@@ -995,7 +995,8 @@ function entityFrameZoom(map, p) {
 /** zoomingOut: el gesto alejó la vista. Al alejar solo se sale de niveles: pasar sobre otro estado o municipio de camino al
  *  país no lo elige. */
 function followZoom(map, zoomingOut) {
-  if (!card || !map.__entOn || card.isGrupo()) return;
+  // con un filtro del buscador abierto la navegación por niveles se pausa: acercar o alejar no elige estado ni municipio
+  if (!card || !map.__entOn || card.isGrupo() || unidadesGrupoFijo()) return;
   const z = map.getZoom();
   let fromUnit = false;
   if (card.isUnit()) {
@@ -1109,6 +1110,7 @@ function bind(map) {
   let swallowed = false;
   map.on('click', 'ent-fill', (e) => {
     if (hitUnits(map, e.point) || !zoomShown(map)) return;
+    if (unidadesGrupoFijo()) return;   // filtro del buscador abierto: tocar un estado no lo elige (sus pines sí se tocan)
     // a nivel país un toque abre la ficha del país (la reveal de abajo): a los estados se entra acercando o tocando ya cerca
     if (atCountryLevel(map)) return;
     const feature = e.features?.[0];

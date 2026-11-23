@@ -169,6 +169,8 @@ export function municipioDe(name, ent) {
 /** Panel del buscador dentro de `container`. onPick(fila) cuando se elige un valor. */
 /** ¿Está abierto el buscador dentro de container? */
 export function buscadorAbierto(container) { return !!container.querySelector('.buscador'); }
+/** El buscador abierto (su { close, setPicked, focus }) o null. */
+export function buscadorApi(container) { return container.querySelector('.buscador')?._api || null; }
 
 /** Cierra el buscador (quita sus escuchas). */
 export function closeBuscador(container) {
@@ -176,7 +178,12 @@ export function closeBuscador(container) {
   if (p) p._close ? p._close() : p.remove();
 }
 
-export function openBuscador(container, onPick, onClose) {
+// El buscador se queda abierto hasta cerrarlo a mano (X, Escape) o por voz: sus resultados filtran el mapa mientras tanto.
+// Antes se cerraba al tocar fuera (con true vuelve) y al elegir un resultado.
+const CLOSE_ON_OUTSIDE = false;
+
+/** opts.picked: abre ya con un valor elegido (p. ej. desde una orden de voz), plegado como tras elegirlo. */
+export function openBuscador(container, onPick, onClose, opts = {}) {
   closeBuscador(container);
   const panel = document.createElement('section');
   panel.className = 'buscador';
@@ -257,7 +264,7 @@ export function openBuscador(container, onPick, onClose) {
   document.addEventListener('keydown', onKey, true);
   // sin teclado (pantalla tactil) se cierra con la X o tocando fuera; la lupa ya alterna por su cuenta
   const onOutside = (e) => { if (!panel.contains(e.target) && !(e.target.closest && e.target.closest('.ent-search'))) close(); };
-  container.addEventListener('pointerdown', onOutside, true);
+  if (CLOSE_ON_OUTSIDE) container.addEventListener('pointerdown', onOutside, true);
   panel.querySelector('.bus-x').addEventListener('click', () => { icons?.pulse(1); close(); });
 
   // sin avisos: con el campo vacío (o una sola letra) el panel es solo el campo; con resultados, las listas
@@ -302,9 +309,26 @@ export function openBuscador(container, onPick, onClose) {
     const btn = e.target.closest('.bus-item');
     if (!btn) return;
     const row = rows[Number(btn.dataset.row)];
-    close();
-    if (row) onPick(row);
+    if (!row) return;
+    setPicked(row.label);   // el buscador sigue abierto, plegado al valor elegido: su filtro se queda en el mapa
+    onPick(row);
   });
-  input.focus();
-  return { close };
+  // elegido: el campo muestra el valor y la lista se pliega para dejar ver el mapa; tocar el campo la vuelve a abrir
+  function setPicked(label) {
+    clearTimeout(timer); seq++;
+    input.value = label;
+    out.hidden = true;
+    panel.classList.add('picked');
+    input.blur();
+  }
+  input.addEventListener('focus', () => {
+    if (!panel.classList.contains('picked')) return;
+    panel.classList.remove('picked');
+    run();
+  });
+  input.addEventListener('input', () => panel.classList.remove('picked'));
+  const api = { close, setPicked, focus: () => input.focus() };
+  panel._api = api;
+  if (opts.picked) setPicked(opts.picked); else input.focus();
+  return api;
 }

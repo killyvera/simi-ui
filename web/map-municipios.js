@@ -1,7 +1,7 @@
 // Capa municipal (geoBoundaries ADM2 de Digital Room, el que usan las consultas EXE) dentro del estado elegido.
 // Aparece al acercar desde el encuadre del estado y se desvanece al llegar al nivel unidad.
 // Clic en un municipio: el mapa lo encuadra y solo se ven las unidades que caen dentro de su contorno.
-import { setUnidadesMunicipio, unidadesPointerLayers, unidadesDeGlobo, cumpColor, statsDeUnidades, normEnt } from './map-unidades.js';
+import { setUnidadesMunicipio, unidadesPointerLayers, unidadesDeGlobo, cumpColor, statsDeUnidades, normEnt, unidadesGrupoFijo } from './map-unidades.js';
 import { getJson } from './assets.js';
 import { overlayPaint, FILL_OPACITY } from './map-theme.js';
 
@@ -191,7 +191,7 @@ function municipioAt(map, pt) {
  * (de la unidad se pasa a su municipio, no directo al estado).
  */
 export function followMunicipioZoom(map, pt, { enter = true, fromBelow = false } = {}) {
-  if (!byCve || !map.__munEnt) return;
+  if (!byCve || !map.__munEnt || unidadesGrupoFijo()) return;   // pausado con un filtro del buscador abierto
   const z = map.getZoom();
   const stateFrame = map.__entSelected?.frameZoom;
   const leaveAt = Math.max(selFrame != null ? selFrame - LEAVE_BELOW : -Infinity, stateFrame != null ? stateFrame + 0.25 : -Infinity);
@@ -248,7 +248,7 @@ function bindMunicipios(map) {
   map.__munBound = true;
   const unitLayers = () => unidadesPointerLayers().filter((id) => map.getLayer(id));
   map.on('click', 'mun-fill', (e) => {
-    if (municipioShown(map) < 0.5) return;
+    if (municipioShown(map) < 0.5 || unidadesGrupoFijo()) return;
     if (map.queryRenderedFeatures(e.point, { layers: unitLayers() }).length) return;   // un pin gana al municipio
     const cve = e.features?.[0]?.properties?.cve;
     if (!cve) return;

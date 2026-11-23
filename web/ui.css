@@ -493,6 +493,7 @@ html[data-ui-cards="2d"] .bus-top, html[data-ui-cards="2d"] .bus-results { trans
 .bus-ic { width:28px; height:28px; display:grid; place-items:center; color:var(--accent); font-size:1.15rem; flex:none; }
 .buscador.icons3d .bus-ic > i { visibility:hidden; }   /* en 3D el icono lo dibuja la pieza 3D */
 .bus-top > input { flex:1; min-width:0; height:48px; background:none; border:0; outline:none; color:var(--ink); font:inherit; font-size:.95rem; }
+.buscador.picked .bus-top > input { font-weight:600; cursor:pointer; }   /* valor elegido: su filtro sigue en el mapa */
 .bus-top > input::placeholder { color:var(--ink-muted); opacity:.8; }
 .bus-top > input::-webkit-search-cancel-button { display:none; }
 .bus-x { flex:none; width:44px; height:44px; border:0; border-radius:50%; background:none; color:var(--ink-muted); cursor:pointer; display:grid; place-items:center; transition:background .2s, color .2s; }

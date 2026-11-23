@@ -74,6 +74,7 @@ function slotText(text) {
 
 // pistas fuertes por palabra clave: corrigen a NLP.js cuando la frase trae poco verbo ("razón social farmacias xyz")
 function hintIntent(t, intent) {
+  if (/\b(cierra|quita|limpia|borra|cancela)\b.*\b(buscador|busqueda|filtro|filtros)\b/.test(t)) return 'mapa.cerrar_buscador';
   if (/\brazon social\b|\bempresa\b/.test(t)) return 'mapa.agrupar_razon';
   if (/\bcontacto\b|\bfranquiciatario\b/.test(t)) return 'mapa.agrupar_contacto';
   if (/\b(unidad|sucursal|farmacia)\b/.test(t) && intent?.startsWith('mapa.')) return 'mapa.unidad';
@@ -167,6 +168,8 @@ export async function mapCommand(text, host = {}) {
     case 'mapa.acercar': mapControl.zoom(1); return { reply: '[neutro] Me acerco.' };
     case 'mapa.alejar': mapControl.zoom(-1); return { reply: '[neutro] Me alejo.' };
     case 'mapa.encuadrar': mapControl.frame(); return { reply: '[neutro] Listo, centrado.' };
+    case 'mapa.cerrar_buscador':
+      return mapControl.closeSearch() ? { reply: '[feliz] Listo, quité la búsqueda.' } : { reply: '[neutro] No hay ninguna búsqueda abierta.' };
     default: break;
   }
   // un lugar: el estado o país reconocido manda en "mostrar"; si no, se busca lo dicho en el índice del mapa

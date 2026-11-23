@@ -1,9 +1,9 @@
 // stage.js: escena three.js a pantalla completa (renderer, cámara, luces) y utilidades comunes a home y demo.
 import * as THREE from 'three';
 import { setupStageRenderer, addStageLights } from './stage-look.js';
-import { bindUnidadHooks, loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry, setUnidadesView, setUnidadesGrupo, unidadesGrupoActivo, unidadesDeGlobo, statsDeUnidades } from './map-unidades.js';
+import { bindUnidadHooks, loadUnidadesLayer, createCumpLegend, hideUnidades, revealUnidades, setUnidadesCountry, setUnidadesView, setUnidadesGrupo, unidadesGrupoActivo, unidadesDeGlobo, statsDeUnidades, pinUnidadesGrupo, unidadesGrupoFijo } from './map-unidades.js';
 import { bindMunicipioHooks, clearMunicipio, frameMunicipio, selectMunicipioCve } from './map-municipios.js';
-import { openBuscador, closeBuscador, buscadorAbierto, municipioDe } from './map-buscador.js';
+import { openBuscador, closeBuscador, buscadorAbierto, buscadorApi, municipioDe } from './map-buscador.js';
 
 // la lupa de la ficha es un interruptor: se enciende con el buscador abierto y se apaga al cerrarlo
 const setLupa = (on) => document.querySelector('.ent-search')?.classList.toggle('on', on);
@@ -703,6 +703,12 @@ function flyToCountry(map, country) {
 function pickResult(row) {
   if (!mapInstance) return;
   const { section, label, doc, field } = row;
+  // un resultado de navegación (país, estado, municipio, unidad) reemplaza al filtro anterior del buscador
+  if (['PAÍSES', 'ESTADOS', 'MUNICIPIOS', 'UNIDADES'].includes(section) && unidadesGrupoActivo()) {
+    pinUnidadesGrupo(false);
+    grupoBounds = null;
+    setUnidadesGrupo(null);
+  }
   if (section === 'PAÍSES') { flyToCountry(mapInstance, { iso: doc.iso, name: doc.pais, bounds: doc.bounds }); return; }
   if (section === 'ESTADOS') { selectEntidadByNombre(mapInstance, label); return; }
   if (section === 'MUNICIPIOS') {
@@ -720,9 +726,12 @@ function pickResult(row) {
   const want = String(label).trim().toLowerCase();
   const pick = (u) => String(u.properties[field] ?? '').trim().toLowerCase() === want && u.properties.pais === FOCUS_COUNTRY.iso;
   const units = unidadesDeGlobo().filter(pick);
+  // el filtro parte de cero: se suelta lo que estuviera elegido antes (estado, municipio, unidad) y solo queda lo filtrado
   clearMunicipio(mapInstance);
+  clearEntidadSelection(mapInstance);
   entCard?.showGrupo({ field, label, stats: statsDeUnidades(units) });
   setUnidadesGrupo(pick);
+  pinUnidadesGrupo(!!globe && buscadorAbierto(globe));   // fijo mientras el buscador siga abierto (se suelta al cerrarlo)
   const pts = units.map((u) => u.geometry.coordinates);
   grupoBounds = pts.length ? [[Math.min(...pts.map((c) => c[0])), Math.min(...pts.map((c) => c[1]))], [Math.max(...pts.map((c) => c[0])), Math.max(...pts.map((c) => c[1]))]] : null;
   frameGrupo(mapInstance);
@@ -774,6 +783,9 @@ export const mapControl = {
       return true;
     }
     if (!(await focusCountryIso(iso))) return false;
+    const grupo = !['ESTADOS', 'MUNICIPIOS', 'UNIDADES'].includes(row.section);
+    if (grupo) openSearch(row.label);   // antes de elegir: con el buscador abierto el filtro queda fijo
+    else buscadorApi(globe)?.setPicked(row.label);
     pickResult(row);
     entCard?.reveal();
     return true;
@@ -781,8 +793,7 @@ export const mapControl = {
   /** Vuelve al país enfocado desde cualquier nivel (como "País" en la ruta de la ficha). */
   home() {
     if (!mapInstance) return;
-    grupoBounds = null;
-    setUnidadesGrupo(null);
+    if (!unidadesGrupoFijo()) { grupoBounds = null; setUnidadesGrupo(null); }   // el filtro del buscador abierto se queda
     entCard?.hide();
     clearEntidadSelection(mapInstance);
     flyToCountry(mapInstance, FOCUS_COUNTRY);
@@ -796,12 +807,37 @@ export const mapControl = {
   },
   revealCard() { entCard?.reveal(); },
   /** Abre el buscador del mapa (el mismo de la lupa de la ficha); el resultado elegido muestra su ficha. */
-  search() {
-    if (!globe || buscadorAbierto(globe)) return;
-    openBuscador(globe, (row) => { pickResult(row); entCard?.reveal(); }, () => setLupa(false));
-    setLupa(true);
+  search() { openSearch(); },
+  /** Cierra el buscador (y con él su filtro). false si no estaba abierto. */
+  closeSearch() {
+    if (!globe || !buscadorAbierto(globe)) return false;
+    closeBuscador(globe);
+    return true;
   },
 };
+
+// ---- buscador del mapa: su filtro vive lo que vive el buscador ----
+const pickFromBuscador = (row) => { pickResult(row); entCard?.reveal(); };
+/** Abre el buscador (o, si ya está, enfoca su campo). picked: abrirlo mostrando ese valor ya elegido (orden de voz). */
+function openSearch(picked) {
+  if (!globe) return;
+  const api = buscadorApi(globe);
+  if (api) { if (picked) api.setPicked(picked); else api.focus(); return; }
+  openBuscador(globe, pickFromBuscador, onBuscadorClosed, { picked });
+  setLupa(true);
+}
+/** Cerrar el buscador (X, Escape, por voz, la lupa) quita su filtro: vuelven las unidades del estado o del país. */
+function onBuscadorClosed() {
+  setLupa(false);
+  pinUnidadesGrupo(false);
+  if (!unidadesGrupoActivo()) return;
+  if (entCard?.isGrupo()) entCard.leaveGrupo();   // vuelve a la ficha del estado o país y encuadra (onGrupoLeave)
+  else {
+    grupoBounds = null;
+    setUnidadesGrupo(null);
+    if (mapInstance && !frameEntidadSel(mapInstance)) flyToCountry(mapInstance, FOCUS_COUNTRY);
+  }
+}
 
 let grupoBounds = null;   // caja de las unidades del filtro activo (para encuadrar y para volver de una unidad)
 /** Encuadra las unidades del filtro del buscador. Devuelve false si no hay filtro. */
@@ -1053,6 +1089,7 @@ export async function openGlobe(onClose) {
       onMunicipioLeave() { if (mapInstance) clearMunicipio(mapInstance); },
       // la flecha de la ficha de grupo (o cerrar la ficha): se quita el filtro y vuelven las unidades del estado o del país
       onGrupoLeave() {
+        if (unidadesGrupoFijo()) return;   // el filtro del buscador abierto se queda hasta cerrar el buscador
         grupoBounds = null;
         setUnidadesGrupo(null);
         if (mapInstance && !frameEntidadSel(mapInstance)) flyToCountry(mapInstance, FOCUS_COUNTRY);
@@ -1060,8 +1097,7 @@ export async function openGlobe(onClose) {
       onSearch() {
         if (!globe) return;
         if (buscadorAbierto(globe)) { closeBuscador(globe); setLupa(false); return; }
-        openBuscador(globe, pickResult, () => setLupa(false));
-        setLupa(true);
+        openSearch();
       },
       // botones de zoom y reencuadre (pantalla tactil: el pellizco no es la unica forma de acercar)
       // simiUser: el botón cuenta como gesto del usuario (alejar desde un municipio hasta el estado lo suelta, como la rueda)

@@ -40,6 +40,11 @@ export const INTENTS = {
     'quita la selección', 'vista completa', 'regresa a la vista general', 'sal del estado', 'ver todo', 'muéstrame todo',
     'deselecciona', 'limpia el mapa', 'vuelve a la vista de país',
   ],
+  // cierra el buscador del mapa y con él su filtro (las unidades filtradas)
+  'mapa.cerrar_buscador': [
+    'cierra el buscador', 'quita el buscador', 'cierra la búsqueda', 'quita la búsqueda', 'quita el filtro', 'quita los filtros',
+    'limpia la búsqueda', 'borra la búsqueda', 'ya no filtres', 'cancela la búsqueda', 'cierra el filtro', 'sin filtro',
+  ],
   'mapa.acercar': [
     'acércate', 'acerca', 'más cerca', 'haz zoom', 'zoom in', 'acerca el mapa', 'aumenta el zoom', 'amplía', 'amplía el mapa',
     'acércate más', 'un poco más cerca',

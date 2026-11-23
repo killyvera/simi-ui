@@ -413,6 +413,9 @@ const COUNT_IDS = Array.from({ length: BAND_COUNT }, (_, b) => countId(b));
 export const normEnt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim().replace(/\s+/g, ' ');
 let focusEnt = '';
 let focusMun = null;   // predicado de municipio elegido: solo se ven las unidades que cumplen
+// Fijo (pinUnidadesGrupo): mientras el buscador del mapa siga abierto su filtro no lo quita la navegación (zoom, elegir estado o
+// municipio, cambiar de país, volver al país); solo cerrar el buscador o elegir otro resultado. Sin fijar, como antes.
+let grupoPinned = false;
 let focusGrupo = null; // predicado de un resultado del buscador (razón social, contacto, ciudad, dirección): manda sobre estado y municipio
 let unidadesMap = null;
 let unidadesView = true;   // vista "Unidades" del selector: apagada, no se encienden grupos ni pines
@@ -595,7 +598,7 @@ let countryIso = 'MX';
 export function setUnidadesCountry(iso) {
   countryIso = iso;
   focusEnt = '';
-  focusGrupo = null;
+  if (!grupoPinned) focusGrupo = null;
   applyUnidadesFocus();
 }
 
@@ -603,14 +606,14 @@ export function setUnidadesCountry(iso) {
  *  Elegir un municipio es navegación: apaga el filtro del buscador para que no se pisen. */
 export function setUnidadesMunicipio(pred) {
   focusMun = pred || null;
-  if (pred) focusGrupo = null;
+  if (pred && !grupoPinned) focusGrupo = null;
   applyUnidadesFocus();
 }
 
 /** Vacío muestra todas las unidades del país, también las que no caen en un polígono. Elegir estado quita el filtro del buscador. */
 export function setUnidadesEntity(ent) {
   focusEnt = ent || '';
-  focusGrupo = null;
+  if (!grupoPinned) focusGrupo = null;
   applyUnidadesFocus();
 }
 
@@ -621,6 +624,9 @@ export function setUnidadesGrupo(pred) {
   applyUnidadesFocus();
 }
 export const unidadesGrupoActivo = () => !!focusGrupo;
+/** Fija (o suelta) el filtro del buscador frente a la navegación; quitarlo con setUnidadesGrupo(null) siempre funciona. */
+export function pinUnidadesGrupo(on) { grupoPinned = !!on; }
+export const unidadesGrupoFijo = () => grupoPinned && !!focusGrupo;
 
 /** Totales de una lista de unidades, como los calcula el mapa para municipios y grupos: el cumplimiento es Σ importe ÷ Σ meta
  *  (solo de unidades con meta), igual que los grupos de pines. */
