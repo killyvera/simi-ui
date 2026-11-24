@@ -123,7 +123,19 @@ export function bridgeTouch(container) {
   const forced = /(?:^|[?&])touchBridge=1(?:&|$)/.test(q);
   if (!forced && 'ontouchstart' in window) return false;
   if (typeof Touch !== 'function' || typeof TouchEvent !== 'function') return false;
-  if ('ontouchstart' in window) {
+  // 'ontouchstart' in window NO basta: Chrome en Windows lo da como false y aun así manda touch* reales (probado en la pantalla
+  // del proyecto: con el puente encima el segundo arrastre ya no movía el mapa). Se decide con lo que llega de verdad: con el
+  // primer touchstart nativo el puente se apaga para siempre (cierra con touchcancel lo que había empezado) y Mapbox recibe los
+  // nativos. Con ?touchBridge=1 el puente se queda y los nativos se detienen antes de Mapbox.
+  let native = false;
+  container.addEventListener('touchstart', (e) => {
+    if (!e.isTrusted || native || forced) return;
+    native = true;
+    for (const p of [...touches.values()]) { clearTimeout(p.ghost); finish(p, 'touchcancel'); }
+    byPointer.clear();
+    console.info('[simi-map] puente táctil apagado: el navegador sí manda touch*');
+  }, { capture: true, passive: true });
+  if (forced) {
     for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
       container.addEventListener(type, (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }, { capture: true, passive: true });
     }
@@ -162,7 +174,7 @@ export function bridgeTouch(container) {
     touches.delete(p.id);
   };
   container.addEventListener('pointerdown', (e) => {
-    if (!isFinger(e)) return;
+    if (native || !isFinger(e)) return;
     // mismo pointerId aún abierto (su pointerup se perdió): se cierra antes, si no Mapbox vería un dedo de más para siempre
     const stale = byPointer.get(e.pointerId);
     if (stale) { byPointer.delete(e.pointerId); clearTimeout(stale.ghost); finish(stale, 'touchend'); }
@@ -184,11 +196,11 @@ export function bridgeTouch(container) {
   }, true);
   // pointermove/up en window: el dedo puede salir del lienzo (sobre la ficha) y el gesto sigue siendo del mapa
   addEventListener('pointermove', (e) => {
-    const p = byPointer.get(e.pointerId);
+    const p = !native && byPointer.get(e.pointerId);
     if (p) move(p, e);
   }, true);
   const end = (type) => (e) => {
-    const p = byPointer.get(e.pointerId);
+    const p = !native && byPointer.get(e.pointerId);
     if (!p) return;
     byPointer.delete(e.pointerId);
     p.x = e.clientX; p.y = e.clientY;
