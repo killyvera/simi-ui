@@ -35,7 +35,10 @@ const released = new WeakSet();   // clics retenidos que ya se soltaron hacia el
 const touchLike = (e) => e.pointerType === 'touch' || e.pointerType === 'pen';
 const onMapSurface = (t) => !!(t && t.closest && t.closest('.mapboxgl-canvas-container'));
 
+let liftAt = -Infinity;   // cuándo se levantó el último dedo (o la pantalla lo perdió)
 export const fingers = () => down.size;
+/** ms desde que se levantó el último dedo: un contacto que empieza muy poco después suele ser el mismo dedo que parpadeó. */
+export const msSinceLift = () => performance.now() - liftAt;
 export const gesture = () => ({ ...current, fingers: down.size });
 
 export function trackPointer(el) {
@@ -51,7 +54,9 @@ export function trackPointer(el) {
     if (p && !current.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TAP_MOVE) current.moved = true;
   }, { capture: true, passive: true });
   const up = (e) => {
-    if (!down.delete(e.pointerId) || down.size) return;
+    if (!down.delete(e.pointerId)) return;
+    liftAt = performance.now();
+    if (down.size) return;
     current.tap = current.max === 1 && !current.moved && e.type !== 'pointercancel';
     if (!current.tap) swallowUntil = performance.now() + SWALLOW_MS;
   };
@@ -105,13 +110,13 @@ export function bridgeTouch(container) {
     container.addEventListener(type, (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }, { capture: true, passive: true });
   }
   // Dedos que la pantalla pierde un instante: medido en la pantalla del proyecto, a media pinza un dedo "se levanta" (pointerup)
-  // y vuelve a bajar en el mismo sitio decenas de ms después. Para Mapbox eso cortaba el pellizco en pedazos que no llegaban a
-  // su umbral de zoom. Con dos o más dedos, un dedo que se levanta queda GRACE_MS en espera: si baja otro dedo a menos de
-  // REJOIN_PX de donde estaba, es el mismo dedo que sigue (touchmove, no touchend + touchstart).
-  const GRACE_MS = 160, REJOIN_PX = 160;
+  // y vuelve a bajar en el mismo sitio decenas de ms después (también con un solo dedo apoyado). Para Mapbox eso cortaba el
+  // arrastre y el pellizco en pedazos que no llegaban a su umbral de zoom. Un dedo que se levanta queda GRACE_MS en espera:
+  // si baja otro a menos de REJOIN_PX de donde estaba, es el mismo dedo que sigue (touchmove, no touchend + touchstart).
+  const GRACE_MS = 200, REJOIN_PX = 140;
   const touches = new Map();     // identifier → { id, target, x, y, ghost } (incluye los dedos en espera)
   const byPointer = new Map();   // pointerId → el mismo objeto
-  let nextId = 0, maxFingers = 0;
+  let nextId = 0;
   const touchOf = (p) => new Touch({ identifier: p.id, target: p.target, clientX: p.x, clientY: p.y, pageX: p.x + scrollX, pageY: p.y + scrollY,
     screenX: p.sx, screenY: p.sy, radiusX: 4, radiusY: 4, force: 0.5 });
   const send = (type, changed) => {
@@ -136,7 +141,6 @@ export function bridgeTouch(container) {
     p.ghost = 0;
     send(type, p);
     touches.delete(p.id);
-    if (!touches.size) maxFingers = 0;
   };
   container.addEventListener('pointerdown', (e) => {
     if (!isFinger(e) || byPointer.has(e.pointerId)) return;
@@ -151,7 +155,6 @@ export function bridgeTouch(container) {
     const p = { id: nextId++ % 1e6, target: e.target, x: e.clientX, y: e.clientY, sx: e.screenX, sy: e.screenY, ghost: 0 };
     touches.set(p.id, p);
     byPointer.set(e.pointerId, p);
-    maxFingers = Math.max(maxFingers, touches.size);
     send('touchstart', p);
   }, true);
   // pointermove/up en window: el dedo puede salir del lienzo (sobre la ficha) y el gesto sigue siendo del mapa
@@ -164,9 +167,10 @@ export function bridgeTouch(container) {
     if (!p) return;
     byPointer.delete(e.pointerId);
     p.x = e.clientX; p.y = e.clientY;
-    // en un gesto de varios dedos, el que se levanta espera por si la pantalla solo lo perdió un instante
-    if (type === 'touchend' && maxFingers > 1) { p.ghost = setTimeout(() => finish(p, 'touchend'), GRACE_MS); return; }
-    finish(p, type);
+    // el dedo que se levanta espera por si la pantalla solo lo perdió un instante (con uno o con varios dedos: la pantalla
+    // del proyecto parpadea también con un solo dedo apoyado y el arrastre se partía)
+    // también si el corte llega como pointercancel (el navegador lo da por perdido): mismo trato, y si no vuelve, touchcancel
+    p.ghost = setTimeout(() => finish(p, type), GRACE_MS);
   };
   addEventListener('pointerup', end('touchend'), true);
   addEventListener('pointercancel', end('touchcancel'), true);

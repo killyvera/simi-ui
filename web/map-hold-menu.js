@@ -5,6 +5,7 @@
 const HOLD_MS = 650;      // cuánto hay que sostener (antes 2 s y luego 1 s: demasiada espera)
 const RING_DELAY = 250;   // el anillo aparece tras este tiempo (un toque normal no lo muestra)
 const MOVE_TOL = 10;      // px que puede moverse el dedo sin cancelar
+import { msSinceLift } from './map-touch.js';
 
 let bound = null;
 
@@ -73,6 +74,9 @@ export function attachHoldMenu(items) {
     if (pointers.size > 1) { cancelHold(); return; }   // pellizco: es zoom, no menú
     if (!onMap(e) || (e.pointerType === 'mouse' && e.button !== 0)) return;
     cancelHold();
+    // la pantalla táctil del proyecto corta el contacto a media arrastre: un dedo "nuevo" justo tras un corte es el mismo que
+    // sigue arrastrando, no uno que se queda quieto para pedir el menú (map-touch.js)
+    if (e.pointerType !== 'mouse' && msSinceLift() < 300) return;
     const x = e.clientX, y = e.clientY;
     hold = { id: e.pointerId, x, y };
     hold.ringTimer = setTimeout(() => {
