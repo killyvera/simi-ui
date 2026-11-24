@@ -281,7 +281,10 @@ export function createDeck({ label = 'Tarjetas', cards = [], onChange = () => {}
   }
   vp.addEventListener('pointerup', endDrag);
   vp.addEventListener('pointercancel', endDrag);
-  vp.addEventListener('lostpointercapture', endDrag);
+  // Solo cuenta la captura que pierde el propio mazo. Con el dedo el navegador captura el toque en el elemento tocado (captura
+  // implicita); al pedirla el mazo (setPointerCapture), ese elemento la pierde y su lostpointercapture SUBE hasta aqui: antes
+  // se tomaba como soltar y cortaba el gesto al empezar (en tactil la carta no avanzaba ni bajaba; con raton si funcionaba).
+  vp.addEventListener('lostpointercapture', (e) => { if (e.target === vp) endDrag(e); });
   // un arrastre no cuenta como clic; un clic sobre una tarjeta vecina la trae al frente
   vp.addEventListener('click', (e) => {
     if (suppressClick) { e.stopPropagation(); e.preventDefault(); return; }
