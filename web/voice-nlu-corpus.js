@@ -12,6 +12,10 @@ export const INTENTS = {
     'quiero ver %lugar%', 'abre %lugar%', 'busca %lugar%', 'dónde está %lugar%', 'pon %lugar%', 'mira %lugar%',
     'vete a %lugar%', 'vámonos a %lugar%', 'ubica %lugar%', 'acércate a %lugar%', 'ponme %lugar%', 'llévame al estado de %lugar%',
     'muéstrame el estado de %lugar%', 've al estado de %lugar%', 'muéstrame la ciudad de %lugar%', 'muéstrame el municipio de %lugar%',
+    // Chile (regiones) y Colombia (departamentos), y los países
+    'muéstrame la región de %lugar%', 'muéstrame la región del %lugar%', 've a la región de %lugar%', 'llévame a la región de %lugar%',
+    'muéstrame el departamento de %lugar%', 've al departamento de %lugar%', 'llévame al departamento de %lugar%',
+    'muéstrame el país %lugar%', 'cámbiate a %lugar%', 'cambia a %lugar%', 'pásate a %lugar%',
   ],
   // una farmacia (unidad) por su clave o su nombre
   'mapa.unidad': [
@@ -116,5 +120,6 @@ export const FILLER = [
   'a', 'al', 'el', 'la', 'los', 'las', 'de', 'del', 'en', 'por', 'con', 'mi', 'me', 'y', 'como',
   'unidad', 'unidades', 'farmacia', 'farmacias', 'sucursal', 'sucursales', 'número', 'numero', 'clave',
   'razón', 'razon', 'social', 'empresa', 'contacto', 'franquiciatario', 'dueño', 'dueno',
-  'estado', 'municipio', 'ciudad', 'país', 'pais', 'mapa',
+  'estado', 'municipio', 'ciudad', 'país', 'pais', 'mapa', 'región', 'region', 'departamento', 'provincia', 'comuna', 'alcaldía', 'alcaldia',
+  'drogueria', 'droguería', 'droguerias', 'tienda', 'la', 'número',
 ];

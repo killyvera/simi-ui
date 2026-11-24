@@ -160,6 +160,33 @@ export async function buscar(query) {
   }).filter((s) => s.items.length);
 }
 
+let catalogoP = null;
+/**
+ * Todos los valores de cada sección, sin repetir, como filas del buscador: Map título → [{ label, doc, field }]. Para quien
+ * califica los candidatos por su cuenta (la voz, voice-nlu.js + voice-fuzzy.js) en lugar de usar el orden de Fuse.
+ * Un mismo nombre en dos países son dos filas (cada una con su doc).
+ */
+export function catalogo() {
+  if (!catalogoP) {
+    catalogoP = ready().then(({ docs }) => {
+      const out = new Map(SECTIONS.map((s) => [s.title, new Map()]));
+      for (const doc of docs) {
+        for (const s of SECTIONS) {
+          const value = doc[s.field];
+          if (!value) continue;
+          // estados y municipios: solo los de sus capas (los de las unidades pueden venir escritos distinto)
+          if (doc.props && (s.title === 'ESTADOS' || s.title === 'MUNICIPIOS')) continue;
+          const id = norm(value) + '|' + (doc.iso || doc.props?.pais || '');
+          const bag = out.get(s.title);
+          if (!bag.has(id)) bag.set(id, { label: String(value), doc, field: s.key || 'pais' });
+        }
+      }
+      return new Map([...out].map(([t, m]) => [t, [...m.values()]]));
+    }).catch((e) => { catalogoP = null; throw e; });
+  }
+  return catalogoP;
+}
+
 /** Municipio por su nombre y estado (para elegirlo desde un resultado de MUNICIPIOS). */
 export function municipioDe(name, ent) {
   const n = norm(name), e = norm(ent);

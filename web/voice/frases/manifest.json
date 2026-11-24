@@ -2,56 +2,56 @@
   "listo": {
     "text": "Listo.",
     "file": "listo.wav",
-    "bytes": 53804,
-    "ms": 1120
+    "bytes": 25890,
+    "ms": 538
   },
   "hola": {
     "text": "¡Hola! Soy el Doctor Simi.",
     "file": "hola.wav",
-    "bytes": 119084,
-    "ms": 2480
+    "bytes": 98364,
+    "ms": 2048
   },
   "te_escucho": {
     "text": "Te escucho.",
     "file": "te_escucho.wav",
-    "bytes": 61484,
-    "ms": 1280
+    "bytes": 30996,
+    "ms": 645
   },
   "claro": {
     "text": "¡Claro!",
     "file": "claro.wav",
-    "bytes": 38444,
-    "ms": 800
+    "bytes": 37034,
+    "ms": 771
   },
   "vamos": {
     "text": "¡Vamos para allá!",
     "file": "vamos.wav",
-    "bytes": 73004,
-    "ms": 1520
+    "bytes": 51504,
+    "ms": 1072
   },
   "aqui_esta": {
     "text": "Aquí está.",
     "file": "aqui_esta.wav",
-    "bytes": 65324,
-    "ms": 1360
+    "bytes": 55174,
+    "ms": 1149
   },
   "te_muestro_estado": {
     "text": "Te muestro el estado.",
     "file": "te_muestro_estado.wav",
-    "bytes": 84524,
-    "ms": 1760
+    "bytes": 77720,
+    "ms": 1618
   },
   "te_muestro_municipio": {
     "text": "Te muestro el municipio.",
     "file": "te_muestro_municipio.wav",
-    "bytes": 99884,
-    "ms": 2080
+    "bytes": 92852,
+    "ms": 1934
   },
   "te_muestro_unidad": {
     "text": "Aquí está la unidad.",
     "file": "te_muestro_unidad.wav",
-    "bytes": 73004,
-    "ms": 1520
+    "bytes": 56514,
+    "ms": 1176
   },
   "grupo": {
     "text": "Estas son sus unidades.",
@@ -62,8 +62,8 @@
   "pais": {
     "text": "De vuelta a todo el país.",
     "file": "pais.wav",
-    "bytes": 99884,
-    "ms": 2080
+    "bytes": 80636,
+    "ms": 1679
   },
   "acercar": {
     "text": "Me acerco.",
@@ -74,277 +74,883 @@
   "alejar": {
     "text": "Me alejo.",
     "file": "alejar.wav",
-    "bytes": 61484,
-    "ms": 1280
+    "bytes": 47496,
+    "ms": 989
   },
   "centrar": {
     "text": "Listo, centrado.",
     "file": "centrar.wav",
-    "bytes": 73004,
-    "ms": 1520
+    "bytes": 50978,
+    "ms": 1061
   },
   "mapa_cerrado": {
     "text": "Listo, cerré el mapa.",
     "file": "mapa_cerrado.wav",
-    "bytes": 92204,
-    "ms": 1920
+    "bytes": 69836,
+    "ms": 1454
   },
   "ya_en_mapa": {
     "text": "Ya estamos en el mapa. Pídeme un estado, un municipio o una unidad.",
     "file": "ya_en_mapa.wav",
-    "bytes": 215084,
-    "ms": 4480
+    "bytes": 192652,
+    "ms": 4013
   },
   "busqueda_quitada": {
     "text": "Listo, quité la búsqueda.",
     "file": "busqueda_quitada.wav",
-    "bytes": 103724,
-    "ms": 2160
+    "bytes": 83658,
+    "ms": 1742
   },
   "sin_busqueda": {
     "text": "No hay ninguna búsqueda abierta.",
     "file": "sin_busqueda.wav",
-    "bytes": 103724,
-    "ms": 2160
+    "bytes": 90506,
+    "ms": 1885
   },
   "no_encontre": {
     "text": "No lo encontré en el mapa. ¿Me lo dices de otra forma?",
     "file": "no_encontre.wav",
-    "bytes": 157484,
-    "ms": 3280
+    "bytes": 152112,
+    "ms": 3168
   },
   "no_cargo": {
     "text": "El mapa no terminó de cargar. Intenta otra vez.",
     "file": "no_cargo.wav",
-    "bytes": 169004,
-    "ms": 3520
+    "bytes": 153496,
+    "ms": 3197
   },
   "no_pude": {
     "text": "No pude llevarte ahí.",
     "file": "no_pude.wav",
-    "bytes": 84524,
-    "ms": 1760
+    "bytes": 62580,
+    "ms": 1303
   },
   "solo_mapa": {
     "text": "Aquí en el mapa solo entiendo órdenes como: muéstrame Jalisco, o regresa al país.",
     "file": "solo_mapa.wav",
-    "bytes": 287084,
-    "ms": 5980
+    "bytes": 262004,
+    "ms": 5458
   },
   "no_escuche": {
     "text": "No escuché nada. ¿Me lo repites?",
     "file": "no_escuche.wav",
-    "bytes": 107564,
-    "ms": 2240
+    "bytes": 89042,
+    "ms": 1854
   },
-  "pais_mx": {
-    "text": "Vamos a México.",
-    "file": "pais_mx.wav",
-    "bytes": 65324,
-    "ms": 1360
+  "t_te_muestro": {
+    "text": "Te muestro",
+    "file": "t_te_muestro.wav",
+    "bytes": 56864,
+    "ms": 1184
   },
-  "pais_cl": {
-    "text": "Vamos a Chile.",
-    "file": "pais_cl.wav",
-    "bytes": 61484,
-    "ms": 1280
+  "t_vamos_a": {
+    "text": "Vamos a",
+    "file": "t_vamos_a.wav",
+    "bytes": 29590,
+    "ms": 616
   },
-  "pais_co": {
-    "text": "Vamos a Colombia.",
-    "file": "pais_co.wav",
-    "bytes": 84524,
-    "ms": 1760
+  "t_aqui_esta_la_unidad": {
+    "text": "Aquí está la unidad",
+    "file": "t_aqui_esta_la_unidad.wav",
+    "bytes": 57184,
+    "ms": 1190
   },
-  "estado_aguascalientes": {
-    "text": "Te muestro Aguascalientes.",
-    "file": "estado_aguascalientes.wav",
-    "bytes": 103724,
-    "ms": 2160
+  "t_el_estado_de": {
+    "text": "el estado de",
+    "file": "t_el_estado_de.wav",
+    "bytes": 53196,
+    "ms": 1107
   },
-  "estado_baja_california": {
-    "text": "Te muestro Baja California.",
-    "file": "estado_baja_california.wav",
-    "bytes": 122924,
-    "ms": 2560
+  "t_aguascalientes": {
+    "text": "Aguascalientes",
+    "file": "t_aguascalientes.wav",
+    "bytes": 47922,
+    "ms": 997
   },
-  "estado_baja_california_sur": {
-    "text": "Te muestro Baja California Sur.",
-    "file": "estado_baja_california_sur.wav",
-    "bytes": 111404,
-    "ms": 2320
+  "t_baja_california": {
+    "text": "Baja California",
+    "file": "t_baja_california.wav",
+    "bytes": 54908,
+    "ms": 1143
   },
-  "estado_campeche": {
-    "text": "Te muestro Campeche.",
-    "file": "estado_campeche.wav",
-    "bytes": 73004,
-    "ms": 1520
+  "t_baja_california_sur": {
+    "text": "Baja California Sur",
+    "file": "t_baja_california_sur.wav",
+    "bytes": 67722,
+    "ms": 1410
   },
-  "estado_chiapas": {
-    "text": "Te muestro Chiapas.",
-    "file": "estado_chiapas.wav",
-    "bytes": 76844,
-    "ms": 1600
+  "t_campeche": {
+    "text": "Campeche",
+    "file": "t_campeche.wav",
+    "bytes": 57226,
+    "ms": 1191
   },
-  "estado_chihuahua": {
-    "text": "Te muestro Chihuahua.",
-    "file": "estado_chihuahua.wav",
-    "bytes": 84524,
-    "ms": 1760
+  "t_chiapas": {
+    "text": "Chiapas",
+    "file": "t_chiapas.wav",
+    "bytes": 31728,
+    "ms": 660
   },
-  "estado_ciudad_de_mexico": {
-    "text": "Te muestro la Ciudad de México.",
-    "file": "estado_ciudad_de_mexico.wav",
-    "bytes": 99884,
-    "ms": 2080
+  "t_chihuahua": {
+    "text": "Chihuahua",
+    "file": "t_chihuahua.wav",
+    "bytes": 56610,
+    "ms": 1178
   },
-  "estado_coahuila": {
-    "text": "Te muestro Coahuila.",
-    "file": "estado_coahuila.wav",
-    "bytes": 73004,
-    "ms": 1520
+  "t_la_ciudad_de_mexico": {
+    "text": "la Ciudad de México",
+    "file": "t_la_ciudad_de_mexico.wav",
+    "bytes": 79352,
+    "ms": 1652
   },
-  "estado_colima": {
-    "text": "Te muestro Colima.",
-    "file": "estado_colima.wav",
-    "bytes": 73004,
-    "ms": 1520
+  "t_coahuila": {
+    "text": "Coahuila",
+    "file": "t_coahuila.wav",
+    "bytes": 36014,
+    "ms": 749
   },
-  "estado_durango": {
-    "text": "Te muestro Durango.",
-    "file": "estado_durango.wav",
+  "t_colima": {
+    "text": "Colima",
+    "file": "t_colima.wav",
+    "bytes": 46146,
+    "ms": 960
+  },
+  "t_durango": {
+    "text": "Durango",
+    "file": "t_durango.wav",
+    "bytes": 43604,
+    "ms": 908
+  },
+  "t_el_estado_de_mexico": {
+    "text": "el Estado de México",
+    "file": "t_el_estado_de_mexico.wav",
     "bytes": 80684,
     "ms": 1680
   },
-  "estado_estado_de_mexico": {
-    "text": "Te muestro el Estado de México.",
-    "file": "estado_estado_de_mexico.wav",
-    "bytes": 99884,
-    "ms": 2080
+  "t_guanajuato": {
+    "text": "Guanajuato",
+    "file": "t_guanajuato.wav",
+    "bytes": 52914,
+    "ms": 1101
   },
-  "estado_guanajuato": {
-    "text": "Te muestro Guanajuato.",
-    "file": "estado_guanajuato.wav",
-    "bytes": 92204,
-    "ms": 1920
+  "t_guerrero": {
+    "text": "Guerrero",
+    "file": "t_guerrero.wav",
+    "bytes": 48350,
+    "ms": 1006
   },
-  "estado_guerrero": {
-    "text": "Te muestro Guerrero.",
-    "file": "estado_guerrero.wav",
-    "bytes": 80684,
-    "ms": 1680
+  "t_hidalgo": {
+    "text": "Hidalgo",
+    "file": "t_hidalgo.wav",
+    "bytes": 31066,
+    "ms": 646
   },
-  "estado_hidalgo": {
-    "text": "Te muestro Hidalgo.",
-    "file": "estado_hidalgo.wav",
-    "bytes": 69164,
-    "ms": 1440
+  "t_jalisco": {
+    "text": "Jalisco",
+    "file": "t_jalisco.wav",
+    "bytes": 28476,
+    "ms": 592
   },
-  "estado_jalisco": {
-    "text": "Te muestro Jalisco.",
-    "file": "estado_jalisco.wav",
-    "bytes": 76844,
-    "ms": 1600
+  "t_michoacan": {
+    "text": "Michoacán",
+    "file": "t_michoacan.wav",
+    "bytes": 35478,
+    "ms": 738
   },
-  "estado_michoacan": {
-    "text": "Te muestro Michoacán.",
-    "file": "estado_michoacan.wav",
-    "bytes": 80684,
-    "ms": 1680
+  "t_morelos": {
+    "text": "Morelos",
+    "file": "t_morelos.wav",
+    "bytes": 36358,
+    "ms": 757
   },
-  "estado_morelos": {
-    "text": "Te muestro Morelos.",
-    "file": "estado_morelos.wav",
-    "bytes": 73004,
-    "ms": 1520
+  "t_nayarit": {
+    "text": "Nayarit",
+    "file": "t_nayarit.wav",
+    "bytes": 35582,
+    "ms": 740
   },
-  "estado_nayarit": {
-    "text": "Te muestro Nayarit.",
-    "file": "estado_nayarit.wav",
-    "bytes": 80684,
-    "ms": 1680
+  "t_nuevo_leon": {
+    "text": "Nuevo León",
+    "file": "t_nuevo_leon.wav",
+    "bytes": 47338,
+    "ms": 985
   },
-  "estado_nuevo_leon": {
-    "text": "Te muestro Nuevo León.",
-    "file": "estado_nuevo_leon.wav",
-    "bytes": 99884,
-    "ms": 2080
+  "t_oaxaca": {
+    "text": "Oaxaca",
+    "file": "t_oaxaca.wav",
+    "bytes": 43754,
+    "ms": 911
   },
-  "estado_oaxaca": {
-    "text": "Te muestro Oaxaca.",
-    "file": "estado_oaxaca.wav",
-    "bytes": 73004,
-    "ms": 1520
+  "t_puebla": {
+    "text": "Puebla",
+    "file": "t_puebla.wav",
+    "bytes": 29450,
+    "ms": 613
   },
-  "estado_puebla": {
-    "text": "Te muestro Puebla.",
-    "file": "estado_puebla.wav",
-    "bytes": 69164,
-    "ms": 1440
+  "t_queretaro": {
+    "text": "Querétaro",
+    "file": "t_queretaro.wav",
+    "bytes": 46792,
+    "ms": 974
   },
-  "estado_queretaro": {
-    "text": "Te muestro Querétaro.",
-    "file": "estado_queretaro.wav",
-    "bytes": 88364,
-    "ms": 1840
+  "t_quintana_roo": {
+    "text": "Quintana Roo",
+    "file": "t_quintana_roo.wav",
+    "bytes": 54624,
+    "ms": 1137
   },
-  "estado_quintana_roo": {
-    "text": "Te muestro Quintana Roo.",
-    "file": "estado_quintana_roo.wav",
-    "bytes": 84524,
-    "ms": 1760
+  "t_san_luis_potosi": {
+    "text": "San Luis Potosí",
+    "file": "t_san_luis_potosi.wav",
+    "bytes": 64856,
+    "ms": 1350
   },
-  "estado_san_luis_potosi": {
-    "text": "Te muestro San Luis Potosí.",
-    "file": "estado_san_luis_potosi.wav",
-    "bytes": 107564,
-    "ms": 2240
+  "t_sinaloa": {
+    "text": "Sinaloa",
+    "file": "t_sinaloa.wav",
+    "bytes": 58324,
+    "ms": 1214
   },
-  "estado_sinaloa": {
-    "text": "Te muestro Sinaloa.",
-    "file": "estado_sinaloa.wav",
-    "bytes": 80684,
-    "ms": 1680
+  "t_sonora": {
+    "text": "Sonora",
+    "file": "t_sonora.wav",
+    "bytes": 31782,
+    "ms": 661
   },
-  "estado_sonora": {
-    "text": "Te muestro Sonora.",
-    "file": "estado_sonora.wav",
-    "bytes": 96044,
-    "ms": 2000
+  "t_tabasco": {
+    "text": "Tabasco",
+    "file": "t_tabasco.wav",
+    "bytes": 26240,
+    "ms": 546
   },
-  "estado_tabasco": {
-    "text": "Te muestro Tabasco.",
-    "file": "estado_tabasco.wav",
-    "bytes": 76844,
-    "ms": 1600
+  "t_tamaulipas": {
+    "text": "Tamaulipas",
+    "file": "t_tamaulipas.wav",
+    "bytes": 48038,
+    "ms": 1000
   },
-  "estado_tamaulipas": {
-    "text": "Te muestro Tamaulipas.",
-    "file": "estado_tamaulipas.wav",
-    "bytes": 92204,
-    "ms": 1920
+  "t_tlaxcala": {
+    "text": "Tlaxcala",
+    "file": "t_tlaxcala.wav",
+    "bytes": 46770,
+    "ms": 973
   },
-  "estado_tlaxcala": {
-    "text": "Te muestro Tlaxcala.",
-    "file": "estado_tlaxcala.wav",
-    "bytes": 92204,
-    "ms": 1920
+  "t_veracruz": {
+    "text": "Veracruz",
+    "file": "t_veracruz.wav",
+    "bytes": 53804,
+    "ms": 1120
   },
-  "estado_veracruz": {
-    "text": "Te muestro Veracruz.",
-    "file": "estado_veracruz.wav",
-    "bytes": 84524,
-    "ms": 1760
+  "t_yucatan": {
+    "text": "Yucatán",
+    "file": "t_yucatan.wav",
+    "bytes": 57264,
+    "ms": 1192
   },
-  "estado_yucatan": {
-    "text": "Te muestro Yucatán.",
-    "file": "estado_yucatan.wav",
-    "bytes": 80684,
-    "ms": 1680
+  "t_zacatecas": {
+    "text": "Zacatecas",
+    "file": "t_zacatecas.wav",
+    "bytes": 61438,
+    "ms": 1279
   },
-  "estado_zacatecas": {
-    "text": "Te muestro Zacatecas.",
-    "file": "estado_zacatecas.wav",
-    "bytes": 80684,
-    "ms": 1680
+  "t_la_region_de": {
+    "text": "la región de",
+    "file": "t_la_region_de.wav",
+    "bytes": 63302,
+    "ms": 1318
+  },
+  "t_tarapaca": {
+    "text": "Tarapacá",
+    "file": "t_tarapaca.wav",
+    "bytes": 47600,
+    "ms": 991
+  },
+  "t_antofagasta": {
+    "text": "Antofagasta",
+    "file": "t_antofagasta.wav",
+    "bytes": 40182,
+    "ms": 836
+  },
+  "t_atacama": {
+    "text": "Atacama",
+    "file": "t_atacama.wav",
+    "bytes": 31014,
+    "ms": 645
+  },
+  "t_coquimbo": {
+    "text": "Coquimbo",
+    "file": "t_coquimbo.wav",
+    "bytes": 42966,
+    "ms": 894
+  },
+  "t_la_araucania": {
+    "text": "La Araucanía",
+    "file": "t_la_araucania.wav",
+    "bytes": 72478,
+    "ms": 1509
+  },
+  "t_la_region_metropolitana": {
+    "text": "la Región Metropolitana",
+    "file": "t_la_region_metropolitana.wav",
+    "bytes": 76286,
+    "ms": 1588
+  },
+  "t_valparaiso": {
+    "text": "Valparaíso",
+    "file": "t_valparaiso.wav",
+    "bytes": 42066,
+    "ms": 875
+  },
+  "t_o_higgins": {
+    "text": "O'Higgins",
+    "file": "t_o_higgins.wav",
+    "bytes": 33312,
+    "ms": 693
+  },
+  "t_la_region_del": {
+    "text": "la región del",
+    "file": "t_la_region_del.wav",
+    "bytes": 39742,
+    "ms": 827
+  },
+  "t_maule": {
+    "text": "Maule",
+    "file": "t_maule.wav",
+    "bytes": 34796,
+    "ms": 724
+  },
+  "t_biobio": {
+    "text": "Biobío",
+    "file": "t_biobio.wav",
+    "bytes": 28046,
+    "ms": 583
+  },
+  "t_los_lagos": {
+    "text": "Los Lagos",
+    "file": "t_los_lagos.wav",
+    "bytes": 49182,
+    "ms": 1024
+  },
+  "t_aysen": {
+    "text": "Aysén",
+    "file": "t_aysen.wav",
+    "bytes": 37830,
+    "ms": 787
+  },
+  "t_magallanes": {
+    "text": "Magallanes",
+    "file": "t_magallanes.wav",
+    "bytes": 44038,
+    "ms": 917
+  },
+  "t_los_rios": {
+    "text": "Los Ríos",
+    "file": "t_los_rios.wav",
+    "bytes": 44992,
+    "ms": 936
+  },
+  "t_arica_y_parinacota": {
+    "text": "Arica y Parinacota",
+    "file": "t_arica_y_parinacota.wav",
+    "bytes": 72400,
+    "ms": 1507
+  },
+  "t_nuble": {
+    "text": "Ñuble",
+    "file": "t_nuble.wav",
+    "bytes": 26922,
+    "ms": 560
+  },
+  "t_el_departamento_de": {
+    "text": "el departamento de",
+    "file": "t_el_departamento_de.wav",
+    "bytes": 63280,
+    "ms": 1317
+  },
+  "t_antioquia": {
+    "text": "Antioquia",
+    "file": "t_antioquia.wav",
+    "bytes": 45764,
+    "ms": 953
+  },
+  "t_bogota": {
+    "text": "Bogotá",
+    "file": "t_bogota.wav",
+    "bytes": 56652,
+    "ms": 1179
+  },
+  "t_boyaca": {
+    "text": "Boyacá",
+    "file": "t_boyaca.wav",
+    "bytes": 48388,
+    "ms": 1007
+  },
+  "t_caldas": {
+    "text": "Caldas",
+    "file": "t_caldas.wav",
+    "bytes": 33654,
+    "ms": 700
+  },
+  "t_cundinamarca": {
+    "text": "Cundinamarca",
+    "file": "t_cundinamarca.wav",
+    "bytes": 65024,
+    "ms": 1354
+  },
+  "t_el_valle_del_cauca": {
+    "text": "el Valle del Cauca",
+    "file": "t_el_valle_del_cauca.wav",
+    "bytes": 82896,
+    "ms": 1726
+  },
+  "t_risaralda": {
+    "text": "Risaralda",
+    "file": "t_risaralda.wav",
+    "bytes": 47734,
+    "ms": 994
+  },
+  "t_mexico": {
+    "text": "México",
+    "file": "t_mexico.wav",
+    "bytes": 34128,
+    "ms": 710
+  },
+  "t_chile": {
+    "text": "Chile",
+    "file": "t_chile.wav",
+    "bytes": 21346,
+    "ms": 444
+  },
+  "t_colombia": {
+    "text": "Colombia",
+    "file": "t_colombia.wav",
+    "bytes": 31092,
+    "ms": 647
+  },
+  "t_cero": {
+    "text": "cero",
+    "file": "t_cero.wav",
+    "bytes": 20018,
+    "ms": 416
+  },
+  "t_uno": {
+    "text": "uno",
+    "file": "t_uno.wav",
+    "bytes": 20098,
+    "ms": 418
+  },
+  "t_dos": {
+    "text": "dos",
+    "file": "t_dos.wav",
+    "bytes": 37664,
+    "ms": 784
+  },
+  "t_tres": {
+    "text": "tres",
+    "file": "t_tres.wav",
+    "bytes": 28218,
+    "ms": 587
+  },
+  "t_cuatro": {
+    "text": "cuatro",
+    "file": "t_cuatro.wav",
+    "bytes": 46934,
+    "ms": 977
+  },
+  "t_cinco": {
+    "text": "cinco",
+    "file": "t_cinco.wav",
+    "bytes": 45304,
+    "ms": 943
+  },
+  "t_seis": {
+    "text": "seis",
+    "file": "t_seis.wav",
+    "bytes": 42116,
+    "ms": 877
+  },
+  "t_siete": {
+    "text": "siete",
+    "file": "t_siete.wav",
+    "bytes": 41702,
+    "ms": 868
+  },
+  "t_ocho": {
+    "text": "ocho",
+    "file": "t_ocho.wav",
+    "bytes": 2450,
+    "ms": 50
+  },
+  "t_nueve": {
+    "text": "nueve",
+    "file": "t_nueve.wav",
+    "bytes": 47478,
+    "ms": 988
+  },
+  "t_diez": {
+    "text": "diez",
+    "file": "t_diez.wav",
+    "bytes": 43256,
+    "ms": 900
+  },
+  "t_once": {
+    "text": "once",
+    "file": "t_once.wav",
+    "bytes": 26572,
+    "ms": 553
+  },
+  "t_doce": {
+    "text": "doce",
+    "file": "t_doce.wav",
+    "bytes": 36306,
+    "ms": 755
+  },
+  "t_trece": {
+    "text": "trece",
+    "file": "t_trece.wav",
+    "bytes": 40256,
+    "ms": 838
+  },
+  "t_catorce": {
+    "text": "catorce",
+    "file": "t_catorce.wav",
+    "bytes": 51248,
+    "ms": 1067
+  },
+  "t_quince": {
+    "text": "quince",
+    "file": "t_quince.wav",
+    "bytes": 21172,
+    "ms": 440
+  },
+  "t_dieciseis": {
+    "text": "dieciséis",
+    "file": "t_dieciseis.wav",
+    "bytes": 57644,
+    "ms": 1200
+  },
+  "t_diecisiete": {
+    "text": "diecisiete",
+    "file": "t_diecisiete.wav",
+    "bytes": 45640,
+    "ms": 950
+  },
+  "t_dieciocho": {
+    "text": "dieciocho",
+    "file": "t_dieciocho.wav",
+    "bytes": 63966,
+    "ms": 1332
+  },
+  "t_diecinueve": {
+    "text": "diecinueve",
+    "file": "t_diecinueve.wav",
+    "bytes": 57108,
+    "ms": 1189
+  },
+  "t_veinte": {
+    "text": "veinte",
+    "file": "t_veinte.wav",
+    "bytes": 26294,
+    "ms": 547
+  },
+  "t_veintiuno": {
+    "text": "veintiuno",
+    "file": "t_veintiuno.wav",
+    "bytes": 64708,
+    "ms": 1347
+  },
+  "t_veintidos": {
+    "text": "veintidós",
+    "file": "t_veintidos.wav",
+    "bytes": 39528,
+    "ms": 823
+  },
+  "t_veintitres": {
+    "text": "veintitrés",
+    "file": "t_veintitres.wav",
+    "bytes": 63150,
+    "ms": 1315
+  },
+  "t_veinticuatro": {
+    "text": "veinticuatro",
+    "file": "t_veinticuatro.wav",
+    "bytes": 63624,
+    "ms": 1325
+  },
+  "t_veinticinco": {
+    "text": "veinticinco",
+    "file": "t_veinticinco.wav",
+    "bytes": 65484,
+    "ms": 1363
+  },
+  "t_veintiseis": {
+    "text": "veintiséis",
+    "file": "t_veintiseis.wav",
+    "bytes": 63182,
+    "ms": 1315
+  },
+  "t_veintisiete": {
+    "text": "veintisiete",
+    "file": "t_veintisiete.wav",
+    "bytes": 61226,
+    "ms": 1275
+  },
+  "t_veintiocho": {
+    "text": "veintiocho",
+    "file": "t_veintiocho.wav",
+    "bytes": 49992,
+    "ms": 1041
+  },
+  "t_veintinueve": {
+    "text": "veintinueve",
+    "file": "t_veintinueve.wav",
+    "bytes": 46448,
+    "ms": 967
+  },
+  "t_treinta": {
+    "text": "treinta",
+    "file": "t_treinta.wav",
+    "bytes": 30962,
+    "ms": 644
+  },
+  "t_cuarenta": {
+    "text": "cuarenta",
+    "file": "t_cuarenta.wav",
+    "bytes": 40456,
+    "ms": 842
+  },
+  "t_cincuenta": {
+    "text": "cincuenta",
+    "file": "t_cincuenta.wav",
+    "bytes": 39350,
+    "ms": 819
+  },
+  "t_sesenta": {
+    "text": "sesenta",
+    "file": "t_sesenta.wav",
+    "bytes": 56284,
+    "ms": 1172
+  },
+  "t_setenta": {
+    "text": "setenta",
+    "file": "t_setenta.wav",
+    "bytes": 49566,
+    "ms": 1032
+  },
+  "t_ochenta": {
+    "text": "ochenta",
+    "file": "t_ochenta.wav",
+    "bytes": 48778,
+    "ms": 1015
+  },
+  "t_noventa": {
+    "text": "noventa",
+    "file": "t_noventa.wav",
+    "bytes": 38642,
+    "ms": 804
+  },
+  "t_ciento": {
+    "text": "ciento",
+    "file": "t_ciento.wav",
+    "bytes": 47484,
+    "ms": 988
+  },
+  "t_doscientos": {
+    "text": "doscientos",
+    "file": "t_doscientos.wav",
+    "bytes": 54742,
+    "ms": 1140
+  },
+  "t_trescientos": {
+    "text": "trescientos",
+    "file": "t_trescientos.wav",
+    "bytes": 44822,
+    "ms": 933
+  },
+  "t_cuatrocientos": {
+    "text": "cuatrocientos",
+    "file": "t_cuatrocientos.wav",
+    "bytes": 72728,
+    "ms": 1514
+  },
+  "t_quinientos": {
+    "text": "quinientos",
+    "file": "t_quinientos.wav",
+    "bytes": 57376,
+    "ms": 1194
+  },
+  "t_seiscientos": {
+    "text": "seiscientos",
+    "file": "t_seiscientos.wav",
+    "bytes": 64124,
+    "ms": 1335
+  },
+  "t_setecientos": {
+    "text": "setecientos",
+    "file": "t_setecientos.wav",
+    "bytes": 46654,
+    "ms": 971
+  },
+  "t_ochocientos": {
+    "text": "ochocientos",
+    "file": "t_ochocientos.wav",
+    "bytes": 60288,
+    "ms": 1255
+  },
+  "t_novecientos": {
+    "text": "novecientos",
+    "file": "t_novecientos.wav",
+    "bytes": 50244,
+    "ms": 1046
+  },
+  "t_un": {
+    "text": "un",
+    "file": "t_un.wav",
+    "bytes": 50088,
+    "ms": 1043
+  },
+  "t_veintiun": {
+    "text": "veintiún",
+    "file": "t_veintiun.wav",
+    "bytes": 47342,
+    "ms": 985
+  },
+  "t_cien": {
+    "text": "cien",
+    "file": "t_cien.wav",
+    "bytes": 30140,
+    "ms": 627
+  },
+  "t_mil": {
+    "text": "mil",
+    "file": "t_mil.wav",
+    "bytes": 46124,
+    "ms": 960
+  },
+  "t_millon": {
+    "text": "millón",
+    "file": "t_millon.wav",
+    "bytes": 35264,
+    "ms": 734
+  },
+  "t_millones": {
+    "text": "millones",
+    "file": "t_millones.wav",
+    "bytes": 58880,
+    "ms": 1226
+  },
+  "t_punto": {
+    "text": "punto",
+    "file": "t_punto.wav",
+    "bytes": 51788,
+    "ms": 1078
+  },
+  "t_por_ciento": {
+    "text": "por ciento",
+    "file": "t_por_ciento.wav",
+    "bytes": 52770,
+    "ms": 1098
+  },
+  "t_pesos": {
+    "text": "pesos",
+    "file": "t_pesos.wav",
+    "bytes": 37178,
+    "ms": 774
+  },
+  "t_menos": {
+    "text": "menos",
+    "file": "t_menos.wav",
+    "bytes": 45884,
+    "ms": 955
+  },
+  "t_y_un": {
+    "text": "y un",
+    "file": "t_y_un.wav",
+    "bytes": 47340,
+    "ms": 985
+  },
+  "t_y_uno": {
+    "text": "y uno",
+    "file": "t_y_uno.wav",
+    "bytes": 28520,
+    "ms": 593
+  },
+  "t_y_dos": {
+    "text": "y dos",
+    "file": "t_y_dos.wav",
+    "bytes": 17520,
+    "ms": 364
+  },
+  "t_y_tres": {
+    "text": "y tres",
+    "file": "t_y_tres.wav",
+    "bytes": 29686,
+    "ms": 618
+  },
+  "t_y_cuatro": {
+    "text": "y cuatro",
+    "file": "t_y_cuatro.wav",
+    "bytes": 51724,
+    "ms": 1077
+  },
+  "t_y_cinco": {
+    "text": "y cinco",
+    "file": "t_y_cinco.wav",
+    "bytes": 49098,
+    "ms": 1022
+  },
+  "t_y_seis": {
+    "text": "y seis",
+    "file": "t_y_seis.wav",
+    "bytes": 48354,
+    "ms": 1006
+  },
+  "t_y_siete": {
+    "text": "y siete",
+    "file": "t_y_siete.wav",
+    "bytes": 50298,
+    "ms": 1047
+  },
+  "t_y_ocho": {
+    "text": "y ocho",
+    "file": "t_y_ocho.wav",
+    "bytes": 48182,
+    "ms": 1003
+  },
+  "t_y_nueve": {
+    "text": "y nueve",
+    "file": "t_y_nueve.wav",
+    "bytes": 46016,
+    "ms": 958
+  },
+  "t_efe": {
+    "text": "efe",
+    "file": "t_efe.wav",
+    "bytes": 31426,
+    "ms": 654
+  },
+  "t_ce": {
+    "text": "ce",
+    "file": "t_ce.wav",
+    "bytes": 24028,
+    "ms": 500
+  },
+  "t_hache": {
+    "text": "hache",
+    "file": "t_hache.wav",
+    "bytes": 19962,
+    "ms": 415
+  },
+  "t_ene": {
+    "text": "ene",
+    "file": "t_ene.wav",
+    "bytes": 39698,
+    "ms": 826
+  },
+  "t_ele": {
+    "text": "ele",
+    "file": "t_ele.wav",
+    "bytes": 27010,
+    "ms": 562
   }
 }
