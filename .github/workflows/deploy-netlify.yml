@@ -1,9 +1,10 @@
 name: Deploy a Netlify
 
-# Cada push a main publica producción. También se puede lanzar a mano desde la pestaña Actions.
+# Solo a mano: pestaña Actions → "Deploy a Netlify" → Run workflow (rama main). Con los créditos de Netlify cada publicación a
+# producción cuesta: se publica un lote de cambios cuando está listo, no cada push. Para volver a publicar en cada push, agregar
+#   push:
+#     branches: [main]
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
