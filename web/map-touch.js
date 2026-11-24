@@ -24,6 +24,10 @@ const GESTURE_GATE = !/(?:^|[?&])gestureGate=0(?:&|$)/.test(location.search);
 const TAP_MOVE = 12;      // px que un dedo puede moverse y seguir siendo toque
 const SWALLOW_MS = 600;   // tras un gesto que no fue toque, los clics en el mapa durante este tiempo se ignoran
 const TAP_HOLD_MS = 220;  // espera del clic de un toque, por si es el primer dedo de un pellizco
+// Doble toque rápido con el dedo = UN toque: la ficha se abre (o se cierra) una vez y el mapa no se acerca. Antes el doble
+// toque mostraba y ocultaba la ficha (dos clics) y además acercaba (dblclick de Mapbox); en celular, a veces acercaba en vez de
+// mostrar la ficha. El zoom con el dedo es el pellizco (y los botones). Con ratón el doble clic sigue acercando.
+const DOUBLE_TAP_MS = 450, DOUBLE_TAP_PX = 48;
 
 let lastType = 'mouse';
 const down = new Map();   // pointerId → { x, y } donde bajo cada dedo
@@ -31,6 +35,7 @@ let current = { fingers: 0, max: 0, moved: false, tap: false };
 let swallowUntil = 0;
 let gestureSeq = 0;               // sube con cada gesto nuevo: un clic retenido sabe si otro dedo bajó después
 const released = new WeakSet();   // clics retenidos que ya se soltaron hacia el mapa
+let lastTap = { t: -Infinity, x: 0, y: 0 };   // último toque que llegó al mapa (para el doble toque)
 
 const touchLike = (e) => e.pointerType === 'touch' || e.pointerType === 'pen';
 const onMapSurface = (t) => !!(t && t.closest && t.closest('.mapboxgl-canvas-container'));
@@ -76,10 +81,19 @@ export function trackPointer(el) {
     const { target, clientX, clientY, screenX, screenY } = e;
     setTimeout(() => {
       if (seq !== gestureSeq || down.size || performance.now() < swallowUntil || !target.isConnected) return;
+      // segundo toque de un doble toque: ya llegó el primero, este no repite (no vuelve a cerrar la ficha)
+      const now = performance.now();
+      const twice = now - lastTap.t < DOUBLE_TAP_MS && Math.hypot(clientX - lastTap.x, clientY - lastTap.y) < DOUBLE_TAP_PX;
+      lastTap = { t: now, x: clientX, y: clientY };
+      if (twice) return;
       const again = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX, clientY, screenX, screenY });
       released.add(again);
       target.dispatchEvent(again);
     }, TAP_HOLD_MS);
+  }, true);
+  // el doble toque con el dedo no acerca (Mapbox acerca con el dblclick que el navegador sintetiza de dos toques)
+  el.addEventListener('dblclick', (e) => {
+    if (onMapSurface(e.target) && isTouch()) { e.stopPropagation(); e.preventDefault(); }
   }, true);
 }
 
