@@ -1153,7 +1153,15 @@ export async function openGlobe(onClose) {
     });
     mapInstance.touchZoomRotate.disableRotation();
     // navegadores táctiles sin eventos touch* (solo pointer*): Mapbox no vería el pellizco; el puente se los traduce (map-touch.js)
-    if (bridgeTouch(mapInstance.getCanvasContainer())) console.info('[simi-map] puente táctil: pointer → touch (el navegador no entrega touch*)');
+    if (bridgeTouch(mapInstance.getCanvasContainer())) {
+      console.info('[simi-map] puente táctil: pointer → touch (touch nativo: ' + ('ontouchstart' in window ? 'sí, detenido antes de Mapbox' : 'no') + ')');
+      // en la pantalla del proyecto un pellizco llega a veces como toques sueltos alternados de un dedo: Mapbox los tomaba como doble
+      // toque (acercar +1) o toque y arrastre (zoom con un dedo) y el mapa se acercaba solo. Con el puente se apagan esos dos;
+      // el pellizco, los botones de zoom y la rueda siguen. (handlers es interno de Mapbox 3.9: si cambia, no se apaga nada)
+      const h = mapInstance.handlers?._handlersById;
+      h?.tapZoom?.disable?.();
+      h?.tapDragZoom?.disable?.();
+    }
     bindMapTheme(mapInstance);   // al cambiar de modo o tema: estilo propio, niebla y etiquetas (espera si el estilo aún carga)
     countryGlow = createOutlineGlow(mapInstance, outlineUrl());
     // el brillo del contorno sigue la colorimetría de cumplimiento del país enfocado (paintCountryFill la publica)

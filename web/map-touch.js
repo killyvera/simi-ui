@@ -14,14 +14,23 @@
 // el clic que el navegador sintetiza al terminar esos gestos se descarta antes de llegar al mapa, para que un zoom con los
 // dedos no abra ni cierre la ficha ni vuele a un pin (que ademas cortaba el zoom). Solo tactil: el raton no cambia.
 // Con GESTURE_GATE = false (o ?gestureGate=0 en la dirección, para comparar) vuelve el comportamiento anterior.
+//
+// Las pantallas táctiles grandes no apoyan los dos dedos a la vez: medido en la pantalla del proyecto, alrededor de cada
+// pellizco salen "toques" sueltos de un dedo (~50 ms, sin moverse) que el navegador convierte en clic. Por eso:
+//   - tras un gesto de varios dedos o un arrastre, SWALLOW_MS sin clics en el mapa (aunque el dedo vuelva a bajar);
+//   - el clic de un toque de un dedo se retiene TAP_HOLD_MS: si en ese tiempo baja otro dedo, era el inicio de un pellizco y
+//     el clic se descarta; si no, llega al mapa como siempre.
 const GESTURE_GATE = !/(?:^|[?&])gestureGate=0(?:&|$)/.test(location.search);
-const TAP_MOVE = 12;     // px que un dedo puede moverse y seguir siendo toque
-const SWALLOW_MS = 450;  // tras un gesto que no fue toque, los clics en el mapa durante este tiempo se ignoran
+const TAP_MOVE = 12;      // px que un dedo puede moverse y seguir siendo toque
+const SWALLOW_MS = 600;   // tras un gesto que no fue toque, los clics en el mapa durante este tiempo se ignoran
+const TAP_HOLD_MS = 220;  // espera del clic de un toque, por si es el primer dedo de un pellizco
 
 let lastType = 'mouse';
 const down = new Map();   // pointerId → { x, y } donde bajo cada dedo
 let current = { fingers: 0, max: 0, moved: false, tap: false };
 let swallowUntil = 0;
+let gestureSeq = 0;               // sube con cada gesto nuevo: un clic retenido sabe si otro dedo bajó después
+const released = new WeakSet();   // clics retenidos que ya se soltaron hacia el mapa
 
 const touchLike = (e) => e.pointerType === 'touch' || e.pointerType === 'pen';
 const onMapSurface = (t) => !!(t && t.closest && t.closest('.mapboxgl-canvas-container'));
@@ -33,7 +42,7 @@ export function trackPointer(el) {
   el.addEventListener('pointerdown', (e) => {
     lastType = e.pointerType || 'mouse';
     if (!touchLike(e)) return;
-    if (!down.size) { current = { fingers: 0, max: 0, moved: false, tap: false }; swallowUntil = 0; }   // gesto nuevo: el toque que sigue a un pellizco si cuenta
+    if (!down.size) { current = { fingers: 0, max: 0, moved: false, tap: false }; gestureSeq++; }   // gesto nuevo
     down.set(e.pointerId, { x: e.clientX, y: e.clientY });
     current.max = Math.max(current.max, down.size);
   }, { capture: true, passive: true });
@@ -52,9 +61,20 @@ export function trackPointer(el) {
   if (!GESTURE_GATE) return;
   // fase de captura en el globo: llega antes que los oyentes del mapa (mapboxgl escucha en su contenedor)
   el.addEventListener('click', (e) => {
-    if (!onMapSurface(e.target)) return;
+    if (released.has(e) || !onMapSurface(e.target)) return;
     const busy = down.size > 0 && (current.max > 1 || current.moved);   // aun con dedos puestos de un pellizco
-    if (busy || performance.now() < swallowUntil) { e.stopPropagation(); e.preventDefault(); }
+    if (busy || performance.now() < swallowUntil) { e.stopPropagation(); e.preventDefault(); return; }
+    if (!isTouch()) return;   // raton: sin espera
+    // toque de un dedo: se retiene y se suelta si ningún otro dedo bajó mientras tanto
+    e.stopPropagation(); e.preventDefault();
+    const seq = gestureSeq;
+    const { target, clientX, clientY, screenX, screenY } = e;
+    setTimeout(() => {
+      if (seq !== gestureSeq || down.size || performance.now() < swallowUntil || !target.isConnected) return;
+      const again = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX, clientY, screenX, screenY });
+      released.add(again);
+      target.dispatchEvent(again);
+    }, TAP_HOLD_MS);
   }, true);
 }
 
@@ -72,21 +92,30 @@ export const canHover = matchMedia('(hover: hover)').matches;
  * Chrome en Windows cuando no detecta la pantalla al arrancar (monitor táctil conectado después) y la vista del navegador de
  * la app de escritorio (maxTouchPoints 10, 'ontouchstart' in window = false). Ahí el pellizco con dos dedos no hacía nada.
  * Este puente traduce cada dedo de pointer* a touch* sobre el mismo elemento, con la lista completa de dedos, como lo haría
- * el navegador: Mapbox (y quien escuche touch* en el mapa) recibe un pellizco normal. Donde el navegador ya entrega touch*,
- * no hace nada. ?touchBridge=1 lo fuerza y ?touchBridge=0 lo apaga.
+ * el navegador: Mapbox (y quien escuche touch* en el mapa) recibe un pellizco normal. Corre en todos los navegadores (los
+ * touch* nativos se detienen antes de Mapbox); ?touchBridge=0 lo apaga y vuelve a los nativos.
  */
 export function bridgeTouch(container) {
-  const q = location.search;
-  const forced = /(?:^|[?&])touchBridge=1(?:&|$)/.test(q);
-  if (/(?:^|[?&])touchBridge=0(?:&|$)/.test(q)) return false;
-  if (!forced && 'ontouchstart' in window) return false;   // el navegador ya manda touch*: Mapbox los recibe directo
+  if (/(?:^|[?&])touchBridge=0(?:&|$)/.test(location.search)) return false;
   if (typeof Touch !== 'function' || typeof TouchEvent !== 'function') return false;
-  const live = new Map();   // pointerId → { id, target, x, y }
-  let nextId = 0;
+  // También donde el navegador SÍ manda touch*: la pantalla del proyecto pierde dedos a media pinza igual en Chrome, y los
+  // touch* nativos llegaban a Mapbox con esos cortes. El mapa usa siempre los toques del puente (con la tolerancia de abajo)
+  // y los nativos se detienen en el contenedor antes de Mapbox: un solo camino en todos los navegadores.
+  for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+    container.addEventListener(type, (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }, { capture: true, passive: true });
+  }
+  // Dedos que la pantalla pierde un instante: medido en la pantalla del proyecto, a media pinza un dedo "se levanta" (pointerup)
+  // y vuelve a bajar en el mismo sitio decenas de ms después. Para Mapbox eso cortaba el pellizco en pedazos que no llegaban a
+  // su umbral de zoom. Con dos o más dedos, un dedo que se levanta queda GRACE_MS en espera: si baja otro dedo a menos de
+  // REJOIN_PX de donde estaba, es el mismo dedo que sigue (touchmove, no touchend + touchstart).
+  const GRACE_MS = 160, REJOIN_PX = 160;
+  const touches = new Map();     // identifier → { id, target, x, y, ghost } (incluye los dedos en espera)
+  const byPointer = new Map();   // pointerId → el mismo objeto
+  let nextId = 0, maxFingers = 0;
   const touchOf = (p) => new Touch({ identifier: p.id, target: p.target, clientX: p.x, clientY: p.y, pageX: p.x + scrollX, pageY: p.y + scrollY,
     screenX: p.sx, screenY: p.sy, radiusX: 4, radiusY: 4, force: 0.5 });
   const send = (type, changed) => {
-    const all = [...live.values()].map(touchOf);
+    const all = [...touches.values()].map(touchOf);
     const ch = touchOf(changed);
     const target = changed.target;
     const ev = new TouchEvent(type, {
@@ -98,25 +127,46 @@ export function bridgeTouch(container) {
     target.dispatchEvent(ev);
   };
   const isFinger = (e) => e.pointerType === 'touch' || e.pointerType === 'pen';
+  const move = (p, e) => {
+    if (p.x === e.clientX && p.y === e.clientY) return;
+    p.x = e.clientX; p.y = e.clientY; p.sx = e.screenX; p.sy = e.screenY;
+    send('touchmove', p);
+  };
+  const finish = (p, type) => {
+    p.ghost = 0;
+    send(type, p);
+    touches.delete(p.id);
+    if (!touches.size) maxFingers = 0;
+  };
   container.addEventListener('pointerdown', (e) => {
-    if (!isFinger(e) || live.has(e.pointerId)) return;
-    const p = { id: nextId++ % 1e6, target: e.target, x: e.clientX, y: e.clientY, sx: e.screenX, sy: e.screenY };
-    live.set(e.pointerId, p);
+    if (!isFinger(e) || byPointer.has(e.pointerId)) return;
+    // ¿es un dedo en espera que vuelve?
+    for (const g of touches.values()) {
+      if (!g.ghost || Math.hypot(g.x - e.clientX, g.y - e.clientY) > REJOIN_PX) continue;
+      clearTimeout(g.ghost); g.ghost = 0;
+      byPointer.set(e.pointerId, g);
+      move(g, e);
+      return;
+    }
+    const p = { id: nextId++ % 1e6, target: e.target, x: e.clientX, y: e.clientY, sx: e.screenX, sy: e.screenY, ghost: 0 };
+    touches.set(p.id, p);
+    byPointer.set(e.pointerId, p);
+    maxFingers = Math.max(maxFingers, touches.size);
     send('touchstart', p);
   }, true);
   // pointermove/up en window: el dedo puede salir del lienzo (sobre la ficha) y el gesto sigue siendo del mapa
   addEventListener('pointermove', (e) => {
-    const p = live.get(e.pointerId);
-    if (!p || (p.x === e.clientX && p.y === e.clientY)) return;
-    p.x = e.clientX; p.y = e.clientY; p.sx = e.screenX; p.sy = e.screenY;
-    send('touchmove', p);
+    const p = byPointer.get(e.pointerId);
+    if (p) move(p, e);
   }, true);
   const end = (type) => (e) => {
-    const p = live.get(e.pointerId);
+    const p = byPointer.get(e.pointerId);
     if (!p) return;
+    byPointer.delete(e.pointerId);
     p.x = e.clientX; p.y = e.clientY;
-    send(type, p);
-    live.delete(e.pointerId);
+    // en un gesto de varios dedos, el que se levanta espera por si la pantalla solo lo perdió un instante
+    if (type === 'touchend' && maxFingers > 1) { p.ghost = setTimeout(() => finish(p, 'touchend'), GRACE_MS); return; }
+    finish(p, type);
   };
   addEventListener('pointerup', end('touchend'), true);
   addEventListener('pointercancel', end('touchcancel'), true);
