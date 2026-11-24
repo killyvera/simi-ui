@@ -111,17 +111,22 @@ export const canHover = matchMedia('(hover: hover)').matches;
  * Chrome en Windows cuando no detecta la pantalla al arrancar (monitor táctil conectado después) y la vista del navegador de
  * la app de escritorio (maxTouchPoints 10, 'ontouchstart' in window = false). Ahí el pellizco con dos dedos no hacía nada.
  * Este puente traduce cada dedo de pointer* a touch* sobre el mismo elemento, con la lista completa de dedos, como lo haría
- * el navegador: Mapbox (y quien escuche touch* en el mapa) recibe un pellizco normal. Corre en todos los navegadores (los
- * touch* nativos se detienen antes de Mapbox); ?touchBridge=0 lo apaga y vuelve a los nativos.
+ * el navegador: Mapbox (y quien escuche touch* en el mapa) recibe un pellizco normal. Solo corre si el navegador no manda
+ * touch*; ?touchBridge=1 lo fuerza y ?touchBridge=0 lo apaga.
  */
 export function bridgeTouch(container) {
-  if (/(?:^|[?&])touchBridge=0(?:&|$)/.test(location.search)) return false;
+  const q = location.search;
+  if (/(?:^|[?&])touchBridge=0(?:&|$)/.test(q)) return false;
+  // Solo donde el navegador NO manda touch*. Donde sí (Chrome con la pantalla detectada), Mapbox usa los nativos: probado en
+  // la pantalla del proyecto, el puente encima de ellos dejaba el mapa quieto desde el segundo arrastre. ?touchBridge=1 lo
+  // fuerza (y entonces detiene los nativos antes de Mapbox para no duplicar dedos).
+  const forced = /(?:^|[?&])touchBridge=1(?:&|$)/.test(q);
+  if (!forced && 'ontouchstart' in window) return false;
   if (typeof Touch !== 'function' || typeof TouchEvent !== 'function') return false;
-  // También donde el navegador SÍ manda touch*: la pantalla del proyecto pierde dedos a media pinza igual en Chrome, y los
-  // touch* nativos llegaban a Mapbox con esos cortes. El mapa usa siempre los toques del puente (con la tolerancia de abajo)
-  // y los nativos se detienen en el contenedor antes de Mapbox: un solo camino en todos los navegadores.
-  for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
-    container.addEventListener(type, (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }, { capture: true, passive: true });
+  if ('ontouchstart' in window) {
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+      container.addEventListener(type, (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }, { capture: true, passive: true });
+    }
   }
   // Dedos que la pantalla pierde un instante: medido en la pantalla del proyecto, a media pinza un dedo "se levanta" (pointerup)
   // y vuelve a bajar en el mismo sitio decenas de ms después (también con un solo dedo apoyado). Para Mapbox eso cortaba el
