@@ -9,7 +9,7 @@ import { openBuscador, closeBuscador, buscadorAbierto, buscadorApi, municipioDe 
 const setLupa = (on) => document.querySelector('.ent-search')?.classList.toggle('on', on);
 import { bindEntidadHooks, selectEntidadByNombre, clearEntidadSelection, createEntidadCard, focusUnidad, frameEntidadSel, hideEntidades, paintCountryFill, loadEntidadesLayer, revealEntidades, setEntidadesCountry, setEntidadesView } from './map-entidades.js';
 import { createOutlineGlow } from './map-glow.js';
-import { trackPointer } from './map-touch.js';
+import { trackPointer, touchDebug, bridgeTouch } from './map-touch.js';
 import { setProteccionSelected } from './map-proteccion.js';
 import { setCompetenciaView } from './map-competencia.js';
 import { createCountryPicker } from './map-countries.js';
@@ -1135,6 +1135,7 @@ export async function openGlobe(onClose) {
     });
     document.body.appendChild(globe);
     trackPointer(globe);   // dedo o raton: las consultas al mapa y las inclinaciones lo miran (map-touch.js)
+    touchDebug(globe, () => mapInstance);   // ?touchDebug=1: recuadro con los dedos, los toques y el zoom
     if (globeActive) requestAnimationFrame(() => { if (globe) { globe.classList.add('on'); entCard?.sync(); } });
     // cerrar el mapa: boton de la ficha de nivel pais (ventas o ExE); las fichas solo lo muestran en ese nivel
     globe.addEventListener('click', (e) => { if (e.target.closest?.('.ent-close, .globe-x')) closeGlobe(); });
@@ -1151,6 +1152,8 @@ export async function openGlobe(onClose) {
       dragRotate: false, touchPitch: false, pitchWithRotate: false,
     });
     mapInstance.touchZoomRotate.disableRotation();
+    // navegadores táctiles sin eventos touch* (solo pointer*): Mapbox no vería el pellizco; el puente se los traduce (map-touch.js)
+    if (bridgeTouch(mapInstance.getCanvasContainer())) console.info('[simi-map] puente táctil: pointer → touch (el navegador no entrega touch*)');
     bindMapTheme(mapInstance);   // al cambiar de modo o tema: estilo propio, niebla y etiquetas (espera si el estilo aún carga)
     countryGlow = createOutlineGlow(mapInstance, outlineUrl());
     // el brillo del contorno sigue la colorimetría de cumplimiento del país enfocado (paintCountryFill la publica)
