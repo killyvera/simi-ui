@@ -127,7 +127,7 @@ export function bridgeTouch(container) {
   // y vuelve a bajar en el mismo sitio decenas de ms después (también con un solo dedo apoyado). Para Mapbox eso cortaba el
   // arrastre y el pellizco en pedazos que no llegaban a su umbral de zoom. Un dedo que se levanta queda GRACE_MS en espera:
   // si baja otro a menos de REJOIN_PX de donde estaba, es el mismo dedo que sigue (touchmove, no touchend + touchstart).
-  const GRACE_MS = 200, REJOIN_PX = 140;
+  const GRACE_MS = 150, REJOIN_PX = 110;
   const touches = new Map();     // identifier → { id, target, x, y, ghost } (incluye los dedos en espera)
   const byPointer = new Map();   // pointerId → el mismo objeto
   let nextId = 0;
@@ -157,7 +157,10 @@ export function bridgeTouch(container) {
     touches.delete(p.id);
   };
   container.addEventListener('pointerdown', (e) => {
-    if (!isFinger(e) || byPointer.has(e.pointerId)) return;
+    if (!isFinger(e)) return;
+    // mismo pointerId aún abierto (su pointerup se perdió): se cierra antes, si no Mapbox vería un dedo de más para siempre
+    const stale = byPointer.get(e.pointerId);
+    if (stale) { byPointer.delete(e.pointerId); clearTimeout(stale.ghost); finish(stale, 'touchend'); }
     // ¿es un dedo en espera que vuelve?
     for (const g of touches.values()) {
       if (!g.ghost || Math.hypot(g.x - e.clientX, g.y - e.clientY) > REJOIN_PX) continue;
@@ -166,6 +169,9 @@ export function bridgeTouch(container) {
       move(g, e);
       return;
     }
+    // un dedo nuevo que no retoma a ninguno: los que esperaban ya no vuelven. Se cierran antes de empezar este; si no, Mapbox
+    // veía dos dedos (el fantasma y el nuevo), lo tomaba como pellizco y el segundo arrastre seguido no movía el mapa
+    for (const g of [...touches.values()]) if (g.ghost) { clearTimeout(g.ghost); finish(g, 'touchend'); }
     const p = { id: nextId++ % 1e6, target: e.target, x: e.clientX, y: e.clientY, sx: e.screenX, sy: e.screenY, ghost: 0 };
     touches.set(p.id, p);
     byPointer.set(e.pointerId, p);
