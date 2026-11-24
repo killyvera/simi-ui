@@ -22,6 +22,7 @@ const GENERICAS = new Set([
 /** Clave fonética de una palabra en español de México (seseo y yeísmo): suena igual → misma clave. */
 export function fonetica(palabra) {
   return normaliza(palabra).replace(/ /g, '')
+    .replace(/ph/g, 'f').replace(/th/g, 't').replace(/ck/g, 'k')   // grafías del inglés (pharma, martha, erick)
     .replace(/ch/g, 'X').replace(/sh/g, 's').replace(/ll/g, 'y')
     .replace(/qu(?=[ei])/g, 'k').replace(/q/g, 'k')
     .replace(/c(?=[ei])/g, 's').replace(/c/g, 'k').replace(/z/g, 's')

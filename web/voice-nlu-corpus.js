@@ -123,3 +123,43 @@ export const FILLER = [
   'estado', 'municipio', 'ciudad', 'país', 'pais', 'mapa', 'región', 'region', 'departamento', 'provincia', 'comuna', 'alcaldía', 'alcaldia',
   'drogueria', 'droguería', 'droguerias', 'tienda', 'la', 'número',
 ];
+
+// ---------------------------------------------------------------- léxico hablado (voice-lexicon.js)
+// Cómo se DICEN los nombres de los datos. voice-lexicon.js arma con esto las formas habladas de cada razón social, contacto,
+// unidad, ciudad y municipio. Para corregir un nombre que Simi no entiende, se agrega aquí su forma; no hay que tocar el código.
+
+/** Estado abreviado al final del nombre de una unidad ("74229-MERIDA 81, YUC"). Solo se expande en esa posición. */
+export const ESTADO_ABREV = {
+  AGS: 'aguascalientes', BC: 'baja california', BCS: 'baja california sur', CMP: 'campeche', CHS: 'chiapas', CHI: 'chihuahua',
+  COA: 'coahuila', COL: 'colima', DGO: 'durango', GTO: 'guanajuato', GRO: 'guerrero', HGO: 'hidalgo', JAL: 'jalisco',
+  MEX: 'estado de mexico', MCH: 'michoacan', MICH: 'michoacan', MOR: 'morelos', NAY: 'nayarit', NL: 'nuevo leon', OAX: 'oaxaca',
+  PUE: 'puebla', QRO: 'queretaro', QR: 'quintana roo', SLP: 'san luis potosi', SIN: 'sinaloa', SON: 'sonora', TAB: 'tabasco',
+  TMS: 'tamaulipas', TLX: 'tlaxcala', VER: 'veracruz', YUC: 'yucatan', ZAC: 'zacatecas', CDMX: 'ciudad de mexico',
+  'G.A.M.': 'gustavo a madero', GAM: 'gustavo a madero', NEZA: 'nezahualcoyotl', 'B.C.': 'baja california', 'N.L.': 'nuevo leon',
+  'S.L.P.': 'san luis potosi',
+};
+
+/** Abreviaturas en cualquier parte de un nombre (con su punto, como vienen en los datos) → cómo se dicen. */
+export const ABREVIATURAS = {
+  'g.a.m.': 'gustavo a madero', 'a. obregon': 'alvaro obregon', 'v. carranza': 'venustiano carranza', 'b.j.': 'benito juarez',
+  'cd.': 'ciudad', 'av.': 'avenida', 'sta.': 'santa', 'sto.': 'santo', 'gral.': 'general', 'prof.': 'profesor', 'dr.': 'doctor',
+  'clzd.': 'calzada', 'hda.': 'hacienda', 'secc.': 'seccion', '2da.': 'segunda', '1ra.': 'primera', '3ra.': 'tercera',
+  'pte.': 'poniente', 'ote.': 'oriente', 'nte.': 'norte', 'u.h.': 'unidad habitacional', 'u.h': 'unidad habitacional',
+  'ma.': 'maria', 'fco.': 'francisco', 'sta': 'santa', 'cd': 'ciudad', 'h&h': 'hache y hache', 'ver.': 'veracruz',
+  'mex.': 'mexico', 'mich.': 'michoacan', 'hgo.': 'hidalgo', 'n.l.': 'nuevo leon', 's.l.p.': 'san luis potosi', 'b.c.': 'baja california',
+};
+
+/** Palabras extranjeras (o escritas a la inglesa) → como las escribe el dictado en español. */
+export const EXTRANJERAS = {
+  pharma: 'farma', mall: 'mol', business: 'bisnes', murphy: 'morfi', kennedy: 'kenedi', jimmy: 'yimi', nelly: 'neli', ammy: 'ami',
+  mery: 'meri', freddy: 'fredi', fredy: 'fredi', jenny: 'yeni', nancy: 'nansi', cynthia: 'sintia', jackeline: 'yaquelin',
+  jonathan: 'yonatan', sanity: 'saniti', hank: 'jank', erick: 'erik', martha: 'marta', esther: 'ester', mathias: 'matias',
+  elizabeth: 'elisabet', lizbeth: 'lisbet', yessenia: 'yesenia', vanessa: 'vanesa', rossana: 'rosana', karla: 'carla',
+  erika: 'erica', mark: 'marc', franklin: 'franklin', aidee: 'aide', center: 'center', plaza: 'plaza', store: 'stor',
+};
+
+/** Formas extra a mano para nombres concretos (nombre como viene en los datos → cómo lo dice la gente). */
+export const ALIAS_NOMBRES = {
+  'FARMACIAS SIHAMO, S.A. DE C.V.': ['si amo'],
+  'FARMACIAS DEL DR. SIMI': ['doctor simi'],
+};

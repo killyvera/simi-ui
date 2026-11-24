@@ -1,0 +1,11 @@
+{
+  "name": "simi-nlu-train",
+  "private": true,
+  "description": "Pre-entrena NLP.js del control del mapa por voz (scripts/nlu-train.mjs). Misma versión que carga el navegador (voice-nlu.js NLP_VERSION).",
+  "type": "module",
+  "dependencies": {
+    "@nlpjs/core": "4.26.1",
+    "@nlpjs/nlp": "4.26.1",
+    "@nlpjs/lang-es": "4.26.1"
+  }
+}

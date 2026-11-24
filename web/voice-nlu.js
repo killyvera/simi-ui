@@ -17,10 +17,12 @@
 //   4. Simi responde con frases armadas de trozos pregrabados ("Te muestro" + "el estado de" + "Morelos", voice-clips.js).
 // Prueba en la consola: simiNlu('muéstrame jalisco') → lo que entendió, sin mover el mapa; con el mapa abierto,
 // simiMapa('muéstrame jalisco') la ejecuta como si se dictara.
-import { INTENTS, ESTADO_ALIAS, PAIS_ALIAS, FILLER } from './voice-nlu-corpus.js';
+import { FILLER } from './voice-nlu-corpus.js';
+import { NLP_VERSION, enseñar, huella, estadosDe } from './voice-nlu-train.js';
 import { getJson } from './assets.js';
 import { buscar, catalogo } from './map-buscador.js';
 import { consulta, similitud } from './voice-fuzzy.js';
+import { crearLexico, formasHabladas } from './voice-lexicon.js';
 import { mapControl } from './stage.js';
 import { unidadesDeGlobo } from './map-unidades.js';
 import { sayWithClip, preloadClips, stopClip } from './voice-clips.js';
@@ -29,12 +31,11 @@ import {
   PAISES_HABLADOS,
 } from './voice-speech.js';
 
-const NLP_VERSION = '4.26.1';
 const nlpModule = (name) => import(`https://cdn.jsdelivr.net/npm/@nlpjs/${name}@${NLP_VERSION}/+esm`);
+const PREENTRENADO = true;   // false: entrena siempre en el navegador, como antes
 const MIN_SCORE = 0.6;   // por debajo, no es una orden del mapa
 
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-const titleCase = (s) => String(s).toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 const FILLER_SET = new Set(FILLER.map(norm));
 
 let modelP = null;
@@ -56,26 +57,19 @@ async function train() {
   const nlp = container.get('nlp');
   nlp.settings.autoSave = false;
   nlp.addLanguage('es');
-  // el nombre concreto no se entrena (%lugar% se quita): la intención la dan los verbos y las palabras clave
-  for (const [intent, phrases] of Object.entries(INTENTS)) {
-    for (const p of phrases) nlp.addDocument('es', p.replace(/%lugar%/g, ' ').replace(/\s+/g, ' ').trim(), intent);
+  const estados = estadosDe(ent);   // nombre del estado (datos) → iso de su país
+  // modelo pre-entrenado en Node (scripts/nlu-train.mjs): si corresponde a este corpus y estos datos, solo se carga
+  let pre = null;
+  if (PREENTRENADO) pre = await fetch('/voice/nlu-model.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (pre && pre.version === NLP_VERSION && pre.huella === huella(ent, paises)) {
+    nlp.import(JSON.stringify(pre.model));
+    console.info(`[simi-nlu] NLP.js ${NLP_VERSION} pre-entrenado, cargado en ${(performance.now() - t0).toFixed(0)} ms (con descarga)`);
+  } else {
+    if (pre) console.info('[simi-nlu] el modelo pre-entrenado no corresponde al corpus actual: entreno aquí (node scripts/nlu-train.mjs lo actualiza)');
+    enseñar(nlp, ent, paises);
+    await nlp.train();
+    console.info(`[simi-nlu] NLP.js ${NLP_VERSION} entrenado en ${(performance.now() - t0).toFixed(0)} ms (con descarga)`);
   }
-  const estados = new Map();   // nombre del estado (datos) → iso de su país
-  for (const f of ent.features) {
-    const { nombre, iso } = f.properties;
-    estados.set(nombre, iso);
-    // como se escribe y como se dice: "IV DE COQUIMBO" también es "Coquimbo"; "QUERETARO", "Querétaro"
-    const hablado = entidadHablada(nombre).nombre;
-    const core = nombre.replace(/^[IVXL]+\s+(DE\s+|DEL\s+|LA\s+)?/, '');
-    const texts = new Set([nombre, titleCase(nombre), norm(nombre), titleCase(core), norm(core), hablado, norm(hablado), ...(ESTADO_ALIAS[nombre] || [])]);
-    nlp.addNerRuleOptionTexts('es', 'estado', nombre, [...texts].filter((t) => t.length > 1));
-  }
-  for (const p of paises) {
-    const hablado = PAISES_HABLADOS[p.iso] || p.name;
-    nlp.addNerRuleOptionTexts('es', 'pais', p.iso, [...new Set([p.name, norm(p.name), hablado, norm(hablado), ...(PAIS_ALIAS[p.iso] || [])])]);
-  }
-  await nlp.train();
-  console.info(`[simi-nlu] NLP.js ${NLP_VERSION} entrenado en ${(performance.now() - t0).toFixed(0)} ms (con descarga)`);
   return { nlp, estados };
 }
 
@@ -122,10 +116,16 @@ export async function understand(text) {
   const ePais = found.find((e) => e.entity === 'pais');
   let intent = res.score >= MIN_SCORE ? res.intent : 'None';
   const slot = slotText(dictado);
-  // una clave cuenta si se pidió una unidad, o si es todo lo que se dijo ("muéstrame la 473")
+  // una clave cuenta si es todo lo que se nombró ("muéstrame la 473", "la unidad número 473") o si lleva letras y cifras
+  // ("fc0411"). Con más nombre alrededor ("la unidad mérida 81") el número es parte del nombre: queda como claveSuelta, que
+  // solo se usa si el nombre no se encuentra.
   const k = claveEnTexto(slot);
-  const pideUnidad = /\b(unidad|sucursal|farmacia|drogueria|tienda|numero|clave)\b/.test(dictado);
-  const clave = k && (pideUnidad || slot === k || /[a-z]/.test(k)) ? k : '';
+  const clave = k && (slot === k || (/[a-z]/.test(k) && /\d/.test(k))) ? k : '';
+  // lo nombrado SIN quitar "ciudad" ni artículos internos: "ciudad obregón", "ciudad del carmen" son nombres completos
+  const ws = dictado.split(' ').filter(Boolean);
+  let i0 = 0;
+  while (i0 < ws.length && FILLER_SET.has(ws[i0]) && ws[i0] !== 'ciudad') i0++;
+  const slotLargo = ws.slice(i0).join(' ');
   // "muéstrame jalisco" con poca confianza: un lugar o una unidad tras un verbo de mostrar sigue siendo una orden
   if (intent === 'None' && (eEstado || ePais || clave) && /\b(muestra|ensena|lleva|ve|vamos|ver|abre|busca|pon|ubica|donde)/.test(dictado)) intent = 'mapa.mostrar';
   intent = hintIntent(dictado, intent);
@@ -137,7 +137,7 @@ export async function understand(text) {
   return {
     text: clean, dictado, intent, score: +res.score.toFixed(3),
     estado: eEstado?.option || '', estadoIso: eEstado ? estados.get(eEstado.option) : '', pais: ePais?.option || '',
-    clave, slot, resto,
+    clave, claveSuelta: clave ? '' : k, slot, slotLargo, resto,
   };
 }
 
@@ -171,44 +171,74 @@ function paisDeFila(title, doc) {
   return doc?.props?.pais || '';
 }
 
-// Cómo se elige el nombre dicho entre los datos. true: top por parecido escrito y fonético (voice-fuzzy.js). false: como antes,
-// el orden del buscador (Fuse + Levenshtein, map-buscador.js buscar) con matchScore; ahí todo lo aproximado empataba en 1 y
-// ganaba el nombre más corto, por eso "shiamo" no llegaba a SIHAMO.
+// Cómo se elige el nombre dicho entre los datos. true: léxico hablado (voice-lexicon.js) y top por parecido escrito y fonético
+// (voice-fuzzy.js). false: como antes, el orden del buscador (Fuse + Levenshtein, map-buscador.js buscar) con matchScore; ahí todo
+// lo aproximado empataba en 1 y ganaba el nombre más corto, por eso "shiamo" no llegaba a SIHAMO.
 const BUSQUEDA_FONETICA = true;
 const MIN_SIM = 0.72;          // parecido mínimo (0..1) para aceptar un candidato cuando se busca en varias secciones
 const MIN_SIM_SECCION = 0.62;  // … cuando se pidió una sección concreta ("razón social …", "contacto …", "unidad …")
+const EMPATE = 0.02;           // candidatos de la misma sección a menos de esto del mejor: se pregunta cuál
 const TOP = 5;
 
+let lexicoP = null;
+/** Léxico hablado de todo lo que se puede pedir (se arma una vez, ~0.2 s, al abrir el micrófono del mapa). */
+export function lexico() {
+  if (!lexicoP) lexicoP = catalogo().then(crearLexico).catch((e) => { lexicoP = null; throw e; });
+  return lexicoP;
+}
+
 /**
- * La mejor fila para lo dicho, solo del país `iso`, en las secciones dadas (en orden de preferencia). La fila trae
- * sim (0..1), score (= sim × 4, la escala de antes) y top: los mejores candidatos, para ver en la consola qué compitió.
+ * La mejor fila para lo dicho, solo del país `iso`, en las secciones dadas (en orden de preferencia). En este orden:
+ *   1. una forma hablada idéntica del léxico ("si amo" → FARMACIAS SIHAMO; "maria vallejo" → MA. LUISA VALLEJO RAMIREZ)
+ *   2. una forma que suena igual ("lujoza" → GRUPO LUJOSA)
+ *   3. el parecido escrito y fonético con todas las formas (voice-fuzzy.js)
+ * La fila trae sim (0..1), score (= sim × 4, la escala de antes), como (exacto | sonido | parecido), top (los mejores
+ * candidatos, para la consola) y, si varios de la misma sección empatan, opciones: todas las filas empatadas (Benito Juárez
+ * está en 7 estados). Con un estado abierto en el mapa (ent) gana el de ese estado sin preguntar.
  */
-async function resolve(slot, sections, iso) {
+async function resolve(slot, sections, iso, ent = '', largo = '') {
   if (!BUSQUEDA_FONETICA) return resolveFuse(slot, sections, iso);
   if (!slot || slot.length < 2) return null;
-  const cat = await catalogo();
+  const lex = await lexico();
   const q = consulta(slot);
-  const top = [];
-  sections.forEach((title, rank) => {
-    for (const it of cat.get(title) || []) {
-      const p = paisDeFila(title, it.doc);
-      if (iso && p && p !== iso) continue;   // solo el país activo
-      const sim = similitud(q, it.label);
-      if (sim < 0.5) continue;
-      const orden = sim - rank * 0.01;       // empate: gana la sección preferida
-      if (top.length < TOP || orden > top[top.length - 1].orden) {
-        top.push({ orden, sim, section: title, label: it.label, doc: it.doc, field: it.field });
-        top.sort((a, b) => b.orden - a.orden || a.label.length - b.label.length);
-        if (top.length > TOP) top.pop();
-      }
+  const rankDe = (f) => {
+    const rank = sections.indexOf(f.row.section);
+    if (rank < 0) return -1;
+    const p = paisDeFila(f.row.section, f.row.doc);
+    return iso && p && p !== iso ? -1 : rank;   // solo el país activo
+  };
+  let cands = [];
+  const de = (lista, sim, como) => { for (const f of lista || []) { const rank = rankDe(f); if (rank >= 0) cands.push({ f, rank, sim, como }); } };
+  // el nombre completo como se dijo primero ("ciudad obregon"), luego sin palabras de relleno
+  if (largo && largo !== slot) de(lex.exacto.get(consulta(largo).junto), 1, 'exacto');
+  if (!cands.length) de(lex.exacto.get(q.junto), 1, 'exacto');
+  if (!cands.length) de(lex.fon.get(q.fon), 0.97, 'sonido');
+  if (!cands.length) {
+    for (const f of lex.filas) {
+      const rank = rankDe(f);
+      if (rank < 0) continue;
+      let sim = 0;
+      for (const forma of f.formas) { const s = similitud(q, forma); if (s > sim) sim = s; }
+      if (sim >= 0.5) cands.push({ f, rank, sim, como: 'parecido' });
     }
-  });
-  const best = top[0];
-  console.info('[simi-nlu] candidatos para "' + slot + '":', top.map((c) => `${c.section} ${c.label} ${c.sim.toFixed(2)}`));
+  }
+  const orden = (c) => c.sim - c.rank * 0.01;   // empate entre secciones: gana la preferida
+  cands.sort((a, b) => orden(b) - orden(a) || a.f.row.label.length - b.f.row.label.length);
+  cands = cands.filter((c, i) => cands.findIndex((d) => d.f === c.f) === i);
+  const best = cands[0];
+  console.info(`[simi-nlu] candidatos para "${slot}" (${best?.como || 'nada'}):`, cands.slice(0, TOP).map((c) => `${c.f.row.section} ${c.f.row.label} ${c.sim.toFixed(2)}`));
   if (!best || best.sim < (sections.length === 1 ? MIN_SIM_SECCION : MIN_SIM)) return null;
+  let empatados = cands.filter((c) => c.rank === best.rank && best.sim - c.sim <= EMPATE).map((c) => c.f.row);
+  // el estado abierto desempata solo lugares (un contacto o una razón social tiene unidades en varios estados)
+  if (empatados.length > 1 && ent && ['MUNICIPIOS', 'CIUDADES'].includes(empatados[0].section)) {
+    const delEstado = empatados.filter((r) => norm(r.doc?.ent || r.doc?.props?.estado || '') === norm(ent));
+    if (delEstado.length === 1) empatados = delEstado;
+  }
+  const fila = empatados.length > 1 ? empatados[0] : best.f.row;
   return {
-    section: best.section, label: best.label, doc: best.doc, field: best.field, sim: best.sim, score: best.sim * 4,
-    top: top.map((c) => ({ section: c.section, label: c.label, sim: +c.sim.toFixed(3) })),
+    section: fila.section, label: fila.label, doc: fila.doc, field: fila.field, sim: best.sim, score: best.sim * 4, como: best.como,
+    top: cands.slice(0, TOP).map((c) => ({ section: c.f.row.section, label: c.f.row.label, sim: +c.sim.toFixed(3) })),
+    ...(empatados.length > 1 ? { opciones: empatados } : {}),
   };
 }
 
@@ -262,17 +292,39 @@ function unidadPorClave(clave, iso) {
 const R = (reply, extra) => ({ reply, ...extra });
 
 /**
- * Ejecuta una orden del mapa. Devuelve { reply, clip | voz } para que Simi lo diga, o null si no es una orden del mapa.
- *   clip  id de una frase pregrabada completa (web/voice/frases, voice-clips.js)
- *   voz   trozos a concatenar ("Te muestro", "el estado de", "Morelos")
+ * Ejecuta una orden del mapa. Devuelve { reply, clip | voz, pregunta? } para que Simi lo diga, o null si no es una orden del
+ * mapa. `input`: lo dictado, o la lista de interpretaciones del dictado (hasta 5, la más probable primero): se ejecuta la que
+ * mejor corresponde a algo de los datos ("si amo" gana a "sí, amo" si es la que encuentra una razón social).
+ *   clip      id de una frase pregrabada completa (web/voice/frases, voice-clips.js)
+ *   voz       trozos a concatenar ("Te muestro", "el estado de", "Morelos")
+ *   pregunta  true: Simi preguntó cuál de varios (empate); la siguiente frase puede ser solo la respuesta ("la segunda",
+ *             "Quintana Roo", "Vallejo").
  * host: { closeMap() } cierra el mapa ("cierra el mapa"). Con el mapa cerrado no hace nada (null).
  */
-export async function mapCommand(text, host = {}) {
+export async function mapCommand(input, host = {}) {
   if (!mapControl.isOpen()) return null;   // solo en la sección del mapa
-  let u;
-  try { u = await understand(text); } catch (e) { console.warn('[simi-nlu] sin NLP.js', e); return null; }
-  if (!u.intent.startsWith('mapa.')) return null;
-  console.info('[simi-nlu]', u);
+  const alts = (Array.isArray(input) ? input : [input]).map((t) => String(t ?? '').trim()).filter(Boolean).slice(0, 5);
+  if (!alts.length) return null;
+  const iso = mapControl.focusIso();
+  // ¿responde a la pregunta de antes?
+  if (pendiente && Date.now() - pendiente.t < PENDIENTE_MS) {
+    const row = respuestaAPendiente(alts);
+    if (row) { pendiente = null; return irA(row); }
+  }
+  let best = null;
+  for (const [i, text] of alts.entries()) {
+    let u;
+    try { u = await understand(text); } catch (e) { console.warn('[simi-nlu] sin NLP.js', e); return null; }
+    if (!u.intent.startsWith('mapa.')) continue;
+    const row = FILA_INTENTS.has(u.intent) ? await elegir(u, iso) : null;
+    const conf = (FILA_INTENTS.has(u.intent) ? (row ? row.sim ?? 1 : 0) : 1) - i * 0.005;   // empate: la más probable del dictado
+    if (!best || conf > best.conf) best = { u, row, conf };
+    if (conf >= 0.97) break;
+  }
+  if (!best) return null;
+  pendiente = null;
+  const { u, row } = best;
+  console.info('[simi-nlu]', u, row);
   if (u.intent === 'mapa.cerrar') { host.closeMap?.(); return R('[feliz] Listo, cerré el mapa.', { clip: 'mapa_cerrado' }); }
   if (u.intent === 'mapa.abrir') return R('[feliz] Ya estamos en el mapa. Pídeme un estado, un municipio o una unidad.', { clip: 'ya_en_mapa' });
   if (!(await mapControl.ready())) return R('[triste] El mapa no terminó de cargar. Intenta otra vez.', { clip: 'no_cargo' });
@@ -285,31 +337,89 @@ export async function mapCommand(text, host = {}) {
       return mapControl.closeSearch() ? R('[feliz] Listo, quité la búsqueda.', { clip: 'busqueda_quitada' }) : R('[neutro] No hay ninguna búsqueda abierta.', { clip: 'sin_busqueda' });
     default: break;
   }
-  const iso = mapControl.focusIso();
-  const row = await elegir(u, iso);
   if (!row) {
     const dicho = u.clave ? 'la unidad ' + u.clave.toUpperCase() : (u.slot || u.text);
     return R(`[pensativo] No encontré ${dicho} en ${PAISES_HABLADOS[iso] || 'el mapa'}. ¿Me lo dices de otra forma?`, { clip: 'no_encontre' });
   }
+  if (row.opciones) return preguntar(row.opciones);
+  return irA(row);
+}
+const FILA_INTENTS = new Set(['mapa.mostrar', 'mapa.unidad', 'mapa.agrupar_razon', 'mapa.agrupar_contacto']);
+
+async function irA(row) {
+  if (!(await mapControl.ready())) return R('[triste] El mapa no terminó de cargar. Intenta otra vez.', { clip: 'no_cargo' });
   const ok = await mapControl.pick(row);
   if (!ok) return R('[triste] No pude llevarte ahí.', { clip: 'no_pude' });
   return respuesta(row);
+}
+
+// ---- empates: Simi pregunta cuál ----
+const PENDIENTE_MS = 45000;   // la pregunta vale este tiempo
+let pendiente = null;         // { opciones: [fila], t }
+const PLURAL = { MUNICIPIOS: 'municipios', CIUDADES: 'ciudades', UNIDADES: 'unidades', CONTACTOS: 'contactos', 'RAZON SOCIAL': 'razones sociales', DIRECCIONES: 'direcciones', ESTADOS: 'estados' };
+/** Cómo se distingue una opción al decirla: el nombre y, si es municipio, su estado. */
+const textoOpcion = (r) => {
+  const n = r.section === 'UNIDADES' ? nombreUnidad(r.label, r.doc?.props?.cve) : nombreBonito(r.label).replace(/[.,\s]+$/, '');
+  return r.section === 'MUNICIPIOS' && r.doc?.ent ? `${n}, ${entidadHablada(r.doc.ent).nombre}` : n;
+};
+const listaY = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' o ' + xs[xs.length - 1] : xs[0] || '');
+
+/** Varias filas empatan: Simi pregunta y guarda las opciones para la siguiente frase. */
+function preguntar(opciones) {
+  pendiente = { opciones, t: Date.now() };
+  const sec = opciones[0].section;
+  const mismoNombre = opciones.every((r) => norm(r.label) === norm(opciones[0].label));
+  if (sec === 'MUNICIPIOS' && mismoNombre) {
+    const estados = opciones.map((r) => entidadHablada(r.doc?.ent || '').nombre).filter(Boolean);
+    const lista = estados.length <= 4 ? ` ${listaY(estados)}.` : '';
+    return R(`[pensativo] Hay ${opciones.length} municipios que se llaman ${nombreBonito(opciones[0].label)}. ¿De qué estado?${lista}`, { clip: 'de_que_estado', pregunta: true });
+  }
+  if (opciones.length <= 3) {
+    return R(`[pensativo] Encontré ${listaY(opciones.map(textoOpcion))}. ¿Cuál quieres?`, { clip: 'cual_quieres', pregunta: true });
+  }
+  const pista = sec === 'CONTACTOS' ? ' por ejemplo el apellido' : sec === 'UNIDADES' ? ' por ejemplo el número o la colonia' : '';
+  return R(`[pensativo] Encontré ${opciones.length} ${PLURAL[sec] || 'resultados'} con ese nombre. Dime un poco más,${pista}.`, { clip: 'dime_mas', pregunta: true });
+}
+
+const ORDINAL = [/\b(primer[oa]?|uno|una|1)\b/, /\b(segund[oa]|dos|2)\b/, /\b(tercer[oa]?|tres|3)\b/, /\b(cuart[oa]|cuatro|4)\b/];
+/** La opción que eligió la respuesta ("la segunda", "la de Quintana Roo", "Vallejo"), o null si no responde a la pregunta. */
+function respuestaAPendiente(alts) {
+  const { opciones } = pendiente;
+  for (const t of alts) {
+    const d = normalizarDictado(t);
+    if (/\bultim[oa]\b/.test(d)) return opciones[opciones.length - 1];
+    const k = ORDINAL.findIndex((re) => re.test(d));
+    if (k >= 0 && k < opciones.length && d.split(' ').length <= 4) return opciones[k];
+    const slot = slotText(d);
+    if (!slot) continue;
+    const q = consulta(slot);
+    const sims = opciones.map((r) => {
+      const formas = [...formasHabladas(r.section, r.label, r.doc?.props?.cve || r.doc?.cve), textoOpcion(r)];
+      if (r.doc?.ent) formas.push(r.doc.ent, entidadHablada(r.doc.ent).nombre);
+      if (r.doc?.props?.estado) formas.push(r.doc.props.estado);
+      return Math.max(...formas.map((f) => similitud(q, f)));
+    });
+    const max = Math.max(...sims);
+    const cuantos = sims.filter((s) => s >= max - 0.03).length;
+    if (max >= 0.75 && cuantos === 1) return opciones[sims.indexOf(max)];
+  }
+  return null;
 }
 
 /** Qué fila del mapa corresponde a lo entendido (ver el orden arriba). */
 async function elegir(u, iso) {
   if (u.clave && (u.intent === 'mapa.unidad' || u.intent === 'mapa.mostrar')) {
     const byKey = unidadPorClave(u.clave, iso);
-    if (byKey) return byKey;
+    if (byKey) return { ...byKey, sim: 1 };
   }
   if (u.intent === 'mapa.mostrar' || u.intent === 'mapa.unidad') {
     // país nombrado y nada más ("muéstrame colombia"): ese país; el activo vuelve a su vista general
-    if (u.pais && !u.estado && !u.resto) return { section: 'PAÍSES', label: u.pais, doc: { iso: u.pais }, field: 'pais' };
+    if (u.pais && !u.estado && !u.resto) return { section: 'PAÍSES', label: u.pais, doc: { iso: u.pais }, field: 'pais', sim: 1 };
     if (u.estado && u.intent === 'mapa.mostrar') {
-      const estadoRow = { section: 'ESTADOS', label: u.estado, doc: { iso: u.estadoIso }, field: 'estado' };
+      const estadoRow = { section: 'ESTADOS', label: u.estado, doc: { iso: u.estadoIso }, field: 'estado', sim: 1 };
       if (u.estadoIso === iso) return estadoRow;
       // estado de otro país: antes, ¿lo dicho existe en el país activo? ("santiago" en México)
-      const local = await resolve(u.slot, ['MUNICIPIOS', 'CIUDADES', 'ESTADOS'], iso);
+      const local = await resolve(u.slot, ['MUNICIPIOS', 'CIUDADES', 'ESTADOS'], iso, mapControl.focusEnt?.(), u.slotLargo);
       return local && (local.sim ?? local.score / 4) >= 0.95 ? local : estadoRow;
     }
   }
@@ -317,7 +427,13 @@ async function elegir(u, iso) {
   // "el municipio de…" / "la ciudad de…": esa sección primero
   const first = /\bmunicipio\b/.test(u.dictado) ? 'MUNICIPIOS' : /\bciudad\b/.test(u.dictado) ? 'CIUDADES' : '';
   if (first && u.intent === 'mapa.mostrar') sections = [first, ...sections.filter((s) => s !== first)];
-  return resolve(u.slot, sections, iso);
+  const row = await resolve(u.slot, sections, iso, mapControl.focusEnt?.(), u.slotLargo);
+  // "la unidad mérida 81" no se encontró como nombre: el número como clave, por si acaso
+  if (!row && u.claveSuelta && (u.intent === 'mapa.unidad' || u.intent === 'mapa.mostrar')) {
+    const byKey = unidadPorClave(u.claveSuelta, iso);
+    if (byKey) return { ...byKey, sim: 0.8 };
+  }
+  return row;
 }
 
 /** Lo que Simi dice al llegar: texto con el nombre exacto y, cuando se puede, la voz armada de trozos. */
@@ -345,6 +461,8 @@ let mic = null;
 // El micrófono se abre desde el menú de mantener presionado del mapa (map-hold-menu.js, "Hablar con Simi"). El botón flotante
 // de antes (abajo a la derecha, junto a Simi) queda apagado: con true vuelve tal cual.
 const MIC_BUTTON = false;
+const ALTERNATIVAS = 5;              // interpretaciones que se piden al dictado (1 = solo la más probable, como antes)
+const LISTEN_AFTER_QUESTION = true;  // tras "¿cuál quieres?" el micrófono se abre solo para la respuesta
 
 /**
  * Micrófono del mapa dentro del globo (#globe): solo existe con el mapa abierto. listenMapCommand() escucha una frase; lo que se
@@ -374,17 +492,21 @@ export function attachMapMic(host) {
     if (ms) hideT = setTimeout(() => show(''), ms);
   };
   const setState = (st) => { if (st) el.dataset.state = st; else delete el.dataset.state; };
-  const speak = (reply, clip) => {
-    show(reply.replace(/\[[^\]]*\]/g, '').trim(), 4500);   // sin la expresión ([feliz]…), que es para Simi
-    sayWithClip(mic.host.simi, clip, reply, () => mic.host.simi?.expr?.('neutro'));
+  const speak = (reply, clip, then) => {
+    show(reply.replace(/\[[^\]]*\]/g, '').trim(), then ? 9000 : 4500);   // sin la expresión ([feliz]…), que es para Simi
+    sayWithClip(mic.host.simi, clip, reply, () => { mic.host.simi?.expr?.('neutro'); then?.(); });
   };
+  /** text: lo dictado o sus interpretaciones (la más probable primero; ver mapCommand). */
   async function run(text) {
+    const alts = Array.isArray(text) ? text : [text];
     setState('thinking');
-    show('«' + text + '»');
+    show('«' + alts[0] + '»');
     let res = null;
-    try { res = await mapCommand(text, { closeMap: mic.host.closeMap }); } catch (e) { console.warn('[simi-nlu]', e); }
+    try { res = await mapCommand(alts, { closeMap: mic.host.closeMap }); } catch (e) { console.warn('[simi-nlu]', e); }
     setState('');
-    speak(res ? res.reply : '[pensativo] Aquí en el mapa solo entiendo órdenes como «muéstrame Jalisco» o «regresa al país».', res ? (res.voz || res.clip) : 'solo_mapa');
+    // si Simi preguntó cuál ("¿de qué estado?"), vuelve a escuchar al terminar de decirlo
+    const reescucha = res?.pregunta && LISTEN_AFTER_QUESTION ? () => { if (!mic.rec) listen(); } : null;
+    speak(res ? res.reply : '[pensativo] Aquí en el mapa solo entiendo órdenes como «muéstrame Jalisco» o «regresa al país».', res ? (res.voz || res.clip) : 'solo_mapa', reescucha);
     return res;
   }
   function stop() {
@@ -399,13 +521,21 @@ export function attachMapMic(host) {
     stopClip();
     const rec = new SR();
     mic.rec = rec;
-    rec.lang = 'es-MX'; rec.interimResults = true; rec.maxAlternatives = 1;
+    // el español del país activo; varias interpretaciones: mapCommand se queda con la que encuentra algo en los datos
+    rec.lang = { CL: 'es-CL', CO: 'es-CO' }[mapControl.focusIso()] || 'es-MX';
+    rec.interimResults = true; rec.maxAlternatives = ALTERNATIVAS;
     setState('listening');
     show('Te escucho…');
     rec.onresult = (e) => {
       const t = [...e.results].map((r) => r[0].transcript).join(' ').trim();
       show(t);
-      if (e.results[e.results.length - 1].isFinal && t) { stop(); run(t); }
+      const last = e.results[e.results.length - 1];
+      if (last.isFinal && t) {
+        const antes = [...e.results].slice(0, -1).map((r) => r[0].transcript).join(' ');
+        const alts = [...last].map((a) => (antes + ' ' + a.transcript).trim()).filter(Boolean);
+        console.info('[simi-nlu] dictado:', alts);
+        stop(); run(alts.length ? alts : [t]);
+      }
     };
     rec.onerror = (e) => {
       stop();
@@ -421,7 +551,8 @@ export function attachMapMic(host) {
   said.addEventListener('click', () => { if (mic.rec) { stop(); show(''); } });   // tocar "Te escucho…" cancela
   mic.toggle = toggle;
   // consola: simiMapa('muéstrame jalisco') ejecuta la orden como si se dictara (con el mapa abierto)
-  window.simiMapa = (t) => run(t);
+  window.simiMapa = (t) => run(t);   // también una lista: simiMapa(['razón social sí, amo', 'razón social si amo'])
+  lexico().catch(() => {});          // el léxico hablado se arma mientras tanto (~0.2 s), no en la primera orden
 }
 
 /** Empieza (o cancela) a escuchar una orden para el mapa. Requiere attachMapMic (el mapa abierto). */

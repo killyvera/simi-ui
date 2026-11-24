@@ -773,6 +773,8 @@ export const mapControl = {
   /** Espera a que el globo esté listo para recibir órdenes (false si se cerró o no llegó a tiempo). */
   ready: whenMapSettled,
   focusIso: () => FOCUS_COUNTRY.iso,
+  /** Estado cuyos municipios se ven ahora ('' si ninguno): desempata nombres repetidos por voz ("Benito Juárez"). */
+  focusEnt: () => mapInstance?.__munEnt || '',
   /** Elige una fila con la forma del buscador ({ section, label, doc, field }); cambia de país si hace falta. */
   async pick(row) {
     if (!(await whenMapSettled())) return false;

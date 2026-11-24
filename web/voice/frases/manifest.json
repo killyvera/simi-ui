@@ -952,5 +952,23 @@
     "file": "t_ele.wav",
     "bytes": 27010,
     "ms": 562
+  },
+  "cual_quieres": {
+    "text": "Encontré varios. ¿Cuál quieres?",
+    "file": "cual_quieres.wav",
+    "bytes": 91812,
+    "ms": 1912
+  },
+  "de_que_estado": {
+    "text": "Hay varios con ese nombre. ¿De qué estado?",
+    "file": "de_que_estado.wav",
+    "bytes": 148832,
+    "ms": 3100
+  },
+  "dime_mas": {
+    "text": "Encontré muchos. Dime un poco más.",
+    "file": "dime_mas.wav",
+    "bytes": 115244,
+    "ms": 2400
   }
 }

@@ -204,7 +204,8 @@ const ACENTOS = { mexico: 'México', leon: 'León', potosi: 'Potosí', queretaro
 /** Texto en mayúsculas de los datos → como se escribe: "SAN MATEO 1, COYOACAN" → "San Mateo 1, Coyoacán". */
 // siglas de sociedades: como en el registro ("S.A. de C.V.", "SpA", "Ltda.")
 const SIGLAS = { 's.a.': 'S.A.', 'c.v.': 'C.V.', 's.': 'S.', 'r.l.': 'R.L.', spa: 'SpA', ltda: 'Ltda', 'ltda.': 'Ltda.',
-  'e.i.r.l.': 'E.I.R.L.', 'e.i.r.l': 'E.I.R.L.', eirl: 'E.I.R.L.', sas: 'S.A.S.', 's.a.s.': 'S.A.S.', sa: 'S.A.', cv: 'C.V.' };
+  'e.i.r.l.': 'E.I.R.L.', 'e.i.r.l': 'E.I.R.L.', eirl: 'E.I.R.L.', sas: 'S.A.S.', 's.a.s.': 'S.A.S.', sa: 'S.A.', cv: 'C.V.',
+  'g.a.m.': 'G.A.M.', gam: 'GAM', cdmx: 'CDMX', ctm: 'CTM' };
 export function nombreBonito(s) {
   return String(s ?? '').trim().toLowerCase().split(/(\s+)/).map((w, i) => {
     if (/^\s+$/.test(w)) return w;
@@ -213,7 +214,7 @@ export function nombreBonito(s) {
     const bare = w.replace(/[^a-zñ]/g, '');
     if (ACENTOS[bare]) return w.replace(bare, ACENTOS[bare]);
     if (i && MINUSCULAS.has(w)) return w;
-    return w.charAt(0).toUpperCase() + w.slice(1);
+    return w.replace(/\p{L}/u, (c) => c.toUpperCase());   // la primera letra, aunque empiece con "("
   }).join('');
 }
 /** Nombre de una sucursal sin su clave ni la marca repetida: "F0052 - DROGUERIAS DEL DR SIMI F0052 CHAPINERO 2" → "Chapinero 2". */
@@ -222,7 +223,7 @@ export function nombreUnidad(name, cve) {
   const k = String(cve ?? '').trim();
   if (k) s = s.split(k).join(' ');
   s = s.replace(/DROGUER[IÍ]AS? DEL? DR\.? SIMI/gi, ' ').replace(/^[\s\-,]+|[\s\-,]+$/g, '').replace(/\s*-\s*/g, ' ').replace(/\s+/g, ' ');
-  return nombreBonito(s);
+  return nombreBonito(s).replace(/[.,s]+$/, '');
 }
 
 // ---------------------------------------------------------------- nombres hablados

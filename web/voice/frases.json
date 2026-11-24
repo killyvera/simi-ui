@@ -23,6 +23,9 @@
     "no_cargo": "El mapa no terminó de cargar. Intenta otra vez.",
     "no_pude": "No pude llevarte ahí.",
     "solo_mapa": "Aquí en el mapa solo entiendo órdenes como: muéstrame Jalisco, o regresa al país.",
-    "no_escuche": "No escuché nada. ¿Me lo repites?"
+    "no_escuche": "No escuché nada. ¿Me lo repites?",
+    "cual_quieres": "Encontré varios. ¿Cuál quieres?",
+    "de_que_estado": "Hay varios con ese nombre. ¿De qué estado?",
+    "dime_mas": "Encontré muchos. Dime un poco más."
   }
 }

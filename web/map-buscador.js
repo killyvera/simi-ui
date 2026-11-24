@@ -176,7 +176,8 @@ export function catalogo() {
           if (!value) continue;
           // estados y municipios: solo los de sus capas (los de las unidades pueden venir escritos distinto)
           if (doc.props && (s.title === 'ESTADOS' || s.title === 'MUNICIPIOS')) continue;
-          const id = norm(value) + '|' + (doc.iso || doc.props?.pais || '');
+          // municipios: el mismo nombre en varios estados son filas distintas (Benito Juárez está en 7)
+          const id = norm(value) + '|' + (doc.iso || doc.props?.pais || '') + (s.title === 'MUNICIPIOS' ? '|' + norm(doc.ent) : '');
           const bag = out.get(s.title);
           if (!bag.has(id)) bag.set(id, { label: String(value), doc, field: s.key || 'pais' });
         }
