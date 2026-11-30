@@ -201,11 +201,40 @@ async function resolve(slot, sections, iso, ent = '', largo = '') {
   if (!slot || slot.length < 2) return null;
   const lex = await lexico();
   const q = consulta(slot);
+  let cands = buscarCands(lex, q, slot, sections, iso, largo);
+  const minSim = sections.length === 1 ? MIN_SIM_SECCION : MIN_SIM;
+  // nada en el país activo: se busca en los demás ("razón social líderes" estando en Chile → México); pick cambia de país
+  if (OTROS_PAISES && iso && !(cands[0]?.sim >= minSim)) {
+    const fuera = buscarCands(lex, q, slot, sections, '', largo);
+    if (fuera[0]?.sim >= minSim) cands = fuera;
+  }
+  const best = cands[0];
+  console.info(`[simi-nlu] candidatos para "${slot}" (${best?.como || 'nada'}):`, cands.slice(0, TOP).map((c) => `${c.f.row.section} ${c.f.row.label} ${paisDeFila(c.f.row.section, c.f.row.doc)} ${c.sim.toFixed(2)}`));
+  if (!best || best.sim < minSim) return null;
+  let empatados = cands.filter((c) => c.rank === best.rank && best.sim - c.sim <= EMPATE).map((c) => c.f.row);
+  // el estado abierto desempata solo lugares (un contacto o una razón social tiene unidades en varios estados)
+  if (empatados.length > 1 && ent && ['MUNICIPIOS', 'CIUDADES'].includes(empatados[0].section)) {
+    const delEstado = empatados.filter((r) => norm(r.doc?.ent || r.doc?.props?.estado || '') === norm(ent));
+    if (delEstado.length === 1) empatados = delEstado;
+  }
+  const fila = empatados.length > 1 ? empatados[0] : best.f.row;
+  return {
+    section: fila.section, label: fila.label, doc: fila.doc, field: fila.field, sim: best.sim, score: best.sim * 4, como: best.como,
+    top: cands.slice(0, TOP).map((c) => ({ section: c.f.row.section, label: c.f.row.label, sim: +c.sim.toFixed(3) })),
+    ...(empatados.length > 1 ? { opciones: empatados } : {}),
+  };
+}
+
+// false: como antes, la voz solo busca en el país activo
+const OTROS_PAISES = true;
+
+/** Candidatos ordenados (mejor primero) para lo dicho en las secciones dadas; iso '' = todos los países. */
+function buscarCands(lex, q, slot, sections, iso, largo) {
   const rankDe = (f) => {
     const rank = sections.indexOf(f.row.section);
     if (rank < 0) return -1;
     const p = paisDeFila(f.row.section, f.row.doc);
-    return iso && p && p !== iso ? -1 : rank;   // solo el país activo
+    return iso && p && p !== iso ? -1 : rank;   // solo el país pedido
   };
   let cands = [];
   const de = (lista, sim, como) => { for (const f of lista || []) { const rank = rankDe(f); if (rank >= 0) cands.push({ f, rank, sim, como }); } };
@@ -224,22 +253,7 @@ async function resolve(slot, sections, iso, ent = '', largo = '') {
   }
   const orden = (c) => c.sim - c.rank * 0.01;   // empate entre secciones: gana la preferida
   cands.sort((a, b) => orden(b) - orden(a) || a.f.row.label.length - b.f.row.label.length);
-  cands = cands.filter((c, i) => cands.findIndex((d) => d.f === c.f) === i);
-  const best = cands[0];
-  console.info(`[simi-nlu] candidatos para "${slot}" (${best?.como || 'nada'}):`, cands.slice(0, TOP).map((c) => `${c.f.row.section} ${c.f.row.label} ${c.sim.toFixed(2)}`));
-  if (!best || best.sim < (sections.length === 1 ? MIN_SIM_SECCION : MIN_SIM)) return null;
-  let empatados = cands.filter((c) => c.rank === best.rank && best.sim - c.sim <= EMPATE).map((c) => c.f.row);
-  // el estado abierto desempata solo lugares (un contacto o una razón social tiene unidades en varios estados)
-  if (empatados.length > 1 && ent && ['MUNICIPIOS', 'CIUDADES'].includes(empatados[0].section)) {
-    const delEstado = empatados.filter((r) => norm(r.doc?.ent || r.doc?.props?.estado || '') === norm(ent));
-    if (delEstado.length === 1) empatados = delEstado;
-  }
-  const fila = empatados.length > 1 ? empatados[0] : best.f.row;
-  return {
-    section: fila.section, label: fila.label, doc: fila.doc, field: fila.field, sim: best.sim, score: best.sim * 4, como: best.como,
-    top: cands.slice(0, TOP).map((c) => ({ section: c.f.row.section, label: c.f.row.label, sim: +c.sim.toFixed(3) })),
-    ...(empatados.length > 1 ? { opciones: empatados } : {}),
-  };
+  return cands.filter((c, i) => cands.findIndex((d) => d.f === c.f) === i);
 }
 
 /** Lo de antes: la mejor fila del buscador (orden de Fuse) para lo dicho, solo del país `iso`. */

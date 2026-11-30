@@ -764,9 +764,11 @@ async function focusCountryIso(iso) {
 }
 /** País de una fila del buscador ('' si no se sabe: se queda en el país actual). Los municipios son solo de México. */
 function rowIso(row) {
-  if (row.section === 'PAÍSES' || row.section === 'ESTADOS') return row.doc?.iso || '';
+  if (row.section === 'PAÍSES') return row.doc?.iso || '';
   if (row.section === 'MUNICIPIOS') return 'MX';
-  return row.doc?.props?.pais || '';   // unidades y filtros (contacto, razón social, ciudad…): el país de la unidad que los trajo
+  // estados, unidades y filtros (contacto, razón social, ciudad…): el país del registro que los trajo. Un estado puede venir
+  // del polígono (doc.iso) o de una unidad (doc.props.pais) según qué registro encontró primero el buscador
+  return row.doc?.iso || row.doc?.props?.pais || '';
 }
 export const mapControl = {
   isOpen: () => globeActive,
@@ -784,8 +786,14 @@ export const mapControl = {
       entCard?.reveal();
       return true;
     }
+    if (iso && iso !== FOCUS_COUNTRY.iso && mapInstance) {
+      // a otro país (la voz encontró lo dicho fuera del activo): se suelta la selección de aquí, como en el buscador
+      if (unidadesGrupoActivo()) { pinUnidadesGrupo(false); grupoBounds = null; setUnidadesGrupo(null); }
+      clearMunicipio(mapInstance);
+      entCard?.hide();
+    }
     if (!(await focusCountryIso(iso))) return false;
-    const grupo = !['ESTADOS', 'MUNICIPIOS', 'UNIDADES'].includes(row.section);
+    const grupo =!['ESTADOS', 'MUNICIPIOS', 'UNIDADES'].includes(row.section);
     if (grupo) openSearch(row.label);   // antes de elegir: con el buscador abierto el filtro queda fijo
     else buscadorApi(globe)?.setPicked(row.label);
     pickResult(row);
@@ -819,7 +827,22 @@ export const mapControl = {
 };
 
 // ---- buscador del mapa: su filtro vive lo que vive el buscador ----
-const pickFromBuscador = (row) => { pickResult(row); entCard?.reveal(); };
+// Un resultado de otro país (p. ej. un contacto de México con Colombia en pantalla): se suelta lo elegido (filtro anterior,
+// estado, municipio, ficha), se vuela a su país y al llegar se aplica el resultado (estado, municipio, unidad o filtro de
+// razón social / contacto / ciudad con sus unidades). Antes se aplicaba sobre el país activo y el filtro quedaba vacío.
+let pickSeq = 0;
+async function pickFromBuscador(row) {
+  const mine = ++pickSeq;   // si se elige otro resultado mientras vuela, gana el último
+  const iso = rowIso(row);
+  if (row.section !== 'PAÍSES' && iso && iso !== FOCUS_COUNTRY.iso && mapInstance) {
+    if (unidadesGrupoActivo()) { pinUnidadesGrupo(false); grupoBounds = null; setUnidadesGrupo(null); }
+    clearMunicipio(mapInstance);
+    entCard?.hide();
+    if (!(await focusCountryIso(iso)) || mine !== pickSeq) return;
+  }
+  pickResult(row);
+  entCard?.reveal();
+}
 /** Abre el buscador (o, si ya está, enfoca su campo). picked: abrirlo mostrando ese valor ya elegido (orden de voz). */
 function openSearch(picked) {
   if (!globe) return;

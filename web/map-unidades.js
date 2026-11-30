@@ -531,13 +531,21 @@ function setBand(map, b, on, animate) {
 function runReveal(map, counts) {
   clearReveal();
   map.__simiRevealed = false;
+  // el foco puede cambiar a media onda (p. ej. un resultado del buscador de otro país: el filtro llega al terminar el vuelo,
+  // mientras las bandas aún se encienden). Cada banda y el total se cuentan con el foco de ese momento, no con el del inicio
+  const live = () => (map.__simiUnidades ? countryCounts(map.__simiUnidades) : counts);
   for (let b = 0; b < BAND_COUNT; b++) {
     revealTimers.push(setTimeout(() => {
       setBand(map, b, true, true);
-      litLegend(b, counts[b]);
+      litLegend(b, live()[b]);
     }, b * REVEAL_STEP));
   }
   revealTimers.push(setTimeout(() => {
+    const now = live();
+    for (let b = 0; b < BAND_COUNT - 1; b++) {
+      const n = legendEl?.querySelector(`.cl-bands li[data-band="${b}"] .cl-n`);
+      if (n && n.textContent !== now[b].toLocaleString('es-MX')) countUp(n, now[b]);
+    }
     legendEl?.classList.add('revealed');
     map.__simiRevealed = true;
     map.__simiZoomLevel = Math.round(map.getZoom());
@@ -656,14 +664,14 @@ function focusCounts(features) {
   const counts = [0, 0, 0, 0, 0, 0];
   for (const f of features) counts[bandOf(f.properties?.cump)]++;
   const total = features.length;
-  const scope = focusGrupo ? ' en el filtro' : focusMun ? ' en el municipio' : focusEnt ? ' en el estado' : ' listas';
-  setStatus(total.toLocaleString('es-MX') + (total === 1 ? ' unidad' : ' unidades') + scope);
+  // solo el número: "11 unidades" (antes "… en el filtro / en el municipio / en el estado / listas")
+  setStatus(total.toLocaleString('es-MX') + (total === 1 ? ' unidad' : ' unidades'));
   return counts;
 }
 
 function countryCounts(pre) {
   const tagged = Object.keys(pre.byCountry || {}).some((k) => k !== 'undefined');   // datos sin país: se cuenta todo
-  if (!tagged) { setStatus(pre.total.toLocaleString('es-MX') + ' unidades listas'); return pre.counts; }
+  if (!tagged) { setStatus(pre.total.toLocaleString('es-MX') + ' unidades'); return pre.counts; }
   return focusCounts((pre.data.features || []).filter(inFocus));
 }
 
