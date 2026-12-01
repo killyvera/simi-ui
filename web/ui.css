@@ -518,3 +518,6 @@ html[data-hover] .bus-item:hover, .bus-item:focus-visible { background:color-mix
 @media (prefers-reduced-transparency: reduce) { .cl-strip li, .cl-strip li.sel { background:var(--c); } }
 @media (prefers-contrast: more) { .cl-strip li, .cl-strip li.sel { background:var(--c); border-color:var(--shade-k); } }
 @media (prefers-reduced-transparency: reduce) { #globe .bus-panel, .bus-panel { -webkit-backdrop-filter:none; backdrop-filter:none; background:color-mix(in srgb, var(--surface) 60%, var(--bg)); } }
+
+/* moneda (money.js): el codigo va pegado a la cifra, mas chico y tenue, para que la cifra se lea primero */
+.cur { margin-left:.15em; font-size:.68em; font-weight:600; letter-spacing:.03em; opacity:.62; vertical-align:baseline; }

@@ -4,6 +4,7 @@
 import { use3D, FOLLOW_POINTER } from './ui-mode.js';
 import { mouseOnly } from './map-touch.js';
 import { RISK_LABELS, riskColor, formatScaleLine } from './exe-virality.js';
+import { formatMoney } from './money.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const int = (v) => (v == null || !Number.isFinite(Number(v)) ? '—' : Math.round(Number(v)).toLocaleString('es-MX'));
@@ -82,7 +83,7 @@ export function createExeCard(hooks) {
     const b = e.target.closest('button[data-filtro]');
     if (b) hooks.onFiltro({ [b.dataset.filtro]: b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.valor });
   });
-  const money = (v) => (Number.isFinite(Number(v)) ? Number(v).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }) : '—');
+  const money = (v) => formatMoney(v, 'MXN') ?? '—';   // ExE solo cubre México: pesos mexicanos
   const bars = (items, filtro, activo) => {
     const max = Math.max(1, ...items.map((i) => i.total));
     const sum = items.reduce((s, i) => s + i.total, 0) || 1;

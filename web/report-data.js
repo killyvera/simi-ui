@@ -14,9 +14,11 @@
 //      es exactamente lo que dice el contrato. Nada se redondea dos veces.
 //   4. Las bandas son las del mapa (BANDS): >=105, 103, 100, 97 y <97 %. Una unidad cae en la primera que cumple.
 //   5. Dinero: pesos mexicanos, chilenos o colombianos segun el pais; sin conversion. Desde un millon se muestra en M.
+//      Todo importe lleva su codigo (MXN, CLP, COP): lo pone money.js, la gobernanza de moneda de toda la app.
 //   6. Un porcentaje de unidades siempre dice su base ("de 10 211 con meta").
 import { BANDS, bandOf } from './map-unidades.js';
 import { getJson } from './assets.js';
+import { formatMoney, currencyOf } from './money.js';
 
 export const COUNTRIES = [
   { iso: 'MX', name: 'México', currency: 'MXN', level: 'Estado', levelPl: 'Estados' },
@@ -33,7 +35,10 @@ const nf = (d) => nfs[d] || (nfs[d] = new Intl.NumberFormat('es-MX', { minimumFr
 /** Unico lugar donde un numero se vuelve texto. */
 export const fmt = {
   int: (v) => (isNum(v) ? nf(0).format(Math.round(v)) : NA),
-  money: (v) => (!isNum(v) ? NA : Math.abs(v) >= 1e6 ? '$' + nf(1).format(v / 1e6) + ' M' : '$' + nf(0).format(v)),
+  // dinero en la moneda del pais elegido (scope): compacto en M desde un millon, entero o con d decimales, o con signo
+  money: (v) => formatMoney(isNum(v) ? v : null, currencyOf(scopeIso), { compact: true }) ?? NA,
+  moneyFull: (v, d = 0) => formatMoney(isNum(v) ? v : null, currencyOf(scopeIso), { digits: d }) ?? NA,
+  moneySigned: (v) => formatMoney(isNum(v) ? v : null, currencyOf(scopeIso), { sign: true }) ?? NA,
   pct: (v, d = 1) => (isNum(v) ? nf(d).format(v * 100) + '%' : NA),
   signedPct: (v, d = 1) => (isNum(v) ? (v > 0 ? '+' : '') + nf(d).format(v * 100) + '%' : NA),
   pp: (v, d = 1) => (isNum(v) ? (v > 0 ? '+' : '') + nf(d).format(v * 100) + ' pp' : NA),

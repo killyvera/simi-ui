@@ -3,6 +3,7 @@
 import { fmt, NA, BANDS, COUNTRIES, periodoText, setScopeIso } from './report-data.js';
 import { tile, gauge, donut, bars, pareto, quad, table, callout, list, tone as vizTone } from './viz.js';
 import { mountCountryMap } from './report-map.js';
+import { moneyHtml } from './money.js';
 
 const SMALL = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y', 'e']);
 /** NOMBRE EN MAYUSCULAS -> Nombre Propio (los numerales romanos de las regiones de Chile se conservan). */
@@ -13,7 +14,7 @@ const bandColor = (r) => (r == null ? vizTone().mute : BANDS[r >= 1.05 ? 0 : r >
 const tone = (r) => (r == null ? 'mute' : r >= 1 ? 'good' : r >= 0.97 ? 'warn' : 'bad');
 const per = (a, b) => (b > 0 ? a / b : null);
 const src = (text) => { const p = document.createElement('p'); p.className = 'rp-src'; p.textContent = text; return p; };
-const money1 = (v) => (v == null ? NA : '$' + fmt.dec(v, 1));
+const money1 = (v) => fmt.moneyFull(v, 1);
 const official = (S) => `Fuente: Digital Room, corte ${S.periodo}. Cifras en ${S.currency}.`;
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,8 +54,8 @@ export const RESUMEN = [
         <strong class="rp-hero-val">${o.importe == null ? NA : '$' + fmt.int(o.importe)}<small>${S.currency}</small></strong>
         ${delta}
         <div class="rp-hero-meter" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div>
-        <div class="rp-hero-meta"><span>${fmt.pct(o.cumpl)} del objetivo</span><span>Meta <b>${o.meta == null ? NA : '$' + fmt.int(o.meta)}</b></span></div>
-        <div class="rp-hero-meta"><span>Diferencia</span><b class="${gap > 0 ? 'down' : 'up'}">${S.gapOfficial == null ? NA : (gap > 0 ? '−' : '+') + '$' + fmt.int(Math.abs(gap))}</b></div>`;
+        <div class="rp-hero-meta"><span>${fmt.pct(o.cumpl)} del objetivo</span><span>Meta <b>${moneyHtml(fmt.moneyFull(o.meta))}</b></span></div>
+        <div class="rp-hero-meta"><span>Diferencia</span><b class="${gap > 0 ? 'down' : 'up'}">${S.gapOfficial == null ? NA : moneyHtml(fmt.moneySigned(-gap))}</b></div>`;
       head.querySelector('select').addEventListener('change', (e) => setScopeIso(e.target.value));
       const map = document.createElement('div');
       map.className = 'rm-map';
@@ -71,7 +72,7 @@ export const RESUMEN = [
         tile({ label: 'Farmacias', icon: 'building-store', v: o.farmacias, format: fmt.int, text: fmt.int(o.farmacias), sub: 'Puntos de venta', delay: 0 }),
         tile({ label: 'Tickets', icon: 'receipt', v: o.tickets, format: fmt.int, text: fmt.int(o.tickets), sub: 'Acumulado', delay: 120 }),
         tile({ label: 'Promedio por farmacia', icon: 'file-invoice', v: o.pxf, format: fmt.money, text: fmt.money(o.pxf), sub: 'Venta promedio', delay: 240 }),
-        tile({ label: 'Promedio por nota', icon: 'coins', v: o.pxn, format: (v) => fmt.dec(v, 1), text: o.pxn == null ? NA : '$' + fmt.dec(o.pxn, 1), sub: 'Ticket promedio', delay: 360 }),
+        tile({ label: 'Promedio por nota', icon: 'coins', v: o.pxn, format: money1, text: money1(o.pxn), sub: 'Ticket promedio', delay: 360 }),
       );
       host.append(head, hero, legend, g, src(official(S)));
       mountCountryMap(map, S);

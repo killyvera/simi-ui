@@ -3,7 +3,7 @@ export const PERIOD = 'Octubre 2026';
 
 // delta: variacion vs. mes anterior (%, o puntos en NPS); good = 'up' o 'down' (en tiempo de respuesta bajar es bueno)
 export const KPIS = [
-  { id: 'ventas', label: 'Ventas', icon: 'ti ti-cash', value: 48.7, prefix: '$', suffix: ' M', dec: 1, delta: 12.4, good: 'up',
+  { id: 'ventas', label: 'Ventas', icon: 'ti ti-cash', value: 48.7, prefix: '$', suffix: ' M MXN', dec: 1, delta: 12.4, good: 'up',
     series: [31, 33, 32, 36, 38, 37, 41, 43, 42, 46, 47, 48.7], words: ['ventas', 'ingresos', 'dinero', 'facturacion', 'revenue'],
     say: 'Las ventas del mes suben doce punto cuatro por ciento y llegan a cuarenta y ocho punto siete millones de pesos.' },
   { id: 'clientes', label: 'Clientes activos', icon: 'ti ti-users', value: 12840, dec: 0, delta: 6.1, good: 'up',

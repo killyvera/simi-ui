@@ -2,6 +2,7 @@
 // Reciben datos del contrato (report-data.js): el TEXTO final ya viene formateado y las animaciones solo llegan a el.
 // Cada pieza usa class="vz-…" y se anima por tiempos con --d; las animaciones arrancan cuando la tarjeta se renderiza.
 import { NA } from './report-data.js';
+import { moneyHtml } from './money.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
@@ -28,14 +29,16 @@ function svg(tag, attrs = {}) {
 /** El numero sube de 0 a v con el mismo formateador del contrato; al terminar muestra exactamente format(v). */
 export function countTo(target, v, format, { ms = 1000, delay = 0 } = {}) {
   if (v == null || !Number.isFinite(v)) { target.textContent = NA; return; }
-  if (REDUCED.matches || ms <= 0) { target.textContent = format(v); return; }
-  target.textContent = format(0);
+  // moneyHtml escapa y, si la cifra es dinero, pinta su codigo (MXN, USD...) chico y tenue
+  const paint = (x) => { target.innerHTML = moneyHtml(format(x)); };
+  if (REDUCED.matches || ms <= 0) { paint(v); return; }
+  paint(0);
   setTimeout(() => {
     const t0 = performance.now();
     const step = (now) => {
       if (!target.isConnected) return;
       const k = Math.min(1, (now - t0) / ms);
-      target.textContent = k >= 1 ? format(v) : format(v * (1 - Math.pow(1 - k, 3)));
+      paint(k >= 1 ? v : v * (1 - Math.pow(1 - k, 3)));
       if (k < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);

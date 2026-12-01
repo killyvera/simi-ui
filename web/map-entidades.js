@@ -8,6 +8,7 @@ import { use3D, onUiChange, FOLLOW_POINTER } from './ui-mode.js';
 import { growProteccion, setProteccionSelected, M_PER_PX } from './map-proteccion.js';
 import { applyMunicipios, ensureMunicipios, setMunicipiosEntity, followMunicipioZoom } from './map-municipios.js';
 import { getJson } from './assets.js';
+import { formatMoney, moneyHtml, currencyOf } from './money.js';
 import { overlayPaint, FILL_OPACITY } from './map-theme.js';
 import { token, toneInk, onModeChange } from './theme-tokens.js';
 
@@ -88,10 +89,10 @@ function loadData() {
   return cache;
 }
 
-function money(v, digits = 0) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return null;
-  return n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: digits, minimumFractionDigits: digits });
+// moneda de la ficha: la del pais del mapa (setEntidadesCountry); la ficha de pais, estado o unidad la toma de su dato
+let fichaCur = 'MXN';
+function money(v, digits = 0, cur = fichaCur, sign = false) {
+  return formatMoney(v, cur, { digits, sign });
 }
 function pctRatio(v) {
   const n = Number(v);
@@ -118,7 +119,7 @@ function periodo(v) {
 const DASH = '—';
 const orDash = (v) => (v == null || v === '' ? DASH : v);
 // los formateadores convierten null en 0; aquí null se queda null para mostrar el guion
-const m = (v, d) => (v == null || v === '' ? null : money(v, d));
+const m = (v, d, cur, sign) => (v == null || v === '' ? null : money(v, d, cur, sign));
 const t = (v) => (v == null || v === '' ? null : tickets(v));
 const pr = (v) => (v == null || v === '' ? null : pctRatio(v));
 const pa = (v) => (v == null || v === '' ? null : pctAlready(v));
@@ -128,11 +129,12 @@ const protText = (v) => (Number(v) > 0 ? Math.round(Number(v)).toLocaleString('e
 /** Normaliza el dato de cada nivel a la misma forma. Los campos que no existen en ese nivel quedan en null. */
 function fichaData(kind, p) {
   if (kind === 'unidad') {
-    return { importe: p.imp, meta: p.meta, cumpl: p.cump, crec: p.crec, tick: p.tckAcum, farm: 1, pxf: null, pxn: p.pxn, exc: null, desab7: null, desabSF: null, inv: null, prot: p.prot };
+    return { cur: p.pais ? currencyOf(p.pais) : null, importe: p.imp, meta: p.meta, cumpl: p.cump, crec: p.crec, tick: p.tckAcum, farm: 1, pxf: null, pxn: p.pxn, exc: null, desab7: null, desabSF: null, inv: null, prot: p.prot };
   }
   const imp = Number(p.Imp);
   const exc = Number(p.Exc);
   return {
+    cur: p.iso ? currencyOf(p.iso) : null,
     importe: p.Imp, meta: p.Meta, cumpl: p.CumpMeta, crec: p.CrecTodas, tick: p.Tick, farm: p.NoFar, pxf: p.PxF, pxn: p.PxN,
     exc: Number.isFinite(exc) && imp > 0 ? exc / imp : null,
     desab7: p.PorCientoDesab, desabSF: p.PorCientoDesabSinFaltante, inv: p.Inv,
@@ -141,12 +143,13 @@ function fichaData(kind, p) {
 
 function ctyRow(label, value, trend) {
   const icon = trend && value != null ? `<i class="ti ti-trend-${trend}" aria-hidden="true"></i>` : '';
-  return `<p><span>${esc(label)}</span><b class="${value == null ? '' : trend || ''}">${icon}${esc(orDash(value))}</b></p>`;
+  return `<p><span>${esc(label)}</span><b class="${value == null ? '' : trend || ''}">${icon}${moneyHtml(orDash(value))}</b></p>`;
 }
 function ctyTile(color, icon, label, value) {
-  return `<div class="cty-tile" style="--t:${color}"><i class="ti ti-${icon}" aria-hidden="true"></i><span>${esc(label)}</span><b>${esc(orDash(value))}</b></div>`;
+  return `<div class="cty-tile" style="--t:${color}"><i class="ti ti-${icon}" aria-hidden="true"></i><span>${esc(label)}</span><b>${moneyHtml(orDash(value))}</b></div>`;
 }
 function fichaHtml(d) {
+  const cur = d.cur || fichaCur;
   const imp = Number(d.importe);
   const meta = Number(d.meta);
   const cumpl = Number(d.cumpl);
@@ -160,25 +163,25 @@ function fichaHtml(d) {
   const tiles = [
     ctyTile('var(--data-tile-farm)', 'building-store', 'Farmacias', t(d.farm)),
     ctyTile('var(--data-tile-tick)', 'shopping-cart', 'Tickets', t(d.tick)),
-    ctyTile('var(--data-tile-pxf)', 'file-invoice', 'Promedio por farmacia', m(d.pxf)),
-    ctyTile('var(--data-tile-pxn)', 'receipt', 'Promedio por nota', m(d.pxn, 1)),
+    ctyTile('var(--data-tile-pxf)', 'file-invoice', 'Promedio por farmacia', m(d.pxf, 0, cur)),
+    ctyTile('var(--data-tile-pxn)', 'receipt', 'Promedio por nota', m(d.pxn, 1, cur)),
   ].join('');
   const list = ctyRow('Crecimiento AvA', pr(d.crec), trend)
     + ctyRow('Excedente', pr(d.exc), 'up')
     + ctyRow('Desabasto a 7 días', pa(d.desab7), 'down')
     + ctyRow('Desabasto sin faltante', pa(d.desabSF), 'down')
-    + ctyRow('Inventario', m(d.inv))
+    + ctyRow('Inventario', m(d.inv, 0, cur))
     + (d.prot !== undefined ? ctyRow('Radio de protección', protText(d.prot)) : '');
   return `
     <div class="cty-hero">
       <span class="cty-label">Importe proyectado</span>
-      <strong class="cty-big">${esc(orDash(m(d.importe)))}</strong>
+      <strong class="cty-big">${moneyHtml(orDash(m(d.importe, 0, cur)))}</strong>
       ${delta}
     </div>
     <div class="cty-meter">
-      <div class="cty-meter-top"><span>Meta</span><b>${esc(orDash(m(d.meta)))}</b></div>
+      <div class="cty-meter-top"><span>Meta</span><b>${moneyHtml(orDash(m(d.meta, 0, cur)))}</b></div>
       <div class="cty-bar"><i style="width:${width.toFixed(1)}%"></i></div>
-      <div class="cty-meter-foot"><span>${esc(orDash(pr(d.cumpl)))} del objetivo</span><b class="${diff != null && diff > 0 ? 'down' : 'up'}">${esc(orDash(m(diff)))}</b></div>
+      <div class="cty-meter-foot"><span>${esc(orDash(pr(d.cumpl)))} del objetivo</span><b class="${diff != null && diff > 0 ? 'down' : 'up'}">${moneyHtml(orDash(m(diff, 0, cur, true)))}</b></div>
     </div>
     <div class="cty-tiles">${tiles}</div>
     <div class="cty-list">${list}</div>`;
@@ -1363,6 +1366,7 @@ export async function loadEntidadesLayer(map) {
 
 export function setEntidadesCountry(map, iso, baseZoom) {
   map.__entIso = iso;
+  fichaCur = currencyOf(iso);
   if (baseZoom != null) map.__entBaseZoom = baseZoom;
   paintCountryFill(map);
   clearEntidadSelection(map);

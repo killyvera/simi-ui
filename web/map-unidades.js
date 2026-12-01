@@ -1,4 +1,5 @@
 /** Capa de unidades (JSON_BD → unidades.geojson): pin SVG + triángulo de cumplimiento y ficha. */
+import { formatMoney, moneyHtml, currencyOf } from './money.js';
 import { hitArea, isTouch } from './map-touch.js';
 import { use3D, FOLLOW_POINTER } from './ui-mode.js';
 import { addProteccionLayers, setProteccionFocus, setProteccionLive, setProteccionSelected } from './map-proteccion.js';
@@ -46,10 +47,8 @@ const POINT_BAND = [
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function money(value) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return '-';
-  return n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
+function money(value, cur = 'MXN') {
+  return moneyHtml(formatMoney(value, cur) ?? '-');
 }
 
 function pct(value) {
@@ -58,10 +57,9 @@ function pct(value) {
   return (n * 100).toLocaleString('es-MX', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
 }
 
-function pxn(value) {
+function pxn(value, cur = 'MXN') {
   const n = Number(value);
-  if (!Number.isFinite(n)) return '-';
-  return Math.round(n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return moneyHtml((value == null || value === '' || !Number.isFinite(n) ? null : formatMoney(Math.round(n), cur, { digits: 1 })) ?? '-');
 }
 
 function tickets(value) {
@@ -76,6 +74,7 @@ function row(label, value) {
 
 /** Filas de la ficha de una unidad (misma info que tenia la infowindow). */
 export function unidadRowsHtml(p) {
+  const cur = currencyOf(p.pais);
   const bogota = p.estado === 'BOGOTA';
   const razon = p.razon ? String(p.razon).split(',')[0].trim() : '';
   const contacto = p.contacto ? String(p.contacto).slice(0, 20) : '-';
@@ -88,13 +87,13 @@ export function unidadRowsHtml(p) {
     body += row('Contacto', esc(contacto));
     body += row('Protección', p.prot ? esc(p.prot) + ' m' : 'SIN PROTECCION');
   }
-  body += row('Importe proy.', money(p.imp));
+  body += row('Importe proy.', money(p.imp, cur));
   if (!bogota) {
     body += row('Cump. meta', p.cump == null || p.cump === '' ? '-' : pct(p.cump));
     body += row('% Crec. AA', p.crec == null || p.crec === '' ? '-' : pct(p.crec));
-    body += row('PxN', pxn(p.pxn));
+    body += row('PxN', pxn(p.pxn, cur));
   } else {
-    if (p.impAcum) body += row('Importe acum.', money(p.impAcum));
+    if (p.impAcum) body += row('Importe acum.', money(p.impAcum, cur));
     if (p.tckAcum) body += row('Tickets acum.', tickets(p.tckAcum));
   }
   return body;
