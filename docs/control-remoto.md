@@ -18,20 +18,22 @@ El celular funciona como control del mapa que se ve en la pantalla grande. Ambos
 
 Notas:
 
+- El control remoto **solo existe con `--lan`** (o `LAN=1`). Sin eso, `/api/remote/*` y `/remote/` responden 404 y la pantalla no muestra la tarjeta del QR.
 - Se necesita `MAPBOX_TOKEN` en `.env`; sin él el mapa no abre (ver la sección 6).
-- Si el equipo tiene varias redes (por ejemplo WiFi y cable, o VPN), el QR puede apuntar a una IP que el celular no alcanza. En ese caso fijar la IP con la variable `REMOTE_HOST`, por ejemplo `REMOTE_HOST=192.168.1.20` en `.env`, y reiniciar el servidor.
+- Si el equipo tiene varias redes (por ejemplo WiFi y cable, o VPN), el QR puede apuntar a una IP que el celular no alcanza. En ese caso fijar la IP con la variable `REMOTE_HOST`, por ejemplo `REMOTE_HOST=192.168.1.20` en `.env`, y reiniciar el servidor. Debe ser una dirección (IP o nombre, sin puerto) que **llegue a este equipo** desde el celular; el servidor la acepta automáticamente como host y origen propios.
 
 ---
 
 ## 3. Cómo emparejar
 
 - **Con QR:** escanear el código con el celular, que debe estar en la misma WiFi que el equipo.
-- **Con código:** abrir `http://<ip>:8080/remote/` en el celular y escribir el código de 6 dígitos.
+- **Con código:** abrir `http://<ip>:8080/remote/` en el celular y escribir el código de 6 dígitos. Conviene escribir la `/` final; sin ella (`/remote`) el servidor redirige a `/remote/`.
 
 Reglas:
 
 - El código vale **10 minutos** y sirve **una sola vez**.
-- El celular recuerda la pantalla **24 h** y se reconecta solo.
+- El celular recuerda la pantalla **24 h** y se reconecta solo. Pasadas 24 h desde el emparejamiento hay que **volver a emparejar** (el celular avisa "La pantalla se reinició o el enlace caducó; vuelve a emparejar.").
+- El celular envía un latido cada 1,5 s: si se cae sin cerrar la conexión (WiFi apagada, pantalla bloqueada), la pantalla lo nota en unos **3 s** y muestra "Se perdió la conexión con el control — reconectando…".
 - Si otro celular se empareja, **toma el control**: el anterior muestra "Otro dispositivo tomó el control". Para volver a emparejarlo, tocar la insignia **"Control remoto conectado"** en la pantalla y se muestra un código nuevo.
 - Tras **5 códigos incorrectos en 60 s**, el emparejamiento queda bloqueado desde esa IP durante **un minuto**.
 
@@ -39,7 +41,7 @@ Reglas:
 
 ## 4. Qué se puede hacer
 
-- **Consulta en texto** (máximo 500 caracteres). El mapa la interpreta como si se dictara, por ejemplo "muéstrame Jalisco".
+- **Consulta en texto** (máximo 500 caracteres). El mapa la interpreta como si se dictara, por ejemplo "muéstrame Jalisco". Si el mapa responde con una pregunta para aclarar, puede volver a abrir el **micrófono de la pantalla** (no el del celular) para escuchar la respuesta.
 - **Acercar**, **alejar**, **volver al país** y **encuadrar** (ajustar la vista a lo seleccionado).
 - **Ventas / ExE**: cambiar el indicador que se muestra.
 - **Ficha del indicador**: proyectado, meta, % de cumplimiento, diferencia contra meta y variación contra el mes anterior.
@@ -56,7 +58,7 @@ Reglas:
 
 Otras condiciones:
 
-- En Netlify el control remoto no se activa, porque no existe `/api/remote/status`.
+- En Netlify, o con `serve.js` sin `--lan`, el control remoto no se activa, porque `/api/remote/status` no existe (404).
 - Si se reinicia el servidor, hay que volver a emparejar. Las salas viven en memoria.
 
 ---
