@@ -1,6 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -125,11 +126,32 @@ test('GET /remote/ → 200 text/html', async () => {
   assert.match(r.headers['content-type'], /text\/html/);
 });
 
-test('pair: el sexto intento fallido en 60 s → 429', async () => {
-  for (let i = 0; i < 5; i++) {
-    const r = await req('POST', '/api/remote/pair', { body: { code: '000000' } });
-    assert.equal(r.status, 400);
-  }
+test('pair: cuerpos retenidos y liberados juntos no esquivan el límite (carrera)', async () => {
+  const body = JSON.stringify({ code: '000001' });
+  const N = 8;
+  // todas las conexiones envían cabeceras (con Content-Length) y retienen el cuerpo hasta que todas están abiertas
+  const socks = await Promise.all(Array.from({ length: N }, () => new Promise((resolve, reject) => {
+    const s = net.connect(PORT, '127.0.0.1', () => {
+      s.write(['POST /api/remote/pair HTTP/1.1', 'Host: localhost:' + PORT, 'Content-Type: application/json', 'Content-Length: ' + Buffer.byteLength(body), 'Connection: close', '', ''].join('\r\n'));
+      resolve(s);
+    });
+    s.on('error', reject);
+  })));
+  await new Promise((r) => setTimeout(r, 200));   // las cabeceras ya pasaron el primer chequeo
+  const statuses = await Promise.all(socks.map((s) => new Promise((resolve) => {
+    let buf = '';
+    s.on('data', (c) => { buf += c; });
+    s.on('close', () => resolve(Number((buf.match(/^HTTP\/1\.1 (\d+)/) || [])[1])));
+    s.write(body);
+  })));
+  const n429 = statuses.filter((x) => x === 429).length;
+  const failures = statuses.filter((x) => x === 400).length;
+  assert.ok(n429 >= 1, 'al menos uno debe recibir 429: ' + statuses);
+  assert.ok(failures <= 5, 'como mucho 5 intentos fallidos llegan al hub: ' + statuses);
+});
+
+test('pair: pasado el límite de 5 fallos en 60 s, el siguiente intento → 429', async () => {
+  // la prueba anterior ya gastó los 5 intentos fallidos de esta IP (comparten ventana)
   const r = await req('POST', '/api/remote/pair', { body: { code: '000000' } });
   assert.equal(r.status, 429);
   assert.equal(r.json.error, 'demasiados_intentos');

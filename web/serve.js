@@ -271,6 +271,12 @@ const hub = createHub();
 const REMOTE_MAX_BODY = 16 * 1024;
 const PAIR_MAX_FAILS = 5, PAIR_WINDOW_MS = 60000;
 const pairFails = new Map();   // ip -> marcas de tiempo de intentos fallidos
+// true si la IP ya agotó sus intentos fallidos en la ventana (poda las marcas viejas)
+function pairBlocked(ip) {
+  const recent = (pairFails.get(ip) || []).filter((t) => Date.now() - t < PAIR_WINDOW_MS);
+  if (recent.length) pairFails.set(ip, recent); else pairFails.delete(ip);
+  return recent.length >= PAIR_MAX_FAILS;
+}
 const relayStatus = { no_autorizado: 401, tipo_no_permitido: 400, mensaje_invalido: 400 };
 
 function readRemoteBody(req, res, cb) {
@@ -278,7 +284,7 @@ function readRemoteBody(req, res, cb) {
   req.on('data', (c) => {
     if (tooBig) return;
     size += c.length;
-    if (size > REMOTE_MAX_BODY) { tooBig = true; sendJson(res, 400, { error: 'cuerpo demasiado grande' }); return; }
+    if (size > REMOTE_MAX_BODY) { tooBig = true; sendJson(res, 400, { error: 'cuerpo demasiado grande' }, { 'Connection': 'close' }); res.on('finish', () => req.destroy()); return; }
     chunks.push(c);
   });
   req.on('end', () => {
@@ -312,10 +318,7 @@ function remoteApi(req, res, urlPath) {
   }
   if ((route === 'screen' || route === 'code') && !isLoopback(req)) return sendJson(res, 403, { error: 'solo desde este equipo' });
   if (route === 'pair') {
-    const ip = req.socket.remoteAddress;
-    const recent = (pairFails.get(ip) || []).filter((t) => Date.now() - t < PAIR_WINDOW_MS);
-    pairFails.set(ip, recent);
-    if (recent.length >= PAIR_MAX_FAILS) return sendJson(res, 429, { error: 'demasiados_intentos' }, { 'Retry-After': '60' });
+    if (pairBlocked(req.socket.remoteAddress)) return sendJson(res, 429, { error: 'demasiados_intentos' }, { 'Retry-After': '60' });
   }
   readRemoteBody(req, res, (body) => {
     if (route === 'screen') {
@@ -327,10 +330,12 @@ function remoteApi(req, res, urlPath) {
       return r ? sendJson(res, 200, r) : sendJson(res, 401, { error: 'no_autorizado' });
     }
     if (route === 'pair') {
+      // se repite aquí: los cuerpos pueden llegar tarde y el chequeo de arriba no vio los fallos de las demás conexiones
+      if (pairBlocked(req.socket.remoteAddress)) return sendJson(res, 429, { error: 'demasiados_intentos' }, { 'Retry-After': '60' });
       const r = hub.pair(typeof body.code === 'string' ? body.code : '');
       if (r.ok) return sendJson(res, 200, { roomId: r.roomId, phoneToken: r.phoneToken, expiresAt: r.expiresAt });
       const ip = req.socket.remoteAddress;
-      pairFails.get(ip).push(Date.now());
+      pairFails.set(ip, [...(pairFails.get(ip) || []), Date.now()]);
       return sendJson(res, 400, { error: r.error });
     }
     const r = hub.relay(typeof body.token === 'string' ? body.token : '', body.msg);
