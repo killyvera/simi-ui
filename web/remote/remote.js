@@ -1,6 +1,6 @@
 // Control remoto en el celular: emparejar, mandar consultas y comandos al mapa, ver el indicador. Sin service worker.
 import { createRemoteClient } from './remote-client.js';
-import { formatIndicator } from './remote-format.js';
+import { formatIndicator, kpiView } from './remote-format.js';
 
 const $ = (id) => document.getElementById(id);
 const client = createRemoteClient();
@@ -45,6 +45,7 @@ function clearPending() {
   for (const p of pending.values()) clearTimeout(p.timer);
   pending.clear();
   qBtn.disabled = false;
+  setStatus('');
 }
 
 // ---- píldora de conexión ----
@@ -89,18 +90,17 @@ client.on('ack', (env) => {
 
 function setMode(mode) {
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
-  const exe = mode === 'exe';
-  $('kpi-exe').hidden = !exe;
-  $('kpi-empty').hidden = exe || !$('kpi-body').hidden;
-  if (exe) $('kpi-body').hidden = true;
-  else if (lastInd) $('kpi-body').hidden = false;
+  const v = kpiView({ exe: mode === 'exe', hasIndicator: !!lastInd });
+  $('kpi-empty').hidden = !v.empty;
+  $('kpi-body').hidden = !v.body;
+  $('kpi-exe').hidden = !v.exeNote;
 }
 let lastInd = null;
 let mode = 'ventas';
 client.on('state', (env) => {
   const p = env.payload || {};
   mode = p.indicator === 'exe' ? 'exe' : 'ventas';
-  if (!p.open) { lastInd = null; $('kpi-body').hidden = true; }
+  if (!p.open) lastInd = null;
   setMode(mode);
 });
 
@@ -129,22 +129,26 @@ client.on('indicator', (env) => {
   setDelta($('k-gap'), f.gap, gap);
   setDelta($('k-prev'), f.vsPrev, ind.vsPrev);
   setMode(mode);
-  if (mode !== 'exe') { $('kpi-body').hidden = false; $('kpi-empty').hidden = true; }
 });
 
 // ---- acciones ----
+// Sin conexión con la pantalla no se envía: el aviso sale al instante en vez de esperar el tiempo de respuesta.
+function sendCmd(kind, type, payload) {
+  if (client.status !== 'connected' || !client.screenOnline) { setStatus('Sin conexión con la pantalla', 'err'); return; }
+  setStatus('Enviando…');
+  track(client.send(type, payload), kind);
+}
 $('q-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const text = $('q').value.trim();
   if (!text || qBtn.disabled) return;
-  setStatus('Enviando…');
-  track(client.send('query', { text: text.slice(0, 500) }), 'query');
+  sendCmd('query', 'query', { text: text.slice(0, 500) });
 });
 for (const b of document.querySelectorAll('[data-nav]')) {
-  b.addEventListener('click', () => { setStatus('Enviando…'); track(client.send('nav', { action: b.dataset.nav }), 'nav'); });
+  b.addEventListener('click', () => sendCmd('nav', 'nav', { action: b.dataset.nav }));
 }
 for (const b of document.querySelectorAll('[data-mode]')) {
-  b.addEventListener('click', () => { setStatus('Enviando…'); track(client.send('mode', { indicator: b.dataset.mode }), 'mode'); });
+  b.addEventListener('click', () => sendCmd('mode', 'mode', { indicator: b.dataset.mode }));
 }
 
 // ---- emparejar ----

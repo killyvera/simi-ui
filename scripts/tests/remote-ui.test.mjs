@@ -34,3 +34,23 @@ test('formatIndicator: valores nulos salen como guion', () => {
 test('formatIndicator: sin moneda usa MXN', () => {
   assert.equal(formatIndicator({ ...base, currency: null }).projected, `$4,832.6 M${NB}MXN`);
 });
+
+import { kpiView } from '../../web/remote/remote-format.js';
+
+test('kpiView: ventas sin indicador muestra solo el aviso de vacío', () => {
+  assert.deepEqual(kpiView({ exe: false, hasIndicator: false }), { empty: true, body: false, exeNote: false });
+});
+test('kpiView: ventas con indicador muestra solo el cuerpo', () => {
+  assert.deepEqual(kpiView({ exe: false, hasIndicator: true }), { empty: false, body: true, exeNote: false });
+});
+test('kpiView: ExE muestra solo la nota, con o sin indicador', () => {
+  const only = { empty: false, body: false, exeNote: true };
+  assert.deepEqual(kpiView({ exe: true, hasIndicator: false }), only);
+  assert.deepEqual(kpiView({ exe: true, hasIndicator: true }), only);
+});
+test('kpiView: ventas+indicador -> ExE -> ventas+indicador termina solo con el cuerpo', () => {
+  const steps = [{ exe: false, hasIndicator: true }, { exe: true, hasIndicator: true }, { exe: false, hasIndicator: true }].map(kpiView);
+  assert.deepEqual(steps[0], { empty: false, body: true, exeNote: false });
+  assert.deepEqual(steps[1], { empty: false, body: false, exeNote: true });
+  assert.deepEqual(steps[2], { empty: false, body: true, exeNote: false });
+});

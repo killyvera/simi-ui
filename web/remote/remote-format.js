@@ -29,3 +29,9 @@ export function formatIndicator(ind) {
     vsPrev: pct(i.vsPrev, true),
   };
 }
+
+/** Qué parte de la tarjeta del indicador se ve: el aviso de vacío, el cuerpo o la nota de ExE (una sola a la vez). */
+export function kpiView({ exe, hasIndicator }) {
+  if (exe) return { empty: false, body: false, exeNote: true };
+  return { empty: !hasIndicator, body: !!hasIndicator, exeNote: false };
+}
