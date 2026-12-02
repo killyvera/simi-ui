@@ -55,24 +55,31 @@ export function createRemoteClient({
   }
 
   function post(msg) {
+    const token = session.phoneToken;
     return fetchFn(`${baseUrl}/api/remote/send`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ token: session.phoneToken, msg }),
-    }).then((res) => { if (res.status === 401) forget('unpaired'); }, () => {});
+      body: JSON.stringify({ token, msg }),
+    }).then((res) => {
+      // Un 401 tardío de una sesión anterior no debe borrar la sesión nueva.
+      if (res.status === 401 && session && session.phoneToken === token) forget('unpaired');
+    }, () => {});
+  }
+
+  // Señal de vida (apertura del canal o mensaje): re-arma el vigilante y, si
+  // veníamos de 'lost', vuelve a connected y pide sync.
+  function markAlive() {
+    armWatchdog();
+    const wasLost = client.status === 'lost';
+    if (wasLost || client.status === 'connecting') setStatus('connected');
+    if (wasLost) client.send('sync', {});
   }
 
   function onMessage(ev) {
     let env;
     try { env = JSON.parse(ev.data); } catch { return; }
     if (!env || typeof env.type !== 'string') return;
-    armWatchdog();
-    if (client.status === 'lost') {
-      setStatus('connected');
-      client.send('sync', {});
-    } else if (client.status === 'connecting') {
-      setStatus('connected');
-    }
+    markAlive();
     if (env.type === 'takeover') { forget('takenOver'); return; }
     if (env.type === 'peer') client.screenOnline = !!(env.payload && env.payload.online);
     if (env.type === 'ack' && env.payload && sentAt.has(env.payload.ref)) {
@@ -86,7 +93,7 @@ export function createRemoteClient({
     closeChannel();
     setStatus('connecting');
     source = new ES(`${baseUrl}/api/remote/events?token=${encodeURIComponent(session.phoneToken)}`);
-    source.onopen = () => { setStatus('connected'); armWatchdog(); };
+    source.onopen = markAlive;
     source.onmessage = onMessage;
     source.onerror = () => {
       // CLOSED: el servidor rechazó (401); CONNECTING: el navegador reintenta solo.
@@ -108,7 +115,7 @@ export function createRemoteClient({
     }
     if (!res.ok) return { ok: false, error: (data && data.error) || 'error' };
     session = { roomId: data.roomId, phoneToken: data.phoneToken, expiresAt: data.expiresAt };
-    storage.setItem(KEY, JSON.stringify(session));
+    try { storage.setItem(KEY, JSON.stringify(session)); } catch { /* sigue en memoria */ }
     connect();
     return { ok: true };
   };
@@ -123,8 +130,12 @@ export function createRemoteClient({
 
   client.send = (type, payload = {}) => {
     const id = 'c' + (++counter);
-    sentAt.set(id, now());
-    if (session) post({ v: 1, type, id, ts: now(), payload });
+    if (session) {
+      const t = now();
+      for (const [k, v] of sentAt) if (t - v > 30000) sentAt.delete(k);
+      sentAt.set(id, t);
+      post({ v: 1, type, id, ts: t, payload });
+    }
     return id;
   };
 

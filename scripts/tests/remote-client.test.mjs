@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRemoteClient } from '../../web/remote/remote-client.js';
 
-function mk({ stored, pairResp } = {}) {
+function mk({ stored, pairResp, sendResp } = {}) {
+  let pairs = 0;
   const clock = { t: 0 };
   const timers = [];
   let tid = 0;
@@ -17,9 +18,10 @@ function mk({ stored, pairResp } = {}) {
   const fetch = async (url, opts) => {
     calls.push({ url, body: opts && opts.body ? JSON.parse(opts.body) : null });
     if (url.endsWith('/pair')) {
-      const r = pairResp || { status: 200, json: { roomId: 'r1', phoneToken: 'T1', expiresAt: 10_000_000 } };
+      const r = pairResp || { status: 200, json: { roomId: 'r1', phoneToken: 'T' + (++pairs), expiresAt: 10_000_000 } };
       return { ok: r.status === 200, status: r.status, json: async () => r.json };
     }
+    if (sendResp) return sendResp(url, opts);
     return { ok: true, status: 200, json: async () => ({ ok: true }) };
   };
   const sources = [];
@@ -147,24 +149,42 @@ test('error 401 del canal → unpaired y forget', async () => {
 });
 
 test('send con 401 → unpaired y forget', async () => {
-  const { client, store, sources, flush } = mk();
+  const { client, store, sources, flush } = mk({ sendResp: async () => ({ ok: false, status: 401, json: async () => ({}) }) });
   await client.pair('123456');
   sources[0].open();
-  const orig = globalThis.fetch;
-  void orig;
-  // reemplaza respuesta: nuevo cliente con fetch 401
-  const store2 = new Map([['simi-remote', JSON.stringify({ phoneToken: 'T', expiresAt: 9e9 })]]);
-  const storage = { getItem: (k) => store2.get(k) ?? null, setItem: (k, v) => store2.set(k, v), removeItem: (k) => store2.delete(k) };
-  const srcs = [];
-  class ES { constructor() { srcs.push(this); } close() {} }
-  const c = createRemoteClient({
-    fetch: async () => ({ ok: false, status: 401, json: async () => ({}) }),
-    EventSource: ES, storage, now: () => 0, setTimeout: () => 1, clearTimeout: () => {},
-  });
-  c.resume();
-  c.send('x', {});
+  client.send('x', {});
   await flush();
-  assert.equal(c.status, 'unpaired');
-  assert.equal(store2.size, 0);
-  void client; void store; void sources;
+  assert.equal(client.status, 'unpaired');
+  assert.equal(store.size, 0);
+});
+
+test('reconexión real: lost → open() envía sync y vuelve a connected', async () => {
+  const { client, calls, sources, advance, flush } = mk();
+  await client.pair('123456');
+  sources[0].open();
+  advance(3000);
+  assert.equal(client.status, 'lost');
+  sources[0].open();
+  assert.equal(client.status, 'connected');
+  await flush();
+  assert.equal(calls.filter((c) => c.url.endsWith('/send') && c.body.msg.type === 'sync').length, 1);
+  sources[0].emit('ping');
+  await flush();
+  assert.equal(calls.filter((c) => c.url.endsWith('/send')).length, 1);
+});
+
+test('un 401 tardío de la sesión A no borra la sesión B', async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const { client, store, sources, flush } = mk({ sendResp: async () => { await gate; return { ok: false, status: 401, json: async () => ({}) }; } });
+  await client.pair('111111');
+  sources[0].open();
+  client.send('x', {});
+  await flush();
+  await client.pair('222222');
+  sources[1].open();
+  release();
+  await flush();
+  assert.equal(client.status, 'connected');
+  assert.equal(JSON.parse(store.get('simi-remote')).phoneToken, 'T2');
 });
