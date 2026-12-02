@@ -31,6 +31,8 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
 
 .primary { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; min-height:56px; margin-top:12px; border:0; border-radius:16px; font:inherit; font-size:17px; font-weight:700; color:var(--accent-ink); cursor:pointer; background:linear-gradient(90deg, var(--accent), var(--accent-3)); box-shadow:0 8px 24px var(--glow); }
 .primary:disabled { opacity:.6; cursor:default; }
+.ghost { width:100%; min-height:48px; border-radius:16px; border:1px solid var(--line-strong); background:transparent; color:var(--ink-soft); font:inherit; font-size:16px; font-weight:600; cursor:pointer; }
+.ghost:active { background:var(--surface-raised); }
 .primary:active:not(:disabled) { transform:scale(.98); }
 .status { min-height:1.4em; margin:10px 0 0; font-size:15px; color:var(--ink-muted); }
 .status[data-k="ok"] { color:var(--up-ink); }

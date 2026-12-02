@@ -183,6 +183,12 @@ export function attachRemote(host, deps = {}) {
       render();
       return;
     }
+    if (env.type === 'left') {   // el celular se desconectó a propósito: vuelve la tarjeta con el código, sin aviso de conexión perdida
+      s.phoneOnline = false; s.hadPhone = false;
+      if (ui) { ui.lost(false); ui.expand(); }
+      render();
+      return;
+    }
     if (env.type === 'peer') {
       const was = s.phoneOnline;
       s.phoneOnline = !!p.online;

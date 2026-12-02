@@ -143,6 +143,21 @@ function createHub(opts = {}) {
     return { ok: true };
   }
 
+  // el celular se desconecta a propósito: su token deja de valer y la pantalla vuelve a mostrar el código (sin aviso de conexión perdida)
+  function leave(token) {
+    const a = auth(token);
+    const room = a && a.role === 'phone' ? rooms.get(a.roomId) : null;
+    if (!room) return { ok: false, error: 'no_autorizado' };
+    tokens.delete(token);
+    room.phoneToken = null;
+    room.phoneSilent = false;
+    const conn = room.conns.phone;
+    room.conns.phone = null;   // antes de cerrar: el detach de esa conexión ya no avisa peer offline
+    safeClose(conn);
+    safeSend(room.conns.screen, env('left'));
+    return { ok: true };
+  }
+
   function ping() {
     for (const room of rooms.values()) {
       safeSend(room.conns.screen, env('ping'));
@@ -161,7 +176,7 @@ function createHub(opts = {}) {
     }
   }
 
-  return { openScreen, newCode, pair, auth, attach, relay, beat, ping, checkSilence };
+  return { openScreen, newCode, pair, auth, attach, relay, beat, leave, ping, checkSilence };
 }
 
 module.exports = { createHub, PHONE_TYPES, SCREEN_TYPES, SILENT_MS, CHECK_MS };

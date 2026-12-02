@@ -394,3 +394,17 @@ test('los envíos salen en fila: el siguiente no se manda hasta que termina el a
   bridge.stop();
   delete globalThis.__src;
 });
+
+test('left: el celular se desconectó a propósito; deja de contar como conectado y no se envía estado', async () => {
+  const host = fakeHost();
+  const b = mkBridge(host);
+  await tick(); await tick();
+  const states = () => b.sent().filter((m) => m.type === 'state');
+  b.sources[0].emit('peer', { online: true });
+  assert.equal(states().length, 1);
+  b.sources[0].emit('left');
+  host.state.title = 'Jalisco';
+  b.run(2000);
+  assert.equal(states().length, 1);
+  b.bridge.stop();
+});

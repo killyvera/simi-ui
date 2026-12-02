@@ -218,3 +218,20 @@ test('los ids de comando llevan un prefijo propio de esta carga de la página', 
   assert.notEqual(ia, ib);
   assert.match(a.send('nav', {}), /-2$/);
 });
+
+test('disconnect: avisa al hub con el token, olvida la sesión y no vuelve a latir', async () => {
+  const t = mk();
+  await t.client.pair('123456');
+  t.sources[0].open();
+  const seen = [];
+  t.client.onStatus((s) => seen.push(s));
+  await t.client.disconnect();
+  const leave = t.calls.filter((c) => c.url.endsWith('/api/remote/leave'));
+  assert.equal(leave.length, 1);
+  assert.deepEqual(leave[0].body, { token: 'T1' });
+  assert.deepEqual(seen, ['unpaired']);
+  assert.equal(t.store.has('simi-remote'), false);
+  assert.ok(t.sources[0].closed);
+  t.advance(5000);
+  assert.equal(t.calls.filter((c) => c.url.endsWith('/api/remote/beat')).length, 0);
+});
