@@ -31,7 +31,7 @@
 
   <!-- 1. Emparejar -->
   <section id="v-pair" class="card" hidden aria-labelledby="pair-h">
-    <h2 id="pair-h">Conectar con la pantalla</h2>
+    <h2 id="pair-h" tabindex="-1">Conectar con la pantalla</h2>
     <p class="help">Escribe el código de 6 dígitos que aparece en la pantalla grande.</p>
     <form id="pair-form" novalidate>
       <label for="code">Código</label>
@@ -44,7 +44,7 @@
   <!-- 2. Control -->
   <div id="v-ctl" hidden>
     <section class="card" aria-labelledby="q-h">
-      <h2 id="q-h" class="sr">Consulta</h2>
+      <h2 id="q-h" class="sr" tabindex="-1">Consulta</h2>
       <form id="q-form">
         <label for="q">Consulta para el mapa</label>
         <textarea id="q" class="field" rows="2" maxlength="500" placeholder="Ej. muéstrame Jalisco" enterkeyhint="send"></textarea>
@@ -86,7 +86,7 @@
 
   <!-- 3. Toma de control -->
   <section id="v-taken" class="card" hidden aria-labelledby="taken-h">
-    <h2 id="taken-h">Otro dispositivo tomó el control</h2>
+    <h2 id="taken-h" tabindex="-1">Otro dispositivo tomó el control</h2>
     <p class="help">Esta pantalla ahora la controla otro celular.</p>
     <button id="repair" type="button" class="primary">Volver a emparejar</button>
   </section>

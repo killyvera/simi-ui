@@ -9,8 +9,10 @@ const STATE_MS = 2000;                // estado de vuelta: se compara cada 2 s y
 const TICK_MS = 1000;                 // código por caducar, reintento de la sala
 const RENEW_BEFORE_MS = 30000;        // el código se renueva 30 s antes de caducar
 const RETRY_MS = 5000;                // sin servidor: se reintenta abrir la sala
-const QUERY_TIMEOUT_MS = 30000;       // una consulta colgada no detiene la cola para siempre
-const COMMANDS = ['query', 'nav', 'mode', 'pick', 'sync'];
+// una consulta colgada no detiene la cola para siempre. Peor caso de un comando: espera del mapa (mapControl.ready, 25 s) +
+// esta consulta; el celular espera más que eso (EXEC_TIMEOUT_MS en remote/remote.js, 60 s)
+const QUERY_TIMEOUT_MS = 30000;
+const COMMANDS = ['query', 'nav', 'mode', 'sync'];
 const NAV = ['zoomIn', 'zoomOut', 'home', 'frame'];
 const MODES = ['ventas', 'exe'];
 // lo mismo que dice Simi cuando la orden no se entiende (voice-nlu.js)
@@ -59,7 +61,6 @@ async function runCommand(type, p, ref, host, emit, queryTimeoutMs) {
   try {
     if (type === 'nav' && !NAV.includes(p.action)) throw new Error('acción desconocida');
     if (type === 'mode' && !MODES.includes(p.indicator)) throw new Error('indicador desconocido');
-    if (type === 'pick' && (!p.row || typeof p.row !== 'object')) throw new Error('fila inválida');
     if (type === 'query') emit('exec', { ref, status: 'running' });
     if (!host.isMapOpen()) await host.openMap();   // cualquier comando con el mapa cerrado lo abre antes
     if (type === 'query') {
@@ -69,7 +70,6 @@ async function runCommand(type, p, ref, host, emit, queryTimeoutMs) {
     }
     if (type === 'nav') await host.nav(p.action);
     else if (type === 'mode') await host.setMode(p.indicator);
-    else if (type === 'pick' && !(await host.pick(p.row))) throw new Error('no se encontró en el mapa');
     emit('exec', { ref, status: 'done' });
   } catch (e) {
     emit('exec', { ref, status: 'error', error: String((e && e.message) || e) });
@@ -86,10 +86,12 @@ export function attachRemote(host, deps = {}) {
   };
   const events = d.events || d.document;   // de donde llega 'simi-cump-focus' (las pruebas pasan un EventTarget)
   let lastIndicator = null;
-  // estado del mapa; con el mapa cerrado el indicador de la ficha ya no vale (sync no lo manda)
+  let lastMode;
+  // estado del mapa; con el mapa cerrado, o al cambiar de indicador (Ventas <-> ExE), la ficha de antes ya no vale (sync no la manda)
   const readState = () => {
     const st = host.getState();
-    if (!st.open) lastIndicator = null;
+    if (!st.open || (lastMode !== undefined && st.indicator !== lastMode)) lastIndicator = null;
+    lastMode = st.indicator;
     return st;
   };
   const bridgeHost = { ...host, getState: readState, lastIndicator: () => lastIndicator };
@@ -104,9 +106,15 @@ export function attachRemote(host, deps = {}) {
     try { data = await res.json(); } catch (_) { /* sin cuerpo */ }
     return { ok: res.ok, status: res.status, data };
   };
+  // los envíos van en fila (una sola cadena de promesas): state, ack y exec llegan al celular en el orden en que salieron
+  let outbox = null;
   const emit = (type, payload) => {
     if (s.stopped || !s.token) return;
-    post('send', { token: s.token, msg: { v: 1, type, payload } }).catch(() => { /* el celular lo pide de nuevo con sync */ });
+    const body = { token: s.token, msg: { v: 1, type, payload } };
+    const go = () => post('send', body).catch(() => { /* el celular lo pide de nuevo con sync */ });
+    const job = outbox ? outbox.then(go) : go();   // sin nada en curso sale de inmediato
+    outbox = job;
+    job.then(() => { if (outbox === job) outbox = null; });
   };
   const render = () => { if (ui) ui.render(); };
 

@@ -16,12 +16,19 @@ const PILL = {
   wait: ['wait', 'Reconectando…'],
   off: ['off', 'Pantalla desconectada'],
 };
-const EXEC_TIMEOUT_MS = 35000;
+// más que el peor caso de la pantalla: espera del mapa (25 s) + consulta (QUERY_TIMEOUT_MS = 30 s en remote-bridge.js)
+const EXEC_TIMEOUT_MS = 60000;
+const RESET_MSG = 'La pantalla se reinició o el enlace caducó; vuelve a emparejar.';
 
 const views = { pair: $('v-pair'), ctl: $('v-ctl'), taken: $('v-taken') };
+const headings = { pair: $('pair-h'), ctl: $('q-h'), taken: $('taken-h') };
+let current = '';
 function show(name) {
   for (const [k, el] of Object.entries(views)) el.hidden = k !== name;
   if (name !== 'ctl') $('pill').hidden = true;
+  // al cambiar de vista el foco va a su título (lectores de pantalla y teclado no se quedan en un botón oculto)
+  if (current && name !== current) headings[name].focus();
+  current = name;
 }
 
 // ---- estado de la línea de estado y de las órdenes en curso ----
@@ -60,9 +67,15 @@ function renderPill() {
 }
 
 let wasConnected = false;
+let hadSession = false;   // ya estuvo emparejado: si vuelve a 'unpaired' es porque la pantalla o el enlace dejaron de valer
 client.onStatus((s) => {
-  if (s === 'takenOver') { clearPending(); wasConnected = false; show('taken'); return; }
-  if (s === 'unpaired') { clearPending(); wasConnected = false; show('pair'); return; }
+  if (s === 'takenOver') { clearPending(); wasConnected = false; hadSession = false; show('taken'); return; }
+  if (s === 'unpaired') {
+    clearPending(); wasConnected = false; show('pair');
+    if (hadSession) { hadSession = false; $('pair-err').textContent = RESET_MSG; }
+    return;
+  }
+  hadSession = true;
   show('ctl');
   renderPill();
   if (s === 'connected' && !wasConnected) client.send('sync', {});   // la primera vez; las siguientes las pide el cliente

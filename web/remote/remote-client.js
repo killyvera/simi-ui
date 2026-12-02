@@ -1,6 +1,8 @@
 // Cliente de protocolo del celular para el control remoto. Módulo ES sin DOM.
 const KEY = 'simi-remote';
 const LOST_MS = 3000;
+// latido al hub: si deja de llegar más de 3000 ms, la pantalla da al celular por perdido (server/remote-hub.js, SILENT_MS)
+const BEAT_MS = 1500;
 
 export function createRemoteClient({
   baseUrl = '',
@@ -14,7 +16,10 @@ export function createRemoteClient({
   let session = null;
   let source = null;
   let watchdog = null;
+  let beatTimer = null;
   let counter = 0;
+  // prefijo de los ids de comando, distinto en cada carga de la página: un exec tardío de antes de recargar no coincide con uno nuevo
+  const prefix = 'c' + Math.random().toString(36).slice(2, 8) + '-';
   const sentAt = new Map();
   const handlers = new Map();
   const statusHandlers = new Set();
@@ -33,6 +38,7 @@ export function createRemoteClient({
 
   function closeChannel() {
     if (watchdog != null) { clearT(watchdog); watchdog = null; }
+    if (beatTimer != null) { clearT(beatTimer); beatTimer = null; }
     if (source) {
       source.onopen = source.onmessage = source.onerror = null;
       try { source.close(); } catch { /* nada */ }
@@ -54,16 +60,26 @@ export function createRemoteClient({
     watchdog = setT(() => { watchdog = null; if (source) setStatus('lost'); }, LOST_MS);
   }
 
-  function post(msg) {
+  function post(msg, route = 'send') {
     const token = session.phoneToken;
-    return fetchFn(`${baseUrl}/api/remote/send`, {
+    return fetchFn(`${baseUrl}/api/remote/${route}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ token, msg }),
+      body: JSON.stringify(msg ? { token, msg } : { token }),
     }).then((res) => {
       // Un 401 tardío de una sesión anterior no debe borrar la sesión nueva.
       if (res.status === 401 && session && session.phoneToken === token) forget('unpaired');
     }, () => {});
+  }
+
+  // latido cada BEAT_MS mientras el canal está abierto (se detiene en closeChannel)
+  function beat() {
+    beatTimer = setT(() => {
+      beatTimer = null;
+      if (!source || !session) return;
+      post(null, 'beat');
+      beat();
+    }, BEAT_MS);
   }
 
   // Señal de vida (apertura del canal o mensaje): re-arma el vigilante y, si
@@ -99,6 +115,7 @@ export function createRemoteClient({
       // CLOSED: el servidor rechazó (401); CONNECTING: el navegador reintenta solo.
       if (source && source.readyState === 2) forget('unpaired');
     };
+    beat();
   }
 
   client.pair = async (code) => {
@@ -129,7 +146,7 @@ export function createRemoteClient({
   };
 
   client.send = (type, payload = {}) => {
-    const id = 'c' + (++counter);
+    const id = prefix + (++counter);
     if (session) {
       const t = now();
       for (const [k, v] of sentAt) if (t - v > 30000) sentAt.delete(k);

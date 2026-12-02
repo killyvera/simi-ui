@@ -114,11 +114,12 @@ test('mode exe llama setMode(exe)', async () => {
   assert.deepEqual(host.calls, ['setMode:exe']);
 });
 
-test('pick llama pick(row)', async () => {
+test('pick ya no es un comando: se ignora (ni ack ni pick)', async () => {
   const host = fakeHost();
-  const { emit } = recorder();
+  const { out, emit } = recorder();
   await dispatch(msg('pick', { row: { section: 'ESTADOS', label: 'Jalisco' } }, 'p1'), host, emit);
-  assert.deepEqual(host.calls, ['pick:Jalisco']);
+  assert.deepEqual(host.calls, []);
+  assert.deepEqual(out, []);
 });
 
 test('runQuery que lanza error -> exec error y el puente sigue atendiendo', async () => {
@@ -312,6 +313,7 @@ test('tras una toma de control (paired) el celular anterior deja de contar como 
   b.run(2000);
   assert.equal(states().length, 1);   // nadie conectado todavía: no se envía
   b.sources[0].emit('peer', { online: true });   // el celular nuevo se conecta
+  await tick();
   assert.equal(states().length, 2);
   assert.equal(states()[1].payload.title, 'Jalisco');
   b.bridge.stop();
@@ -324,6 +326,7 @@ test('sync no manda un indicador viejo con el mapa cerrado', async () => {
   await tick(); await tick();
   b.sources[0].emit('peer', { online: true });
   events.dispatchEvent(new CustomEvent('simi-cump-focus', { detail: { title: 'México', data: { importe: 1, meta: 2, cumpl: 0.5, crec: 0, cur: 'MXN' } } }));
+  await tick();
   assert.equal(b.sent().filter((m) => m.type === 'indicator').length, 1);
   host.state.open = false;
   b.run(2000);
@@ -345,4 +348,49 @@ test('después de stop no se envía nada ni se renueva el código', async () => 
   b.run(1000); b.run(2000);
   await tick(); await tick();
   assert.equal(b.posts.length, before);
+});
+
+test('al cambiar a ExE se olvida la ficha: volver a Ventas no manda un indicador viejo', async () => {
+  const host = fakeHost();
+  const events = new EventTarget();
+  const b = mkBridge(host, { events });
+  await tick(); await tick();
+  b.sources[0].emit('peer', { online: true });
+  events.dispatchEvent(new CustomEvent('simi-cump-focus', { detail: { title: 'México', data: { importe: 1, meta: 2, cumpl: 0.5, crec: 0, cur: 'MXN' } } }));
+  await tick();
+  const inds = () => b.sent().filter((m) => m.type === 'indicator').length;
+  assert.equal(inds(), 1);
+  b.sources[0].emit('mode', { indicator: 'exe' }, 'm1');
+  await tick(); await tick();
+  b.sources[0].emit('mode', { indicator: 'ventas' }, 'm2');
+  await tick(); await tick();
+  b.sources[0].emit('sync', {}, 's1');
+  await tick(); await tick();
+  assert.equal(inds(), 1);   // ninguno nuevo tras el cambio de indicador
+  b.bridge.stop();
+});
+
+test('los envíos salen en fila: el siguiente no se manda hasta que termina el anterior', async () => {
+  const host = fakeHost();
+  const order = [];
+  const gates = [];
+  const bridge = attachRemote(host, {
+    fetch: (url, opts) => {
+      if (url.endsWith('/screen')) return Promise.resolve({ ok: true, status: 200, json: async () => ({ roomId: 'r', screenToken: 'S', code: '1', codeExpiresAt: 9e9, phoneUrl: 'u' }) });
+      order.push(JSON.parse(opts.body).msg.type);
+      return new Promise((r) => gates.push(() => r({ ok: true, status: 200, json: async () => ({ ok: true }) })));
+    },
+    EventSource: class { constructor() { globalThis.__src = this; } close() {} },
+    document: null, storage: null, now: () => 0, setInterval: () => 0, clearInterval() {},
+  });
+  await tick(); await tick();
+  const src = globalThis.__src;
+  const send = (type, payload, id) => src.onmessage({ data: JSON.stringify({ v: 1, type, id, ts: 0, payload }) });
+  send('query', { text: 'jalisco' }, 'q1');   // ack, exec running, exec done
+  await tick(); await tick();
+  assert.deepEqual(order, ['ack']);           // el resto espera a que termine el primero
+  while (gates.length) { gates.shift()(); await tick(); await tick(); }
+  assert.deepEqual(order, ['ack', 'exec', 'exec']);
+  bridge.stop();
+  delete globalThis.__src;
 });

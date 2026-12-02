@@ -243,7 +243,7 @@ function showMap() {
     });
 }
 
-// control remoto desde el celular (remote-bridge.js): solo con el servidor local (serve.js); en Netlify /api/remote/status no
+// control remoto desde el celular (remote-bridge.js): solo con el servidor local en modo red (serve.js --lan); sin --lan o en Netlify /api/remote/status no
 // existe y no se carga nada. El puente toca el mapa solo a través de este host
 async function startRemote() {
   try {
@@ -265,7 +265,6 @@ async function startRemote() {
       return window.simiMapa(text);
     },
     nav: (action) => NAV[action]?.(),
-    pick: (row) => mapControl.pick(row),
     getMode: () => mapControl.mode(),
     setMode: (kind) => mapControl.setMode(kind),
     getState: () => ({ open: mapControl.isOpen(), countryIso: mapControl.focusIso(), title: mapControl.isOpen() ? fichaTitle : '', indicator: mapControl.mode() }),

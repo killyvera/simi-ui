@@ -188,3 +188,33 @@ test('un 401 tardío de la sesión A no borra la sesión B', async () => {
   assert.equal(client.status, 'connected');
   assert.equal(JSON.parse(store.get('simi-remote')).phoneToken, 'T2');
 });
+
+test('latido: POST /api/remote/beat cada 1500 ms mientras está conectado; ninguno tras forget', async () => {
+  const { client, calls, sources, advance, flush } = mk();
+  await client.pair('123456');
+  sources[0].open();
+  const beats = () => calls.filter((c) => c.url.endsWith('/api/remote/beat'));
+  advance(1499);
+  assert.equal(beats().length, 0);
+  advance(1);
+  assert.equal(beats().length, 1);
+  assert.deepEqual(beats()[0].body, { token: 'T1' });
+  sources[0].emit('ping');
+  advance(1500);
+  sources[0].emit('ping');
+  advance(1500);
+  assert.equal(beats().length, 3);
+  assert.equal(calls.filter((c) => c.url.endsWith('/send')).length, 0);   // el latido no va por /send
+  client.forget();
+  advance(6000);
+  await flush();
+  assert.equal(beats().length, 3);
+});
+
+test('los ids de comando llevan un prefijo propio de esta carga de la página', () => {
+  const a = mk().client, b = mk().client;
+  const ia = a.send('nav', {}), ib = b.send('nav', {});
+  assert.match(ia, /^c[a-z0-9]+-1$/);
+  assert.notEqual(ia, ib);
+  assert.match(a.send('nav', {}), /-2$/);
+});
