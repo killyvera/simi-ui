@@ -3,9 +3,11 @@
 // Solo memoria y lógica: sin red. serve.js lo conecta a SSE/HTTP.
 const crypto = require('node:crypto');
 
-const PHONE_TYPES = ['query', 'nav', 'mode', 'pick', 'sync'];
+const PHONE_TYPES = ['query', 'nav', 'mode', 'sync'];
 const SCREEN_TYPES = ['ack', 'exec', 'state', 'indicator'];
 const MAX_QUERY = 500;
+// el celular late cada 1500 ms (remote-client.js); callado más de esto, la pantalla lo da por perdido (CE-004: ≤ 3 s)
+const SILENT_MS = 3000;
 
 function createHub(opts = {}) {
   const now = opts.now || Date.now;
@@ -14,16 +16,19 @@ function createHub(opts = {}) {
   const randomCode = opts.randomCode || (() => String(crypto.randomInt(0, 1e6)).padStart(6, '0'));
   const randomToken = opts.randomToken || (() => crypto.randomBytes(16).toString('hex'));
 
-  const rooms = new Map();   // roomId -> { id, screenToken, phoneToken, code, conns: {screen, phone} }
+  // roomId -> { id, screenToken, phoneToken, code, conns: {screen, phone}, phoneSeen, phoneSilent }
+  const rooms = new Map();
   const tokens = new Map();  // token -> { roomId, role, expiresAt }
   const codes = new Map();   // code -> { roomId, expiresAt }
   let seq = 0;
 
   const env = (type, payload) => ({ v: 1, type, id: 'm' + (++seq), ts: now(), payload: payload || {} });
   const safeSend = (conn, e) => { if (conn) { try { conn.send(e); } catch (_) { /* conexión rota */ } } };
+  const safeClose = (conn) => { if (conn && conn.close) { try { conn.close(); } catch (_) { /* ya cerrada */ } } };
 
   function issueCode(room) {
-    if (room.code) codes.delete(room.code);
+    // solo si sigue siendo suyo: un código caducado pudo reutilizarlo otra sala
+    if (room.code && codes.get(room.code)?.roomId === room.id) codes.delete(room.code);
     let code;
     do { code = randomCode(); } while (codes.has(code) && codes.get(code).expiresAt > now());
     const expiresAt = now() + codeTtlMs;
@@ -39,11 +44,20 @@ function createHub(opts = {}) {
     return { roomId: t.roomId, role: t.role };
   }
 
+  // señal de vida del celular (latido, conexión o mensaje); si estaba dado por perdido, avisa a la pantalla que volvió
+  function phoneSeen(room) {
+    room.phoneSeen = now();
+    if (room.phoneSilent) {
+      room.phoneSilent = false;
+      if (room.conns.phone) safeSend(room.conns.screen, env('peer', { online: true }));
+    }
+  }
+
   function openScreen(screenToken) {
     const a = screenToken && auth(screenToken);
     let room = a && a.role === 'screen' ? rooms.get(a.roomId) : null;
     if (!room) {
-      room = { id: randomToken(), screenToken: randomToken(), phoneToken: null, code: null, conns: { screen: null, phone: null } };
+      room = { id: randomToken(), screenToken: randomToken(), phoneToken: null, code: null, conns: { screen: null, phone: null }, phoneSeen: 0, phoneSilent: false };
       rooms.set(room.id, room);
       tokens.set(room.screenToken, { roomId: room.id, role: 'screen', expiresAt: null });
     }
@@ -66,6 +80,7 @@ function createHub(opts = {}) {
     if (room.phoneToken) {
       tokens.delete(room.phoneToken);
       safeSend(room.conns.phone, env('takeover'));
+      safeClose(room.conns.phone);
       room.conns.phone = null;
     }
     const phoneToken = randomToken();
@@ -77,15 +92,19 @@ function createHub(opts = {}) {
     return { ok: true, roomId: room.id, phoneToken, expiresAt };
   }
 
-  function attach(token, send) {
+  // close (opcional): cierra la conexión cuando otra la desplaza (el mismo token de nuevo, o una toma de control)
+  function attach(token, send, close) {
     const a = auth(token);
     if (!a || typeof send !== 'function') return null;
     const room = rooms.get(a.roomId);
     if (!room) return null;
     const role = a.role;
     const other = role === 'screen' ? 'phone' : 'screen';
-    const conn = { send };
+    const conn = { send, close: typeof close === 'function' ? close : null };
+    const old = room.conns[role];
     room.conns[role] = conn;               // reemplaza a la anterior sin avisar al otro lado
+    safeClose(old);
+    if (role === 'phone') { room.phoneSilent = false; room.phoneSeen = now(); }
     safeSend(room.conns[other], env('peer', { online: true }));
     if (room.conns[other]) safeSend(conn, env('peer', { online: true }));
     return function detach() {
@@ -106,8 +125,18 @@ function createHub(opts = {}) {
     if (msg.type === 'query' && (typeof payload.text !== 'string' || payload.text.length > MAX_QUERY)) return { ok: false, error: 'mensaje_invalido' };
     const room = rooms.get(a.roomId);
     if (!room) return { ok: false, error: 'no_autorizado' };
+    if (a.role === 'phone') phoneSeen(room);
     const out = { v: 1, type: msg.type, id: typeof msg.id === 'string' && msg.id ? msg.id : 'm' + (++seq), ts: now(), payload };
     safeSend(room.conns[a.role === 'phone' ? 'screen' : 'phone'], out);
+    return { ok: true };
+  }
+
+  // latido del celular: solo marca señal de vida, no se reenvía a la pantalla
+  function beat(token) {
+    const a = auth(token);
+    const room = a && a.role === 'phone' ? rooms.get(a.roomId) : null;
+    if (!room) return { ok: false, error: 'no_autorizado' };
+    phoneSeen(room);
     return { ok: true };
   }
 
@@ -115,10 +144,16 @@ function createHub(opts = {}) {
     for (const room of rooms.values()) {
       safeSend(room.conns.screen, env('ping'));
       safeSend(room.conns.phone, env('ping'));
+      // celular conectado que dejó de latir (la red se cayó sin cerrar el SSE): se avisa a la pantalla una sola vez.
+      // La pantalla no late: el celular ya tiene su propio vigilante (pings del hub)
+      if (room.conns.phone && !room.phoneSilent && now() - room.phoneSeen > SILENT_MS) {
+        room.phoneSilent = true;
+        safeSend(room.conns.screen, env('peer', { online: false }));
+      }
     }
   }
 
-  return { openScreen, newCode, pair, auth, attach, relay, ping };
+  return { openScreen, newCode, pair, auth, attach, relay, beat, ping };
 }
 
-module.exports = { createHub, PHONE_TYPES, SCREEN_TYPES };
+module.exports = { createHub, PHONE_TYPES, SCREEN_TYPES, SILENT_MS };

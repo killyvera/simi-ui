@@ -130,3 +130,91 @@ test('peer avisa conexión y desconexión', () => {
   hub.ping();
   assert.ok(scr.msgs.some((m) => m.type === 'ping'));
 });
+
+test('pick ya no es un tipo del celular', () => {
+  const { hub } = mk();
+  const s = hub.openScreen();
+  const p = hub.pair(s.code);
+  assert.deepEqual(hub.relay(p.phoneToken, { v: 1, type: 'pick', payload: { row: { label: 'x' } } }), { ok: false, error: 'tipo_no_permitido' });
+});
+
+test('latido: celular callado > 3000 ms → peer offline una sola vez; al volver a latir → peer online', () => {
+  const { hub, clock } = mk();
+  const s = hub.openScreen();
+  const scr = sink();
+  hub.attach(s.screenToken, scr.send);
+  const p = hub.pair(s.code);
+  hub.attach(p.phoneToken, sink().send);
+  const peers = () => scr.msgs.filter((m) => m.type === 'peer').map((m) => m.payload.online);
+  assert.deepEqual(peers(), [true]);
+  clock.t += 3000; hub.ping();
+  assert.deepEqual(peers(), [true]);
+  clock.t += 1; hub.ping();
+  assert.deepEqual(peers(), [true, false]);
+  clock.t += 1500; hub.ping();
+  clock.t += 1500; hub.ping();
+  assert.deepEqual(peers(), [true, false]);   // se avisa una sola vez
+  assert.deepEqual(hub.beat(p.phoneToken), { ok: true });
+  assert.deepEqual(peers(), [true, false, true]);
+  hub.beat(p.phoneToken);
+  assert.deepEqual(peers(), [true, false, true]);
+  // latidos cada 1500 ms lo mantienen en línea; un relay también cuenta como señal de vida
+  for (let i = 0; i < 4; i++) { clock.t += 1500; hub.beat(p.phoneToken); hub.ping(); }
+  clock.t += 2500; hub.relay(p.phoneToken, { v: 1, type: 'nav', payload: { action: 'home' } });
+  clock.t += 2500; hub.ping();
+  assert.deepEqual(peers(), [true, false, true]);
+  assert.ok(!scr.msgs.some((m) => m.type === 'beat'));   // el latido no se reenvía
+});
+
+test('beat con token inválido o de pantalla → no autorizado', () => {
+  const { hub } = mk();
+  const s = hub.openScreen();
+  assert.deepEqual(hub.beat('nope'), { ok: false, error: 'no_autorizado' });
+  assert.deepEqual(hub.relay(hub.pair(s.code).phoneToken, { v: 1, type: 'beat', payload: {} }), { ok: false, error: 'tipo_no_permitido' });
+});
+
+test('issueCode no borra un código reutilizado por otra sala', () => {
+  const clock = { t: 1_000_000 };
+  const seqCodes = ['111111', '111111', '222222', '333333'];
+  let k = 0;
+  const hub = createHub({ now: () => clock.t, randomCode: () => seqCodes.shift(), randomToken: () => 'tok' + (++k) });
+  const a = hub.openScreen();
+  assert.equal(a.code, '111111');
+  clock.t += 600001;                       // el de A caducó: B puede recibir el mismo número
+  const b = hub.openScreen();
+  assert.equal(b.code, '111111');
+  hub.newCode(a.screenToken);              // A renueva: no debe borrar el código de B
+  const p = hub.pair('111111');
+  assert.equal(p.ok, true);
+  assert.equal(p.roomId, b.roomId);
+});
+
+test('una conexión desplazada se cierra (misma ficha o toma de control)', () => {
+  const { hub } = mk();
+  const s = hub.openScreen();
+  let closedA = 0, closedB = 0, closedP1 = 0;
+  hub.attach(s.screenToken, sink().send, () => closedA++);
+  hub.attach(s.screenToken, sink().send, () => closedB++);   // recarga de la pantalla: la anterior se cierra
+  assert.equal(closedA, 1);
+  assert.equal(closedB, 0);
+  const p1 = hub.pair(s.code);
+  hub.attach(p1.phoneToken, sink().send, () => closedP1++);
+  hub.pair(hub.newCode(s.screenToken).code);                  // otro celular toma el control
+  assert.equal(closedP1, 1);
+  assert.equal(closedB, 0);
+});
+
+test('recargar la pantalla con su screenToken conserva el mismo celular', () => {
+  const { hub } = mk();
+  const s = hub.openScreen();
+  hub.attach(s.screenToken, sink().send);
+  const p = hub.pair(s.code);
+  hub.attach(p.phoneToken, sink().send);
+  const again = hub.openScreen(s.screenToken);
+  assert.equal(again.roomId, s.roomId);
+  assert.deepEqual(hub.auth(p.phoneToken), { roomId: s.roomId, role: 'phone' });
+  const scr2 = sink();
+  hub.attach(again.screenToken, scr2.send);
+  assert.deepEqual(hub.relay(p.phoneToken, { v: 1, type: 'query', payload: { text: 'jalisco' } }), { ok: true });
+  assert.equal(scr2.msgs.find((m) => m.type === 'query').payload.text, 'jalisco');
+});

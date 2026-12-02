@@ -10,10 +10,10 @@ const PORT = 18931;
 const serveJs = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'serve.js');
 let child;
 
-function req(method, url, { body, host = 'localhost:' + PORT } = {}) {
+function req(method, url, { body, host = 'localhost:' + PORT, headers = {}, port = PORT } = {}) {
   return new Promise((resolve, reject) => {
     const data = body === undefined ? null : (typeof body === 'string' ? body : JSON.stringify(body));
-    const r = http.request({ host: '127.0.0.1', port: PORT, method, path: url, headers: { Host: host, ...(data !== null ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}) } }, (res) => {
+    const r = http.request({ host: '127.0.0.1', port, method, path: url, headers: { Host: host, ...headers, ...(data !== null ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}) } }, (res) => {
       const chunks = [];
       res.on('data', (c) => chunks.push(c));
       res.on('end', () => {
@@ -59,15 +59,65 @@ function sse(token) {
   });
 }
 
-before(async () => {
-  child = spawn(process.execPath, [serveJs], { env: { ...process.env, PORT: String(PORT) }, stdio: ['ignore', 'pipe', 'inherit'] });
-  await new Promise((resolve, reject) => {
+// arranca serve.js y espera a que escuche
+function startServer(env) {
+  const c = spawn(process.execPath, [serveJs], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'inherit'] });
+  return new Promise((resolve, reject) => {
     const t = setTimeout(() => reject(new Error('el servidor no arrancó')), 8000);
-    child.stdout.on('data', (d) => { if (String(d).includes('Visor en')) { clearTimeout(t); resolve(); } });
-    child.on('exit', () => reject(new Error('el servidor salió')));
+    c.stdout.on('data', (d) => { if (String(d).includes('Visor en')) { clearTimeout(t); resolve(c); } });
+    c.on('exit', () => reject(new Error('el servidor salió')));
   });
+}
+
+// el control remoto solo existe con LAN=1; HOST=127.0.0.1 para que la prueba no abra el puerto a la red
+before(async () => {
+  child = await startServer({ PORT: String(PORT), LAN: '1', HOST: '127.0.0.1', REMOTE_HOST: 'pantalla.test' });
 });
 after(() => { if (child) child.kill(); });
+
+test('sin LAN: /api/remote/* y /remote/ → 404', async () => {
+  const PORT2 = PORT + 1;
+  const c = await startServer({ PORT: String(PORT2), LAN: '0', HOST: '127.0.0.1' });
+  try {
+    const host = 'localhost:' + PORT2;
+    assert.equal((await req('GET', '/api/remote/status', { port: PORT2, host })).status, 404);
+    assert.equal((await req('POST', '/api/remote/screen', { port: PORT2, host, body: {} })).status, 404);
+    assert.equal((await req('GET', '/remote/', { port: PORT2, host })).status, 404);
+    assert.equal((await req('GET', '/remote', { port: PORT2, host })).status, 404);
+  } finally { c.kill(); }
+});
+
+test('GET /remote → 301 a /remote/ (conserva la consulta)', async () => {
+  const r = await req('GET', '/remote?code=123456');
+  assert.equal(r.status, 301);
+  assert.equal(r.headers.location, '/remote/?code=123456');
+});
+
+test('REMOTE_HOST cuenta como host y origen propios', async () => {
+  assert.equal((await req('GET', '/api/remote/status', { host: 'pantalla.test:' + PORT })).status, 200);
+  const r = await req('POST', '/api/remote/send', { host: 'pantalla.test:' + PORT, headers: { Origin: 'http://pantalla.test:' + PORT }, body: { token: 'malo', msg: { v: 1, type: 'nav', payload: {} } } });
+  assert.equal(r.status, 401);   // pasó el filtro de origen; el token es lo que falla
+});
+
+test('POST con Origin ajeno → 403', async () => {
+  const r = await req('POST', '/api/remote/send', { headers: { Origin: 'http://evil.example' }, body: { token: 'x', msg: { v: 1, type: 'nav', payload: {} } } });
+  assert.equal(r.status, 403);
+});
+
+test('code: 200 con screenToken válido, 401 con uno malo; celular con tipo de pantalla → 400; beat', async () => {
+  const s = await req('POST', '/api/remote/screen', { body: {} });
+  const c = await req('POST', '/api/remote/code', { body: { screenToken: s.json.screenToken } });
+  assert.equal(c.status, 200);
+  assert.match(c.json.code, /^\d{6}$/);
+  assert.equal((await req('POST', '/api/remote/code', { body: { screenToken: 'malo' } })).status, 401);
+  const p = await req('POST', '/api/remote/pair', { body: { code: c.json.code } });
+  assert.equal(p.status, 200);
+  const ack = await req('POST', '/api/remote/send', { body: { token: p.json.phoneToken, msg: { v: 1, type: 'ack', payload: { ref: 'x' } } } });
+  assert.equal(ack.status, 400);
+  assert.equal(ack.json.error, 'tipo_no_permitido');
+  assert.equal((await req('POST', '/api/remote/beat', { body: { token: p.json.phoneToken } })).status, 200);
+  assert.equal((await req('POST', '/api/remote/beat', { body: { token: 'malo' } })).status, 401);
+});
 
 test('status responde v1', async () => {
   const r = await req('GET', '/api/remote/status');
