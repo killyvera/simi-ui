@@ -1,8 +1,8 @@
 // Cliente de protocolo del celular para el control remoto. Módulo ES sin DOM.
 const KEY = 'simi-remote';
 const LOST_MS = 3000;
-// latido al hub: si deja de llegar más de 3000 ms, la pantalla da al celular por perdido (server/remote-hub.js, SILENT_MS)
-const BEAT_MS = 1500;
+// latido al hub: si deja de llegar más de 2500 ms, la pantalla da al celular por perdido (server/remote-hub.js, SILENT_MS)
+const BEAT_MS = 1000;
 
 export function createRemoteClient({
   baseUrl = '',

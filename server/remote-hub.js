@@ -6,8 +6,11 @@ const crypto = require('node:crypto');
 const PHONE_TYPES = ['query', 'nav', 'mode', 'sync'];
 const SCREEN_TYPES = ['ack', 'exec', 'state', 'indicator'];
 const MAX_QUERY = 500;
-// el celular late cada 1500 ms (remote-client.js); callado más de esto, la pantalla lo da por perdido (CE-004: ≤ 3 s)
-const SILENT_MS = 3000;
+// el celular late cada 1000 ms (remote-client.js, BEAT_MS); callado más de SILENT_MS, la pantalla lo da por perdido.
+// Se revisa cada CHECK_MS: peor caso SILENT_MS + CHECK_MS = 3000 ms (CE-004: ≤ 3 s), y un latido perdido
+// (2000 ms sin señal) aún deja 500 ms de margen antes del aviso.
+const SILENT_MS = 2500;
+const CHECK_MS = 500;
 
 function createHub(opts = {}) {
   const now = opts.now || Date.now;
@@ -144,8 +147,13 @@ function createHub(opts = {}) {
     for (const room of rooms.values()) {
       safeSend(room.conns.screen, env('ping'));
       safeSend(room.conns.phone, env('ping'));
-      // celular conectado que dejó de latir (la red se cayó sin cerrar el SSE): se avisa a la pantalla una sola vez.
-      // La pantalla no late: el celular ya tiene su propio vigilante (pings del hub)
+    }
+  }
+
+  /** Celular conectado que dejó de latir (la red se cayó sin cerrar el SSE): se avisa a la pantalla una sola vez.
+   *  La pantalla no late: el celular ya tiene su propio vigilante (pings del hub). serve.js lo llama cada CHECK_MS. */
+  function checkSilence() {
+    for (const room of rooms.values()) {
       if (room.conns.phone && !room.phoneSilent && now() - room.phoneSeen > SILENT_MS) {
         room.phoneSilent = true;
         safeSend(room.conns.screen, env('peer', { online: false }));
@@ -153,7 +161,7 @@ function createHub(opts = {}) {
     }
   }
 
-  return { openScreen, newCode, pair, auth, attach, relay, beat, ping };
+  return { openScreen, newCode, pair, auth, attach, relay, beat, ping, checkSilence };
 }
 
-module.exports = { createHub, PHONE_TYPES, SCREEN_TYPES, SILENT_MS };
+module.exports = { createHub, PHONE_TYPES, SCREEN_TYPES, SILENT_MS, CHECK_MS };

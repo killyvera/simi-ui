@@ -5,7 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { createHub } = require('../server/remote-hub.js');
+const { createHub, CHECK_MS } = require('../server/remote-hub.js');
 
 const root = __dirname;
 // .env de la raíz: KEY=valor por línea (# comenta). Solo rellena lo que no venga ya del entorno; sin archivo no pasa nada.
@@ -447,6 +447,7 @@ http.createServer((req, res) => {
   });
 }).listen(port, HOST, () => {
   setInterval(() => hub.ping(), 1500);
+  setInterval(() => hub.checkSilence(), CHECK_MS);
   console.log('Visor en http://localhost:' + port);
   for (const ip of lanIps) console.log('Red local: http://' + ip + ':' + port);
 });

@@ -33,7 +33,7 @@ Reglas:
 
 - El código vale **10 minutos** y sirve **una sola vez**.
 - El celular recuerda la pantalla **24 h** y se reconecta solo. Pasadas 24 h desde el emparejamiento hay que **volver a emparejar** (el celular avisa "La pantalla se reinició o el enlace caducó; vuelve a emparejar.").
-- El celular envía un latido cada 1,5 s: si se cae sin cerrar la conexión (WiFi apagada, pantalla bloqueada), la pantalla lo nota en unos **3 s** y muestra "Se perdió la conexión con el control — reconectando…".
+- El celular envía un latido cada 1 s y el servidor revisa cada 0,5 s: si se cae sin cerrar la conexión (WiFi apagada, pantalla bloqueada), la pantalla lo nota en **3 s como máximo** (un solo latido perdido no dispara el aviso) y muestra "Se perdió la conexión con el control — reconectando…".
 - Si otro celular se empareja, **toma el control**: el anterior muestra "Otro dispositivo tomó el control". Para volver a emparejarlo, tocar la insignia **"Control remoto conectado"** en la pantalla y se muestra un código nuevo.
 - Tras **5 códigos incorrectos en 60 s**, el emparejamiento queda bloqueado desde esa IP durante **un minuto**.
 

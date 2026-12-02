@@ -138,7 +138,7 @@ test('pick ya no es un tipo del celular', () => {
   assert.deepEqual(hub.relay(p.phoneToken, { v: 1, type: 'pick', payload: { row: { label: 'x' } } }), { ok: false, error: 'tipo_no_permitido' });
 });
 
-test('latido: celular callado > 3000 ms → peer offline una sola vez; al volver a latir → peer online', () => {
+test('latido: celular callado > 2500 ms → peer offline una sola vez; al volver a latir → peer online', () => {
   const { hub, clock } = mk();
   const s = hub.openScreen();
   const scr = sink();
@@ -147,23 +147,56 @@ test('latido: celular callado > 3000 ms → peer offline una sola vez; al volver
   hub.attach(p.phoneToken, sink().send);
   const peers = () => scr.msgs.filter((m) => m.type === 'peer').map((m) => m.payload.online);
   assert.deepEqual(peers(), [true]);
-  clock.t += 3000; hub.ping();
+  clock.t += 2500; hub.checkSilence();
   assert.deepEqual(peers(), [true]);
-  clock.t += 1; hub.ping();
+  clock.t += 1; hub.checkSilence();
   assert.deepEqual(peers(), [true, false]);
-  clock.t += 1500; hub.ping();
-  clock.t += 1500; hub.ping();
+  clock.t += 500; hub.checkSilence();
+  clock.t += 500; hub.checkSilence();
   assert.deepEqual(peers(), [true, false]);   // se avisa una sola vez
   assert.deepEqual(hub.beat(p.phoneToken), { ok: true });
   assert.deepEqual(peers(), [true, false, true]);
   hub.beat(p.phoneToken);
   assert.deepEqual(peers(), [true, false, true]);
-  // latidos cada 1500 ms lo mantienen en línea; un relay también cuenta como señal de vida
-  for (let i = 0; i < 4; i++) { clock.t += 1500; hub.beat(p.phoneToken); hub.ping(); }
-  clock.t += 2500; hub.relay(p.phoneToken, { v: 1, type: 'nav', payload: { action: 'home' } });
-  clock.t += 2500; hub.ping();
+  // latidos cada 1000 ms lo mantienen en línea; un relay también cuenta como señal de vida
+  for (let i = 0; i < 8; i++) { clock.t += 500; if (i % 2) hub.beat(p.phoneToken); hub.checkSilence(); }
+  clock.t += 2000; hub.relay(p.phoneToken, { v: 1, type: 'nav', payload: { action: 'home' } });
+  clock.t += 2000; hub.checkSilence();
   assert.deepEqual(peers(), [true, false, true]);
   assert.ok(!scr.msgs.some((m) => m.type === 'beat'));   // el latido no se reenvía
+});
+
+test('latido: un latido perdido no da al celular por perdido; caído de golpe se avisa en ≤ 3000 ms', () => {
+  const { hub, clock } = mk();
+  const s = hub.openScreen();
+  const scr = sink();
+  hub.attach(s.screenToken, scr.send);
+  const p = hub.pair(s.code);
+  hub.attach(p.phoneToken, sink().send);
+  const offline = () => scr.msgs.filter((m) => m.type === 'peer' && m.payload.online === false).length;
+  // latido en t=0, se pierde el de t=1000, llega el de t=2000 con 300 ms de retraso; revisión cada 500 ms
+  hub.beat(p.phoneToken);
+  const t0 = clock.t;
+  for (let dt = 500; dt <= 2000; dt += 500) { clock.t = t0 + dt; hub.checkSilence(); }
+  clock.t = t0 + 2300; hub.beat(p.phoneToken);
+  assert.equal(offline(), 0);
+  // ahora deja de latir del todo justo después del último latido: el aviso llega en la primera revisión pasados 2500 ms
+  const last = clock.t;
+  let avisado = null;
+  for (let dt = 500; dt <= 4000 && avisado === null; dt += 500) { clock.t = last + dt; hub.checkSilence(); if (offline()) avisado = dt; }
+  assert.ok(avisado !== null && avisado <= 3000, 'aviso en ' + avisado + ' ms');
+});
+
+test('ping solo manda ping: la revisión de silencio es aparte', () => {
+  const { hub, clock } = mk();
+  const s = hub.openScreen();
+  const scr = sink();
+  hub.attach(s.screenToken, scr.send);
+  const p = hub.pair(s.code);
+  hub.attach(p.phoneToken, sink().send);
+  clock.t += 10000; hub.ping();
+  assert.ok(!scr.msgs.some((m) => m.type === 'peer' && m.payload.online === false));
+  assert.ok(scr.msgs.some((m) => m.type === 'ping'));
 });
 
 test('beat con token inválido o de pantalla → no autorizado', () => {
