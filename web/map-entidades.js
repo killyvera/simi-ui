@@ -186,6 +186,10 @@ function fichaHtml(d) {
     <div class="cty-tiles">${tiles}</div>
     <div class="cty-list">${list}</div>`;
 }
+/** Contenido de la ficha: su HTML y sus cifras (data: viaja en 'simi-cump-focus'; el control remoto arma con ellas el indicador). */
+function ficha(d) {
+  return { html: fichaHtml(d), data: { ...d, cur: d.cur || fichaCur } };
+}
 
 // Ficha bajo demanda: la ficha (país, estado, municipio, unidad) y su columna de botones nacen ocultas y aparecen solo al
 // tocar un estado, un municipio o un marcador. El zoom con gestos sigue cambiando su contenido sin mostrarla. Con false
@@ -377,7 +381,7 @@ export function createEntidadCard() {
       sync();
       fitSoon();   // otro contenido, otro alto
       // la leyenda de cumplimiento (map-unidades.js) lleva su barra al color de lo que se muestra
-      document.dispatchEvent(new CustomEvent('simi-cump-focus', { detail: { color: next.accent, title: next.title, cump: next.cump } }));
+      document.dispatchEvent(new CustomEvent('simi-cump-focus', { detail: { color: next.accent, title: next.title, cump: next.cump, data: next.data } }));
     };
     if (!el.classList.contains('on') || reducedMotion()) { apply(); return; }
     el.classList.add('swap');
@@ -399,7 +403,7 @@ export function createEntidadCard() {
         kicker: 'Reporte de ventas',
         title: p.name || p.pais || '',
         periodo: periodo(p.Periodo),
-        html: fichaHtml(fichaData('pais', p)),
+        ...ficha(fichaData('pais', p)),
         note: 'Toca un estado para ver su detalle.',
         back: false,
       });
@@ -415,7 +419,7 @@ export function createEntidadCard() {
         kicker: LEVEL[p.iso] || 'Entidad',
         title: p.nombre || '',
         periodo: periodo(p.Periodo),
-        html: fichaHtml(fichaData('estado', p)),
+        ...ficha(fichaData('estado', p)),
         note: p.hasData === false ? 'Este polígono aún no tiene métricas en el corte.' : '',
         back: true,
       });
@@ -435,7 +439,7 @@ export function createEntidadCard() {
         kicker: p.div === 'SUC' ? 'Sucursal' : p.div === 'FRA' ? 'Franquicia' : 'Unidad',
         title: p.name || p.cve || '',
         periodo: '',
-        html: fichaHtml(fichaData('unidad', p)),
+        ...ficha(fichaData('unidad', p)),
         note: '',
         back: true,
       });
@@ -452,7 +456,7 @@ export function createEntidadCard() {
         kicker: 'Municipio',
         title: m.name || '',
         periodo: '',
-        html: fichaHtml({ importe: m.imp, meta: m.meta, cumpl: m.cump, crec: null, tick: m.tick, farm: m.units, pxf: m.pxf, pxn: m.pxn, exc: null, desab7: null, desabSF: null, inv: null }),
+        ...ficha({ importe: m.imp, meta: m.meta, cumpl: m.cump, crec: null, tick: m.tick, farm: m.units, pxf: m.pxf, pxn: m.pxn, exc: null, desab7: null, desabSF: null, inv: null }),
         note: m.units ? '' : 'Ninguna unidad cae dentro de este municipio.',
         back: true,
       });
@@ -484,7 +488,7 @@ export function createEntidadCard() {
         kicker: GRUPO_LABEL[field] || 'Filtro',
         title: label || '',
         periodo: '',
-        html: fichaHtml({ importe: stats.imp, meta: stats.meta, cumpl: stats.cump, crec: null, tick: stats.tick, farm: n, pxf: stats.pxf, pxn: stats.pxn, exc: null, desab7: null, desabSF: null, inv: null }),
+        ...ficha({ importe: stats.imp, meta: stats.meta, cumpl: stats.cump, crec: null, tick: stats.tick, farm: n, pxf: stats.pxf, pxn: stats.pxn, exc: null, desab7: null, desabSF: null, inv: null }),
         note: n ? `Solo se ven las ${n.toLocaleString('es-MX')} unidades de este filtro. Vuelve para ver todas.` : 'Ninguna unidad coincide con este filtro.',
         back: true,
       });

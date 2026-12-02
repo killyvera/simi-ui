@@ -816,6 +816,14 @@ export const mapControl = {
     mapInstance.flyTo({ ...focusCamera(mapInstance), pitch: 0, bearing: 0, duration: reducedMotion() ? 0 : 1200, essential: true });
   },
   revealCard() { entCard?.reveal(); },
+  /** Vista activa del menú superior: 'ventas' o 'exe' (control remoto, remote-bridge.js). */
+  mode: () => (exeSaved ? 'exe' : 'ventas'),
+  /** Cambia a Ventas o ExE como la pestaña del menú superior (no hace nada si ya está en esa vista). */
+  async setMode(kind) {
+    if (kind === mapControl.mode()) return;
+    const tab = globe?.querySelector('.globe-modes .exe-tab');
+    if (tab) await toggleExe(tab);
+  },
   /** Abre el buscador del mapa (el mismo de la lupa de la ficha); el resultado elegido muestra su ficha. */
   search() { openSearch(); },
   /** Cierra el buscador (y con él su filtro). false si no estaba abierto. */
