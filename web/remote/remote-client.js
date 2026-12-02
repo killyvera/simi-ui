@@ -164,6 +164,18 @@ export function createRemoteClient({
 
   client.onStatus = (fn) => { statusHandlers.add(fn); return () => statusHandlers.delete(fn); };
   client.forget = () => forget('unpaired');
+  // Cierra la conexión a propósito: avisa al hub (el token deja de valer y la pantalla vuelve a mostrar su código) y olvida la sesión.
+  client.disconnect = () => {
+    if (!session) { forget('unpaired'); return Promise.resolve(); }
+    const token = session.phoneToken;
+    forget('unpaired');
+    return fetchFn(`${baseUrl}/api/remote/leave`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token }),
+      keepalive: true,
+    }).then(() => {}, () => {});
+  };
 
   return client;
 }

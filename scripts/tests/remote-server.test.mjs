@@ -119,6 +119,14 @@ test('code: 200 con screenToken válido, 401 con uno malo; celular con tipo de p
   assert.equal((await req('POST', '/api/remote/beat', { body: { token: 'malo' } })).status, 401);
 });
 
+test('leave: 200 con el token del celular, después ese token ya no late (401)', async () => {
+  const s = await req('POST', '/api/remote/screen', { body: {} });
+  const p = await req('POST', '/api/remote/pair', { body: { code: s.json.code } });
+  assert.equal((await req('POST', '/api/remote/leave', { body: { token: p.json.phoneToken } })).status, 200);
+  assert.equal((await req('POST', '/api/remote/beat', { body: { token: p.json.phoneToken } })).status, 401);
+  assert.equal((await req('POST', '/api/remote/leave', { body: { token: 'malo' } })).status, 401);
+});
+
 test('status responde v1', async () => {
   const r = await req('GET', '/api/remote/status');
   assert.equal(r.status, 200);

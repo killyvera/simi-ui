@@ -187,6 +187,11 @@ $('pair-form').addEventListener('submit', (e) => {
   pair(code);
 });
 $('repair').addEventListener('click', () => { show('pair'); codeEl.focus(); });
+$('leave').addEventListener('click', () => {
+  hadSession = false;   // desconexión a propósito: no es "la pantalla se reinició"
+  client.disconnect();
+  pairErr.textContent = 'Te desconectaste. Para volver, escribe el código que aparece en la pantalla.';
+});
 
 // ---- arranque ----
 const urlCode = new URLSearchParams(location.search).get('code');

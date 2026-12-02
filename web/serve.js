@@ -308,7 +308,7 @@ function remoteApi(req, res, urlPath) {
   }
   const route = urlPath.slice('/api/remote/'.length);
   const wantMethod = route === 'status' || route === 'events' ? 'GET' : 'POST';
-  if (!['status', 'events', 'screen', 'code', 'pair', 'send', 'beat'].includes(route)) return sendJson(res, 404, { error: 'no existe' });
+  if (!['status', 'events', 'screen', 'code', 'pair', 'send', 'beat', 'leave'].includes(route)) return sendJson(res, 404, { error: 'no existe' });
   if (req.method !== wantMethod) return sendJson(res, 405, { error: 'método no permitido' });
   if (route === 'status') return sendJson(res, 200, { ok: true, v: 1 });
   if (route === 'events') {
@@ -346,6 +346,10 @@ function remoteApi(req, res, urlPath) {
     }
     if (route === 'beat') {   // latido del celular (cada 1,5 s): solo señal de vida, no se reenvía
       const r = hub.beat(typeof body.token === 'string' ? body.token : '');
+      return r.ok ? sendJson(res, 200, { ok: true }) : sendJson(res, 401, { error: r.error });
+    }
+    if (route === 'leave') {   // el celular cierra la conexión a propósito
+      const r = hub.leave(typeof body.token === 'string' ? body.token : '');
       return r.ok ? sendJson(res, 200, { ok: true }) : sendJson(res, 401, { error: r.error });
     }
     const r = hub.relay(typeof body.token === 'string' ? body.token : '', body.msg);

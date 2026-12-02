@@ -251,3 +251,23 @@ test('recargar la pantalla con su screenToken conserva el mismo celular', () => 
   assert.deepEqual(hub.relay(p.phoneToken, { v: 1, type: 'query', payload: { text: 'jalisco' } }), { ok: true });
   assert.equal(scr2.msgs.find((m) => m.type === 'query').payload.text, 'jalisco');
 });
+
+test('leave: el token del celular deja de valer, se cierra su canal y la pantalla recibe left (no peer offline)', () => {
+  const { hub } = mk();
+  const s = hub.openScreen();
+  const p = hub.pair(s.code);
+  const scr = sink();
+  hub.attach(s.screenToken, scr.send);
+  let closed = false;
+  const ph = sink();
+  const detach = hub.attach(p.phoneToken, ph.send, () => { closed = true; });
+  scr.msgs.length = 0;
+  assert.deepEqual(hub.leave(p.phoneToken), { ok: true });
+  assert.ok(closed);
+  detach();   // el cierre del SSE llega después: no debe avisar peer offline
+  assert.deepEqual(scr.msgs.map((m) => m.type), ['left']);
+  assert.equal(hub.auth(p.phoneToken), null);
+  assert.equal(hub.beat(p.phoneToken).ok, false);
+  assert.equal(hub.leave(p.phoneToken).ok, false);
+  assert.equal(hub.leave(s.screenToken).ok, false);   // la pantalla no puede "salir" como celular
+});
