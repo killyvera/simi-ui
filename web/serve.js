@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { createHub, CHECK_MS } = require('../server/remote-hub.js');
 
 const root = __dirname;
 // .env de la raíz: KEY=valor por línea (# comenta). Solo rellena lo que no venga ya del entorno; sin archivo no pasa nada.
@@ -42,8 +43,10 @@ const types = {
 const FACE_FILE = path.join(root, '..', 'scripts', 'face_overrides.json');
 const MAX_BODY = 1024 * 1024;
 // the API answers only to this server's own pages (a page from another site, or a DNS-rebinding name, is refused)
-const ALLOWED_HOSTS = new Set(['localhost:' + port, '127.0.0.1:' + port, ...lanIps.map((ip) => ip + ':' + port)]);
-const ALLOWED_ORIGINS = new Set(['http://localhost:' + port, 'http://127.0.0.1:' + port, ...lanIps.map((ip) => 'http://' + ip + ':' + port)]);
+// REMOTE_HOST (la dirección que el QR del control remoto le da al celular) también cuenta como propia
+const ownHosts = ['localhost', '127.0.0.1', ...lanIps, ...(process.env.REMOTE_HOST ? [process.env.REMOTE_HOST] : [])];
+const ALLOWED_HOSTS = new Set(ownHosts.map((h) => h + ':' + port));
+const ALLOWED_ORIGINS = new Set(ownHosts.map((h) => 'http://' + h + ':' + port));
 
 const sendJson = (res, code, obj, headers) => {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache', ...headers });
@@ -265,6 +268,91 @@ function exe(req, res) {
   });
 }
 
+// Control remoto (celular -> mapa en la pantalla grande): rutas /api/remote/*. La lógica vive en server/remote-hub.js.
+// Solo con --lan / LAN=1: sin red local el celular no podría llegar, así que todo /api/remote/* y /remote/ responden 404
+// (home.js ve el 404 de /api/remote/status y no carga el puente ni la tarjeta del QR).
+const hub = createHub();
+const REMOTE_MAX_BODY = 16 * 1024;
+const PAIR_MAX_FAILS = 5, PAIR_WINDOW_MS = 60000;
+const pairFails = new Map();   // ip -> marcas de tiempo de intentos fallidos
+// true si la IP ya agotó sus intentos fallidos en la ventana (poda las marcas viejas)
+function pairBlocked(ip) {
+  const recent = (pairFails.get(ip) || []).filter((t) => Date.now() - t < PAIR_WINDOW_MS);
+  if (recent.length) pairFails.set(ip, recent); else pairFails.delete(ip);
+  return recent.length >= PAIR_MAX_FAILS;
+}
+const relayStatus = { no_autorizado: 401, tipo_no_permitido: 400, mensaje_invalido: 400 };
+
+function readRemoteBody(req, res, cb) {
+  const chunks = []; let size = 0, tooBig = false;
+  req.on('data', (c) => {
+    if (tooBig) return;
+    size += c.length;
+    if (size > REMOTE_MAX_BODY) { tooBig = true; sendJson(res, 400, { error: 'cuerpo demasiado grande' }, { 'Connection': 'close' }); res.on('finish', () => req.destroy()); return; }
+    chunks.push(c);
+  });
+  req.on('end', () => {
+    if (tooBig) return;
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return sendJson(res, 400, { error: 'el cuerpo no es JSON' }); }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendJson(res, 400, { error: 'el cuerpo debe ser un objeto' });
+    cb(body);
+  });
+}
+
+function remoteApi(req, res, urlPath) {
+  if (!LAN) return sendJson(res, 404, { error: 'no existe' });
+  if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
+  if (req.method === 'POST' && req.headers.origin !== undefined && !ALLOWED_ORIGINS.has(req.headers.origin)) {
+    return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
+  }
+  const route = urlPath.slice('/api/remote/'.length);
+  const wantMethod = route === 'status' || route === 'events' ? 'GET' : 'POST';
+  if (!['status', 'events', 'screen', 'code', 'pair', 'send', 'beat'].includes(route)) return sendJson(res, 404, { error: 'no existe' });
+  if (req.method !== wantMethod) return sendJson(res, 405, { error: 'método no permitido' });
+  if (route === 'status') return sendJson(res, 200, { ok: true, v: 1 });
+  if (route === 'events') {
+    const token = new URL(req.url, 'http://localhost').searchParams.get('token') || '';
+    if (!hub.auth(token)) return sendJson(res, 401, { error: 'no_autorizado' });
+    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
+    res.write(': ok\n\n');
+    // el tercer argumento cierra este SSE si otra conexión con el mismo papel lo desplaza (recarga o toma de control)
+    const detach = hub.attach(token, (env) => { res.write('data: ' + JSON.stringify(env) + '\n\n'); }, () => res.end());
+    if (!detach) return res.end();
+    req.on('close', detach);
+    return;
+  }
+  if ((route === 'screen' || route === 'code') && !isLoopback(req)) return sendJson(res, 403, { error: 'solo desde este equipo' });
+  if (route === 'pair') {
+    if (pairBlocked(req.socket.remoteAddress)) return sendJson(res, 429, { error: 'demasiados_intentos' }, { 'Retry-After': '60' });
+  }
+  readRemoteBody(req, res, (body) => {
+    if (route === 'screen') {
+      const r = hub.openScreen(typeof body.screenToken === 'string' ? body.screenToken : undefined);
+      return sendJson(res, 200, { ...r, phoneUrl: 'http://' + (process.env.REMOTE_HOST || lanIps[0] || 'localhost') + ':' + port + '/remote/' });
+    }
+    if (route === 'code') {
+      const r = typeof body.screenToken === 'string' ? hub.newCode(body.screenToken) : null;
+      return r ? sendJson(res, 200, r) : sendJson(res, 401, { error: 'no_autorizado' });
+    }
+    if (route === 'pair') {
+      // se repite aquí: los cuerpos pueden llegar tarde y el chequeo de arriba no vio los fallos de las demás conexiones
+      if (pairBlocked(req.socket.remoteAddress)) return sendJson(res, 429, { error: 'demasiados_intentos' }, { 'Retry-After': '60' });
+      const r = hub.pair(typeof body.code === 'string' ? body.code : '');
+      if (r.ok) return sendJson(res, 200, { roomId: r.roomId, phoneToken: r.phoneToken, expiresAt: r.expiresAt });
+      const ip = req.socket.remoteAddress;
+      pairFails.set(ip, [...(pairFails.get(ip) || []), Date.now()]);
+      return sendJson(res, 400, { error: r.error });
+    }
+    if (route === 'beat') {   // latido del celular (cada 1,5 s): solo señal de vida, no se reenvía
+      const r = hub.beat(typeof body.token === 'string' ? body.token : '');
+      return r.ok ? sendJson(res, 200, { ok: true }) : sendJson(res, 401, { error: r.error });
+    }
+    const r = hub.relay(typeof body.token === 'string' ? body.token : '', body.msg);
+    return r.ok ? sendJson(res, 200, { ok: true }) : sendJson(res, relayStatus[r.error] || 400, { error: r.error });
+  });
+}
+
 http.createServer((req, res) => {
   let urlPath;
   try {
@@ -276,6 +364,12 @@ http.createServer((req, res) => {
   if (urlPath.includes('\0')) {               // a NUL byte is never a file name (fs would throw)
     res.writeHead(400);
     return res.end('Bad request');
+  }
+  if (urlPath.startsWith('/api/remote/')) return remoteApi(req, res, urlPath);
+  if (urlPath === '/remote' || urlPath.startsWith('/remote/')) {
+    if (!LAN) { res.writeHead(404); return res.end('Not found'); }
+    if (urlPath === '/remote') { res.writeHead(301, { Location: '/remote/' + new URL(req.url, 'http://localhost').search }); return res.end(); }
+    if (urlPath === '/remote/') urlPath = '/remote/index.html';
   }
   if (urlPath === '/api/face-overrides') {
     if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
@@ -352,6 +446,8 @@ http.createServer((req, res) => {
     res.end(data);
   });
 }).listen(port, HOST, () => {
+  setInterval(() => hub.ping(), 1500);
+  setInterval(() => hub.checkSilence(), CHECK_MS);
   console.log('Visor en http://localhost:' + port);
   for (const ip of lanIps) console.log('Red local: http://' + ip + ':' + port);
 });

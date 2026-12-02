@@ -1,0 +1,169 @@
+// Cliente de protocolo del celular para el control remoto. Módulo ES sin DOM.
+const KEY = 'simi-remote';
+const LOST_MS = 3000;
+// latido al hub: si deja de llegar más de 2500 ms, la pantalla da al celular por perdido (server/remote-hub.js, SILENT_MS)
+const BEAT_MS = 1000;
+
+export function createRemoteClient({
+  baseUrl = '',
+  fetch: fetchFn = (typeof fetch !== 'undefined' ? fetch : undefined),
+  EventSource: ES = (typeof EventSource !== 'undefined' ? EventSource : undefined),
+  storage = (typeof localStorage !== 'undefined' ? localStorage : undefined),
+  now = () => Date.now(),
+  setTimeout: setT = (...a) => setTimeout(...a),
+  clearTimeout: clearT = (...a) => clearTimeout(...a),
+} = {}) {
+  let session = null;
+  let source = null;
+  let watchdog = null;
+  let beatTimer = null;
+  let counter = 0;
+  // prefijo de los ids de comando, distinto en cada carga de la página: un exec tardío de antes de recargar no coincide con uno nuevo
+  const prefix = 'c' + Math.random().toString(36).slice(2, 8) + '-';
+  const sentAt = new Map();
+  const handlers = new Map();
+  const statusHandlers = new Set();
+
+  const client = { status: 'unpaired', screenOnline: false, lastLatencyMs: null };
+
+  function setStatus(s) {
+    if (client.status === s) return;
+    client.status = s;
+    for (const fn of [...statusHandlers]) fn(s);
+  }
+
+  function readStored() {
+    try { return JSON.parse(storage.getItem(KEY)); } catch { return null; }
+  }
+
+  function closeChannel() {
+    if (watchdog != null) { clearT(watchdog); watchdog = null; }
+    if (beatTimer != null) { clearT(beatTimer); beatTimer = null; }
+    if (source) {
+      source.onopen = source.onmessage = source.onerror = null;
+      try { source.close(); } catch { /* nada */ }
+      source = null;
+    }
+  }
+
+  function forget(status = 'unpaired') {
+    closeChannel();
+    try { storage.removeItem(KEY); } catch { /* nada */ }
+    session = null;
+    sentAt.clear();
+    client.screenOnline = false;
+    setStatus(status);
+  }
+
+  function armWatchdog() {
+    if (watchdog != null) clearT(watchdog);
+    watchdog = setT(() => { watchdog = null; if (source) setStatus('lost'); }, LOST_MS);
+  }
+
+  function post(msg, route = 'send') {
+    const token = session.phoneToken;
+    return fetchFn(`${baseUrl}/api/remote/${route}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(msg ? { token, msg } : { token }),
+    }).then((res) => {
+      // Un 401 tardío de una sesión anterior no debe borrar la sesión nueva.
+      if (res.status === 401 && session && session.phoneToken === token) forget('unpaired');
+    }, () => {});
+  }
+
+  // latido cada BEAT_MS mientras el canal está abierto (se detiene en closeChannel)
+  function beat() {
+    beatTimer = setT(() => {
+      beatTimer = null;
+      if (!source || !session) return;
+      post(null, 'beat');
+      beat();
+    }, BEAT_MS);
+  }
+
+  // Señal de vida (apertura del canal o mensaje): re-arma el vigilante y, si
+  // veníamos de 'lost', vuelve a connected y pide sync.
+  function markAlive() {
+    armWatchdog();
+    const wasLost = client.status === 'lost';
+    if (wasLost || client.status === 'connecting') setStatus('connected');
+    if (wasLost) client.send('sync', {});
+  }
+
+  function onMessage(ev) {
+    let env;
+    try { env = JSON.parse(ev.data); } catch { return; }
+    if (!env || typeof env.type !== 'string') return;
+    markAlive();
+    if (env.type === 'takeover') { forget('takenOver'); return; }
+    if (env.type === 'peer') client.screenOnline = !!(env.payload && env.payload.online);
+    if (env.type === 'ack' && env.payload && sentAt.has(env.payload.ref)) {
+      client.lastLatencyMs = now() - sentAt.get(env.payload.ref);
+      sentAt.delete(env.payload.ref);
+    }
+    for (const fn of [...(handlers.get(env.type) || [])]) fn(env);
+  }
+
+  function connect() {
+    closeChannel();
+    setStatus('connecting');
+    source = new ES(`${baseUrl}/api/remote/events?token=${encodeURIComponent(session.phoneToken)}`);
+    source.onopen = markAlive;
+    source.onmessage = onMessage;
+    source.onerror = () => {
+      // CLOSED: el servidor rechazó (401); CONNECTING: el navegador reintenta solo.
+      if (source && source.readyState === 2) forget('unpaired');
+    };
+    beat();
+  }
+
+  client.pair = async (code) => {
+    let res, data;
+    try {
+      res = await fetchFn(`${baseUrl}/api/remote/pair`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      data = await res.json();
+    } catch {
+      return { ok: false, error: 'sin_conexion' };
+    }
+    if (!res.ok) return { ok: false, error: (data && data.error) || 'error' };
+    session = { roomId: data.roomId, phoneToken: data.phoneToken, expiresAt: data.expiresAt };
+    try { storage.setItem(KEY, JSON.stringify(session)); } catch { /* sigue en memoria */ }
+    connect();
+    return { ok: true };
+  };
+
+  client.resume = () => {
+    const s = readStored();
+    if (!s || !s.phoneToken || !(s.expiresAt > now())) { forget('unpaired'); return false; }
+    session = s;
+    connect();
+    return true;
+  };
+
+  client.send = (type, payload = {}) => {
+    const id = prefix + (++counter);
+    if (session) {
+      const t = now();
+      for (const [k, v] of sentAt) if (t - v > 30000) sentAt.delete(k);
+      sentAt.set(id, t);
+      post({ v: 1, type, id, ts: t, payload });
+    }
+    return id;
+  };
+
+  client.on = (type, fn) => {
+    if (!handlers.has(type)) handlers.set(type, new Set());
+    handlers.get(type).add(fn);
+    return () => handlers.get(type).delete(fn);
+  };
+
+  client.onStatus = (fn) => { statusHandlers.add(fn); return () => statusHandlers.delete(fn); };
+  client.forget = () => forget('unpaired');
+
+  return client;
+}

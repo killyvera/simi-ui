@@ -230,7 +230,7 @@ function showMap() {
   mapOn = true; menu.setLabel('map', 'Cerrar mapa', 'ti ti-home'); hint.style.opacity = 0;
   mom.set(0, 0); user.x = user.y = 0; settle = false;
   simi.say('[feliz] ¡Aquí está México!', () => simi.expr('neutro'));
-  openGlobe(() => { mapOn = false; menu.setLabel('map', 'Mapa', 'ti ti-map-2'); backHome(); })
+  return openGlobe(() => { mapOn = false; menu.setLabel('map', 'Mapa', 'ti ti-map-2'); backHome(); })
     // control por voz SOLO dentro del mapa (voice-nlu.js): su micrófono vive en el globo; NLP.js se entrena al abrirlo
     .then(() => {
       attachMapMic({ simi, closeMap: () => { if (mapOn) closeGlobe(); } });
@@ -241,6 +241,34 @@ function showMap() {
       ]);
       loadNlu().catch((e) => console.warn('[simi-nlu]', e));
     });
+}
+
+// control remoto desde el celular (remote-bridge.js): solo con el servidor local en modo red (serve.js --lan); sin --lan o en Netlify /api/remote/status no
+// existe y no se carga nada. El puente toca el mapa solo a través de este host
+async function startRemote() {
+  try {
+    const r = await fetch('/api/remote/status');
+    if (!r.ok || !(await r.json()).ok) return;
+  } catch (e) { return; }
+  let fichaTitle = '';
+  document.addEventListener('simi-cump-focus', (e) => { fichaTitle = e.detail?.title || ''; });
+  const { attachRemote } = await import('./remote-bridge.js');
+  const NAV = { zoomIn: () => mapControl.zoom(1), zoomOut: () => mapControl.zoom(-1), home: () => mapControl.home(), frame: () => mapControl.frame() };
+  attachRemote({
+    async openMap() {
+      if (!mapOn) await showMap();
+      if (!(await mapControl.ready())) throw new Error('el mapa no está listo');
+    },
+    isMapOpen: () => mapControl.isOpen(),
+    runQuery: async (text) => {
+      if (!window.simiMapa) throw new Error('el mapa no está listo');
+      return window.simiMapa(text);
+    },
+    nav: (action) => NAV[action]?.(),
+    getMode: () => mapControl.mode(),
+    setMode: (kind) => mapControl.setMode(kind),
+    getState: () => ({ open: mapControl.isOpen(), countryIso: mapControl.focusIso(), title: mapControl.isOpen() ? fichaTitle : '', indicator: mapControl.mode() }),
+  });
 }
 
 boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional: false }).then(async (s) => {
@@ -294,6 +322,7 @@ boot.track(loadSimi(), 'Armando el modelo de Simi', { weight: 200_000, optional:
   await boot.finish();
   // ya con todo lo necesario: en segundo plano, polígonos de detalle y la sección ExE (warmup.js)
   startWarmup();
+  startRemote().catch((e) => console.warn('[simi-remote]', e));
   // entrada del inicio Asistente: Simi espera oculta en su hueco hasta que todo cargo y entra primero, con un pequeno rebote
   const intro = { k: assistantOn() ? 0 : 1, t0: 0 };
   if (assistantOn()) { const a = assistantTarget(); Object.assign(pose, { x: a.x, y: a.y, s: a.s }); }
