@@ -1,0 +1,170 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRemoteClient } from '../../web/remote/remote-client.js';
+
+function mk({ stored, pairResp } = {}) {
+  const clock = { t: 0 };
+  const timers = [];
+  let tid = 0;
+  const store = new Map();
+  if (stored) store.set('simi-remote', JSON.stringify(stored));
+  const storage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  const calls = [];
+  const fetch = async (url, opts) => {
+    calls.push({ url, body: opts && opts.body ? JSON.parse(opts.body) : null });
+    if (url.endsWith('/pair')) {
+      const r = pairResp || { status: 200, json: { roomId: 'r1', phoneToken: 'T1', expiresAt: 10_000_000 } };
+      return { ok: r.status === 200, status: r.status, json: async () => r.json };
+    }
+    return { ok: true, status: 200, json: async () => ({ ok: true }) };
+  };
+  const sources = [];
+  class ES {
+    constructor(url) { this.url = url; this.readyState = 0; this.closed = false; sources.push(this); }
+    close() { this.closed = true; this.readyState = 2; }
+    open() { this.readyState = 1; this.onopen && this.onopen({}); }
+    emit(type, payload = {}, extra = {}) {
+      this.onmessage && this.onmessage({ data: JSON.stringify({ v: 1, type, id: 's1', ts: clock.t, payload, ...extra }) });
+    }
+  }
+  ES.CLOSED = 2;
+  const client = createRemoteClient({
+    fetch, EventSource: ES, storage,
+    now: () => clock.t,
+    setTimeout: (fn, ms) => { const id = ++tid; timers.push({ id, fn, at: clock.t + ms }); return id; },
+    clearTimeout: (id) => { const i = timers.findIndex((x) => x.id === id); if (i >= 0) timers.splice(i, 1); },
+  });
+  const advance = (ms) => {
+    const end = clock.t + ms;
+    for (;;) {
+      timers.sort((a, b) => a.at - b.at);
+      const n = timers[0];
+      if (!n || n.at > end) break;
+      timers.shift(); clock.t = n.at; n.fn();
+    }
+    clock.t = end;
+  };
+  const flush = () => new Promise((r) => setImmediate(r));
+  return { client, clock, store, calls, sources, advance, flush };
+}
+
+test('pair guarda el token y pasa a connected al abrir el canal', async () => {
+  const { client, store, sources } = mk();
+  const r = await client.pair('123456');
+  assert.deepEqual(r, { ok: true });
+  assert.equal(JSON.parse(store.get('simi-remote')).phoneToken, 'T1');
+  assert.equal(client.status, 'connecting');
+  assert.match(sources[0].url, /\/api\/remote\/events\?token=T1$/);
+  sources[0].open();
+  assert.equal(client.status, 'connected');
+});
+
+test('pair con error devuelve { ok:false, error }', async () => {
+  const { client, store } = mk({ pairResp: { status: 400, json: { error: 'codigo_invalido' } } });
+  assert.deepEqual(await client.pair('x'), { ok: false, error: 'codigo_invalido' });
+  assert.equal(store.size, 0);
+});
+
+test('resume con token vigente conecta sin pedir código', () => {
+  const { client, calls, sources } = mk({ stored: { roomId: 'r', phoneToken: 'TT', expiresAt: 5000 } });
+  assert.equal(client.resume(), true);
+  assert.equal(calls.length, 0);
+  assert.match(sources[0].url, /token=TT/);
+});
+
+test('resume con token caducado → false y status unpaired', () => {
+  const { client, store, sources } = mk({ stored: { roomId: 'r', phoneToken: 'TT', expiresAt: 0 } });
+  assert.equal(client.resume(), false);
+  assert.equal(client.status, 'unpaired');
+  assert.equal(sources.length, 0);
+  assert.equal(store.size, 0);
+});
+
+test('3000 ms sin mensajes → lost; al llegar ping → connected y envía sync', async () => {
+  const { client, calls, sources, advance, flush } = mk();
+  await client.pair('123456');
+  sources[0].open();
+  advance(2999);
+  assert.equal(client.status, 'connected');
+  advance(1);
+  assert.equal(client.status, 'lost');
+  sources[0].emit('ping');
+  assert.equal(client.status, 'connected');
+  await flush();
+  const sent = calls.filter((c) => c.url.endsWith('/send'));
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].body.token, 'T1');
+  assert.equal(sent[0].body.msg.type, 'sync');
+  advance(3000);
+  assert.equal(client.status, 'lost');
+});
+
+test('takeover → takenOver y borra storage', async () => {
+  const { client, store, sources } = mk();
+  await client.pair('123456');
+  sources[0].open();
+  sources[0].emit('takeover');
+  assert.equal(client.status, 'takenOver');
+  assert.equal(store.size, 0);
+  assert.equal(sources[0].closed, true);
+});
+
+test('ack con ref calcula lastLatencyMs', async () => {
+  const { client, clock, sources } = mk();
+  await client.pair('123456');
+  sources[0].open();
+  const id = client.send('cmd', { a: 1 });
+  clock.t = 120;
+  sources[0].emit('ack', { ref: id });
+  assert.equal(client.lastLatencyMs, 120);
+});
+
+test('peer actualiza screenOnline y on() despacha por tipo', async () => {
+  const { client, sources } = mk();
+  await client.pair('123456');
+  sources[0].open();
+  const got = [];
+  const off = client.on('peer', (m) => got.push(m.payload));
+  sources[0].emit('peer', { online: true });
+  assert.equal(client.screenOnline, true);
+  off();
+  sources[0].emit('peer', { online: false });
+  assert.equal(client.screenOnline, false);
+  assert.equal(got.length, 1);
+});
+
+test('error 401 del canal → unpaired y forget', async () => {
+  const { client, store, sources } = mk();
+  await client.pair('123456');
+  sources[0].readyState = 2;
+  sources[0].onerror({});
+  assert.equal(client.status, 'unpaired');
+  assert.equal(store.size, 0);
+});
+
+test('send con 401 → unpaired y forget', async () => {
+  const { client, store, sources, flush } = mk();
+  await client.pair('123456');
+  sources[0].open();
+  const orig = globalThis.fetch;
+  void orig;
+  // reemplaza respuesta: nuevo cliente con fetch 401
+  const store2 = new Map([['simi-remote', JSON.stringify({ phoneToken: 'T', expiresAt: 9e9 })]]);
+  const storage = { getItem: (k) => store2.get(k) ?? null, setItem: (k, v) => store2.set(k, v), removeItem: (k) => store2.delete(k) };
+  const srcs = [];
+  class ES { constructor() { srcs.push(this); } close() {} }
+  const c = createRemoteClient({
+    fetch: async () => ({ ok: false, status: 401, json: async () => ({}) }),
+    EventSource: ES, storage, now: () => 0, setTimeout: () => 1, clearTimeout: () => {},
+  });
+  c.resume();
+  c.send('x', {});
+  await flush();
+  assert.equal(c.status, 'unpaired');
+  assert.equal(store2.size, 0);
+  void client; void store; void sources;
+});
