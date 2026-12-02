@@ -1,3 +1,96 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Control remoto</title></head>
-<body><p>Control remoto</p></body></html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#02060f">
+<title>Mapa BI · Control remoto</title>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="remote.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4Zm0 0v13m6-10v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m10 8.5 6 3.5-6 3.5v-7Z" fill="currentColor"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4.4-4.4M11 8.5v5M8.5 11h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4.4-4.4M8.5 11h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5V11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-frame" viewBox="0 0 24 24"><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<main class="app">
+  <header class="top">
+    <span class="tile" aria-hidden="true"><svg class="ic"><use href="#i-map"/></svg></span>
+    <div class="ttl"><h1>Mapa BI</h1><p>Control remoto</p></div>
+    <span id="pill" class="pill" hidden><i class="dot" aria-hidden="true"></i><span id="pill-text"></span></span>
+  </header>
+
+  <!-- 1. Emparejar -->
+  <section id="v-pair" class="card" hidden aria-labelledby="pair-h">
+    <h2 id="pair-h">Conectar con la pantalla</h2>
+    <p class="help">Escribe el código de 6 dígitos que aparece en la pantalla grande.</p>
+    <form id="pair-form" novalidate>
+      <label for="code">Código</label>
+      <input id="code" name="code" class="field code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="7" placeholder="000 000" enterkeyhint="go">
+      <p id="pair-err" class="err" role="alert"></p>
+      <button id="pair-btn" type="submit" class="primary">Conectar</button>
+    </form>
+  </section>
+
+  <!-- 2. Control -->
+  <div id="v-ctl" hidden>
+    <section class="card" aria-labelledby="q-h">
+      <h2 id="q-h" class="sr">Consulta</h2>
+      <form id="q-form">
+        <label for="q">Consulta para el mapa</label>
+        <textarea id="q" class="field" rows="2" maxlength="500" placeholder="Ej. muéstrame Jalisco" enterkeyhint="send"></textarea>
+        <button id="q-btn" type="submit" class="primary"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Aplicar en el Mapa</span></button>
+      </form>
+      <p id="status" class="status" aria-live="polite"></p>
+    </section>
+
+    <section class="grid" aria-label="Navegación del mapa">
+      <button type="button" class="sq" data-nav="zoomIn"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Acercar</span></button>
+      <button type="button" class="sq" data-nav="zoomOut"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg><span>Alejar</span></button>
+      <button type="button" class="sq" data-nav="home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Volver al país</span></button>
+      <button type="button" class="sq" data-nav="frame"><svg class="ic" aria-hidden="true"><use href="#i-frame"/></svg><span>Encuadrar</span></button>
+    </section>
+
+    <div class="seg" role="group" aria-label="Indicador">
+      <button type="button" data-mode="ventas" aria-pressed="true">Ventas</button>
+      <button type="button" data-mode="exe" aria-pressed="false">ExE</button>
+    </div>
+
+    <section id="kpi" class="card kpi" aria-labelledby="kpi-t">
+      <h2 id="kpi-t" class="kpi-t">Indicador</h2>
+      <p id="kpi-empty" class="help">Abre una ficha en el mapa para ver su indicador aquí.</p>
+      <div id="kpi-body" hidden>
+        <p id="k-title" class="k-title"></p>
+        <p class="lbl">Importe proyectado</p>
+        <p id="k-proj" class="big"></p>
+        <p class="lbl">Meta <b id="k-goal"></b></p>
+        <div id="k-track" class="bar" role="progressbar" aria-label="Cumplimiento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="k-bar"></i></div>
+        <p class="lbl">Cumplimiento <b id="k-cump"></b></p>
+        <dl class="deltas">
+          <div><dt>Diferencia vs. meta</dt><dd id="k-gap"><svg class="ic sm" aria-hidden="true"><use href="#i-down"/></svg><span></span></dd></div>
+          <div><dt>Vs. mes anterior</dt><dd id="k-prev"><svg class="ic sm" aria-hidden="true"><use href="#i-up"/></svg><span></span></dd></div>
+        </dl>
+      </div>
+      <p id="kpi-exe" class="help" hidden>Detalle de ExE en la pantalla</p>
+    </section>
+  </div>
+
+  <!-- 3. Toma de control -->
+  <section id="v-taken" class="card" hidden aria-labelledby="taken-h">
+    <h2 id="taken-h">Otro dispositivo tomó el control</h2>
+    <p class="help">Esta pantalla ahora la controla otro celular.</p>
+    <button id="repair" type="button" class="primary">Volver a emparejar</button>
+  </section>
+</main>
+<script type="module" src="remote.js"></script>
+</body>
+</html>
