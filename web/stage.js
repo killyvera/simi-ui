@@ -823,6 +823,8 @@ export const mapControl = {
     if (kind === mapControl.mode()) return;
     const tab = globe?.querySelector('.globe-modes .exe-tab');
     if (tab) await toggleExe(tab);
+    // toggleExe no lanza (sin mapa sale callado; un fallo queda en un toast): se comprueba que la vista sí cambió
+    if (mapControl.mode() !== kind) throw new Error(kind === 'exe' ? 'No se pudo cambiar a ExE.' : 'No se pudo volver a Ventas.');
   },
   /** Abre el buscador del mapa (el mismo de la lupa de la ficha); el resultado elegido muestra su ficha. */
   search() { openSearch(); },

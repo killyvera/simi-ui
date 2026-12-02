@@ -9,6 +9,7 @@ const STATE_MS = 2000;                // estado de vuelta: se compara cada 2 s y
 const TICK_MS = 1000;                 // código por caducar, reintento de la sala
 const RENEW_BEFORE_MS = 30000;        // el código se renueva 30 s antes de caducar
 const RETRY_MS = 5000;                // sin servidor: se reintenta abrir la sala
+const QUERY_TIMEOUT_MS = 30000;       // una consulta colgada no detiene la cola para siempre
 const COMMANDS = ['query', 'nav', 'mode', 'pick', 'sync'];
 const NAV = ['zoomIn', 'zoomOut', 'home', 'frame'];
 const MODES = ['ventas', 'exe'];
@@ -29,8 +30,9 @@ export function toIndicator(detail) {
 // cola por host: los comandos se aplican uno a la vez y en el orden en que llegaron (el ack sale antes, de inmediato)
 const queues = new WeakMap();
 
-/** Atiende un sobre del celular. emit(type, payload) envía la respuesta. Devuelve una promesa que se cumple al terminar. */
-export async function dispatch(msg, host, emit) {
+/** Atiende un sobre del celular. emit(type, payload) envía la respuesta. Devuelve una promesa que se cumple al terminar.
+ *  opts.queryTimeoutMs: tope de una consulta (30 s; las pruebas lo acortan). */
+export async function dispatch(msg, host, emit, opts = {}) {
   if (!msg || !COMMANDS.includes(msg.type)) return;   // ping, peer, paired: no son comandos
   const ref = msg.id;
   const p = msg.payload && typeof msg.payload === 'object' ? msg.payload : {};
@@ -41,12 +43,19 @@ export async function dispatch(msg, host, emit) {
     if (ind) emit('indicator', ind);
     return;
   }
-  const job = (queues.get(host) || Promise.resolve()).then(() => runCommand(msg.type, p, ref, host, emit));
+  const job = (queues.get(host) || Promise.resolve()).then(() => runCommand(msg.type, p, ref, host, emit, opts.queryTimeoutMs || QUERY_TIMEOUT_MS));
   queues.set(host, job);
   return job;
 }
 
-async function runCommand(type, p, ref, host, emit) {
+/** La promesa, o un error si no se cumple en ms. */
+function withTimeout(promise, ms, message) {
+  let timer;
+  const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
+async function runCommand(type, p, ref, host, emit, queryTimeoutMs) {
   try {
     if (type === 'nav' && !NAV.includes(p.action)) throw new Error('acción desconocida');
     if (type === 'mode' && !MODES.includes(p.indicator)) throw new Error('indicador desconocido');
@@ -54,7 +63,7 @@ async function runCommand(type, p, ref, host, emit) {
     if (type === 'query') emit('exec', { ref, status: 'running' });
     if (!host.isMapOpen()) await host.openMap();   // cualquier comando con el mapa cerrado lo abre antes
     if (type === 'query') {
-      const res = await host.runQuery(String(p.text || ''));
+      const res = await withTimeout(Promise.resolve().then(() => host.runQuery(String(p.text || ''))), queryTimeoutMs, 'La consulta tardó demasiado.');
       emit('exec', { ref, status: 'done', reply: plain(res && res.reply ? res.reply : NOT_UNDERSTOOD) });
       return;
     }
@@ -71,12 +80,19 @@ async function runCommand(type, p, ref, host, emit) {
 export function attachRemote(host, deps = {}) {
   const g = globalThis;
   const d = {
-    fetch: g.fetch && g.fetch.bind(g), EventSource: g.EventSource, document: g.document,
+    fetch: g.fetch && g.fetch.bind(g), EventSource: g.EventSource, document: g.document, events: null,
     storage: g.sessionStorage, setInterval: g.setInterval && g.setInterval.bind(g), clearInterval: g.clearInterval && g.clearInterval.bind(g),
     now: Date.now, ...deps,
   };
+  const events = d.events || d.document;   // de donde llega 'simi-cump-focus' (las pruebas pasan un EventTarget)
   let lastIndicator = null;
-  const bridgeHost = { ...host, lastIndicator: () => lastIndicator };
+  // estado del mapa; con el mapa cerrado el indicador de la ficha ya no vale (sync no lo manda)
+  const readState = () => {
+    const st = host.getState();
+    if (!st.open) lastIndicator = null;
+    return st;
+  };
+  const bridgeHost = { ...host, getState: readState, lastIndicator: () => lastIndicator };
   const s = { token: null, code: '', codeExpiresAt: 0, phoneUrl: '', phoneOnline: false, hadPhone: false, renewing: false, opening: false, retryAt: 0, stopped: false };
   let source = null;
   let lastState = '';
@@ -89,14 +105,15 @@ export function attachRemote(host, deps = {}) {
     return { ok: res.ok, status: res.status, data };
   };
   const emit = (type, payload) => {
-    if (!s.token) return;
+    if (s.stopped || !s.token) return;
     post('send', { token: s.token, msg: { v: 1, type, payload } }).catch(() => { /* el celular lo pide de nuevo con sync */ });
   };
   const render = () => { if (ui) ui.render(); };
 
   function pushState(force) {
+    const st = readState();
     if (!s.phoneOnline) return;
-    const json = JSON.stringify(host.getState());
+    const json = JSON.stringify(st);
     if (!force && json === lastState) return;
     lastState = json;
     emit('state', JSON.parse(json));
@@ -143,13 +160,18 @@ export function attachRemote(host, deps = {}) {
   }
 
   function onMessage(ev) {
+    if (s.stopped) return;
     let env;
     try { env = JSON.parse(ev.data); } catch (_) { return; }
     if (!env || typeof env.type !== 'string') return;
     const p = env.payload || {};
     if (env.type === 'paired') {   // un celular se emparejó: el código anterior se gastó, este es para una futura toma de control
-      s.code = p.code; s.codeExpiresAt = p.codeExpiresAt; s.hadPhone = true;
-      if (ui) ui.collapse();
+      s.code = p.code; s.codeExpiresAt = p.codeExpiresAt;
+      // toma de control: el hub no avisa peer offline del celular anterior. Deja de contar como conectado (sin el aviso de
+      // conexión perdida); el peer online del nuevo llega como conexión nueva y empuja el estado
+      if (s.hadPhone) s.phoneOnline = false;
+      s.hadPhone = true;
+      if (ui) { ui.lost(false); ui.collapse(); }
       render();
       return;
     }
@@ -170,7 +192,7 @@ export function attachRemote(host, deps = {}) {
   }
 
   async function renewCode() {
-    if (s.renewing || !s.token) return;
+    if (s.stopped || s.renewing || !s.token) return;
     s.renewing = true;
     try {
       const r = await post('code', { screenToken: s.token });
@@ -194,15 +216,16 @@ export function attachRemote(host, deps = {}) {
   };
 
   const timers = [d.setInterval(tick, TICK_MS), d.setInterval(() => pushState(false), STATE_MS)];
-  if (d.document) d.document.addEventListener('simi-cump-focus', onFocus);
+  if (events) events.addEventListener('simi-cump-focus', onFocus);
   openRoom();
 
   return {
     stop() {
       s.stopped = true;
+      s.token = null;
       for (const t of timers) d.clearInterval(t);
       if (source) { source.close(); source = null; }
-      if (d.document) d.document.removeEventListener('simi-cump-focus', onFocus);
+      if (events) events.removeEventListener('simi-cump-focus', onFocus);
       if (ui) ui.remove();
     },
   };

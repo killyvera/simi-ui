@@ -156,6 +156,24 @@ test('los mensajes del hub (ping, peer, paired) no son comandos', async () => {
   assert.deepEqual(host.calls, []);
 });
 
+test('setMode que falla -> exec error', async () => {
+  const host = fakeHost();
+  host.setMode = async () => { throw new Error('no se pudo cambiar a ExE'); };
+  const { out, emit } = recorder();
+  await dispatch(msg('mode', { indicator: 'exe' }, 'm1'), host, emit);
+  assert.deepEqual(out.at(-1), { type: 'exec', payload: { ref: 'm1', status: 'error', error: 'no se pudo cambiar a ExE' } });
+});
+
+test('una consulta que no termina -> exec error por tiempo y la cola sigue', async () => {
+  let first = true;
+  const host = fakeHost({ runQuery: (t) => { if (first) { first = false; return new Promise(() => {}); } return { reply: t }; } });
+  const { out, emit } = recorder();
+  await dispatch(msg('query', { text: 'colgada' }, 'q1'), host, emit, { queryTimeoutMs: 20 });
+  assert.deepEqual(out.at(-1), { type: 'exec', payload: { ref: 'q1', status: 'error', error: 'La consulta tardó demasiado.' } });
+  await dispatch(msg('query', { text: 'jalisco' }, 'q2'), host, emit, { queryTimeoutMs: 20 });
+  assert.deepEqual(out.at(-1), { type: 'exec', payload: { ref: 'q2', status: 'done', reply: 'jalisco' } });
+});
+
 test('toIndicator mapea la ficha', () => {
   const detail = { title: 'México', color: 'x', cump: 0.966, data: { importe: 4832.6e6, meta: 5e9, cumpl: 0.966, crec: 0.074, cur: 'MXN' } };
   assert.deepEqual(toIndicator(detail), { title: 'México', projected: 4832.6e6, goal: 5e9, cump: 0.966, vsPrev: 0.074, currency: 'MXN' });
@@ -169,7 +187,7 @@ test('toIndicator deja en null lo que no es número', () => {
 });
 
 // ---- attachRemote sin interfaz (document: null): emparejamiento, comandos y estado de vuelta ----
-function mkBridge(host) {
+function mkBridge(host, { events = null } = {}) {
   const posts = [];
   const fetch = async (url, opts) => {
     const body = opts && opts.body ? JSON.parse(opts.body) : null;
@@ -191,7 +209,7 @@ function mkBridge(host) {
   const intervals = [];
   const clock = { t: 0 };
   const bridge = attachRemote(host, {
-    fetch, EventSource: ES, document: null, storage, now: () => clock.t,
+    fetch, EventSource: ES, document: null, events, storage, now: () => clock.t,
     setInterval: (fn, ms) => { intervals.push({ fn, ms }); return intervals.length; },
     clearInterval: (id) => { if (intervals[id - 1]) intervals[id - 1].fn = () => {}; },
   });
@@ -280,4 +298,51 @@ test('renueva el código 30 s antes de que caduque', async () => {
   assert.equal(code.length, 1);
   assert.deepEqual(code[0].body, { screenToken: 'S1' });
   b.bridge.stop();
+});
+
+test('tras una toma de control (paired) el celular anterior deja de contar como conectado', async () => {
+  const host = fakeHost();
+  const b = mkBridge(host);
+  await tick(); await tick();
+  const states = () => b.sent().filter((m) => m.type === 'state');
+  b.sources[0].emit('peer', { online: true });
+  assert.equal(states().length, 1);
+  b.sources[0].emit('paired', { code: '111222', codeExpiresAt: 900000 });   // otro celular se emparejó; el hub no manda peer offline
+  host.state.title = 'Jalisco';
+  b.run(2000);
+  assert.equal(states().length, 1);   // nadie conectado todavía: no se envía
+  b.sources[0].emit('peer', { online: true });   // el celular nuevo se conecta
+  assert.equal(states().length, 2);
+  assert.equal(states()[1].payload.title, 'Jalisco');
+  b.bridge.stop();
+});
+
+test('sync no manda un indicador viejo con el mapa cerrado', async () => {
+  const host = fakeHost();
+  const events = new EventTarget();
+  const b = mkBridge(host, { events });
+  await tick(); await tick();
+  b.sources[0].emit('peer', { online: true });
+  events.dispatchEvent(new CustomEvent('simi-cump-focus', { detail: { title: 'México', data: { importe: 1, meta: 2, cumpl: 0.5, crec: 0, cur: 'MXN' } } }));
+  assert.equal(b.sent().filter((m) => m.type === 'indicator').length, 1);
+  host.state.open = false;
+  b.run(2000);
+  b.sources[0].emit('sync', {}, 's1');
+  await tick();
+  assert.equal(b.sent().filter((m) => m.type === 'indicator').length, 1);   // el de antes de cerrar, ninguno nuevo
+  b.bridge.stop();
+});
+
+test('después de stop no se envía nada ni se renueva el código', async () => {
+  const b = mkBridge(fakeHost());
+  await tick(); await tick();
+  b.sources[0].emit('peer', { online: true });
+  const before = b.posts.length;
+  const src = b.sources[0];
+  b.bridge.stop();
+  src.emit('nav', { action: 'zoomIn' }, 'c1');
+  b.clock.t = 10_000_000;
+  b.run(1000); b.run(2000);
+  await tick(); await tick();
+  assert.equal(b.posts.length, before);
 });
