@@ -88,6 +88,8 @@ async function runCommand(type, p, ref, host, emit, queryTimeoutMs) {
         res = await withTimeout(Promise.resolve().then(() => host.runQuery(String(p.text || ''), remoto)), queryTimeoutMs, 'La consulta tardó demasiado.');
       } finally {
         turnos.set(host, mio + 1);   // terminó o venció: lo que llegue después ya no es de la vigente
+        const t = tarjetas.get(host);
+        if (t && t.ref === ref && t.estado === 'cargando') tarjetas.delete(host);   // terminó sin tarjeta: no dejar "Consultando…" colgado
       }
       emit('exec', { ref, status: 'done', reply: plain(res && res.reply ? res.reply : NOT_UNDERSTOOD) });
       return;

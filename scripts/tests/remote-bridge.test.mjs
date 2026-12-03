@@ -559,3 +559,27 @@ test('un emit que falla en la tarjeta no convierte la respuesta en el mensaje de
   await dispatch(msg('query', { text: 'v' }, 'q1'), host, emit);
   assert.deepEqual(out.at(-1), { type: 'exec', payload: { ref: 'q1', status: 'done', reply: 'ok' } });
 });
+
+test('timeout tras "cargando": sync ya no reenvía "Consultando…"', async () => {
+  const host = fakeHost({ runQuery: (t, o) => { o.onCargando('venta', {}); return new Promise(() => {}); } });
+  await dispatch(msg('query', { text: 'venta' }, 'q1'), host, () => {}, { queryTimeoutMs: 10 });
+  const r = recorder();
+  await dispatch(msg('sync', {}, 's1'), host, r.emit);
+  assert.deepEqual(r.out.filter((m) => m.type === 'tarjeta'), []);
+});
+
+test('excepción tras "cargando": sync ya no reenvía "Consultando…"', async () => {
+  const host = fakeHost({ runQuery: (t, o) => { o.onCargando('venta', {}); throw new Error('falló'); } });
+  await dispatch(msg('query', { text: 'venta' }, 'q1'), host, () => {});
+  const r = recorder();
+  await dispatch(msg('sync', {}, 's1'), host, r.emit);
+  assert.deepEqual(r.out.filter((m) => m.type === 'tarjeta'), []);
+});
+
+test('consulta que termina solo con texto tras "cargando": sync no reenvía nada', async () => {
+  const host = fakeHost({ runQuery: (t, o) => { o.onCargando('venta', {}); return { reply: 'ok' }; } });
+  await dispatch(msg('query', { text: 'venta' }, 'q1'), host, () => {});
+  const r = recorder();
+  await dispatch(msg('sync', {}, 's1'), host, r.emit);
+  assert.deepEqual(r.out.filter((m) => m.type === 'tarjeta'), []);
+});
