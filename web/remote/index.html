@@ -71,9 +71,22 @@
       <button id="tab-ajustes" type="button" role="tab" aria-selected="false" aria-controls="p-ajustes" tabindex="-1" data-soon><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Ajustes</span></button>
     </div>
 
-    <!-- Micrófono: solo el marcador; la grabación se construye aparte -->
+    <!-- Micrófono: graba hasta 30 s y manda el audio solo al servidor local para transcribirlo -->
     <section id="p-mic" class="tabp" role="tabpanel" aria-labelledby="tab-mic" hidden>
       <h2 class="dash-h">Micrófono</h2>
+      <p id="rec-help" class="dash-s">Toca para grabar tu consulta (hasta 30 segundos) y toca otra vez para terminar.</p>
+      <button id="rec-btn" type="button" class="rec" aria-pressed="false" aria-describedby="rec-help">
+        <svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>
+        <span id="rec-label" class="rec-l">Grabar</span>
+      </button>
+      <p id="rec-time" class="rec-time" aria-hidden="true">0:00 / 0:30</p>
+      <p id="rec-live" class="sr" aria-live="polite"></p>
+      <p id="rec-status" class="status" aria-live="polite"></p>
+      <form id="rec-form" class="card" hidden>
+        <label for="rec-text">Texto transcrito (puedes corregirlo)</label>
+        <textarea id="rec-text" class="field" rows="3" maxlength="500"></textarea>
+        <button id="rec-send" type="submit" class="primary"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Enviar</span></button>
+      </form>
     </section>
 
     <!-- Buscar: consulta de texto y ficha del indicador (comportamiento de la especificación 001) -->

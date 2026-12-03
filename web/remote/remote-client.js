@@ -172,6 +172,27 @@ export function createRemoteClient({
     });
   };
 
+  // Manda el audio grabado SOLO al servidor local (nunca a un servicio externo). Siempre se resuelve:
+  // { ok:true, texto } o { ok:false, error } con no_disponible (501), audio_demasiado_grande (413), tipo_no_admitido, audio_vacio, sin_conexion...
+  client.transcribe = async (blob) => {
+    if (!session) return { ok: false, error: 'sin_sesion' };
+    const token = session.phoneToken;
+    const type = blob && blob.type ? blob.type : 'audio/webm';
+    let res;
+    try {
+      res = await fetchFn(`${baseUrl}/api/remote/transcribe`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': type },
+        body: blob,
+      });
+    } catch { return { ok: false, error: 'sin_conexion' }; }   // incluye el corte que hace el servidor al pasarse de tamaño
+    if (res.status === 401 && session && session.phoneToken === token) forget('unpaired');
+    let data = null;
+    try { data = await res.json(); } catch { /* sin cuerpo JSON */ }
+    if (res.ok && data && typeof data.texto === 'string') return { ok: true, texto: data.texto };
+    return { ok: false, error: (data && data.error) || (res.status === 501 ? 'no_disponible' : res.status === 413 ? 'audio_demasiado_grande' : 'error') };
+  };
+
   client.on = (type, fn) => {
     if (!handlers.has(type)) handlers.set(type, new Set());
     handlers.get(type).add(fn);

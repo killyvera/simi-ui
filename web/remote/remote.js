@@ -1,6 +1,7 @@
 // Control remoto en el celular: emparejar, pestañas (Buscar, Micrófono, Control, Dashboards, Ajustes), panel táctil, consultas y comandos al mapa,
 // ver el indicador. Sin service worker.
 import { createRemoteClient } from './remote-client.js';
+import { createRecorder, MAX_MS } from './remote-recorder.js';
 import { formatIndicator, kpiView, aplicarTarjeta, terminarConsulta, TARJETA_VACIA } from './remote-format.js';
 import { createGestureTracker, createGestureStream, panelKey } from './remote-touchpad.js';
 
@@ -27,6 +28,7 @@ const RESET_MSG = 'La pantalla se reinició o el enlace caducó; vuelve a empare
 // ---- pestañas (patrón de pestañas de WAI-ARIA: tabindex móvil, flechas, Inicio y Fin) ----
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 const controlTab = $('tab-control');
+const micTab = $('tab-mic');
 function selectTab(tab, focus) {
   for (const t of tabs) {
     const on = t === tab;
@@ -34,6 +36,7 @@ function selectTab(tab, focus) {
     t.tabIndex = on ? 0 : -1;
     $(t.getAttribute('aria-controls')).hidden = !on;
   }
+  if (tab !== micTab && recorder.estado === 'grabando') cancelRec('Grabación cancelada: cambiaste de sección.');   // la grabación no sigue con el panel oculto
   if (tab !== controlTab) dropPointers();   // un gesto a medias no sigue con el panel oculto
   if (focus) tab.focus();
 }
@@ -163,9 +166,9 @@ function renderPill() {
 let wasConnected = false;
 let hadSession = false;   // ya estuvo emparejado: si vuelve a 'unpaired' es porque la pantalla o el enlace dejaron de valer
 client.onStatus((s) => {
-  if (s === 'takenOver') { clearPending(); wasConnected = false; hadSession = false; show('taken'); return; }
+  if (s === 'takenOver') { resetRec(); clearPending(); wasConnected = false; hadSession = false; show('taken'); return; }
   if (s === 'unpaired') {
-    clearPending(); wasConnected = false; show('pair');
+    resetRec(); clearPending(); wasConnected = false; show('pair');
     if (hadSession) { hadSession = false; $('pair-err').textContent = RESET_MSG; }
     return;
   }
@@ -258,11 +261,139 @@ function sendCmd(kind, type, payload) {
   if (kind === 'query') { ultimoRef = ref; setTarjeta(TARJETA_VACIA); }   // la tarjeta anterior ya no corresponde
   track(ref, kind);
 }
+// Única vía para mandar una consulta (la usan Buscar y el texto transcrito del micrófono). Devuelve true si se envió.
+function enviarConsulta(raw) {
+  const text = String(raw).trim();
+  if (!text || qBtn.disabled) return false;
+  sendCmd('query', 'query', { text: text.slice(0, 500) });
+  return true;
+}
 $('q-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  const text = $('q').value.trim();
-  if (!text || qBtn.disabled) return;
-  sendCmd('query', 'query', { text: text.slice(0, 500) });
+  enviarConsulta($('q').value);
+});
+
+// ---- micrófono: graba (≤ 30 s), manda el audio solo al servidor local y, si hay motor, deja el texto editable ----
+const MAX_BYTES = 2097152;   // mismo tope que el servidor (remote-transcribe)
+const recBtn = $('rec-btn');
+const recForm = $('rec-form');
+const recText = $('rec-text');
+let recTick = 0;
+let transcribiendo = false;
+let recRun = 0;   // número de grabación vigente: un resultado tardío de una cancelada se ignora
+const fmtT = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const recLimit = fmtT(MAX_MS);
+function recMsg(text, k = '') { const el = $('rec-status'); el.textContent = text; if (k) el.dataset.k = k; else delete el.dataset.k; }
+function recAnnounce(text) { $('rec-live').textContent = text; }
+function renderRec() {
+  const on = recorder.estado === 'grabando';
+  recBtn.setAttribute('aria-pressed', String(on));
+  $('rec-label').textContent = on ? 'Detener' : 'Grabar';
+  $('rec-time').textContent = fmtT(recorder.elapsedMs) + ' / ' + recLimit;
+}
+function stopTick() { clearInterval(recTick); recTick = 0; }
+const recorder = createRecorder({
+  onLimite: () => finishRec(),   // tope de 30 s: se detiene sola y se manda lo grabado
+  onInterrumpida: () => {        // permiso retirado o micrófono tomado: se descarta sin enviar
+    recRun++; stopTick(); renderRec();
+    recMsg('La grabación se interrumpió y se descartó. Vuelve a grabar.', 'err');
+    recAnnounce('Grabación interrumpida');
+  },
+});
+const RECORD_ERRORS = {
+  permiso: 'No hay permiso para usar el micrófono. Permítelo en los ajustes del sitio del navegador (el candado junto a la dirección) y vuelve a intentar.',
+  no_soportado: 'Este navegador no puede grabar audio.',
+  sin_microfono: 'No se encontró un micrófono en este dispositivo.',
+};
+const TRANSCRIBE_ERRORS = {
+  no_disponible: 'La transcripción aún no está disponible',
+  audio_demasiado_grande: 'El audio es demasiado grande. Graba algo más corto.',
+  audio_vacio: 'No se grabó audio. Vuelve a intentar.',
+  tipo_no_admitido: 'Este navegador grabó en un formato que no se puede transcribir.',
+  motor_fallo: 'No se pudo transcribir el audio. Inténtalo de nuevo.',
+  sin_conexion: 'No se pudo enviar el audio. Revisa la conexión.',
+  sin_sesion: 'No se pudo enviar el audio. Vuelve a emparejar.',
+};
+const micSeguro = typeof isSecureContext === 'boolean' && isSecureContext && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+if (!micSeguro) {
+  // el navegador solo da el micrófono en https (o localhost)
+  recBtn.disabled = true;
+  recMsg('El micrófono solo funciona en una conexión segura: abre el control con https (por ejemplo https://' + location.hostname + ':8443).', 'err');
+}
+async function finishRec() {
+  const run = recRun;
+  stopTick();
+  const blob = await recorder.stop();
+  renderRec();
+  if (run !== recRun) return;
+  recBtn.disabled = false;
+  if (!blob) { recMsg('No se grabó audio. Vuelve a intentar.', 'err'); recAnnounce('No se grabó audio'); return; }
+  if (blob.size > MAX_BYTES) { recMsg(TRANSCRIBE_ERRORS.audio_demasiado_grande, 'err'); recAnnounce('Grabación detenida'); return; }
+  recAnnounce('Grabación detenida. Transcribiendo.');
+  recMsg('Transcribiendo…');
+  recBtn.disabled = true;
+  transcribiendo = true;
+  const r = await client.transcribe(blob);
+  if (run !== recRun) return;
+  transcribiendo = false;
+  recBtn.disabled = false;
+  if (r.ok && r.texto.trim()) {
+    recMsg('Revisa el texto y envíalo.', 'ok');
+    recText.value = r.texto.trim().slice(0, 500);
+    recForm.hidden = false;
+    recText.focus();
+  } else if (r.ok) {
+    recMsg('No se entendió el audio. Vuelve a intentar.', 'err');
+  } else {
+    recMsg(TRANSCRIBE_ERRORS[r.error] || TRANSCRIBE_ERRORS.motor_fallo, r.error === 'no_disponible' ? '' : 'err');
+    recAnnounce(TRANSCRIBE_ERRORS[r.error] || TRANSCRIBE_ERRORS.motor_fallo);
+  }
+}
+// Descarta la grabación en curso (y la transcripción pendiente) sin enviar nada.
+function cancelRec(text = '') {
+  const was = recorder.estado === 'grabando';
+  const busy = transcribiendo;
+  recRun++;
+  transcribiendo = false;
+  stopTick();
+  recorder.cancel();
+  recBtn.disabled = !micSeguro;
+  renderRec();
+  if (was) { recMsg(text, text ? 'err' : ''); recAnnounce(text || 'Grabación cancelada'); }
+  else if (busy) recMsg('');
+}
+// Desconexión: además se borra el texto transcrito.
+function resetRec() {
+  cancelRec();
+  recForm.hidden = true;
+  recText.value = '';
+  if (micSeguro) recMsg('');
+}
+recBtn.addEventListener('click', async () => {
+  if (recorder.estado === 'grabando') { finishRec(); return; }
+  recRun++;
+  recForm.hidden = true;
+  recText.value = '';
+  recMsg('');
+  const run = recRun;
+  const r = await recorder.start();
+  if (run !== recRun) { recorder.cancel(); return; }   // se canceló mientras el navegador pedía permiso
+  if (!r.ok) { recMsg(RECORD_ERRORS[r.error] || RECORD_ERRORS.permiso, 'err'); return; }
+  recAnnounce('Grabando');
+  renderRec();
+  recTick = setInterval(renderRec, 250);
+});
+recForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!enviarConsulta(recText.value)) return;
+  recForm.hidden = true;
+  recText.value = '';
+  recMsg('');
+  selectTab($('tab-buscar'), true);   // la respuesta se ve en Buscar
+});
+// pestaña oculta o página en segundo plano: el sistema puede cortar el micrófono, así que se descarta sin enviar
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') cancelRec('La grabación se canceló porque saliste de la página.');
 });
 for (const b of document.querySelectorAll('[data-nav]')) {
   b.addEventListener('click', () => sendCmd('nav', 'nav', { action: b.dataset.nav }));

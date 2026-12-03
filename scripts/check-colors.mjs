@@ -38,7 +38,7 @@ export const MIGRATED = [
   // control remoto en la pantalla
   'remote-bridge.css', 'remote-bridge.js',
   // control remoto en el celular (no es parte de la home)
-  'remote/remote.css', 'remote/remote.js', 'remote/remote-format.js', 'remote/remote-touchpad.js',
+  'remote/remote.css', 'remote/remote.js', 'remote/remote-format.js', 'remote/remote-touchpad.js', 'remote/remote-recorder.js',
 ];
 
 // Archivos exentos (rutas relativas a web/). Los SVG embebidos en data: URLs se exentan por contenido, no por archivo.

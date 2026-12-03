@@ -278,3 +278,31 @@ test('sendNow: un POST que nunca responde se cierra a los 2.5 s', async () => {
   advance(200); await flush();
   assert.equal(done, true);
 });
+
+test('transcribe: POST binario a /api/remote/transcribe con Bearer y el tipo del blob; 501 → no_disponible', async () => {
+  const seen = [];
+  let status = 200;
+  const store = new Map([['simi-remote', JSON.stringify({ roomId: 'r', phoneToken: 'TT', expiresAt: 9e9 })]]);
+  const client = createRemoteClient({
+    storage: { getItem: (k) => store.get(k) ?? null, setItem() {}, removeItem: (k) => store.delete(k) },
+    EventSource: class { close() {} },
+    now: () => 0,
+    setTimeout: () => 0, clearTimeout: () => {},
+    fetch: async (url, opts) => {
+      seen.push({ url, opts });
+      return status === 200
+        ? { ok: true, status, json: async () => ({ ok: true, texto: 'hola' }) }
+        : { ok: false, status, json: async () => ({ error: 'no_disponible' }) };
+    },
+  });
+  client.resume();
+  const blob = new Blob(['abc'], { type: 'audio/webm;codecs=opus' });
+  assert.deepEqual(await client.transcribe(blob), { ok: true, texto: 'hola' });
+  assert.equal(seen[0].url, '/api/remote/transcribe');
+  assert.equal(seen[0].opts.method, 'POST');
+  assert.equal(seen[0].opts.headers.authorization, 'Bearer TT');
+  assert.equal(seen[0].opts.headers['content-type'], 'audio/webm;codecs=opus');
+  assert.equal(seen[0].opts.body, blob);
+  status = 501;
+  assert.deepEqual(await client.transcribe(blob), { ok: false, error: 'no_disponible' });
+});

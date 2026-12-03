@@ -140,7 +140,10 @@ test('interfaz: filas Regresar/Inicio/Ver mapa y Actualizar/Filtros/Ajustar vist
   for (const n of ['Actualizar', 'Filtros', 'Pantalla completa', 'Ajustes']) assert.ok(soon.includes(n), `${n} sin aviso Próximamente`);
   assert.equal((html.match(/id="soon"/g) || []).length, 1);
   assert.match(byId('soon'), /aria-live="polite"/);
-  assert.ok(byId('p-mic') && !block('<section id="p-mic"', '</section>').includes('<button'), 'Micrófono: solo el marcador');
+  const mic = block('<section id="p-mic"', '</form>');
+  assert.match(mic, /<button id="rec-btn"[^>]*aria-pressed="false"/, 'Micrófono: botón de grabar con aria-pressed');
+  assert.match(mic, /id="rec-live"[^>]*aria-live="polite"/);
+  assert.match(mic, /<form id="rec-form"[^>]*hidden/);
 });
 
 test('interfaz: la X del encabezado abre un <dialog> de confirmación; ya no hay botón #leave suelto', () => {
