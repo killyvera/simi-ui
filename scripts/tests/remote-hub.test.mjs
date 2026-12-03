@@ -317,3 +317,36 @@ test('la pantalla no puede enviar gesture', () => {
   const { hub, s } = pareado();
   assert.deepEqual(hub.relay(s.screenToken, { v: 1, type: 'gesture', payload: { dx: 0, dy: 0, scale: 1 } }), { ok: false, error: 'tipo_no_permitido' });
 });
+
+// --- tarjeta (pantalla → celular) ---
+test('tarjeta cargando y lista llegan al celular', () => {
+  const { hub, s, p } = pareado();
+  const ph = sink();
+  hub.attach(p.phoneToken, ph.send);
+  assert.deepEqual(hub.relay(s.screenToken, { v: 1, type: 'tarjeta', payload: { ref: 'q1', estado: 'cargando', pregunta: 'venta' } }), { ok: true });
+  assert.deepEqual(hub.relay(s.screenToken, { v: 1, type: 'tarjeta', payload: { ref: 'q1', estado: 'lista', tarjeta: { titulo: 'x' } } }), { ok: true });
+  const t = ph.msgs.filter((m) => m.type === 'tarjeta');
+  assert.equal(t.length, 2);
+  assert.equal(t[0].payload.pregunta, 'venta');
+  assert.deepEqual(t[1].payload.tarjeta, { titulo: 'x' });
+});
+
+test('tarjeta inválida (sin ref, estado raro, lista sin tarjeta objeto) → mensaje_invalido', () => {
+  const { hub, s } = pareado();
+  const bad = [
+    { estado: 'cargando' },
+    { ref: '', estado: 'cargando' },
+    { ref: 1, estado: 'cargando' },
+    { ref: 'q1', estado: 'otro' },
+    { ref: 'q1', estado: 'lista' },
+    { ref: 'q1', estado: 'lista', tarjeta: 'x' },
+    { ref: 'q1', estado: 'lista', tarjeta: null },
+    { ref: 'q1', estado: 'lista', tarjeta: [] },
+  ];
+  for (const payload of bad) assert.deepEqual(hub.relay(s.screenToken, { v: 1, type: 'tarjeta', payload }), { ok: false, error: 'mensaje_invalido' }, JSON.stringify(payload));
+});
+
+test('el celular no puede mandar tarjeta', () => {
+  const { hub, p } = pareado();
+  assert.deepEqual(hub.relay(p.phoneToken, { v: 1, type: 'tarjeta', payload: { ref: 'q1', estado: 'cargando' } }), { ok: false, error: 'tipo_no_permitido' });
+});

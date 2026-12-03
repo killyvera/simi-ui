@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { createHub, CHECK_MS } = require('../server/remote-hub.js');
+const { createTranscriber } = require('../server/remote-transcribe.js');
 
 const root = __dirname;
 // .env de la raíz: KEY=valor por línea (# comenta). Solo rellena lo que no venga ya del entorno; sin archivo no pasa nada.
@@ -306,6 +307,10 @@ function exe(req, res) {
 // (home.js ve el 404 de /api/remote/status y no carga el puente ni la tarjeta del QR).
 const hub = createHub();
 const REMOTE_MAX_BODY = 16 * 1024;
+const REMOTE_MAX_AUDIO = 2097152;   // 2 MB de audio como máximo
+const REMOTE_AUDIO_TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg'];
+const transcriber = createTranscriber({ url: process.env.REMOTE_WHISPER_URL });
+const SCREEN_NAME = (process.env.REMOTE_SCREEN_NAME || '').trim().slice(0, 40).trim() || 'Mapa Presidencia';
 const PAIR_MAX_FAILS = 5, PAIR_WINDOW_MS = 60000;
 const pairFails = new Map();   // ip -> marcas de tiempo de intentos fallidos
 // true si la IP ya agotó sus intentos fallidos en la ventana (poda las marcas viejas)
@@ -333,6 +338,37 @@ function readRemoteBody(req, res, cb) {
   });
 }
 
+// Transcripción: cuerpo binario (no JSON) con el audio del celular; token de celular en Authorization: Bearer.
+// Todas las validaciones van antes de tocar el motor; el audio solo viaja al motor local.
+function remoteTranscribe(req, res) {
+  const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
+  const a = m && hub.auth(m[1]);
+  if (!a || a.role !== 'phone') return sendJson(res, 401, { error: 'no_autorizado' });
+  const mime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (!REMOTE_AUDIO_TYPES.includes(mime)) return sendJson(res, 415, { error: 'tipo_no_admitido' });
+  const tooBig = () => { sendJson(res, 413, { error: 'audio_demasiado_grande' }, { 'Connection': 'close' }); res.on('finish', () => req.destroy()); };
+  if (Number(req.headers['content-length']) > REMOTE_MAX_AUDIO) return tooBig();
+  const chunks = []; let size = 0, over = false;
+  req.on('data', (c) => {
+    if (over) return;
+    size += c.length;
+    if (size > REMOTE_MAX_AUDIO) { over = true; return tooBig(); }
+    chunks.push(c);
+  });
+  req.on('end', async () => {
+    if (over) return;
+    if (!size) return sendJson(res, 400, { error: 'audio_vacio' });
+    if (!transcriber.available) return sendJson(res, 501, { error: 'no_disponible' });
+    try {
+      const r = await transcriber.transcribe(Buffer.concat(chunks), mime);
+      sendJson(res, 200, { ok: true, texto: r.texto });
+    } catch (e) {
+      console.error('[transcribe]', (e && e.message) || e);
+      sendJson(res, 502, { error: 'motor_fallo' });
+    }
+  });
+}
+
 function remoteApi(req, res, urlPath) {
   if (!LAN) return sendJson(res, 404, { error: 'no existe' });
   if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
@@ -341,9 +377,10 @@ function remoteApi(req, res, urlPath) {
   }
   const route = urlPath.slice('/api/remote/'.length);
   const wantMethod = route === 'status' || route === 'events' ? 'GET' : 'POST';
-  if (!['status', 'events', 'screen', 'code', 'pair', 'send', 'beat', 'leave'].includes(route)) return sendJson(res, 404, { error: 'no existe' });
+  if (!['status', 'events', 'screen', 'code', 'pair', 'send', 'beat', 'leave', 'transcribe'].includes(route)) return sendJson(res, 404, { error: 'no existe' });
   if (req.method !== wantMethod) return sendJson(res, 405, { error: 'método no permitido' });
-  if (route === 'status') return sendJson(res, 200, { ok: true, v: 1 });
+  if (route === 'status') return sendJson(res, 200, { ok: true, v: 1, screenName: SCREEN_NAME });
+  if (route === 'transcribe') return remoteTranscribe(req, res);
   if (route === 'events') {
     const token = new URL(req.url, 'http://localhost').searchParams.get('token') || '';
     if (!hub.auth(token)) return sendJson(res, 401, { error: 'no_autorizado' });

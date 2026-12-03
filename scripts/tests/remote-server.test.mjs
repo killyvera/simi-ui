@@ -130,7 +130,7 @@ test('leave: 200 con el token del celular, después ese token ya no late (401)',
 test('status responde v1', async () => {
   const r = await req('GET', '/api/remote/status');
   assert.equal(r.status, 200);
-  assert.deepEqual(r.json, { ok: true, v: 1 });
+  assert.deepEqual(r.json, { ok: true, v: 1, screenName: 'Mapa Presidencia' });
 });
 
 test('screen + pair + events + send de punta a punta', async () => {
@@ -213,4 +213,105 @@ test('pair: pasado el límite de 5 fallos en 60 s, el siguiente intento → 429'
   const r = await req('POST', '/api/remote/pair', { body: { code: '000000' } });
   assert.equal(r.status, 429);
   assert.equal(r.json.error, 'demasiados_intentos');
+});
+
+// --- nombre de pantalla y transcripción ---
+function fakeWhisper(reply = { text: 'hola mundo' }) {
+  const calls = [];
+  const srv = http.createServer((rq, rs) => {
+    const ch = [];
+    rq.on('data', (c) => ch.push(c));
+    rq.on('end', () => {
+      calls.push({ type: rq.headers['content-type'], body: Buffer.concat(ch) });
+      if (reply === null) { rs.writeHead(500); return rs.end('x'); }
+      rs.writeHead(200, { 'Content-Type': 'application/json' }); rs.end(JSON.stringify(reply));
+    });
+  });
+  return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok({ calls, port: srv.address().port, close: () => srv.close() })));
+}
+// raw: POST binario con Content-Type propio y token Bearer opcional
+function rawPost(port, urlPath, { body, type, token }) {
+  return new Promise((resolve, reject) => {
+    const h = { Host: 'localhost:' + port, 'Content-Length': body.length };
+    if (type) h['Content-Type'] = type;
+    if (token) h.Authorization = 'Bearer ' + token;
+    const r = http.request({ host: '127.0.0.1', port, method: 'POST', path: urlPath, headers: h }, (res) => {
+      const ch = []; res.on('data', (c) => ch.push(c));
+      res.on('end', () => { const text = Buffer.concat(ch).toString('utf8'); let json; try { json = JSON.parse(text); } catch (_) { /* no json */ } resolve({ status: res.statusCode, json }); });
+    });
+    r.on('error', (e) => (e.code === 'ECONNRESET' || e.code === 'EPIPE') ? resolve({ status: 'reset' }) : reject(e));
+    r.end(body);
+  });
+}
+async function pareado(port) {
+  const host = 'localhost:' + port;
+  const s = await req('POST', '/api/remote/screen', { port, host, body: {} });
+  const p = await req('POST', '/api/remote/pair', { port, host, body: { code: s.json.code } });
+  return p.json.phoneToken;
+}
+
+test('status: screenName por defecto, personalizado y recortado a 40', async () => {
+  assert.equal((await req('GET', '/api/remote/status')).json.screenName, 'Mapa Presidencia');
+  const largo = 'A'.repeat(60);
+  const c = await startServer({ PORT: String(PORT + 2), LAN: '1', HOST: '127.0.0.1', REMOTE_SCREEN_NAME: largo });
+  try {
+    const r = await req('GET', '/api/remote/status', { port: PORT + 2, host: 'localhost:' + (PORT + 2) });
+    assert.equal(r.json.screenName, 'A'.repeat(40));
+  } finally { c.kill(); }
+});
+
+test('transcribe sin motor → 501 (con audio válido)', async () => {
+  const P = PORT + 6;   // servidor propio: el principal ya agotó los intentos de emparejar de la IP
+  const c = await startServer({ PORT: String(P), LAN: '1', HOST: '127.0.0.1' });
+  try {
+    const r = await rawPost(P, '/api/remote/transcribe', { body: Buffer.from([1, 2, 3]), type: 'audio/webm', token: await pareado(P) });
+    assert.equal(r.status, 501);
+    assert.equal(r.json.error, 'no_disponible');
+  } finally { c.kill(); }
+});
+
+test('transcribe con motor: 200 { texto }, ignora ;codecs=, y los errores no llaman al motor', async () => {
+  const w = await fakeWhisper();
+  const P = PORT + 3;
+  const c = await startServer({ PORT: String(P), LAN: '1', HOST: '127.0.0.1', REMOTE_WHISPER_URL: 'http://127.0.0.1:' + w.port + '/asr' });
+  try {
+    const tok = await pareado(P);
+    const ok = await rawPost(P, '/api/remote/transcribe', { body: Buffer.from([9, 8, 7]), type: 'audio/webm;codecs=opus', token: tok });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(ok.json, { ok: true, texto: 'hola mundo' });
+    assert.equal(w.calls.length, 1);
+    assert.deepEqual([...w.calls[0].body], [9, 8, 7]);
+    assert.equal(w.calls[0].type, 'audio/webm');
+
+    const antes = w.calls.length;
+    const grande = await rawPost(P, '/api/remote/transcribe', { body: Buffer.alloc(2097153, 1), type: 'audio/webm', token: tok });
+    assert.ok(grande.status === 413 || grande.status === 'reset');
+    if (grande.status === 413) assert.equal(grande.json.error, 'audio_demasiado_grande');
+    assert.equal((await rawPost(P, '/api/remote/transcribe', { body: Buffer.alloc(2097152, 1), type: 'audio/webm', token: tok })).status, 200);   // el límite exacto pasa
+    const llamadasTrasLimite = w.calls.length;
+    assert.equal(llamadasTrasLimite, antes + 1);
+    const t = await rawPost(P, '/api/remote/transcribe', { body: Buffer.from([1]), type: 'text/plain', token: tok });
+    assert.equal(t.status, 415); assert.equal(t.json.error, 'tipo_no_admitido');
+    const v = await rawPost(P, '/api/remote/transcribe', { body: Buffer.alloc(0), type: 'audio/webm', token: tok });
+    assert.equal(v.status, 400); assert.equal(v.json.error, 'audio_vacio');
+    const sin = await rawPost(P, '/api/remote/transcribe', { body: Buffer.from([1]), type: 'audio/webm' });
+    assert.equal(sin.status, 401);
+    const malo = await rawPost(P, '/api/remote/transcribe', { body: Buffer.from([1]), type: 'audio/webm', token: 'malo' });
+    assert.equal(malo.status, 401);
+    assert.equal(w.calls.length, llamadasTrasLimite);   // ningún error llegó al motor
+  } finally { c.kill(); w.close(); }
+});
+
+test('transcribe: el motor falla → 502 motor_fallo; URL externa → sin motor (501)', async () => {
+  const w = await fakeWhisper(null);
+  const P = PORT + 4;
+  const c = await startServer({ PORT: String(P), LAN: '1', HOST: '127.0.0.1', REMOTE_WHISPER_URL: 'http://127.0.0.1:' + w.port });
+  const P2 = PORT + 5;
+  const c2 = await startServer({ PORT: String(P2), LAN: '1', HOST: '127.0.0.1', REMOTE_WHISPER_URL: 'https://api.openai.com/v1/audio' });
+  try {
+    const r = await rawPost(P, '/api/remote/transcribe', { body: Buffer.from([1]), type: 'audio/mpeg', token: await pareado(P) });
+    assert.equal(r.status, 502); assert.equal(r.json.error, 'motor_fallo');
+    const r2 = await rawPost(P2, '/api/remote/transcribe', { body: Buffer.from([1]), type: 'audio/mpeg', token: await pareado(P2) });
+    assert.equal(r2.status, 501);
+  } finally { c.kill(); c2.kill(); w.close(); }
 });

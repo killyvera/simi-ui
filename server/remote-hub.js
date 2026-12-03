@@ -4,7 +4,7 @@
 const crypto = require('node:crypto');
 
 const PHONE_TYPES = ['query', 'nav', 'mode', 'sync', 'gesture', 'fling'];
-const SCREEN_TYPES = ['ack', 'exec', 'state', 'indicator'];
+const SCREEN_TYPES = ['ack', 'exec', 'state', 'indicator', 'tarjeta'];
 const MAX_QUERY = 500;
 // gestos continuos del panel táctil: deltas, escala y velocidad acotados
 const enRango = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
@@ -130,6 +130,8 @@ function createHub(opts = {}) {
     if (msg.type === 'query' && (typeof payload.text !== 'string' || payload.text.length > MAX_QUERY)) return { ok: false, error: 'mensaje_invalido' };
     if (msg.type === 'gesture' && !(enRango(payload.dx, -2, 2) && enRango(payload.dy, -2, 2) && enRango(payload.scale, 0.25, 4))) return { ok: false, error: 'mensaje_invalido' };
     if (msg.type === 'fling' && !(enRango(payload.vx, -20, 20) && enRango(payload.vy, -20, 20))) return { ok: false, error: 'mensaje_invalido' };
+    // tarjeta: ref (id del query) texto y estado válido; en 'lista' la tarjeta es un objeto
+    if (msg.type === 'tarjeta' && !(typeof payload.ref === 'string' && payload.ref && (payload.estado === 'cargando' || (payload.estado === 'lista' && payload.tarjeta !== null && typeof payload.tarjeta === 'object' && !Array.isArray(payload.tarjeta))))) return { ok: false, error: 'mensaje_invalido' };
     const room = rooms.get(a.roomId);
     if (!room) return { ok: false, error: 'no_autorizado' };
     if (a.role === 'phone') phoneSeen(room);
