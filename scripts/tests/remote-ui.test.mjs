@@ -210,3 +210,10 @@ test('terminarConsulta: una consulta sin tarjeta vacía "Consultando…"; una ta
   const lista = aplicarTarjeta(carg, { ref: 'q1', estado: 'lista', tarjeta: TJ }, 'q1');
   assert.equal(terminarConsulta(lista, 'q1'), lista);
 });
+
+test('un "cargando" adoptado al reconectar (ultimoRef null) se limpia con terminarConsulta', () => {
+  const s = aplicarTarjeta(TARJETA_VACIA, { ref: 'q7', estado: 'cargando', pregunta: 'x' }, null);
+  assert.equal(s.estado, 'cargando');
+  assert.equal(s.ref, 'q7');
+  assert.equal(terminarConsulta(s, 'q7'), TARJETA_VACIA);
+});

@@ -119,12 +119,14 @@ function clearPending() {
   pending.clear();
   qBtn.disabled = false;
   setAllStatus('');
+  clearTimeout(adoptTimer);
   ultimoRef = null;
   setTarjeta(TARJETA_VACIA);
 }
 
 // ---- tarjeta de la consulta (zona de Buscar) ----
 let tarjeta = TARJETA_VACIA;
+let adoptTimer = null;
 let ultimoRef = null;   // id del último query enviado; null = aún ninguno en esta carga (se adopta el que reenvía la pantalla en sync)
 function renderTarjeta() {
   $('card').innerHTML = tarjeta.html;
@@ -138,8 +140,15 @@ function setTarjeta(next) {
 }
 client.on('tarjeta', (env) => {
   const next = aplicarTarjeta(tarjeta, env.payload, ultimoRef);
-  if (ultimoRef == null && next !== tarjeta) ultimoRef = next.ref;
+  const adoptada = ultimoRef == null && next !== tarjeta;
+  if (adoptada) ultimoRef = next.ref;
   setTarjeta(next);
+  // "Consultando…" adoptado al reconectar no tiene entrada en pending: un tope propio evita que se quede colgado
+  if (adoptada && next.estado === 'cargando') {
+    const ref = next.ref;
+    clearTimeout(adoptTimer);
+    adoptTimer = setTimeout(() => setTarjeta(terminarConsulta(tarjeta, ref)), EXEC_TIMEOUT_MS);
+  }
 });
 
 // ---- píldora de conexión ----
@@ -178,12 +187,12 @@ client.on('peer', () => { renderPill(); renderPad(); });
 client.on('exec', (env) => {
   const p = env.payload || {};
   const item = pending.get(p.ref);
+  // también para una consulta adoptada al reconectar (sin entrada en pending): al terminar sin tarjeta se limpia "Consultando…"
+  if (p.status === 'done' || p.status === 'error') setTarjeta(terminarConsulta(tarjeta, p.ref));
   if (!item) return;
   if (p.status === 'running') { setStatus('Ejecutando…', '', item.kind); return; }
   clearTimeout(item.timer);
   pending.delete(p.ref);
-  // la consulta terminó sin tarjeta: "Consultando…" no se queda colgado
-  if (item.kind === 'query') setTarjeta(terminarConsulta(tarjeta, p.ref));
   if (p.status === 'done') finish(item.kind, p.reply ? 'Listo · ' + p.reply : 'Listo', 'ok');
   else finish(item.kind, 'Error: ' + (p.error || 'no se pudo ejecutar'), 'err');
 });
