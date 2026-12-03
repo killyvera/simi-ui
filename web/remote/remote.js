@@ -1,4 +1,4 @@
-// Control remoto en el celular: emparejar, pestañas (Buscar, Control, Dashboards), panel táctil, consultas y comandos al mapa,
+// Control remoto en el celular: emparejar, pestañas (Buscar, Micrófono, Control, Dashboards, Ajustes), panel táctil, consultas y comandos al mapa,
 // ver el indicador. Sin service worker.
 import { createRemoteClient } from './remote-client.js';
 import { formatIndicator, kpiView } from './remote-format.js';
@@ -13,6 +13,7 @@ const PAIR_ERRORS = {
   demasiados_intentos: 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.',
   sin_conexion: 'No se pudo conectar. Revisa que estés en la misma red WiFi.',
 };
+// punto de estado: color + texto oculto (el estado no depende solo del color)
 const PILL = {
   on: ['ok', 'Conectado'],
   wait: ['wait', 'Reconectando…'],
@@ -20,6 +21,7 @@ const PILL = {
 };
 // más que el peor caso de la pantalla: espera del mapa (25 s) + consulta (QUERY_TIMEOUT_MS = 30 s en remote-bridge.js)
 const EXEC_TIMEOUT_MS = 60000;
+const SOON_MS = 3500;
 const RESET_MSG = 'La pantalla se reinició o el enlace caducó; vuelve a emparejar.';
 
 // ---- pestañas (patrón de pestañas de WAI-ARIA: tabindex móvil, flechas, Inicio y Fin) ----
@@ -46,18 +48,40 @@ tabs.forEach((t, i) => {
   });
 });
 
+// ---- aviso "Próximamente": una sola región aria-live compartida ----
+const soonEl = $('soon');
+let soonTimer = 0;
+function soon() {
+  clearTimeout(soonTimer);
+  soonEl.textContent = '';   // vacía primero: el mismo texto se vuelve a anunciar
+  setTimeout(() => { soonEl.textContent = 'Próximamente'; }, 30);
+  soonTimer = setTimeout(() => { soonEl.textContent = ''; }, SOON_MS);
+}
+for (const b of document.querySelectorAll('[data-soon]')) b.addEventListener('click', soon);
+
+// nombre de la pantalla (configurable en el servidor); si no responde se queda el de por omisión
+async function loadScreenName() {
+  try {
+    const r = await fetch('/api/remote/status');
+    const j = r.ok ? await r.json() : null;
+    const n = j && typeof j.screenName === 'string' ? j.screenName.trim() : '';
+    if (n) $('screen-name').textContent = n;
+  } catch { /* sin respuesta: nombre por omisión */ }
+}
+
 const views = { pair: $('v-pair'), ctl: $('v-ctl'), taken: $('v-taken') };
 const headings = { pair: () => $('pair-h'), ctl: () => controlTab, taken: () => $('taken-h') };
 let current = '';
 function show(name) {
   for (const [k, el] of Object.entries(views)) el.hidden = k !== name;
   if (name !== 'ctl') {
-    $('pill').hidden = true; $('leave-x').hidden = true;
+    $('top').hidden = true;
     // takenOver / unpaired con la confirmación abierta: se cierra sin 'ok' (no desconecta ni pisa el aviso de la vista nueva)
     const dlg = $('leave-dlg');
     if (dlg.open) dlg.close();
   }
   else {
+    $('top').hidden = false;
     if (current !== 'ctl') selectTab(controlTab, false);   // al conectar se abre Control
     renderPad();
   }
@@ -98,10 +122,7 @@ function renderPill() {
   const s = client.status;
   const key = s === 'connected' ? (client.screenOnline ? 'on' : 'off') : 'wait';
   const [d, text] = PILL[key];
-  const pill = $('pill');
-  pill.hidden = false;
-  $('leave-x').hidden = false;
-  pill.dataset.s = d;
+  $('pill').dataset.s = d;
   $('pill-text').textContent = text;
 }
 
@@ -118,7 +139,7 @@ client.onStatus((s) => {
   show('ctl');
   renderPill();
   if (s === 'connected' && !wasConnected) client.send('sync', {});   // la primera vez; las siguientes las pide el cliente
-  if (s !== 'connected') mapOpen = null;   // el próximo state (sync) dice si el mapa sigue abierto
+  if (s !== 'connected') { mapOpen = null; asleep = false; }   // el próximo state (sync) dice si el mapa sigue abierto y en reposo
   wasConnected = s === 'connected' || (wasConnected && s === 'lost');
   if (s === 'lost') setAllStatus('Reconectando…');
   else if (s === 'connected') {
@@ -154,11 +175,13 @@ function setMode(mode) {
 let lastInd = null;
 let mode = 'ventas';
 let mapOpen = null;   // último state de la pantalla: true, false o null (aún no se sabe)
+let asleep = false;   // la pantalla está en reposo (state.asleep)
 client.on('state', (env) => {
   const p = env.payload || {};
   mode = p.indicator === 'exe' ? 'exe' : 'ventas';
   if (!p.open) lastInd = null;
   mapOpen = !!p.open;
+  asleep = mapOpen && p.asleep === true;
   setMode(mode);
   renderPad();
 });
@@ -206,6 +229,7 @@ $('q-form').addEventListener('submit', (e) => {
 for (const b of document.querySelectorAll('[data-nav]')) {
   b.addEventListener('click', () => sendCmd('nav', 'nav', { action: b.dataset.nav }));
 }
+$('power').addEventListener('click', () => sendCmd('nav', 'nav', { action: asleep ? 'wake' : 'sleep' }));
 for (const b of document.querySelectorAll('[data-mode]')) {
   b.addEventListener('click', () => sendCmd('mode', 'mode', { indicator: b.dataset.mode }));
 }
@@ -218,12 +242,13 @@ const tracker = createGestureTracker();
 const stream = createGestureStream((type, payload) => client.sendNow(type, payload));
 const pointers = new Set();   // dedos que el reconocedor está siguiendo
 
-// 'ok' (se mandan gestos), 'closed' (mapa cerrado) o el texto de por qué no hay conexión
+// 'ok' (se mandan gestos), 'closed' (mapa cerrado), 'asleep' (en reposo) o el texto de por qué no hay conexión
 function padState() {
   if (client.status === 'connecting' || client.status === 'unpaired') return 'Conectando…';   // 'unpaired' mientras empareja (?code=)
   if (client.status !== 'connected') return 'Reconectando…';   // solo 'lost'
   if (!client.screenOnline) return 'Pantalla desconectada';
-  return mapOpen === false ? 'closed' : 'ok';
+  if (mapOpen === false) return 'closed';
+  return asleep ? 'asleep' : 'ok';
 }
 const canGesture = () => padState() === 'ok';
 
@@ -244,9 +269,13 @@ function renderPad() {
   const hadFocus = off && padArea.contains(document.activeElement);
   padArea.inert = off;
   padOff.hidden = !off;
-  $('pad-off-t').textContent = st === 'closed' ? 'El mapa no está abierto' : off ? st : '';
+  $('pad-off-t').textContent = st === 'closed' ? 'El mapa no está abierto' : st === 'asleep' ? 'Pantalla en reposo' : off ? st : '';
   $('pad-show').hidden = st !== 'closed';
-  if (hadFocus) (st === 'closed' ? $('pad-show') : $('tab-control')).focus();
+  // en reposo: Regresar, Inicio y Ajustar vista no hacen nada; el botón de apagar refleja el estado
+  for (const b of document.querySelectorAll('[data-nav="back"], [data-nav="home"], [data-nav="frame"]')) b.disabled = st === 'asleep';
+  const power = $('power');
+  power.setAttribute('aria-pressed', String(asleep));
+  if (hadFocus) (st === 'closed' ? $('pad-show') : st === 'asleep' ? power : $('tab-control')).focus();
 }
 
 function feed(events) {
@@ -351,6 +380,7 @@ function leave() {
 }
 
 // ---- arranque ----
+loadScreenName();
 const urlCode = new URLSearchParams(location.search).get('code');
 if (urlCode) history.replaceState(null, '', location.pathname);   // el código no se queda en la barra ni en el historial
 if (urlCode && /^\d{6}$/.test(urlCode.replace(/\s/g, ''))) {

@@ -71,10 +71,10 @@ const text = (s) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const buttons = [...html.matchAll(/(<button\b[^>]*>)([\s\S]*?)<\/button>/g)].map((m) => ({ tag: m[1], name: attr(m[1], 'aria-label') || text(m[2]) }));
 const byId = (id) => { const m = new RegExp(String.raw`<[a-z]+\b[^>]*\sid="${id}"[^>]*>`).exec(html); return m && m[0]; };
 
-test('interfaz: tres pestañas (Buscar, Control, Dashboards) con aria-controls válidos y Control por omisión', () => {
+test('interfaz: cinco pestañas (Buscar, Micrófono, Control, Dashboards, Ajustes) con aria-controls válidos y Control por omisión', () => {
   assert.match(html, /role="tablist"/);
   const tabs = buttons.filter((b) => attr(b.tag, 'role') === 'tab');
-  assert.deepEqual(tabs.map((t) => t.name), ['Buscar', 'Control', 'Dashboards']);
+  assert.deepEqual(tabs.map((t) => t.name), ['Buscar', 'Micrófono', 'Control', 'Dashboards', 'Ajustes']);
   for (const t of tabs) {
     const panel = byId(attr(t.tag, 'aria-controls'));
     assert.ok(panel, `${t.name}: aria-controls no apunta a nada`);
@@ -109,13 +109,38 @@ test('interfaz: panel táctil enfocable con nombre, botones de navegación y zoo
   assert.match(byId('pad-off'), /role="status"/);   // el aviso se anuncia
 });
 
-test('interfaz: Dashboards con tarjetas Ventas y ExE (aria-pressed) y nada fuera de alcance (RF-215)', () => {
+test('interfaz: Dashboards con tarjetas Ventas y ExE (aria-pressed) y sin secciones fuera de alcance', () => {
   const cards = buttons.filter((b) => attr(b.tag, 'data-mode'));
   assert.deepEqual(cards.map((c) => [attr(c.tag, 'data-mode'), c.name]), [['ventas', 'Ventas'], ['exe', 'ExE']]);
   for (const c of cards) assert.match(attr(c.tag, 'aria-pressed'), /^(true|false)$/);
-  for (const word of ['micr[oó]fono', 'Filtros', 'Actualizar', 'Pantalla completa', 'SIMIPET', 'Cafeter[ií]as', 'Log[ií]stica', 'Metas']) {
+  for (const word of ['SIMIPET', 'Cafeter[ií]as', 'Log[ií]stica', 'Metas']) {
     assert.doesNotMatch(html, new RegExp(word, 'i'), `${word} está fuera de alcance`);
   }
+});
+
+test('interfaz: encabezado con X, nombre de la pantalla con estado en texto y botón de apagar con aria-pressed', () => {
+  const top = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+  const order = [...top.matchAll(/<button\b[^>]*\sid="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(order, ['leave-x', 'pill', 'power']);
+  const name = buttons.find((b) => attr(b.tag, 'id') === 'pill');
+  assert.match(html, /id="screen-name"[^>]*>Mapa Presidencia</);   // nombre por omisión
+  assert.match(html, /id="pill-text"[^>]*class="sr"|class="sr"[^>]*id="pill-text"/);   // estado en texto oculto
+  assert.ok(name.tag.includes(' data-soon'), 'el triángulo avisa Próximamente');
+  const power = buttons.find((b) => attr(b.tag, 'id') === 'power');
+  assert.equal(power.name, 'Poner la pantalla en reposo');
+  assert.equal(attr(power.tag, 'aria-pressed'), 'false');
+});
+
+const block = (open, close) => { const i = html.indexOf(open); return html.slice(i, html.indexOf(close, i)); };
+test('interfaz: filas Regresar/Inicio/Ver mapa y Actualizar/Filtros/Ajustar vista/Pantalla completa; Próximamente en una región aria-live', () => {
+  const rows = (cls) => [...block(`<div class="${cls}">`, '</div>').matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/g)].map((b) => text(b[1]));
+  assert.deepEqual(rows('row3'), ['Regresar', 'Inicio', 'Ver mapa']);
+  assert.deepEqual(rows('row4'), ['Actualizar', 'Filtros', 'Ajustar vista', 'Pantalla completa']);
+  const soon = buttons.filter((b) => b.tag.includes(' data-soon')).map((b) => b.name);
+  for (const n of ['Actualizar', 'Filtros', 'Pantalla completa', 'Ajustes']) assert.ok(soon.includes(n), `${n} sin aviso Próximamente`);
+  assert.equal((html.match(/id="soon"/g) || []).length, 1);
+  assert.match(byId('soon'), /aria-live="polite"/);
+  assert.ok(byId('p-mic') && !block('<section id="p-mic"', '</section>').includes('<button'), 'Micrófono: solo el marcador');
 });
 
 test('interfaz: la X del encabezado abre un <dialog> de confirmación; ya no hay botón #leave suelto', () => {
@@ -135,7 +160,7 @@ test('interfaz: tema morado y panel sin gestos del navegador', () => {
   const mins = [...css.matchAll(/min-height:\s*(\d+)px/g)].map((m) => Number(m[1]));
   assert.ok(mins.length > 5);
   for (const v of mins) assert.ok(v >= 44, `min-height ${v}px < 44`);
-  for (const sel of ['.tl', '.ar', '.zm', '.dc', '.x', '.tabs [role="tab"]']) assert.match(rule(sel), /min-height:\s*(4[4-9]|[5-9]\d|\d{3})px/, `${sel} sin min-height >= 44px`);
+  for (const sel of ['.tl', '.ar', '.zm', '.dc', '.x', '.name', '.pwr', '.tabs [role="tab"]']) assert.match(rule(sel), /min-height:\s*(4[4-9]|[5-9]\d|\d{3})px/, `${sel} sin min-height >= 44px`);
 });
 
 test('panelKey: flechas mueven la vista hacia la flecha; + y − acercan y alejan', () => {
