@@ -1277,19 +1277,20 @@ html[data-mode="dark"] { color-scheme: dark; }
    Solo redefine fondo, superficies, líneas y acento sobre el oscuro por omisión (:root); el texto y los estados no cambian.
    Va al final y con más especificidad que :root, así gana siempre. scripts/tests/tokens.test.mjs revisa su contraste. ---------- */
 html[data-app="remote"] {
-  --bg: #0b0614; --bg-center: #2a1352;
-  --surface: rgba(44, 26, 84, .55); --surface-raised: rgba(76, 46, 138, .6); --card-btn: rgb(22, 13, 42);
-  --line: rgba(186, 150, 255, .22); --line-strong: rgba(190, 156, 255, .44); --edge-neon: rgba(176, 130, 255, .4);
-  --accent: #b794ff; --accent-3: #9a6bff; --accent-ink: #12052a;
-  --glow: rgba(154, 107, 255, .42);
+  /* paleta carmesí del control (2026-12-03): #EE4540 · #C72B40 · #7F1437 · #510A32 · #2D132C */
+  --bg: #1a0a19; --bg-center: #510a32;
+  --surface: rgba(81, 10, 50, .55); --surface-raised: rgba(127, 20, 55, .6); --card-btn: rgb(45, 19, 44);
+  --line: rgba(255, 150, 150, .22); --line-strong: rgba(255, 160, 160, .44); --edge-neon: rgba(238, 69, 64, .4);
+  --accent: #ee4540; --accent-3: #c72b40; --accent-deep: #7f1437; --accent-ink: #ffffff;
+  --glow: rgba(238, 69, 64, .42);
   /* texto secundario más claro: debe leerse sobre vidrio y velo con la línea blanca del astronauta detrás (tokens.test.mjs) */
-  --ink-muted: #d6e0f4;
-  /* fondo "Simi Space": la imagen va encima de un degradado espacial (negro violáceo arriba, resplandor violeta al fondo);
+  --ink-muted: #f2dde0;
+  /* fondo "Simi Space": la imagen va encima de un degradado (casi negro arriba, resplandor carmesí al fondo);
      sin el archivo web/remote/fondo-simi-space.webp se ve solo el degradado, y con él aparece sin cambiar CSS */
   --remote-bg-img: url("/remote/fondo-simi-space.webp") center bottom / cover no-repeat,
     radial-gradient(110% 38% at 50% 100%, color-mix(in srgb, var(--accent-3) 50%, transparent), transparent 72%),
     linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--bg-center) 60%, var(--bg)) 70%, var(--bg-center) 100%);
-  --remote-veil: rgba(8, 4, 20, .70);
+  --remote-veil: rgba(20, 6, 18, .72);
   --remote-glass: rgba(255, 255, 255, .1);
   --remote-glass-strong: rgba(255, 255, 255, .16);
   --remote-glass-line: rgba(255, 255, 255, .24);
@@ -1298,10 +1299,10 @@ html[data-app="remote"] {
 /* sin transparencia (preferencia del sistema): superficies opacas y sin desenfoque */
 @media (prefers-reduced-transparency: reduce) {
   html[data-app="remote"] {
-    --remote-veil: rgb(8, 4, 20);
-    --remote-glass: rgb(34, 20, 66);
-    --remote-glass-strong: rgb(62, 38, 112);
-    --remote-glass-line: rgb(120, 92, 190);
+    --remote-veil: rgb(20, 6, 18);
+    --remote-glass: rgb(58, 20, 46);
+    --remote-glass-strong: rgb(96, 24, 58);
+    --remote-glass-line: rgb(190, 80, 96);
     --remote-glass-blur: none;
   }
 }

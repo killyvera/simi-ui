@@ -100,12 +100,12 @@ for (const m of MODES) {
   });
 }
 
-// Tema morado del control remoto del celular: redefine solo fondo, superficies, lineas y acento sobre el oscuro por omision.
+// Tema carmesí del control remoto del celular: redefine solo fondo, superficies, lineas y acento sobre el oscuro por omision.
 test('tema del control remoto: solo fondo, superficies, lineas y acento, con contraste AA', () => {
   const own = ALL.find((b) => b.selector === 'html[data-app="remote"]');
   assert.ok(own, 'falta el bloque html[data-app="remote"]');
   const allowed = ['--bg', '--bg-center', '--surface', '--surface-raised', '--card-btn', '--line', '--line-strong', '--edge-neon',
-    '--accent', '--accent-3', '--accent-ink', '--glow', '--ink-muted',
+    '--accent', '--accent-3', '--accent-deep', '--accent-ink', '--glow', '--ink-muted',
     '--remote-bg-img', '--remote-veil', '--remote-glass', '--remote-glass-strong', '--remote-glass-line', '--remote-glass-blur'];
   for (const k of own.vars.keys()) assert.ok(allowed.includes(k), `el tema del control redefine ${k}`);
   // el celular no pone data-theme ni data-mode: hereda el bloque por omision (:root = Burbujas oscuro) y las constantes
@@ -114,8 +114,8 @@ test('tema del control remoto: solo fondo, superficies, lineas y acento, con con
     const c = contrast(vars, fg);
     assert.ok(c >= min, `control remoto: ${fg} sobre --surface = ${c.toFixed(2)} (< ${min})`);
   }
-  // texto del boton principal y de la tarjeta activa sobre el degradado del acento (sus dos extremos)
-  for (const bg of ['--accent', '--accent-3']) {
+  // texto del boton principal y de la tarjeta activa sobre su degradado (--accent-3 -> --accent-deep, sus dos extremos)
+  for (const bg of ['--accent-3', '--accent-deep']) {
     const c = ratio(parseColor(vars.get('--accent-ink')), parseColor(vars.get(bg)));
     assert.ok(c >= 4.5, `control remoto: --accent-ink sobre ${bg} = ${c.toFixed(2)} (< 4.5)`);
   }
