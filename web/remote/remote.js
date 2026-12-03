@@ -40,7 +40,56 @@ function selectTab(tab, focus) {
   if (tab !== micTab && recorder.estado === 'grabando') cancelRec('Grabación cancelada: cambiaste de sección.');   // la grabación no sigue con el panel oculto
   if (tab !== controlTab) dropPointers();   // un gesto a medias no sigue con el panel oculto
   if (focus) tab.focus();
+  moverGota(tab, true);
 }
+// ---- gota de la barra: viaja a la pestaña elegida estirándose en la dirección del movimiento y se asienta con un rebote ----
+const gota = document.querySelector('.tabs-drop');
+let gotaEn = null;   // pestaña donde está la gota (null = oculta: el micrófono, en otra píldora)
+function moverGota(tab, animar) {
+  if (!gota) return;
+  const enBarra = tab.parentElement === gota.parentElement;
+  const x = tab.offsetLeft, y = tab.offsetTop;
+  gota.style.width = tab.offsetWidth + 'px';
+  gota.style.height = tab.offsetHeight + 'px';
+  const quieto = `translate(${x}px, ${y}px)`;
+  const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  gota.getAnimations().forEach((a) => a.cancel());
+  if (!enBarra) {   // al micrófono: la gota se encoge y se desvanece hacia la derecha
+    if (animar && !reducido && gotaEn) {
+      gota.animate([{ transform: gota.style.transform, opacity: 1 }, { transform: gota.style.transform + ' scale(.4)', opacity: 0 }], { duration: 220, easing: 'ease-in' });
+    }
+    gota.removeAttribute('data-on');
+    gotaEn = null;
+    return;
+  }
+  const desde = gotaEn && gotaEn !== tab ? gotaEn.offsetLeft : null;
+  gota.style.transform = quieto;
+  gota.setAttribute('data-on', '');
+  if (!animar || reducido) { gotaEn = tab; return; }
+  if (desde === null) {   // vuelve a la barra (o primera vez): aparece con un rebote
+    gota.animate([
+      { transform: quieto + ' scale(.5)', opacity: 0 },
+      { transform: quieto + ' scale(1.1, .92)', opacity: 1, offset: 0.6 },
+      { transform: quieto + ' scale(1)', opacity: 1 },
+    ], { duration: 420, easing: 'cubic-bezier(.34, 1.56, .64, 1)' });
+  } else {
+    // a mitad del viaje la gota se alarga hacia donde va y se aplasta; al llegar se pasa un poco, se ensancha y se asienta
+    const d = x - desde;
+    const k = Math.min(1, Math.abs(d) / 120);   // más estirada mientras más lejos va
+    const at = (px) => `translate(${px}px, ${y}px)`;
+    gota.animate([
+      { transform: at(desde) + ' scale(1, 1)' },
+      { transform: at(desde + d * 0.45) + ` scale(${1 + 0.45 * k}, ${1 - 0.2 * k})`, offset: 0.4 },
+      { transform: at(x + Math.sign(d) * 4) + ' scale(.9, 1.08)', offset: 0.72 },
+      { transform: at(x) + ' scale(1.04, .97)', offset: 0.86 },
+      { transform: at(x) + ' scale(1, 1)' },
+    ], { duration: 560, easing: 'cubic-bezier(.3, .7, .3, 1)' });
+  }
+  gotaEn = tab;
+}
+// posición inicial y al cambiar el tamaño (en pantallas angostas las pestañas son más chicas)
+requestAnimationFrame(() => moverGota(tabs.find((t) => t.getAttribute('aria-selected') === 'true') || controlTab, false));
+addEventListener('resize', () => { const t = tabs.find((x) => x.getAttribute('aria-selected') === 'true'); if (t) moverGota(t, false); });
 tabs.forEach((t, i) => {
   t.addEventListener('click', () => selectTab(t, false));
   t.addEventListener('keydown', (e) => {

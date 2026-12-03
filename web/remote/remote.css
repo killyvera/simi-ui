@@ -63,6 +63,16 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
 /* pestaña elegida: gota de vidrio transparente (luz, aro y sombra: se distingue por forma y relieve, no solo por color) */
 .tabs [role="tab"][aria-selected="true"] { color:var(--remote-knob-ink); background:var(--remote-knob); box-shadow:var(--remote-knob-edge); }
 /* micrófono aparte: se mantiene pulsado para grabar (sin selección de texto ni menú del sistema); grabando = gota azul que late */
+/* gota que se desliza: un solo indicador en la barra viaja a la pestaña elegida (remote.js lo anima: se estira en la
+   dirección del movimiento y se asienta con un rebote); la pestaña elegida de la barra queda sin fondo propio */
+.tabs-g { position:relative; }
+.tabs [role="tab"] { z-index:1; }
+.tabs-drop { position:absolute; top:0; left:0; width:56px; height:56px; border-radius:999px; pointer-events:none; background:var(--remote-knob); box-shadow:var(--remote-knob-edge); opacity:0; transform-origin:50% 50%; transition:opacity .2s; }
+.tabs-drop[data-on] { opacity:1; }
+.tabs-drop ~ [role="tab"][aria-selected="true"] { background:none; box-shadow:none; }
+/* el micrófono está en otra píldora: su gota aparece con un pequeño rebote */
+#tab-mic[aria-selected="true"]:not([data-rec]) { animation:drop-pop .42s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes drop-pop { 0% { transform:scale(.6); } 60% { transform:scale(1.08, .94); } 100% { transform:scale(1); } }
 #tab-mic { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 #tab-mic[data-rec] { color:var(--accent-ink); background:var(--remote-drop); box-shadow:var(--remote-drop-edge); animation:rec-borde 1.2s ease-in-out infinite; }
 .tabs [role="tab"]:focus-visible { outline-offset:-3px; }

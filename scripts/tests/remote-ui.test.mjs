@@ -278,3 +278,12 @@ test('medidas del diseño iOS (pt = px CSS): encabezado, filas, panel, micrófon
   assert.match(r('.field'), /min-height:60px/);
   assert.match(r('.pad'), /clamp\(260px, 42dvh, 360px\)/);
 });
+
+test('pestañas: una gota viaja por la barra a la pestaña elegida (decorativa, sin bloquear toques)', () => {
+  assert.match(html, /<div class="tabs-g" role="none">\s*<span class="tabs-drop" aria-hidden="true"><\/span>/);
+  assert.match(css, /\.tabs-drop \{[^}]*position:absolute[^}]*pointer-events:none[^}]*var\(--remote-knob\)/);
+  // con la gota, la pestaña elegida de la barra no pinta su propio fondo
+  assert.match(css, /\.tabs-drop ~ \[role="tab"\]\[aria-selected="true"\] \{[^}]*background:none/);
+  const js = fs.readFileSync(path.join(REMOTE, 'remote.js'), 'utf8');
+  assert.match(js, /prefers-reduced-motion: reduce/, 'sin animación con movimiento reducido');
+});
