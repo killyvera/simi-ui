@@ -105,7 +105,8 @@ test('tema del control remoto: solo fondo, superficies, lineas y acento, con con
   const own = ALL.find((b) => b.selector === 'html[data-app="remote"]');
   assert.ok(own, 'falta el bloque html[data-app="remote"]');
   const allowed = ['--bg', '--bg-center', '--surface', '--surface-raised', '--card-btn', '--line', '--line-strong', '--edge-neon',
-    '--accent', '--accent-3', '--accent-ink', '--glow'];
+    '--accent', '--accent-3', '--accent-ink', '--glow', '--ink-muted',
+    '--remote-bg-img', '--remote-veil', '--remote-glass', '--remote-glass-strong', '--remote-glass-line', '--remote-glass-blur'];
   for (const k of own.vars.keys()) assert.ok(allowed.includes(k), `el tema del control redefine ${k}`);
   // el celular no pone data-theme ni data-mode: hereda el bloque por omision (:root = Burbujas oscuro) y las constantes
   const vars = new Map([...block('bubbles', 'dark').vars, ...own.vars]);
@@ -286,4 +287,34 @@ test('en claro el color de dato oscurecido conserva el tono y se lee (texto 4.5:
       }
     }
   }
+});
+
+// Fondo Simi Space y vidrio (RF-314). Peor caso: detrás de la superficie hay una línea blanca de la imagen (255, 255, 255).
+// Se compone en orden real: blanco -> velo (--remote-veil) -> vidrio (--remote-glass o -strong, el seleccionado); el texto
+// va encima. El blur no cambia el color medio, así que no entra en la cuenta.
+test('fondo del control remoto: tokens de vidrio y contraste AA del texto sobre vidrio + velo con línea blanca detrás', () => {
+  const own = ALL.find((b) => b.selector === 'html[data-app="remote"]');
+  const vars = new Map([...block('bubbles', 'dark').vars, ...own.vars]);
+  for (const k of ['--remote-bg-img', '--remote-veil', '--remote-glass', '--remote-glass-strong', '--remote-glass-line']) assert.ok(vars.has(k), `falta ${k}`);
+  assert.equal(vars.get('--remote-glass-blur'), 'blur(4px)');
+  assert.match(vars.get('--remote-bg-img'), /url\("\/remote\/fondo-simi-space\.webp"\)[\s\S]*gradient/, 'imagen sobre un degradado de respaldo');
+  const white = { r: 255, g: 255, b: 255, a: 1 };
+  const black = { r: 0, g: 0, b: 0, a: 1 };
+  const glass = parseColor(vars.get('--remote-glass')).a;
+  assert.ok(glass >= 0.08 && glass <= 0.12, `--remote-glass debe ser ~8-12 % de blanco (${glass})`);
+  for (const [name, backdrop] of [['línea blanca', white], ['negro', black]]) {
+    for (const g of ['--remote-glass', '--remote-glass-strong']) {
+      const base = over(parseColor(vars.get(g)), over(parseColor(vars.get('--remote-veil')), backdrop));
+      // el vidrio fuerte (seleccionado/activo) solo lleva --ink; los textos secundarios van sobre el vidrio normal
+      for (const fg of g === '--remote-glass' ? ['--ink', '--ink-soft', '--ink-muted'] : ['--ink']) {
+        const c = ratio(parseColor(vars.get(fg)), base);
+        assert.ok(c >= 4.5, `${fg} sobre ${g} + velo + ${name} = ${c.toFixed(2)} (< 4.5)`);
+      }
+    }
+  }
+  // sin transparencia: superficies opacas y sin blur
+  const m = /@media \(prefers-reduced-transparency: reduce\)\s*\{[\s\S]*?html\[data-app="remote"\]\s*\{([^}]*)\}/.exec(tokensCss);
+  assert.ok(m, 'falta @media (prefers-reduced-transparency: reduce) en tokens.css');
+  assert.match(m[1], /--remote-glass-blur:\s*none/);
+  for (const k of ['--remote-glass', '--remote-glass-strong', '--remote-veil']) assert.equal(parseColor(new Map([...m[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()])).get(k)).a, 1, `${k} opaco`);
 });

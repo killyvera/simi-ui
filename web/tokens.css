@@ -1282,4 +1282,26 @@ html[data-app="remote"] {
   --line: rgba(186, 150, 255, .22); --line-strong: rgba(190, 156, 255, .44); --edge-neon: rgba(176, 130, 255, .4);
   --accent: #b794ff; --accent-3: #9a6bff; --accent-ink: #12052a;
   --glow: rgba(154, 107, 255, .42);
+  /* texto secundario más claro: debe leerse sobre vidrio y velo con la línea blanca del astronauta detrás (tokens.test.mjs) */
+  --ink-muted: #d6e0f4;
+  /* fondo "Simi Space": la imagen va encima de un degradado espacial (negro violáceo arriba, resplandor violeta al fondo);
+     sin el archivo web/remote/fondo-simi-space.webp se ve solo el degradado, y con él aparece sin cambiar CSS */
+  --remote-bg-img: url("/remote/fondo-simi-space.webp") center bottom / cover no-repeat,
+    radial-gradient(110% 38% at 50% 100%, color-mix(in srgb, var(--accent-3) 50%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--bg-center) 60%, var(--bg)) 70%, var(--bg-center) 100%);
+  --remote-veil: rgba(8, 4, 20, .70);
+  --remote-glass: rgba(255, 255, 255, .1);
+  --remote-glass-strong: rgba(255, 255, 255, .16);
+  --remote-glass-line: rgba(255, 255, 255, .24);
+  --remote-glass-blur: blur(4px);
+}
+/* sin transparencia (preferencia del sistema): superficies opacas y sin desenfoque */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-app="remote"] {
+    --remote-veil: rgb(8, 4, 20);
+    --remote-glass: rgb(34, 20, 66);
+    --remote-glass-strong: rgb(62, 38, 112);
+    --remote-glass-line: rgb(120, 92, 190);
+    --remote-glass-blur: none;
+  }
 }

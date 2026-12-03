@@ -220,3 +220,19 @@ test('un "cargando" adoptado al reconectar (ultimoRef null) se limpia con termin
   assert.equal(s.ref, 'q7');
   assert.equal(terminarConsulta(s, 'q7'), TARJETA_VACIA);
 });
+
+test('interfaz: fondo Simi Space con capa fija y vidrio con blur de 4 px (con prefijo -webkit-) en encabezado, pestañas, botones, panel y tarjetas', () => {
+  assert.match(css, /body::before\s*\{[^}]*position:\s*fixed[^}]*var\(--remote-veil\)[^}]*var\(--remote-bg-img\)/);
+  assert.doesNotMatch(css, /background-attachment/);
+  const rule = (sel) => { const m = new RegExp(String.raw`(?:^|\})\s*${sel.replace(/[.[\]]/g, '\$&')}\s*\{([^}]*)\}`, 'm').exec(css); return m ? m[1] : ''; };
+  for (const sel of ['.top', '.tabs', '.card', '.tl', '.tp', '.ar', '.zm', '.dc', '.dlg', '.rec', '.ghost']) {
+    const r = rule(sel);
+    assert.match(r, /var\(--remote-glass(-strong)?\)/, `${sel} sin vidrio`);
+    assert.match(r, /var\(--remote-glass-line\)/, `${sel} sin borde de vidrio`);
+    assert.match(r, /[^-]backdrop-filter:\s*var\(--remote-glass-blur\)/, `${sel} sin backdrop-filter`);
+    assert.match(r, /-webkit-backdrop-filter:\s*var\(--remote-glass-blur\)/, `${sel} sin -webkit-backdrop-filter`);
+  }
+  assert.match(css, /\.tabs \[role="tab"\]\[aria-selected="true"\][^{]*\{[^}]*var\(--remote-glass-strong\)/);
+  assert.match(css, /@media \(prefers-reduced-transparency: reduce\)[\s\S]*backdrop-filter:\s*none/);
+  assert.match(rule('.pwr'), /color:\s*var\(--bad\)/, 'el botón de apagar sigue rojo');
+});
