@@ -213,13 +213,13 @@ html[data-hover] .cl-bands li:hover { background:color-mix(in srgb, var(--fill) 
   background:color-mix(in srgb, var(--card-lo) 88%, transparent); border:1px solid color-mix(in srgb, var(--card-accent) 40%, transparent); }
 #globe:not(.card-hidden) .globe-x, #globe.exe-on .globe-x { display:none; }
 /* modo reposo (stage.js, botón de apagar del celular): fuera todo menos el mapa y la ficha del país; la ficha pierde sus botones.
-   Lo de fuera del globo (Simi, barras de chat y voz, panel, QR del control remoto) se oculta con la clase de <html>. Tocar la
+   Lo de fuera del globo (Simi, barras de chat y voz, panel; el QR/insignia .rb se queda: otro celular puede tomar el control) se oculta con la clase de <html>. Tocar la
    pantalla sale: el mapa no recibe el toque (el globo lo atrapa) */
 #globe.reposo > :not(#globeMap):not(.ent-card) { display:none !important; }
 #globe.reposo #globeMap, #globe.reposo .mapboxgl-control-container { pointer-events:none; }
 #globe.reposo .ent-card .ent-views, #globe.reposo .ent-card .ent-views3d, #globe.reposo .ent-card button, #globe.reposo .ent-card .ent-crumbs, #globe.reposo .ent-card .exe-diag, #globe.reposo .ent-card .exe-diag-pop { display:none !important; }
 #globe.reposo .ent-card.on { pointer-events:none; }
-html.simi-reposo canvas#stage, html.simi-reposo .chatBar, html.simi-reposo .chatChips, html.simi-reposo .voiceBar, html.simi-reposo #pane, html.simi-reposo .sum-icons3d, html.simi-reposo .rb { visibility:hidden !important; }
+html.simi-reposo canvas#stage, html.simi-reposo .chatBar, html.simi-reposo .chatChips, html.simi-reposo .voiceBar, html.simi-reposo #pane, html.simi-reposo .sum-icons3d { visibility:hidden !important; }
 /* control del mapa por voz (voice-nlu.js): micrófono abajo a la derecha, a la izquierda de Simi; lo oído y la respuesta en una
    burbuja sobre él. Solo existe dentro del globo y no en ExE */
 #globe .map-mic { position:absolute; bottom:max(28px, env(safe-area-inset-bottom)); right:calc(max(16px, env(safe-area-inset-right)) + 200px); z-index:5; zoom:var(--mz);

@@ -95,7 +95,10 @@ async function runCommand(type, p, ref, host, emit, queryTimeoutMs) {
       emit('exec', { ref, status: 'done', reply: plain(res && res.reply ? res.reply : NOT_UNDERSTOOD) });
       return;
     }
-    if (type === 'nav') await host.nav(p.action);   // showMap: el mapa ya se abrió arriba y en home.js no hace nada
+    if (type === 'nav') {
+      if (p.action !== 'sleep' && p.action !== 'wake' && host.isAsleep && host.isAsleep()) await host.nav('wake');   // navegar despierta la pantalla
+      await host.nav(p.action);
+    }   // showMap: el mapa ya se abrió arriba y en home.js no hace nada
     else if (type === 'mode') await host.setMode(p.indicator);
     emit('exec', { ref, status: 'done' });
   } catch (e) {

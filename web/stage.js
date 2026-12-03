@@ -1099,7 +1099,7 @@ async function toggleExe(tab) {
 const REPOSO_FILL = 0.6;       // el globo, ~60 % del lado corto
 const REPOSO_SPIN_DEG_S = 3;   // giro, grados de longitud por segundo
 const REPOSO_FLY_MS = 2200;
-let asleep = false, sleepSeq = 0, spinRaf = 0, wakeBound = false;
+let asleep = false, sleepSeq = 0, sleepPend = 0, spinRaf = 0, wakeBound = false;
 
 function stopSpin() { cancelAnimationFrame(spinRaf); spinRaf = 0; }
 function startSpin(map) {
@@ -1145,6 +1145,7 @@ function clearReposo() {
 
 async function setReposo(on) {
   on = !!on;
+  if (!on) sleepPend++;   // un despertar (toque, Escape, celular) cancela un reposo que aún espera al mapa
   if (on === asleep) return;
   if (!on) {
     const map = mapInstance;
@@ -1158,7 +1159,10 @@ async function setReposo(on) {
     } else flyToCountry(map, FOCUS_COUNTRY);
     return;
   }
-  if (!globeActive || !(await whenMapSettled()) || asleep || !mapInstance || !globe) return;
+  if (!globeActive) return;
+  const pend = ++sleepPend;
+  const ready = await whenMapSettled();
+  if (pend !== sleepPend || !ready || asleep || !globeActive || !mapInstance || !globe) return;   // cambió mientras esperaba
   const map = mapInstance;
   const mine = ++sleepSeq;
   asleep = true;
@@ -1179,7 +1183,11 @@ async function setReposo(on) {
   map.stop();
   map.setMinZoom(ZOOM_FLOOR);   // el tope de alejar baja mientras dura el reposo; al salir lo devuelve lightCountry
   const to = { center: [map.getCenter().lng, 15], zoom: globeMinZoom(map, REPOSO_FILL), pitch: 0, bearing: 0 };
-  if (reducedMotion()) { map.jumpTo(to); return; }   // movimiento reducido: sin vuelo y sin giro
+  if (reducedMotion()) {
+    map.jumpTo(to);
+    map.__userMoved = false;   // el salto cambia el zoom sin animar: 'zoom' lo marcaría como gesto del usuario y followZoom soltaría el nivel
+    return;
+  }   // movimiento reducido: sin vuelo y sin giro
   map.flyTo({ ...to, duration: REPOSO_FLY_MS, easing: easeInOutCubic, essential: true });
   map.once('moveend', () => { if (asleep && sleepSeq === mine) startSpin(map); });
 }

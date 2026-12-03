@@ -615,3 +615,11 @@ test('un query con la pantalla despierta no llama wake', async () => {
   await dispatch(msg('query', { text: 'jalisco' }, 'q1'), host, emit);
   assert.deepEqual(host.calls, ['runQuery:jalisco']);
 });
+
+test('un nav distinto de sleep/wake en reposo despierta antes', async () => {
+  const host = fakeHost();
+  host.state.asleep = true;
+  const { emit } = recorder();
+  await dispatch(msg('nav', { action: 'home' }, 'n1'), host, emit);
+  assert.deepEqual(host.calls, ['nav:wake', 'nav:home']);
+});
