@@ -313,6 +313,7 @@ export function createEntidadCard() {
   // el lienzo solo corre con la ficha en pantalla y el globo abierto; con el tema 2D se quita
   const sync = () => {
     markGlobe();
+    syncRuta();
     if (!use3D('icons')) { if (viewIcons) unmountViewIcons(); return; }
     const shown = el.classList.contains('on') && revealed && !!el.closest('#globe.on');
     if (!viewIcons) { if (shown) mountViewIcons(); return; }
@@ -353,11 +354,35 @@ export function createEntidadCard() {
     if (next.unit && unitParent?.grupo) out.push({ go: 'padre', label: unitParent.title });
     return out;
   };
+  const crumbsHtml = (list) => list.map((c) => `<button type="button" data-go="${c.go}" title="Ir a ${esc(c.label)}">${esc(c.label)}</button>`).join('<i aria-hidden="true">›</i>');
   const paintCrumbs = (next) => {
     const list = crumbsFor(next);
     crumbsEl.hidden = !list.length;
-    crumbsEl.innerHTML = list.map((c) => `<button type="button" data-go="${c.go}" title="Ir a ${esc(c.label)}">${esc(c.label)}</button>`).join('<i aria-hidden="true">›</i>');
+    crumbsEl.innerHTML = crumbsHtml(list);
+    paintRuta(next, list);
   };
+  // la misma ruta, arriba a la izquierda sobre el mapa: se ve aunque la ficha esté oculta y deja volver entre lugares en un toque
+  const ruta = document.createElement('nav');
+  ruta.className = 'map-ruta';
+  ruta.setAttribute('aria-label', 'Ubicación en el mapa');
+  ruta.hidden = true;
+  ruta.innerHTML = '<div class="ent-crumbs" hidden></div><span class="map-ruta-kicker"></span><strong class="map-ruta-title"></strong>';
+  ruta.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-go]');
+    if (b) card.goTo(b.dataset.go);
+  });
+  let rutaVisible = false;
+  const paintRuta = (next, list) => {
+    if (!ruta.isConnected) el.parentElement?.appendChild(ruta);
+    const rc = ruta.querySelector('.ent-crumbs');
+    rc.hidden = !list.length;
+    rc.innerHTML = crumbsHtml(list);
+    ruta.querySelector('.map-ruta-kicker').textContent = next.home ? '' : (next.kicker || '');   // en el país el rótulo es "Reporte de ventas": sobra
+    ruta.querySelector('.map-ruta-title').textContent = next.title || '';
+    ruta.style.setProperty('--acc', next.accent || 'var(--data-acc-default)');
+    rutaVisible = !!next.title;
+  };
+  const syncRuta = () => { ruta.hidden = !(rutaVisible && el.classList.contains('on')); };
   const paint = (next) => {
     current = next;
     clearTimeout(swapTimer);   // un intercambio pendiente no puede pintar contenido viejo encima de este

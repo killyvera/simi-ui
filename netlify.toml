@@ -25,6 +25,16 @@
   status = 200
 
 [[redirects]]
+  from = "/api/simibot"
+  to = "/.netlify/functions/simibot"
+  status = 200
+
+[[redirects]]
+  from = "/api/datos"
+  to = "/.netlify/functions/datos"
+  status = 200
+
+[[redirects]]
   from = "/api/exe"
   to = "/.netlify/functions/exe"
   status = 200

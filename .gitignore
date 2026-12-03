@@ -21,3 +21,6 @@ tools/blender-mcp/addon.py
 
 # claves locales del visor (web/serve.js las lee al arrancar); la plantilla es .env.example
 .env
+
+# certificado local de serve.js --https (llave privada: nunca a git)
+.certs/

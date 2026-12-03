@@ -17,10 +17,14 @@ try {
     if (v && !process.env[m[1]]) process.env[m[1]] = v;
   }
 } catch (e) { /* sin .env */ }
-const port = Number(process.env.PORT) || 8080;
+// --https (o HTTPS=1): sirve por https con un certificado propio en .certs/ (se genera solo con openssl y no se sube a git).
+// Hace falta para el micrófono desde otros equipos: Chrome solo lo da en localhost o https. El certificado no es de una autoridad,
+// así que cada equipo ve una advertencia la primera vez ("Configuración avanzada → Continuar").
+const HTTPS = process.argv.includes('--https') || process.env.HTTPS === '1';
+const port = Number(process.env.PORT) || (HTTPS ? 8443 : 8080);
 // Por defecto solo escucha en este equipo. Con --lan (o LAN=1) escucha en toda la red local para compartir la demo: la home, el
 // chat y el token del mapa quedan accesibles desde otros equipos, pero las escrituras (editor de caras y expresiones) siguen siendo
-// solo locales. OJO: el microfono (modo de voz) solo funciona en contextos seguros (localhost o https), no en http://<ip>.
+// solo locales. OJO: el microfono (modo de voz) solo funciona en contextos seguros (localhost o https): para la red usa --lan --https.
 const LAN = process.argv.includes('--lan') || process.env.LAN === '1';
 const HOST = process.env.HOST || (LAN ? '0.0.0.0' : '127.0.0.1');
 const lanIps = LAN ? Object.values(require('os').networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address) : [];
@@ -46,7 +50,36 @@ const MAX_BODY = 1024 * 1024;
 // REMOTE_HOST (la dirección que el QR del control remoto le da al celular) también cuenta como propia
 const ownHosts = ['localhost', '127.0.0.1', ...lanIps, ...(process.env.REMOTE_HOST ? [process.env.REMOTE_HOST] : [])];
 const ALLOWED_HOSTS = new Set(ownHosts.map((h) => h + ':' + port));
-const ALLOWED_ORIGINS = new Set(ownHosts.map((h) => 'http://' + h + ':' + port));
+const SCHEME = HTTPS ? 'https' : 'http';
+const ALLOWED_ORIGINS = new Set(ownHosts.map((h) => SCHEME + '://' + h + ':' + port));
+
+/** Llave y certificado para --https: .certs/simi-ui.{key,crt}, válidos para localhost, 127.0.0.1 y las IPs de la red local.
+ * Si cambia la IP del equipo (otra red), se vuelven a generar. */
+function tlsOptions() {
+  const dir = path.join(root, '..', '.certs');
+  const keyFile = path.join(dir, 'simi-ui.key');
+  const crtFile = path.join(dir, 'simi-ui.crt');
+  const ipsFile = path.join(dir, 'simi-ui.ips');
+  const ips = ['127.0.0.1', ...lanIps].join(',');
+  const vigente = fs.existsSync(keyFile) && fs.existsSync(crtFile) && fs.existsSync(ipsFile) && fs.readFileSync(ipsFile, 'utf8') === ips;
+  if (!vigente) {
+    fs.mkdirSync(dir, { recursive: true });
+    const san = ['DNS:localhost', ...ips.split(',').map((ip) => 'IP:' + ip)].join(',');
+    const candidatos = ['openssl', 'C:\\Program Files\\Git\\usr\\bin\\openssl.exe', 'C:\\Program Files\\Git\\ucrt64\\bin\\openssl.exe', 'C:\\Program Files\\Git\\mingw64\\bin\\openssl.exe'];
+    const { execFileSync } = require('child_process');
+    let hecho = false;
+    for (const bin of candidatos) {
+      try {
+        execFileSync(bin, ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '825', '-subj', '/CN=Simi UI local',
+          '-addext', 'subjectAltName=' + san, '-keyout', keyFile, '-out', crtFile], { stdio: 'ignore' });
+        hecho = true; break;
+      } catch (e) { /* siguiente openssl */ }
+    }
+    if (!hecho) { console.error('No encontré openssl para generar el certificado de --https (viene con Git para Windows).'); process.exit(1); }
+    fs.writeFileSync(ipsFile, ips);
+  }
+  return { key: fs.readFileSync(keyFile), cert: fs.readFileSync(crtFile) };
+}
 
 const sendJson = (res, code, obj, headers) => {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache', ...headers });
@@ -329,7 +362,7 @@ function remoteApi(req, res, urlPath) {
   readRemoteBody(req, res, (body) => {
     if (route === 'screen') {
       const r = hub.openScreen(typeof body.screenToken === 'string' ? body.screenToken : undefined);
-      return sendJson(res, 200, { ...r, phoneUrl: 'http://' + (process.env.REMOTE_HOST || lanIps[0] || 'localhost') + ':' + port + '/remote/' });
+      return sendJson(res, 200, { ...r, phoneUrl: SCHEME + '://' + (process.env.REMOTE_HOST || lanIps[0] || 'localhost') + ':' + port + '/remote/' });
     }
     if (route === 'code') {
       const r = typeof body.screenToken === 'string' ? hub.newCode(body.screenToken) : null;
@@ -357,7 +390,59 @@ function remoteApi(req, res, urlPath) {
   });
 }
 
-http.createServer((req, res) => {
+// Consultas de venta por voz: { q, params } → SQL armado en lib/datos-core.mjs → webhook n8n de ExE. El SQL nunca viene del navegador.
+// Preguntas de ventas por voz que el atajo no contesta: { pregunta, sessionId } → flujo n8n SIMIBOT-UI → tarjeta (lib/simibot-core.mjs).
+let simibotCore;
+function simibot(req, res) {
+  const chunks = []; let size = 0, tooBig = false;
+  req.on('data', (c) => {
+    size += c.length;
+    if (size > 4 * 1024) { tooBig = true; sendJson(res, 413, { error: 'cuerpo demasiado grande' }); req.destroy(); }
+    else chunks.push(c);
+  });
+  req.on('end', async () => {
+    if (tooBig) return;
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return sendJson(res, 400, { error: 'el cuerpo no es JSON' }); }
+    try {
+      simibotCore = simibotCore || await import(pathToFileURL(path.join(root, '..', 'netlify', 'functions', 'lib', 'simibot-core.mjs')).href);
+      sendJson(res, 200, await simibotCore.askSimibot(body), { 'Cache-Control': 'no-store' });
+    } catch (e) {
+      const status = e && [400, 504].includes(e.status) ? e.status : 502;
+      if (status !== 400) console.error('[simibot]', (e && e.message) || e);
+      sendJson(res, status, { error: status === 400 ? e.message : 'sin respuesta' });
+    }
+  });
+}
+
+let datosCore;
+function datos(req, res) {
+  const chunks = []; let size = 0, tooBig = false;
+  req.on('data', (c) => {
+    size += c.length;
+    if (size > 4 * 1024) { tooBig = true; sendJson(res, 413, { error: 'cuerpo demasiado grande' }); req.destroy(); }
+    else chunks.push(c);
+  });
+  req.on('end', async () => {
+    if (tooBig) return;
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return sendJson(res, 400, { error: 'el cuerpo no es JSON' }); }
+    if (!body || typeof body.q !== 'string') return sendJson(res, 400, { error: 'falta q' });
+    try {
+      exeCore = exeCore || await import(pathToFileURL(path.join(root, '..', 'netlify', 'functions', 'lib', 'exe-core.mjs')).href);
+      datosCore = datosCore || await import(pathToFileURL(path.join(root, '..', 'netlify', 'functions', 'lib', 'datos-core.mjs')).href);
+      const out = await datosCore.runDatosQuery(body.q, body.params || {}, { url: exeCore.exeWebhookUrl() });
+      sendJson(res, 200, out, { 'Cache-Control': 'no-store' });
+    } catch (e) {
+      const status = e && (e.status === 400 || e.status === 504) ? e.status : 502;
+      if (status !== 400) console.error('[datos]', body.q, (e && e.message) || e);
+      sendJson(res, status, { error: status === 400 ? e.message : 'sin datos' });
+    }
+  });
+}
+
+const createServer = HTTPS ? (h) => require('https').createServer(tlsOptions(), h) : (h) => http.createServer(h);
+createServer((req, res) => {
   let urlPath;
   try {
     urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -427,6 +512,22 @@ http.createServer((req, res) => {
     }
     return sentimiento(req, res);
   }
+  if (urlPath === '/api/simibot') {
+    if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
+    if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: 'método no permitido' });
+    if (req.headers.origin !== undefined && !ALLOWED_ORIGINS.has(req.headers.origin)) {
+      return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
+    }
+    return simibot(req, res);
+  }
+  if (urlPath === '/api/datos') {
+    if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
+    if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: 'método no permitido' });
+    if (req.headers.origin !== undefined && !ALLOWED_ORIGINS.has(req.headers.origin)) {
+      return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
+    }
+    return datos(req, res);
+  }
   if (urlPath === '/api/exe') {
     if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
     if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: 'método no permitido' });
@@ -452,6 +553,6 @@ http.createServer((req, res) => {
 }).listen(port, HOST, () => {
   setInterval(() => hub.ping(), 1500);
   setInterval(() => hub.checkSilence(), CHECK_MS);
-  console.log('Visor en http://localhost:' + port);
-  for (const ip of lanIps) console.log('Red local: http://' + ip + ':' + port);
+  console.log('Visor en ' + SCHEME + '://localhost:' + port);
+  for (const ip of lanIps) console.log('Red local: ' + SCHEME + '://' + ip + ':' + port);
 });
