@@ -90,6 +90,8 @@ export function createGestureTracker({ now = () => Date.now() } = {}) {
       active.delete(id);
       if (active.size === 1) {
         g.twoUp = true;
+        // el dedo que queda parte de cero: el umbral de toque se mide desde donde está ahora
+        g.start = measure();
         rebase();
         g.samples = [];
       }
@@ -102,7 +104,7 @@ export function createGestureTracker({ now = () => Date.now() } = {}) {
       if (!g.moving && t - g.startAt < TAP_MS) { out.push({ type: 'twoFingerTap' }); }
       lastTap = null;
     } else if (!g.moving && t - g.startAt < TAP_MS) {
-      if (lastTap && t - g.startAt >= 0 && g.startAt - lastTap.upAt < DOUBLE_TAP_MS) {
+      if (lastTap && g.startAt - lastTap.upAt < DOUBLE_TAP_MS) {
         out.push({ type: 'doubleTap' });
         lastTap = null;
       } else {

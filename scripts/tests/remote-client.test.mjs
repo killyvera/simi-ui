@@ -266,3 +266,15 @@ test('sendNow: sin sesión resuelve sin llamar a fetch; un 401 olvida la sesión
   await c.client.pair('123456');
   await c.client.sendNow('fling', { vx: 1, vy: 0 });
 });
+
+test('sendNow: un POST que nunca responde se cierra a los 2.5 s', async () => {
+  const { client, advance, flush } = mk({ sendResp: () => new Promise(() => {}) });
+  await client.pair('123456');
+  let done = false;
+  client.sendNow('gesture', { dx: 0.1, dy: 0, scale: 1 }).then(() => { done = true; });
+  await flush();
+  advance(2400); await flush();
+  assert.equal(done, false);
+  advance(200); await flush();
+  assert.equal(done, true);
+});

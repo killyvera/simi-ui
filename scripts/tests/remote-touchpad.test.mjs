@@ -232,3 +232,46 @@ test('stream: recorta a los límites del hub', async () => {
   await s.advance(16);
   assert.deepEqual(s.sent[1].payload, { vx: 20, vy: -20 });
 });
+
+test('toque de dos dedos con suelta despareja y 1 px de temblor: twoFingerTap', () => {
+  const { tr, clock } = mkTracker();
+  const evs = [...tr.down(1, 50, 100), ...tr.down(2, 150, 100)];
+  clock.t += 60; evs.push(...tr.up(1, 50, 100));
+  clock.t += 20; evs.push(...tr.move(2, 151, 100));
+  clock.t += 20; evs.push(...tr.up(2, 151, 100));
+  assert.equal(evs.filter((e) => e.type === 'twoFingerTap').length, 1);
+  assert.equal(evs.filter((e) => e.type === 'move').length, 0);
+});
+
+test('stream: un sendNow que nunca responde desbloquea con el tiempo de espera de sendNow', async () => {
+  // sendNow real con fetch colgado: el stream sigue enviando tras reset y reconexión
+  const { createRemoteClient } = await import('../../web/remote/remote-client.js');
+  const timers = []; let t = 0; let n = 0; let hang = true; const bodies = [];
+  const c = createRemoteClient({
+    fetch: async (url, o) => {
+      if (url.endsWith('/pair')) return { ok: true, status: 200, json: async () => ({ roomId: 'r', phoneToken: 'T', expiresAt: 1e9 }) };
+      const m = JSON.parse(o.body).msg; if (m) bodies.push(m.type);
+      return hang ? new Promise(() => {}) : { ok: true, status: 200 };
+    },
+    EventSource: class { close() {} },
+    storage: { getItem: () => null, setItem() {}, removeItem() {} },
+    now: () => t,
+    setTimeout: (fn, ms) => { timers.push({ fn, at: t + ms, id: ++n }); return n; },
+    clearTimeout: (id) => { const i = timers.findIndex((x) => x.id === id); if (i >= 0) timers.splice(i, 1); },
+  });
+  await c.pair('1');
+  const adv = async (ms) => {
+    const end = t + ms;
+    for (;;) { timers.sort((a, b) => a.at - b.at); const x = timers[0]; if (!x || x.at > end) break; timers.shift(); t = x.at; x.fn(); await new Promise((r) => setImmediate(r)); }
+    t = end;
+  };
+  const stream = createGestureStream((ty, p) => c.sendNow(ty, p), { now: () => t, setTimeout: (fn, ms) => { timers.push({ fn, at: t + ms, id: ++n }); return n; } });
+  stream.push({ dx: 0.1, dy: 0, scale: 1 });
+  stream.reset();
+  hang = false;
+  stream.push({ dx: 0.2, dy: 0, scale: 1 });
+  await adv(100);
+  assert.equal(bodies.length, 1, 'bloqueado mientras el POST colgado no cierre');
+  await adv(2600);
+  assert.equal(bodies.length, 2);
+});

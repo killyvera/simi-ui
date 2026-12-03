@@ -3,6 +3,8 @@ const KEY = 'simi-remote';
 const LOST_MS = 3000;
 // latido al hub: si deja de llegar más de 2500 ms, la pantalla da al celular por perdido (server/remote-hub.js, SILENT_MS)
 const BEAT_MS = 1000;
+// tope de espera de un POST de gesto: si no responde, la promesa de sendNow se cierra para no frenar el stream
+const SEND_NOW_TIMEOUT_MS = 2500;
 
 export function createRemoteClient({
   baseUrl = '',
@@ -60,12 +62,13 @@ export function createRemoteClient({
     watchdog = setT(() => { watchdog = null; if (source) setStatus('lost'); }, LOST_MS);
   }
 
-  function post(msg, route = 'send') {
+  function post(msg, route = 'send', signal) {
     const token = session.phoneToken;
     return fetchFn(`${baseUrl}/api/remote/${route}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(msg ? { token, msg } : { token }),
+      ...(signal ? { signal } : {}),
     }).then((res) => {
       // Un 401 tardío de una sesión anterior no debe borrar la sesión nueva.
       if (res.status === 401 && session && session.phoneToken === token) forget('unpaired');
@@ -161,7 +164,12 @@ export function createRemoteClient({
   client.sendNow = (type, payload = {}) => {
     if (!session) return Promise.resolve();
     const id = prefix + (++counter);
-    return post({ v: 1, type, id, ts: now(), payload });
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    return new Promise((resolve) => {
+      const timer = setT(() => { if (ctl) ctl.abort(); resolve(); }, SEND_NOW_TIMEOUT_MS);
+      post({ v: 1, type, id, ts: now(), payload }, 'send', ctl && ctl.signal)
+        .then(() => { clearT(timer); resolve(); });
+    });
   };
 
   client.on = (type, fn) => {
