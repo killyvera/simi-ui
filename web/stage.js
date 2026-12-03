@@ -1185,6 +1185,17 @@ export async function openGlobe(onClose) {
       dragRotate: false, touchPitch: false, pitchWithRotate: false,
     });
     mapInstance.touchZoomRotate.disableRotation();
+    // Mapbox 3.9 a veces lanza "feature index out of bounds" al buscar bajo el puntero justo mientras una fuente GeoJSON
+    // cambia con setData (unidades, competencia, protección): el índice de la tesela vieja ya no cuadra con sus datos. Es un
+    // error interno sin consecuencia (el siguiente movimiento encuentra bien), pero sale como "Uncaught" en consola. Los
+    // eventos por capa (map.on('click', capa…)) y nuestras búsquedas pasan por este método: ese caso devuelve [] y sigue.
+    const qrf = mapInstance.queryRenderedFeatures.bind(mapInstance);
+    mapInstance.queryRenderedFeatures = (...args) => {
+      try { return qrf(...args); } catch (e) {
+        if (/feature index out of bounds/i.test(e?.message || '')) return [];
+        throw e;
+      }
+    };
     // navegadores táctiles sin eventos touch* (solo pointer*): Mapbox no vería el pellizco; el puente se los traduce (map-touch.js)
     if (bridgeTouch(mapInstance.getCanvasContainer())) console.info('[simi-map] puente táctil: pointer → touch (el navegador no entrega touch*)');
     // con el dedo, el doble toque es un toque (map-touch.js): Mapbox no acerca con doble toque ni con toque y arrastre (en la
