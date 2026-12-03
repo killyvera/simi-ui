@@ -42,7 +42,7 @@ Reglas:
 
 ## 4. Qué se puede hacer
 
-El celular tiene tres pestañas: **Buscar**, **Control** (la que se abre al conectar) y **Dashboards**.
+El celular tiene cinco pestañas: **Buscar**, **Micrófono**, **Control** (la que se abre al conectar), **Dashboards** y **Ajustes** (esta última solo avisa "Próximamente").
 
 ### Pestaña Control
 
@@ -62,7 +62,31 @@ El celular tiene tres pestañas: **Buscar**, **Control** (la que se abre al cone
 ### Pestaña Buscar
 
 - **Consulta en texto** (máximo 500 caracteres). El mapa la interpreta como si se dictara, por ejemplo "muéstrame Jalisco". Si el mapa responde con una pregunta para aclarar, puede volver a abrir el **micrófono de la pantalla** (no el del celular) para escuchar la respuesta.
+- **Tarjeta de ventas en el celular**: una consulta hecha desde el celular (por ejemplo "venta de Jalisco") muestra su tarjeta de ventas **solo en el celular**, bajo "Consultando…"; la pantalla grande no la muestra. Una consulta hecha en la pantalla (voz o texto) sigue mostrando su tarjeta en la pantalla.
 - **Ficha del indicador**: proyectado, meta, % de cumplimiento, diferencia contra meta y variación contra el mes anterior.
+
+### Pestaña Micrófono
+
+- Toque en **Grabar** para empezar y de nuevo para terminar (también se puede mantener pulsado). La grabación dura **30 s como máximo** y el audio no pasa de 2 MB. El texto transcrito se puede corregir antes de enviarlo como consulta.
+- Si se oculta la pestaña o se retira el permiso, la grabación se descarta sin enviar.
+- **Necesita https:** con `http://<ip>` el navegador no da acceso al micrófono. Arrancar con `node web/serve.js --lan --https` (puerto 8443, certificado propio con advertencia) y abrir `https://<ip>:8443/remote/`. En `localhost` también funciona.
+- **El audio solo sale al servidor local**, nunca a internet.
+- **Sin motor de transcripción**, el celular avisa "La transcripción aún no está disponible" (el servidor responde 501).
+
+#### Conectar un Whisper local
+
+1. Definir en `.env` la variable `REMOTE_WHISPER_URL` con la dirección del motor, por ejemplo `REMOTE_WHISPER_URL=http://127.0.0.1:9000/transcribe`, y reiniciar el servidor.
+2. Solo se aceptan direcciones **locales**: loopback (`127.x`, `localhost`), redes privadas (`10/8`, `172.16/12`, `192.168/16`) o nombres `*.local`. Cualquier otra se ignora y la transcripción queda no disponible.
+3. El servidor envía al motor un **POST con el audio crudo** y el `Content-Type` que mandó el celular (`audio/webm`, `audio/ogg`, `audio/mp4` o `audio/mpeg`). El motor debe responder JSON `{ "text": "..." }`.
+4. La mayoría de los servidores Whisper exponen APIs `multipart` o estilo OpenAI (`/v1/audio/transcriptions`) y **no cumplen ese formato**: hará falta un pequeño adaptador que reciba el audio crudo y lo reenvíe al motor.
+5. `REMOTE_WHISPER_TIMEOUT_MS` fija cuánto espera el servidor al motor (por defecto **30000** ms).
+
+### Encabezado, reposo y otros detalles
+
+- El encabezado muestra el **nombre de la pantalla** (por defecto "Mapa Presidencia", máximo 40 caracteres; se cambia con `REMOTE_SCREEN_NAME` en `.env`), su estado de conexión, la **X** para desconectar y el botón de **apagar**. El triángulo junto al nombre (selector de pantallas) responde "Próximamente".
+- **Modo reposo:** el botón de apagar pone la pantalla en reposo ("Pantalla en reposo": el mapa se aleja a un globo lento) y el celular lo refleja. Se sale con el mismo botón, **tocando la pantalla**, o con cualquier consulta del celular, que la despierta primero. Con "reducir movimiento" activado en el sistema, el globo no gira.
+- **Próximamente:** Ajustes, Actualizar, Filtros, Pantalla completa y el selector de pantallas ya se muestran y avisan "Próximamente" al usarse (antes se ocultaban).
+- **Fondo y vidrio:** el celular usa el mismo fondo espacial que el mapa, con paneles de vidrio. Con "reducir transparencia" activado en el sistema, el vidrio pasa a superficies sólidas.
 
 Si alguien toca la pantalla directamente, el celular se actualiza en unos **2 s**.
 
@@ -84,9 +108,9 @@ Otras condiciones:
 
 ## 6. Límites de esta fase
 
-- **Sin voz en el celular:** esta fase no incluye micrófono en el celular. Además, con `http://<ip>` el navegador no da acceso al micrófono (no es un contexto seguro). `node web/serve.js --lan --https` (puerto 8443, certificado propio que muestra una advertencia en cada equipo) sirve por https, pero la interfaz del celular no ofrece voz de todos modos.
+- **Voz en el celular con condiciones:** el micrófono del celular exige https (`--lan --https`, puerto 8443, certificado propio que muestra una advertencia en cada equipo) y un motor Whisper local configurado con `REMOTE_WHISPER_URL`; sin él, la transcripción no está disponible (ver la pestaña Micrófono).
 - **Sin instalar como app:** la interfaz del celular no registra manifiesto de PWA; instalarla requeriría https y trabajo adicional.
-- **Fuera de alcance del panel táctil:** no hay micrófono, **Filtros**, **Actualizar** ni **Pantalla completa**; solo los dashboards **Ventas** y **ExE**; y no se puede rotar ni inclinar el mapa (solo mover y acercar/alejar).
+- **Fuera de alcance del panel táctil:** **Filtros**, **Actualizar** y **Pantalla completa** solo avisan "Próximamente"; solo los dashboards **Ventas** y **ExE**; y no se puede rotar ni inclinar el mapa (solo mover y acercar/alejar).
 - **Sin inicio de sesión:** es una excepción temporal de la constitución v1.2.0, solo para pruebas internas en red local.
 - **Sin acceso desde fuera de la red local.**
 - **Pendiente en el mapa:** Periodo, Negocio, Metas, Logística, capas y YoY esperan a que el mapa los tenga.
@@ -121,7 +145,20 @@ Pendiente con dispositivos reales:
 
 ---
 
-## 9. Camino al enfoque A
+## 9. Resultados de la verificación del control Presidencia (2026-12-03)
+
+Prueba en navegador (pantalla en `localhost:8080`, celular de 375×812 emulado, `--lan --pantalla-red --codigo-prueba`, sin token de Mapbox):
+
+- Emparejar con el código de prueba conecta; encabezado con nombre "Mapa Presidencia", X, botón de apagar (todos ≥ 44×44 px) y las cinco pestañas; fondo y paneles de vidrio visibles.
+- **Actualizar** responde "Próximamente". La X pide confirmación y **Desconectar** vuelve al código con "Te desconectaste".
+- Endpoint de transcripción sin motor: audio válido responde 501 `no_disponible`, cuerpo vacío 400, `text/plain` 415, sin token 401. El caso de 2 MB + 1 byte se cubre en las pruebas automáticas (el navegador solo ve la conexión cortada).
+- Apagar y "venta de Jalisco" responden "Error: el mapa no está listo" / "No se pudo enviar ahora…" porque sin token el mapa no abre.
+
+No se pudo verificar sin token de Mapbox y dispositivos reales: entrar y salir del reposo (CE-302), la tarjeta de ventas solo en el celular (CE-301), grabar con el micrófono (el panel del navegador lo bloquea), un Whisper real, el aspecto del reposo y `prefers-reduced-motion` / `prefers-reduced-transparency`, y CE-303 por revisión del tráfico (el código solo envía el audio a `/api/remote/transcribe` del mismo servidor).
+
+---
+
+## 10. Camino al enfoque A
 
 - Servidor de enlace en Azure Container Apps con Entra ID.
 - `server/remote-hub.js` se reutiliza; cambia el transporte a WebSocket.
