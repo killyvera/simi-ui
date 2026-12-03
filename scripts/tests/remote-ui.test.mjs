@@ -225,7 +225,7 @@ test('interfaz: fondo Simi Space con capa fija y vidrio con blur de 4 px (con pr
   assert.match(css, /body::before\s*\{[^}]*position:\s*fixed[^}]*var\(--remote-veil\)[^}]*var\(--remote-bg-img\)/);
   assert.doesNotMatch(css, /background-attachment/);
   const rule = (sel) => { const m = new RegExp(String.raw`(?:^|\})\s*${sel.replace(/[.[\]]/g, '\\$&')}\s*\{([^}]*)\}`, 'm').exec(css); return m ? m[1] : ''; };
-  for (const sel of ['.top', '.tabs', '.card', '.tl', '.tp', '.ar', '.zm', '.dc', '.dlg', '.rec', '.ghost']) {
+  for (const sel of ['.top', '.tabs-g', '.card', '.tl', '.tp', '.ar', '.zm', '.dc', '.dlg', '.rec', '.ghost']) {
     const r = rule(sel);
     assert.match(r, /var\(--remote-glass(-strong)?\)/, `${sel} sin vidrio`);
     assert.match(r, /var\(--remote-glass-line\)/, `${sel} sin borde de vidrio`);
@@ -236,8 +236,20 @@ test('interfaz: fondo Simi Space con capa fija y vidrio con blur de 4 px (con pr
   const rt = css.slice(css.indexOf('@media (prefers-reduced-transparency: reduce)'));
   const none = (/\n\s*([^{}\n]+)\{[^}]*backdrop-filter:\s*none/.exec(rt) || ['', ''])[1].split(',').map((x) => x.trim());
   assert.ok(rt.startsWith('@media'), 'falta @media (prefers-reduced-transparency: reduce)');
-  for (const sel of ['.top', '.tabs', '.card', '.ghost', '.tl', '.tp', '.ar', '.zm', '.pad-off', '.dc', '.dlg', '.rec']) assert.ok(none.includes(sel), `${sel} sin backdrop-filter:none con transparencia reducida`);
+  for (const sel of ['.top', '.tabs-g', '.card', '.ghost', '.tl', '.tp', '.ar', '.zm', '.pad-off', '.dc', '.dlg', '.rec']) assert.ok(none.includes(sel), `${sel} sin backdrop-filter:none con transparencia reducida`);
   // un solo vidrio: los controles dentro de una tarjeta (.ghost) van transparentes, solo con borde
   assert.match(rule('.card .ghost'), /background:\s*transparent/);
   assert.match(rule('.pwr'), /color:\s*var\(--bad\)/, 'el botón de apagar sigue rojo');
+});
+
+test('pestañas: menú inferior fijo en dos píldoras (izquierda Buscar/Micrófono/Control, derecha Dashboards/Ajustes)', () => {
+  const lista = html.slice(html.indexOf('role="tablist"'));
+  const grupos = lista.split('class="tabs-g"').slice(1).map((g) => [...g.matchAll(/id="(tab-[a-z]+)"/g)].map((m) => m[1]));
+  assert.deepEqual(grupos.slice(0, 2), [['tab-buscar', 'tab-mic', 'tab-control'], ['tab-dash', 'tab-ajustes']]);
+  // el menú va después de los paneles (orden de lectura) y queda fijo abajo
+  assert.ok(html.indexOf('role="tablist"') > html.lastIndexOf('role="tabpanel"'), 'el tablist va después de los paneles');
+  assert.match(css, /\.tabs \{[^}]*position:fixed[^}]*bottom:0/);
+  assert.match(css, /\.tabs-g \{[^}]*border-radius:999px/);
+  // el contenido deja espacio para el menú
+  assert.match(css, /\.app \{[^}]*calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
 });

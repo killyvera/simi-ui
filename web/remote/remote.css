@@ -6,7 +6,7 @@ body { margin:0; min-height:100vh; min-height:100dvh; font-family:system-ui, -ap
 body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:linear-gradient(var(--remote-veil), var(--remote-veil)), var(--remote-bg-img); }
 [hidden] { display:none !important; }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-.app { max-width:480px; margin:0 auto; padding:max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display:flex; flex-direction:column; gap:14px; }
+.app { max-width:480px; margin:0 auto; padding:max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display:flex; flex-direction:column; gap:14px; }
 #v-ctl, .tabp { display:flex; flex-direction:column; gap:14px; }
 .ic { width:24px; height:24px; flex:none; }
 .ic.sm { width:16px; height:16px; }
@@ -51,16 +51,17 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
 .primary.sm { width:auto; min-height:48px; margin-top:0; padding:0 22px; font-size:16px; }
 
 /* ---- pestañas ---- */
-.tabs { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:2px; padding:3px; border-radius:20px; background:var(--remote-glass); border:1px solid var(--remote-glass-line); backdrop-filter:var(--remote-glass-blur); -webkit-backdrop-filter:var(--remote-glass-blur); }
-.tabs [role="tab"] { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0; min-height:60px; padding:6px 1px 10px; border:0; border-radius:16px; background:transparent; color:var(--ink-muted); font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
-.tabs [role="tab"] .ic { width:26px; height:26px; }
-.tabs [role="tab"] span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* menú inferior: dos píldoras de vidrio fijas abajo (izquierda y derecha), solo íconos; la barra deja pasar los toques entre ellas */
+.tabs { position:fixed; left:0; right:0; bottom:0; z-index:20; max-width:480px; margin:0 auto; display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding:10px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); pointer-events:none; }
+.tabs-g { pointer-events:auto; display:flex; gap:4px; padding:6px; border-radius:999px; background:var(--remote-glass); border:1px solid var(--remote-glass-line); backdrop-filter:var(--remote-glass-blur); -webkit-backdrop-filter:var(--remote-glass-blur); box-shadow:inset 0 1px 0 color-mix(in srgb, var(--ink) 14%, transparent), 0 10px 28px color-mix(in srgb, var(--bg) 60%, transparent); }
+.tabs [role="tab"] { position:relative; display:grid; place-items:center; width:56px; height:56px; min-height:56px; padding:0; border:0; border-radius:999px; background:transparent; color:var(--ink-muted); font:inherit; cursor:pointer; transition:background .2s, color .2s; }
+.tabs [role="tab"] .ic { width:28px; height:28px; }
 .tabs [role="tab"][aria-selected="true"] { color:var(--ink); background:var(--remote-glass-strong); }
 .tabs [role="tab"][aria-selected="true"] .ic { color:var(--accent); filter:drop-shadow(0 0 6px var(--glow)); }
-.tabs [role="tab"][aria-selected="true"]::after { content:""; position:absolute; left:22%; right:22%; bottom:3px; height:3px; border-radius:3px; background:linear-gradient(90deg, var(--accent-3), var(--accent)); box-shadow:0 0 10px var(--glow); }
+/* pestaña activa: además del color, un punto bajo el ícono (no solo por color) */
+.tabs [role="tab"][aria-selected="true"]::after { content:""; position:absolute; left:50%; bottom:5px; width:6px; height:6px; margin-left:-3px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--glow); }
 .tabs [role="tab"]:focus-visible { outline-offset:-3px; }
-@media (max-width: 400px) { .tabs { padding:2px; gap:0; } .tabs [role="tab"] { font-size:11px; padding-left:0; padding-right:0; } }
-@media (max-width: 340px) { .tabs { padding:2px; gap:0; } .tabs [role="tab"] { font-size:10px; } }
+@media (max-width: 340px) { .tabs { gap:8px; } .tabs-g { gap:2px; padding:4px; } .tabs [role="tab"] { width:48px; height:48px; min-height:48px; } }
 
 /* ---- botones de navegación (Regresar, Inicio, Ver mapa, Ajustar vista) ---- */
 .row3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
@@ -72,7 +73,7 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
 .tl:disabled:active { background:var(--remote-glass); }
 
 /* aviso breve (Próximamente) */
-.toast { position:fixed; left:50%; bottom:max(20px, env(safe-area-inset-bottom)); transform:translateX(-50%); max-width:calc(100% - 32px); margin:0; padding:12px 20px; border-radius:999px; border:1px solid var(--line-strong); background:var(--bg); color:var(--ink); font-size:16px; font-weight:600; box-shadow:var(--shadow-2), 0 0 24px var(--glow); }
+.toast { position:fixed; left:50%; bottom:calc(92px + env(safe-area-inset-bottom)); z-index:21; transform:translateX(-50%); max-width:calc(100% - 32px); margin:0; padding:12px 20px; border-radius:999px; border:1px solid var(--line-strong); background:var(--bg); color:var(--ink); font-size:16px; font-weight:600; box-shadow:var(--shadow-2), 0 0 24px var(--glow); }
 .toast:empty { display:none; }
 
 /* ---- panel táctil ---- */
@@ -154,7 +155,7 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
 
 /* sin transparencia: los tokens pasan a superficies opacas (tokens.css); aquí se quita además todo desenfoque */
 @media (prefers-reduced-transparency: reduce) {
-  .top, .tabs, .card, .ghost, .tl, .tp, .ar, .zm, .pad-off, .dc, .dlg, .dlg::backdrop, .rec { backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .top, .tabs-g, .card, .ghost, .tl, .tp, .ar, .zm, .pad-off, .dc, .dlg, .dlg::backdrop, .rec { backdrop-filter:none; -webkit-backdrop-filter:none; }
   body::before { background:var(--remote-veil); }
 }
 
