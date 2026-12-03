@@ -210,6 +210,10 @@ function hintIntent(t, intent) {
   return intent;
 }
 
+// Alias que NLP.js no conoce. "vende a X" / "vende en X" es "cuánto vende X" (vende = ventas; si no, NLP.js la toma por "ve a X",
+// el mapa, con 0,50). Y no hay clientes, solo contactos: en una orden de mostrar sin palabras de datos, "cliente" es "contacto" ("muéstrame el cliente X").
+const ORDEN_MOSTRAR = /^(muestra|muestrame|ensena|ensename|lleva|llevame|ve|vete|vamos|ubica|busca|pon|ponme)\b/;
+const alias = (t) => { const r = t.replace(/^vende\s+(a|en|de)\s+/i, 'cuánto vende '); const sinDatos = norm(r).split(' ').every((w) => !DATOS_CONSULTA.has(w) || /^clientes?$/.test(w)); return ORDEN_MOSTRAR.test(norm(r)) && sinDatos ? r.replace(/\bclientes?\b/gi, 'contacto') : r; };
 const PIEZAS_DATOS = ['negocio', 'desglose', 'periodo', 'canal', 'medida'];
 /** Entidades de una consulta de datos → { negocio, desglose, periodo, canal, medida } (la primera de cada una; medida: todas). */
 export function piezasDatos(entities) {
@@ -228,7 +232,7 @@ export function piezasDatos(entities) {
  */
 export async function understand(text) {
   const { nlp, estados } = await loadNlu();
-  const clean = String(text).replace(/^\s*(oye\s+)?(dr\.?|doctor)?\s*simi[\s,.:]*/i, '').trim();
+  const clean = alias(String(text).replace(/^\s*(oye\s+)?(dr\.?|doctor)?\s*simi[\s,.:]*/i, '').trim());
   const dictado = normalizarDictado(clean);
   const res = await nlp.process('es', clean);
   const { entities = [] } = await nlp.extractEntities('es', clean);
@@ -291,6 +295,9 @@ export async function understand(text) {
   // lo que NLP.js toma por un mapa con poca seguridad, con una palabra de datos ("cuánto facturó la farmacia merida 100", 0,83), es
   // una pregunta de datos: no se contesta en el mapa (el atajo de datos o el chat la responden)
   if (datoEnTexto && intent.startsWith('mapa.') && res.score < 0.9) intent = 'None';
+  // una pregunta de ventas por semana ("ventas de caldas la semana pasada") el modelo no la conoce (no tiene semanas): es de datos.
+  // El atajo no la contesta ("semana" no está en su vocabulario) y va a n8n.
+  if (intent === 'None' && datoEnTexto && /\bsemana\b/.test(dictado) && /\b(ventas?|vende|vendio|vendimos|vendido)\b/.test(dictado)) intent = 'datos.venta';
   // un país dicho solo ("chile", "méxico"): NLP.js lo toma por un dato o por nada; el país es la orden
   if (ePais && !sinEntidad(slot, ePais).trim() && (intent === 'None' || datoDudoso)) intent = 'mapa.mostrar';
   // "muéstrame jalisco" con poca confianza: un lugar o una unidad tras un verbo de mostrar sigue siendo una orden
