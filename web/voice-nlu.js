@@ -116,11 +116,11 @@ const FILLER_SET = new Set(FILLER.map(norm));
 const DATOS_CONSULTA = new Set(`venta ventas vende vendio vendimos venden vendido vendidos vender vendieron llevamos facturo facturacion
   proyeccion proyectada proyectado estimada cuanto cuanta cuantos cuantas crecimiento crecimos crecio crecen crecemos creciendo
   incremento rentabilidad rentable rentables margen ganancia ganancias utilidad diagnostico diagnosticos promedio meta metas cuota
-  cuotas cumplimiento cumplio cumplieron cumplido alcanzada alcanzadas alcanzamos alcanzo nivel falta top ranking mejores mayor primeros
+  cuotas cumplimiento cumplio cumplieron cumplido alcanzada alcanzadas alcanzamos alcanzo nivel falta top ranking mejores primeros
   desglosa desglosalo resumen reporte tendencia comparativo compara comparalo comparala comparado comparar comparacion versus vs contra
-  diferencia variacion ayer hoy semana dia dias diaria diarias pasado anterior periodo actual ultimos mes ano anio anual activas activo
-  activos activa clientes cliente consultas casos ticket tickets piezas pieza producto productos linea familia franquicias precio pesos
-  dolares codigo existencias inventario paracetamol amoxicilina ibuprofeno losartan faringitis covid diarrea`.split(/\s+/).filter(Boolean));
+  diferencia variacion ayer semana dia dias diaria diarias pasado anterior periodo actual ultimos mes ano anio anual activas
+  activos clientes cliente consultas casos ticket tickets piezas pieza producto productos linea familia franquicias precio pesos
+  dolares existencias inventario paracetamol amoxicilina ibuprofeno losartan faringitis covid diarrea`.split(/\s+/).filter(Boolean));
 const DATOS_CONSULTA_FRASE = /\b(como|tal) va\b/;
 // palabras de conexión que sobran al quitar el país de un nombre: "san felipe 2 de chile" → "san felipe 2"
 const CONECTORES = new Set(['de', 'del', 'en', 'a', 'al', 'la', 'el', 'y', 'los', 'las']);
@@ -282,9 +282,9 @@ export async function understand(text) {
   else if (nombre?.unidad && !lugarDicho && /[a-z]/.test(nombre.texto) && !(await nombreEnLexico(slotLargo))) slotLargo = nombre.texto;
   // una pregunta de datos con el nombre de un lugar o una unidad ("cuota de antioquia", "diagnóstico de merida 100"): si trae una
   // palabra de consulta fuera del nombre, no es una orden del mapa, aunque el nombre exista y NLP.js dude. Una frase que nombra el
-  // mapa ("abre el mapa de ventas") es del mapa aunque traiga esa palabra
+  // mapa, el buscador o la razón social ("abre el mapa de ventas", "quita la búsqueda de cuotas") es del mapa aunque traiga esa palabra
   const nombreTok = new Set(nombre ? norm(nombre.texto + ' ' + abrev).split(' ') : []);
-  const datoEnTexto = !/\bmapa\b/.test(dictado) && (DATOS_CONSULTA_FRASE.test(dictado) || ws.some((w) => DATOS_CONSULTA.has(w) && !nombreTok.has(w)));
+  const datoEnTexto = !/\b(mapa|buscador|busqueda|razon social)\b/.test(dictado) && (DATOS_CONSULTA_FRASE.test(dictado) || ws.some((w) => DATOS_CONSULTA.has(w) && !nombreTok.has(w)));
   const datoDudoso = intent.startsWith('datos.') && !datoEnTexto && (res.score < 0.9 || (soloNombre && (esUnidad || orden)));
   // una unidad con nombre de lugar manda sobre un "mostrar" genérico ("muéstrame acula ver" → ACULA, VER)
   if (nombre && !datoEnTexto && (intent === 'None' || datoDudoso || CONTROL_MAPA.has(intent) || (esUnidad && intent === 'mapa.mostrar'))) intent = esUnidad ? 'mapa.unidad' : nombre.intent === 'mapa.unidad' ? 'mapa.mostrar' : nombre.intent;
