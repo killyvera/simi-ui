@@ -253,3 +253,16 @@ test('pestañas: menú inferior fijo en dos píldoras (izquierda Buscar/Micrófo
   // el contenido deja espacio para el menú
   assert.match(css, /\.app \{[^}]*calc\(96px \+ env\(safe-area-inset-bottom\)\)/);
 });
+
+test('medidas del diseño iOS (pt = px CSS): encabezado, filas, panel, micrófono, dashboards y campo', () => {
+  const r = (sel) => (new RegExp(String.raw`(?:^|\n)${sel.replace(/[.[\]()"=]/g, '\$&')} \{([^}]*)\}`).exec(css) || [])[1] || '';
+  assert.match(r('.top'), /min-height:56px/);
+  for (const sel of ['.x', '.pwr', '.zm']) assert.match(r(sel), /width:48px; height:48px/, sel);
+  assert.match(r('.ar'), /width:52px; height:52px/);
+  assert.match(r('.row4 .tl'), /min-height:80px/);
+  assert.match(r('.tl'), /min-height:72px/);
+  assert.match(r('.dc'), /min-height:90px/);
+  assert.match(r('.rec'), /min-height:80px/);
+  assert.match(r('.field'), /min-height:60px/);
+  assert.match(r('.pad'), /clamp\(260px, 42dvh, 360px\)/);
+});
