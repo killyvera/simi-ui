@@ -1,5 +1,6 @@
-/* remote-bridge.css: control remoto en la pantalla (remote-bridge.js). Tarjeta con QR y código mientras no hay celular,
-   insignia pequeña con él conectado y aviso si se pierde. Abajo a la izquierda, sobre el globo (#globe z-index 25) y Simi (30). */
+/* remote-bridge.css: control remoto en la pantalla (remote-bridge.js). Tarjeta con QR y código mientras no hay celular (abajo a
+   la izquierda), y con él conectado un estado discreto arriba a la derecha, a la izquierda del botón de cerrar el mapa (48 px a
+   16 px del borde) y por encima de la ficha (9vh); el aviso de conexión perdida va en la misma fila, a su izquierda. Sobre el globo (#globe z-index 25) y Simi (30). */
 .rb { position:fixed; left:max(18px, env(safe-area-inset-left)); bottom:max(18px, env(safe-area-inset-bottom)); z-index:40; display:flex; flex-direction:column; align-items:flex-start; gap:10px; font-family:Inter, system-ui, sans-serif; color:var(--ink); pointer-events:none; }
 .rb[hidden], .rb [hidden] { display:none !important; }
 .rb > * { pointer-events:auto; }
@@ -11,8 +12,22 @@
 .rb-code { margin:0; font-size:clamp(34px, 2.8vw, 56px); font-weight:700; letter-spacing:.12em; font-variant-numeric:tabular-nums; color:var(--ink-strong); }
 .rb-url { margin:4px 0 0; font-size:12px; color:var(--ink-faint); word-break:break-all; }
 .rb-min { position:absolute; top:8px; right:8px; width:44px; height:44px; border-radius:50%; border:0; background:transparent; color:var(--ink-muted); font-size:18px; cursor:pointer; }
-.rb-badge { display:flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; border-radius:999px; border:1px solid var(--line); background:var(--toast-bg); color:var(--ink-muted); font:inherit; font-size:14px; cursor:pointer; backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur); }
-.rb-badge.on { color:var(--ink); border-color:color-mix(in srgb, var(--ok) 60%, transparent); }
-.rb-badge.on i { color:var(--ok); }
-.rb-lost { margin:0; padding:10px 16px; border-radius:12px; background:var(--toast-bg); border:1px solid color-mix(in srgb, var(--warn) 60%, transparent); color:var(--ink); font-size:15px; }
-html[data-hover] .rb-min:hover, html[data-hover] .rb-badge:hover { background:var(--line); }
+.rb-top { position:fixed; top:max(22px, env(safe-area-inset-top)); right:calc(max(16px, env(safe-area-inset-right)) + 60px); display:flex; flex-direction:row-reverse; align-items:center; gap:8px; pointer-events:none; }
+.rb-top > * { pointer-events:auto; }
+/* sin el mapa abierto (inicio): arriba a la derecha está el estado del asistente ("En línea" y ajustes); se baja una fila, alineado a su borde */
+html:not(.globe-open) .rb-top { top:calc(max(22px, env(safe-area-inset-top)) + 42px); right:max(28px, env(safe-area-inset-right)); }
+@media (max-width:720px) { html:not(.globe-open) .rb-top { right:14px; } }
+.rb-badge { position:relative; display:flex; align-items:center; gap:7px; min-height:28px; padding:0 11px; border-radius:999px;
+  border:1px solid color-mix(in srgb, var(--line) 60%, transparent); background:color-mix(in srgb, var(--toast-bg) 45%, transparent); color:var(--ink-muted);
+  font:inherit; font-size:12px; letter-spacing:.01em; opacity:.72; cursor:pointer; backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur); transition:opacity .2s; }
+/* área táctil de 44 px sin agrandar lo que se ve */
+.rb-badge::before { content:""; position:absolute; inset:-8px -4px; }
+.rb-dot { flex:none; width:7px; height:7px; border-radius:50%; background:var(--ink-faint); }
+.rb-badge[data-s="on"] .rb-dot { background:var(--ok); box-shadow:0 0 6px var(--ok); }
+.rb-badge[data-s="off"] .rb-dot { background:var(--warn); }
+.rb-badge[data-s="none"] .rb-dot { display:none; }
+/* pantallas angostas: solo el punto (el texto queda para lectores de pantalla) */
+@media (max-width:640px) { .rb-badge:not([data-s="none"]) { padding:0 10px; } .rb-badge:not([data-s="none"]) span { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; } }
+.rb-lost { margin:0; padding:5px 12px; border-radius:12px; background:var(--toast-bg); border:1px solid color-mix(in srgb, var(--warn) 60%, transparent); color:var(--ink); font-size:13px; }
+html[data-hover] .rb-min:hover { background:var(--line); }
+html[data-hover] .rb-badge:hover { opacity:1; }

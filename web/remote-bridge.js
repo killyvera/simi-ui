@@ -317,8 +317,10 @@ function createUi(doc, state) {
       <p class="rb-code" aria-live="polite"></p>
       <p class="rb-url"></p>
     </section>
-    <button type="button" class="rb-badge" aria-expanded="false"><i class="ti ti-device-mobile" aria-hidden="true"></i><span></span></button>
-    <p class="rb-lost" role="status" hidden>Se perdió la conexión con el control — reconectando…</p>`;
+    <div class="rb-top">
+      <button type="button" class="rb-badge" aria-expanded="false"><i class="rb-dot" aria-hidden="true"></i><span></span></button>
+      <p class="rb-lost" role="status" hidden>Se perdió la conexión con el control — reconectando…</p>
+    </div>`;
   doc.body.appendChild(root);
   const $ = (sel) => root.querySelector(sel);
   let open = true;          // la tarjeta (con el QR) a la vista
@@ -338,7 +340,8 @@ function createUi(doc, state) {
       const badge = $('.rb-badge');
       badge.hidden = open;
       badge.classList.toggle('on', s.phoneOnline);
-      badge.querySelector('span').textContent = s.phoneOnline ? 'Control remoto conectado' : s.hadPhone ? 'Control remoto desconectado' : 'Conectar control remoto';
+      badge.dataset.s = s.phoneOnline ? 'on' : s.hadPhone ? 'off' : 'none';   // punto: verde conectado, ámbar desconectado
+      badge.querySelector('span').textContent = s.phoneOnline ? 'Control conectado' : s.hadPhone ? 'Control desconectado' : 'Conectar control';
       badge.setAttribute('aria-expanded', String(open));
     },
     collapse() { open = false; },
