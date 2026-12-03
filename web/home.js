@@ -253,7 +253,10 @@ async function startRemote() {
   let fichaTitle = '';
   document.addEventListener('simi-cump-focus', (e) => { fichaTitle = e.detail?.title || ''; });
   const { attachRemote } = await import('./remote-bridge.js');
-  const NAV = { zoomIn: () => mapControl.zoom(1), zoomOut: () => mapControl.zoom(-1), home: () => mapControl.home(), frame: () => mapControl.frame() };
+  const NAV = { zoomIn: () => mapControl.zoom(1), zoomOut: () => mapControl.zoom(-1), home: () => mapControl.home(), frame: () => mapControl.frame(),
+    // las flechas mueven la vista hacia donde apuntan; pan sigue al dedo, así que el signo va invertido
+    panLeft: () => mapControl.pan(0.25, 0), panRight: () => mapControl.pan(-0.25, 0), panUp: () => mapControl.pan(0, 0.25), panDown: () => mapControl.pan(0, -0.25),
+    back: () => mapControl.back(), showMap: () => {} };
   attachRemote({
     async openMap() {
       if (!mapOn) await showMap();
@@ -265,6 +268,11 @@ async function startRemote() {
       return window.simiMapa(text);
     },
     nav: (action) => NAV[action]?.(),
+    gesture(p) {
+      mapControl.pan(p.dx, p.dy);
+      if (p.scale !== 1) mapControl.zoomBy(Math.log2(p.scale));
+    },
+    fling: (p) => mapControl.fling(p.vx, p.vy),
     getMode: () => mapControl.mode(),
     setMode: (kind) => mapControl.setMode(kind),
     getState: () => ({ open: mapControl.isOpen(), countryIso: mapControl.focusIso(), title: mapControl.isOpen() ? fichaTitle : '', indicator: mapControl.mode() }),

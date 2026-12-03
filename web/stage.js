@@ -809,6 +809,29 @@ export const mapControl = {
     flyToCountry(mapInstance, FOCUS_COUNTRY);
   },
   zoom(dir) { mapInstance?.[dir > 0 ? 'zoomIn' : 'zoomOut']({ duration: reducedMotion() ? 0 : 600 }, { simiUser: true }); },
+  /** Panel táctil: el contenido sigue al dedo. fx, fy: fracción del ancho del lienzo (ambos ejes se escalan por el ancho). */
+  pan(fx, fy) {
+    if (!mapInstance) return;
+    const w = mapInstance.getCanvas().clientWidth * 0.5;
+    mapInstance.panBy([-fx * w, -fy * w], { duration: reducedMotion() ? 0 : 60, easing: (t) => t }, { simiUser: true });
+  },
+  /** Panel táctil: acerca (dz > 0) o aleja alrededor del centro; Mapbox respeta el zoom mínimo y máximo. */
+  zoomBy(dz) {
+    if (!mapInstance || !Number.isFinite(dz)) return;
+    mapInstance.zoomTo(mapInstance.getZoom() + dz, { duration: reducedMotion() ? 0 : 60, easing: (t) => t }, { simiUser: true });
+  },
+  /** Panel táctil: inercia al soltar el dedo; vx, vy en anchos de lienzo/2 por segundo. Sin movimiento reducido solamente. */
+  fling(vx, vy) {
+    if (!mapInstance || reducedMotion()) return;
+    const w = mapInstance.getCanvas().clientWidth * 0.5;
+    mapInstance.panBy([-vx * 0.3 * w, -vy * 0.3 * w], { duration: 600, easing: easeOutCubic }, { simiUser: true });
+  },
+  /** Regresar un nivel, como "Volver un nivel" de la ficha; a nivel país no hace nada. */
+  back() {
+    if (!mapInstance || !entCard) return;
+    if (entCard.leaveUnit() || entCard.leaveMunicipio() || entCard.leaveGrupo()) return;
+    if (mapInstance.__entSelected) leaveEntidad(mapInstance);   // leaveEntidad a nivel país solo oculta la ficha: se evita
+  },
   frame() {
     if (!mapInstance) return;
     if (frameGrupo(mapInstance) || frameMunicipio(mapInstance) || frameEntidadSel(mapInstance)) return;

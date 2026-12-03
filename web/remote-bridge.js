@@ -13,7 +13,7 @@ const RETRY_MS = 5000;                // sin servidor: se reintenta abrir la sal
 // esta consulta; el celular espera más que eso (EXEC_TIMEOUT_MS en remote/remote.js, 60 s)
 const QUERY_TIMEOUT_MS = 30000;
 const COMMANDS = ['query', 'nav', 'mode', 'sync'];
-const NAV = ['zoomIn', 'zoomOut', 'home', 'frame'];
+const NAV = ['zoomIn', 'zoomOut', 'home', 'frame', 'panLeft', 'panRight', 'panUp', 'panDown', 'back', 'showMap'];
 const MODES = ['ventas', 'exe'];
 // lo mismo que dice Simi cuando la orden no se entiende (voice-nlu.js)
 const NOT_UNDERSTOOD = 'Aquí en el mapa solo entiendo órdenes como «muéstrame Jalisco» o «regresa al país».';
@@ -68,7 +68,7 @@ async function runCommand(type, p, ref, host, emit, queryTimeoutMs) {
       emit('exec', { ref, status: 'done', reply: plain(res && res.reply ? res.reply : NOT_UNDERSTOOD) });
       return;
     }
-    if (type === 'nav') await host.nav(p.action);
+    if (type === 'nav') await host.nav(p.action);   // showMap: el mapa ya se abrió arriba y en home.js no hace nada
     else if (type === 'mode') await host.setMode(p.indicator);
     emit('exec', { ref, status: 'done' });
   } catch (e) {
@@ -200,6 +200,10 @@ export function attachRemote(host, deps = {}) {
       }
       if (ui) ui.lost(was && !s.phoneOnline);
       render();
+      return;
+    }
+    if (env.type === 'gesture' || env.type === 'fling') {   // panel táctil: en vivo, sin ack, sin exec y fuera de la cola; con el mapa cerrado se descarta
+      if (host.isMapOpen()) host[env.type](p);
       return;
     }
     dispatch(env, bridgeHost, emit).then(() => pushState(false));

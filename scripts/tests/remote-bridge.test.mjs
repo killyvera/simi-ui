@@ -20,6 +20,8 @@ function fakeHost({ open = true, runQuery } = {}) {
       return runQuery ? runQuery(text) : { reply: 'Listo: ' + text };
     },
     nav(action) { calls.push('nav:' + action); },
+    gesture(p) { calls.push('gesture:' + JSON.stringify(p)); },
+    fling(p) { calls.push('fling:' + JSON.stringify(p)); },
     async pick(row) { calls.push('pick:' + row.label); return true; },
     getMode: () => state.indicator,
     async setMode(kind) { calls.push('setMode:' + kind); state.indicator = kind; },
@@ -407,4 +409,69 @@ test('left: el celular se desconectó a propósito; deja de contar como conectad
   b.run(2000);
   assert.equal(states().length, 1);
   b.bridge.stop();
+});
+
+// ---- panel táctil: gesture / fling en vivo (sin ack, sin exec, sin cola) y nuevas acciones de nav ----
+test('gesture llama a host.gesture sin ack ni exec', async () => {
+  const host = fakeHost();
+  const b = mkBridge(host);
+  await tick(); await tick();
+  b.sources[0].emit('peer', { online: true });
+  await tick(); await tick();
+  const antes = b.sent().length;
+  b.sources[0].emit('gesture', { dx: 0.1, dy: -0.2, scale: 1.5 }, 'g1');
+  await tick(); await tick();
+  assert.deepEqual(host.calls, ['gesture:{"dx":0.1,"dy":-0.2,"scale":1.5}']);
+  assert.ok(!b.sent().slice(antes).some((m) => m.type === 'ack' || m.type === 'exec'));
+  b.bridge.stop();
+});
+
+test('gesture con el mapa cerrado se descarta y no abre el mapa', async () => {
+  const host = fakeHost({ open: false });
+  const b = mkBridge(host);
+  await tick(); await tick();
+  b.sources[0].emit('gesture', { dx: 0.1, dy: 0, scale: 1 }, 'g1');
+  await tick(); await tick();
+  assert.deepEqual(host.calls, []);
+  b.bridge.stop();
+});
+
+test('gesture no espera a una consulta en curso', async () => {
+  let release;
+  const host = fakeHost({ runQuery: () => new Promise((r) => { release = r; }) });
+  const b = mkBridge(host);
+  await tick(); await tick();
+  b.sources[0].emit('query', { text: 'lenta' }, 'q1');
+  await tick(); await tick();
+  b.sources[0].emit('gesture', { dx: 0.1, dy: 0, scale: 1 }, 'g1');
+  await tick();
+  assert.ok(host.calls.some((c) => c.startsWith('gesture:')), 'gesture se aplicó con la consulta sin terminar');
+  release({ reply: 'ok' });
+  await tick(); await tick();
+  b.bridge.stop();
+});
+
+test('fling llama a host.fling y se descarta con el mapa cerrado', async () => {
+  const host = fakeHost();
+  const b = mkBridge(host);
+  await tick(); await tick();
+  b.sources[0].emit('fling', { vx: 2, vy: -1 }, 'f1');
+  await tick();
+  assert.deepEqual(host.calls, ['fling:{"vx":2,"vy":-1}']);
+  host.state.open = false;
+  b.sources[0].emit('fling', { vx: 2, vy: -1 }, 'f2');
+  await tick();
+  assert.equal(host.calls.length, 1);
+  assert.ok(!host.calls.includes('openMap'));
+  b.bridge.stop();
+});
+
+test('nav panLeft/back/showMap llegan a host.nav con ack y exec done; showMap con el mapa cerrado lo abre', async () => {
+  for (const action of ['panLeft', 'back', 'showMap']) {
+    const host = fakeHost({ open: action !== 'showMap' });
+    const { out, emit } = recorder();
+    await dispatch(msg('nav', { action }, 'n1'), host, emit);
+    assert.deepEqual(out, [{ type: 'ack', payload: { ref: 'n1' } }, { type: 'exec', payload: { ref: 'n1', status: 'done' } }]);
+    assert.deepEqual(host.calls, action === 'showMap' ? ['openMap', 'nav:showMap'] : ['nav:' + action]);
+  }
 });
