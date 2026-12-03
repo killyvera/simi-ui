@@ -32,7 +32,11 @@ export function toIndicator(detail) {
 // cola por host: los comandos se aplican uno a la vez y en el orden en que llegaron (el ack sale antes, de inmediato)
 const queues = new WeakMap();
 // última tarjeta lista de una consulta del celular (por host): sync la reenvía; una consulta nueva la borra
+// (cargando o lista; sync la reenvía para que el celular siga viendo "Consultando…" al reconectar)
 const tarjetas = new WeakMap();
+// consulta vigente por host: cada consulta toma un número; al terminar o vencer el tiempo se sube, y lo que una consulta vieja
+// entregue tarde (runQuery sigue corriendo tras el timeout) ya no emite ni se guarda
+const turnos = new WeakMap();
 
 /** Atiende un sobre del celular. emit(type, payload) envía la respuesta. Devuelve una promesa que se cumple al terminar.
  *  opts.queryTimeoutMs: tope de una consulta (30 s; las pruebas lo acortan). */
@@ -69,13 +73,22 @@ async function runCommand(type, p, ref, host, emit, queryTimeoutMs) {
     if (!host.isMapOpen()) await host.openMap();   // cualquier comando con el mapa cerrado lo abre antes
     if (type === 'query') {
       tarjetas.delete(host);   // la tarjeta de la consulta anterior ya no vale
+      const mio = (turnos.get(host) || 0) + 1;
+      turnos.set(host, mio);
+      const vigente = () => turnos.get(host) === mio;
+      const envia = (m) => { if (!vigente()) return; tarjetas.set(host, m); try { emit('tarjeta', m); } catch (_) { /* la respuesta hablada no depende de esto */ } };
       // la tarjeta de una consulta del celular va al celular, no a la pantalla (remoto:true)
       const remoto = {
         remoto: true,
-        onCargando: (pregunta, { lento = false } = {}) => emit('tarjeta', { ref, estado: 'cargando', pregunta, lento }),
-        onTarjeta: (tarjeta) => { const m = { ref, estado: 'lista', tarjeta }; tarjetas.set(host, m); emit('tarjeta', m); },
+        onCargando: (pregunta, { lento = false } = {}) => envia({ ref, estado: 'cargando', pregunta, lento }),
+        onTarjeta: (tarjeta) => envia({ ref, estado: 'lista', tarjeta }),
       };
-      const res = await withTimeout(Promise.resolve().then(() => host.runQuery(String(p.text || ''), remoto)), queryTimeoutMs, 'La consulta tardó demasiado.');
+      let res;
+      try {
+        res = await withTimeout(Promise.resolve().then(() => host.runQuery(String(p.text || ''), remoto)), queryTimeoutMs, 'La consulta tardó demasiado.');
+      } finally {
+        turnos.set(host, mio + 1);   // terminó o venció: lo que llegue después ya no es de la vigente
+      }
       emit('exec', { ref, status: 'done', reply: plain(res && res.reply ? res.reply : NOT_UNDERSTOOD) });
       return;
     }

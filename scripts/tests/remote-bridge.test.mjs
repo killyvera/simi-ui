@@ -510,10 +510,52 @@ test('una consulta nueva sin tarjeta borra la vieja: sync no la reenvía', async
   assert.deepEqual(out.filter((m) => m.type === 'tarjeta'), []);
 });
 
-test('una consulta que sigue en "cargando" no se reenvía en sync como lista', async () => {
-  const host = fakeHost({ runQuery: (t, o) => { o.onCargando('venta', { lento: true }); return { reply: 'ok' }; } });
-  await dispatch(msg('query', { text: 'venta' }, 'q1'), host, () => {});
+test('sync con la consulta en curso reenvía "cargando"; la lista lo reemplaza', async () => {
+  let o2;
+  const host = fakeHost({ runQuery: (t, o) => { o2 = o; o.onCargando('venta', { lento: true }); return new Promise(() => {}); } });
+  dispatch(msg('query', { text: 'venta' }, 'q1'), host, () => {});
+  await tick(); await tick();
   const { out, emit } = recorder();
   await dispatch(msg('sync', {}, 's1'), host, emit);
+  assert.deepEqual(out.filter((m) => m.type === 'tarjeta'), [{ type: 'tarjeta', payload: { ref: 'q1', estado: 'cargando', pregunta: 'venta', lento: true } }]);
+  o2.onTarjeta(TARJ);
+  const r2 = recorder();
+  await dispatch(msg('sync', {}, 's2'), host, r2.emit);
+  assert.deepEqual(r2.out.filter((m) => m.type === 'tarjeta'), [{ type: 'tarjeta', payload: { ref: 'q1', estado: 'lista', tarjeta: TARJ } }]);
+});
+
+test('una tarjeta que llega después del timeout no se emite ni se guarda', async () => {
+  let o1;
+  const host = fakeHost({ runQuery: (t, o) => { o1 = o; return new Promise(() => {}); } });
+  const { out, emit } = recorder();
+  await dispatch(msg('query', { text: 'venta' }, 'q1'), host, emit, { queryTimeoutMs: 10 });
+  assert.equal(out.at(-1).payload.status, 'error');
+  o1.onTarjeta(TARJ); o1.onCargando('venta', {});
+  const r = recorder();
+  await dispatch(msg('sync', {}, 's1'), host, r.emit);
   assert.deepEqual(out.filter((m) => m.type === 'tarjeta'), []);
+  assert.deepEqual(r.out.filter((m) => m.type === 'tarjeta'), []);
+});
+
+test('la tarjeta de una consulta vieja que llega con otra ya en marcha no pisa a la actual', async () => {
+  let o1; let o2;
+  const host = fakeHost({ runQuery: (t, o) => { if (t === 'a') { o1 = o; return new Promise(() => {}); } o2 = o; return new Promise(() => {}); } });
+  const { out, emit } = recorder();
+  await dispatch(msg('query', { text: 'a' }, 'qa'), host, emit, { queryTimeoutMs: 10 });
+  dispatch(msg('query', { text: 'b' }, 'qb'), host, emit, { queryTimeoutMs: 1000 });
+  await tick(); await tick();
+  o2.onTarjeta({ titulo: 'B' });
+  o1.onTarjeta({ titulo: 'A' });
+  const r = recorder();
+  await dispatch(msg('sync', {}, 's1'), host, r.emit);
+  assert.deepEqual(r.out.filter((m) => m.type === 'tarjeta'), [{ type: 'tarjeta', payload: { ref: 'qb', estado: 'lista', tarjeta: { titulo: 'B' } } }]);
+  assert.deepEqual(out.filter((m) => m.type === 'tarjeta').map((m) => m.payload.ref), ['qb']);
+});
+
+test('un emit que falla en la tarjeta no convierte la respuesta en el mensaje de error', async () => {
+  const host = fakeHost({ runQuery: (t, o) => { o.onTarjeta(TARJ); return { reply: 'ok' }; } });
+  const out = [];
+  const emit = (type, payload) => { if (type === 'tarjeta') throw new Error('emit'); out.push({ type, payload }); };
+  await dispatch(msg('query', { text: 'v' }, 'q1'), host, emit);
+  assert.deepEqual(out.at(-1), { type: 'exec', payload: { ref: 'q1', status: 'done', reply: 'ok' } });
 });
