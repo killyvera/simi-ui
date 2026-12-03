@@ -256,13 +256,15 @@ async function startRemote() {
   const NAV = { zoomIn: () => mapControl.zoom(1), zoomOut: () => mapControl.zoom(-1), home: () => mapControl.home(), frame: () => mapControl.frame(),
     // las flechas mueven la vista hacia donde apuntan; pan sigue al dedo, así que el signo va invertido
     panLeft: () => mapControl.pan(0.25, 0), panRight: () => mapControl.pan(-0.25, 0), panUp: () => mapControl.pan(0, 0.25), panDown: () => mapControl.pan(0, -0.25),
-    back: () => mapControl.back(), showMap: () => {} };
+    back: () => mapControl.back(), showMap: () => {},
+    sleep: () => mapControl.sleep(true), wake: () => mapControl.sleep(false) };
   attachRemote({
     async openMap() {
       if (!mapOn) await showMap();
       if (!(await mapControl.ready())) throw new Error('el mapa no está listo');
     },
     isMapOpen: () => mapControl.isOpen(),
+    isAsleep: () => mapControl.isAsleep(),
     runQuery: async (text, opts) => {
       if (!window.simiMapa) throw new Error('el mapa no está listo');
       return window.simiMapa(text, opts);
@@ -274,7 +276,7 @@ async function startRemote() {
     fling: (p) => mapControl.fling(p.vx, p.vy),
     getMode: () => mapControl.mode(),
     setMode: (kind) => mapControl.setMode(kind),
-    getState: () => ({ open: mapControl.isOpen(), countryIso: mapControl.focusIso(), title: mapControl.isOpen() ? fichaTitle : '', indicator: mapControl.mode() }),
+    getState: () => ({ open: mapControl.isOpen(), countryIso: mapControl.focusIso(), title: mapControl.isOpen() ? fichaTitle : '', indicator: mapControl.mode(), asleep: mapControl.isAsleep() }),
   });
 }
 

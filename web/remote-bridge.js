@@ -13,7 +13,7 @@ const RETRY_MS = 5000;                // sin servidor: se reintenta abrir la sal
 // esta consulta; el celular espera más que eso (EXEC_TIMEOUT_MS en remote/remote.js, 60 s)
 const QUERY_TIMEOUT_MS = 30000;
 const COMMANDS = ['query', 'nav', 'mode', 'sync'];
-const NAV = ['zoomIn', 'zoomOut', 'home', 'frame', 'panLeft', 'panRight', 'panUp', 'panDown', 'back', 'showMap'];
+const NAV = ['zoomIn', 'zoomOut', 'home', 'frame', 'panLeft', 'panRight', 'panUp', 'panDown', 'back', 'showMap', 'sleep', 'wake'];
 const MODES = ['ventas', 'exe'];
 // lo mismo que dice Simi cuando la orden no se entiende (voice-nlu.js)
 const NOT_UNDERSTOOD = 'Aquí en el mapa solo entiendo órdenes como «muéstrame Jalisco» o «regresa al país».';
@@ -72,6 +72,7 @@ async function runCommand(type, p, ref, host, emit, queryTimeoutMs) {
     if (type === 'query') emit('exec', { ref, status: 'running' });
     if (!host.isMapOpen()) await host.openMap();   // cualquier comando con el mapa cerrado lo abre antes
     if (type === 'query') {
+      if (host.isAsleep && host.isAsleep()) await host.nav('wake');   // una consulta en reposo despierta la pantalla antes
       tarjetas.delete(host);   // la tarjeta de la consulta anterior ya no vale
       const mio = (turnos.get(host) || 0) + 1;
       turnos.set(host, mio);

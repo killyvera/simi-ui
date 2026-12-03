@@ -9,18 +9,19 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 /** host falso: registra las llamadas; runQuery puede controlarse desde fuera. */
 function fakeHost({ open = true, runQuery } = {}) {
   const calls = [];
-  const state = { open, countryIso: 'MX', title: 'México', indicator: 'ventas' };
+  const state = { open, countryIso: 'MX', title: 'México', indicator: 'ventas', asleep: false };
   const host = {
     calls,
     state,
     async openMap() { calls.push('openMap'); state.open = true; },
     isMapOpen: () => state.open,
+    isAsleep: () => state.asleep,
     async runQuery(text, opts) {
       calls.push('runQuery:' + text);
       host.lastOpts = opts;
       return runQuery ? runQuery(text, opts) : { reply: 'Listo: ' + text };
     },
-    nav(action) { calls.push('nav:' + action); },
+    nav(action) { calls.push('nav:' + action); if (action === 'sleep') state.asleep = true; if (action === 'wake') state.asleep = false; },
     gesture(p) { calls.push('gesture:' + JSON.stringify(p)); },
     fling(p) { calls.push('fling:' + JSON.stringify(p)); },
     async pick(row) { calls.push('pick:' + row.label); return true; },
@@ -146,7 +147,7 @@ test('sync responde state y el último indicador sin abrir el mapa', async () =>
   assert.deepEqual(host.calls, []);
   assert.deepEqual(out, [
     { type: 'ack', payload: { ref: 's1' } },
-    { type: 'state', payload: { open: false, countryIso: 'MX', title: 'México', indicator: 'ventas' } },
+    { type: 'state', payload: { open: false, countryIso: 'MX', title: 'México', indicator: 'ventas', asleep: false } },
     { type: 'indicator', payload: ind },
   ]);
 });
@@ -582,4 +583,35 @@ test('consulta que termina solo con texto tras "cargando": sync no reenvía nada
   const r = recorder();
   await dispatch(msg('sync', {}, 's1'), host, r.emit);
   assert.deepEqual(r.out.filter((m) => m.type === 'tarjeta'), []);
+});
+
+test('nav sleep y wake llegan a host.nav con ack y exec', async () => {
+  const host = fakeHost();
+  const { out, emit } = recorder();
+  await dispatch(msg('nav', { action: 'sleep' }, 's1'), host, emit);
+  await dispatch(msg('nav', { action: 'wake' }, 's2'), host, emit);
+  assert.deepEqual(host.calls, ['nav:sleep', 'nav:wake']);
+  assert.deepEqual(out.filter((o) => o.type === 'exec').map((o) => o.payload.status), ['done', 'done']);
+});
+
+test('nav sleep con el mapa cerrado abre el mapa antes', async () => {
+  const host = fakeHost({ open: false });
+  const { emit } = recorder();
+  await dispatch(msg('nav', { action: 'sleep' }, 's1'), host, emit);
+  assert.deepEqual(host.calls, ['openMap', 'nav:sleep']);
+});
+
+test('un query en reposo despierta antes de ejecutar', async () => {
+  const host = fakeHost();
+  host.state.asleep = true;
+  const { emit } = recorder();
+  await dispatch(msg('query', { text: 'jalisco' }, 'q1'), host, emit);
+  assert.deepEqual(host.calls, ['nav:wake', 'runQuery:jalisco']);
+});
+
+test('un query con la pantalla despierta no llama wake', async () => {
+  const host = fakeHost();
+  const { emit } = recorder();
+  await dispatch(msg('query', { text: 'jalisco' }, 'q1'), host, emit);
+  assert.deepEqual(host.calls, ['runQuery:jalisco']);
 });

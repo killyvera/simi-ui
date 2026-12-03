@@ -864,6 +864,9 @@ export const mapControl = {
     // toggleExe no lanza (sin mapa sale callado; un fallo queda en un toast): se comprueba que la vista sí cambió
     if (mapControl.mode() !== kind) throw new Error(kind === 'exe' ? 'No se pudo cambiar a ExE.' : 'No se pudo volver a Ventas.');
   },
+  /** Modo reposo (el botón de apagar del celular): sin menús, solo la ficha del país, el globo lejano y girando. */
+  sleep: setReposo,
+  isAsleep: () => asleep,
   /** Abre el buscador del mapa (el mismo de la lupa de la ficha); el resultado elegido muestra su ficha. */
   search() { openSearch(); },
   /** Cierra el buscador (y con él su filtro). false si no estaba abierto. */
@@ -960,10 +963,10 @@ function globeDiameterAt(map, zoom) {
   return Math.abs(b.x - a.x);
 }
 
-/** Zoom al que el globo llena GLOBE_MIN_FILL del lado corto de la pantalla (búsqueda binaria sobre globeDiameterAt). */
-function globeMinZoom(map) {
+/** Zoom al que el globo llena `fill` del lado corto de la pantalla (búsqueda binaria sobre globeDiameterAt). */
+function globeMinZoom(map, fill = GLOBE_MIN_FILL) {
   const el = map.getContainer();
-  const target = GLOBE_MIN_FILL * Math.min(el.clientWidth, el.clientHeight);
+  const target = fill * Math.min(el.clientWidth, el.clientHeight);
   let lo = ZOOM_FLOOR, hi = 6;
   try {
     for (let i = 0; i < 24; i++) {
@@ -1088,10 +1091,104 @@ async function toggleExe(tab) {
   }
 }
 
+// ---- modo reposo (botón de apagar del celular): la pantalla grande queda como un protector. Fuera todos los menús y controles
+// (CSS: #globe.reposo y html.simi-reposo), solo la ficha del país; el globo se aleja hasta ocupar REPOSO_FILL del lado corto y
+// gira despacio. Tocar la pantalla (o apagar de nuevo desde el celular) lo restaura. En ExE el reposo se superpone: la ficha
+// de ExE se queda como está y al salir sigue en ExE. Los vuelos de aquí no llevan { simiUser } (no son gestos del usuario:
+// no sueltan estado ni municipio) y el giro es un jumpTo del centro, que no dispara 'zoom' ni 'drag'.
+const REPOSO_FILL = 0.6;       // el globo, ~60 % del lado corto
+const REPOSO_SPIN_DEG_S = 3;   // giro, grados de longitud por segundo
+const REPOSO_FLY_MS = 2200;
+let asleep = false, sleepSeq = 0, spinRaf = 0, wakeBound = false;
+
+function stopSpin() { cancelAnimationFrame(spinRaf); spinRaf = 0; }
+function startSpin(map) {
+  stopSpin();
+  let last = performance.now();
+  const tick = (now) => {
+    if (!asleep || !globeActive) { spinRaf = 0; return; }
+    const dt = Math.min(100, now - last);
+    last = now;
+    const c = map.getCenter();
+    // hacia el este (la Tierra gira así): el centro se corre al oeste
+    map.jumpTo({ center: [((c.lng - REPOSO_SPIN_DEG_S * dt / 1000 + 540) % 360) - 180, c.lat] });
+    spinRaf = requestAnimationFrame(tick);
+  };
+  spinRaf = requestAnimationFrame(tick);
+}
+
+/** El toque que despierta no debe llegar al mapa (elegir un estado, abrir el menú de mantener…): durante un instante se
+ *  descartan los eventos que quedan de ese mismo toque. */
+function swallowRestOfTouch() {
+  const eat = (e) => { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); };
+  const evs = ['pointerup', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click'];
+  for (const t of evs) addEventListener(t, eat, { capture: true, passive: false });
+  setTimeout(() => { for (const t of evs) removeEventListener(t, eat, { capture: true }); }, 450);
+}
+function onWakeTouch(e) {
+  if (!asleep || !globe?.contains(e.target)) return;
+  e.stopImmediatePropagation();
+  if (e.cancelable) e.preventDefault();
+  swallowRestOfTouch();
+  setReposo(false);
+}
+
+/** Quita lo del reposo (clases, giro, escucha del toque) sin tocar la cámara. */
+function clearReposo() {
+  asleep = false;
+  sleepSeq++;
+  stopSpin();
+  globe?.classList.remove('reposo');
+  document.documentElement.classList.remove('simi-reposo');
+  if (wakeBound) { removeEventListener('pointerdown', onWakeTouch, true); wakeBound = false; }
+}
+
+async function setReposo(on) {
+  on = !!on;
+  if (on === asleep) return;
+  if (!on) {
+    const map = mapInstance;
+    clearReposo();
+    if (!map || !globeActive) return;
+    map.stop();
+    // la cámara vuelve al país: flyToCountry apaga y enciende sus capas, y al llegar deja el tope de alejar (lightCountry)
+    if (exeSaved) {
+      map.flyTo({ ...focusCamera(map), pitch: 0, bearing: 0, duration: reducedMotion() ? 0 : 1300, essential: true });
+      map.once('moveend', () => { if (globeActive) limitZoomOut(map); });
+    } else flyToCountry(map, FOCUS_COUNTRY);
+    return;
+  }
+  if (!globeActive || !(await whenMapSettled()) || asleep || !mapInstance || !globe) return;
+  const map = mapInstance;
+  const mine = ++sleepSeq;
+  asleep = true;
+  if (buscadorAbierto(globe)) { closeBuscador(globe); setLupa(false); }
+  gesturePending = null;
+  if (!exeSaved) {
+    // a nivel país con su ficha a la vista: se sueltan filtro, estado, municipio y unidad
+    if (!unidadesGrupoFijo()) { grupoBounds = null; setUnidadesGrupo(null); }
+    entCard?.hide();
+    clearEntidadSelection(map);
+    revealEntidades(map);
+    entCard?.reveal();
+  }
+  globe.classList.add('reposo');
+  document.documentElement.classList.add('simi-reposo');
+  addEventListener('pointerdown', onWakeTouch, true);
+  wakeBound = true;
+  map.stop();
+  map.setMinZoom(ZOOM_FLOOR);   // el tope de alejar baja mientras dura el reposo; al salir lo devuelve lightCountry
+  const to = { center: [map.getCenter().lng, 15], zoom: globeMinZoom(map, REPOSO_FILL), pitch: 0, bearing: 0 };
+  if (reducedMotion()) { map.jumpTo(to); return; }   // movimiento reducido: sin vuelo y sin giro
+  map.flyTo({ ...to, duration: REPOSO_FLY_MS, easing: easeInOutCubic, essential: true });
+  map.once('moveend', () => { if (asleep && sleepSeq === mine) startSpin(map); });
+}
+
 /** Cierra el globo con fundido (el mapa queda cargado para reabrirlo al instante). */
 export function closeGlobe() {
   if (!globeActive) return;
   globeActive = false;
+  clearReposo();
   document.documentElement.classList.remove('globe-open');
   cancelAnimationFrame(focusRaf);
   focusRaf = 0;
@@ -1212,6 +1309,7 @@ export async function openGlobe(onClose) {
     globe.addEventListener('click', (e) => { if (e.target.closest?.('.ent-close, .globe-x')) closeGlobe(); });
     addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !globeActive) return;
+      if (asleep) { setReposo(false); return; }   // en reposo, Escape solo despierta
       if (exeSaved) { exeMod?.exeEscape(); return; }   // en ExE, Escape sube un nivel (estado → país) y no cierra el globo
       if (!leaveEntidad(mapInstance)) closeGlobe();
     });
