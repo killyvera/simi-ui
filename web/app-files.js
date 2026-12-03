@@ -13,7 +13,7 @@ self.SIMI_FILES = {
     '/summary.js', '/strategies.js', '/report-data.js', '/money.js', '/report-panel.js', '/report-sections.js', '/viz.js', '/voice.js', '/voice-nlu.js', '/voice-nlu-corpus.js', '/voice-clips.js', '/voice-speech.js', '/voice-fuzzy.js', '/voice-lexicon.js', '/voice-nlu-train.js', '/voice-nlu-datos.js', '/voice-datos.js', '/datos-tarjeta-html.js', '/map-datos-card.js', '/map-hold-menu.js', '/settings.js', '/themes.js', '/theme-tokens.js', '/ui-mode.js', '/map-theme.js',
     '/simi-input.js', '/simi-interaction-log.js', '/simi-scale.js',
     '/map-unidades.js', '/map-glow.js', '/map-countries.js', '/report-map.js', '/street-map.js', '/warmup.js', '/map-core.js', '/map-entidades.js', '/map-municipios.js', '/map-proteccion.js', '/map-competencia.js', '/map-buscador.js', '/map-touch.js', '/simi-video.js', '/simi-video-core.js', '/webm-retime.js', '/simi-lod.js', '/simi-bake.js', '/stage-look.js', '/frame-gate.js',
-    '/exe-mode.js', '/exe-api.js', '/exe-state.js', '/exe-virality.js', '/exe-layers.js', '/exe-card.js', '/exe-legend.js', '/exe-muni-match.js', '/exe-points.js', '/liquid-glass.js', '/glass-lab.js',
+    '/exe-mode.js', '/exe-api.js', '/exe-state.js', '/exe-virality.js', '/exe-layers.js', '/exe-card.js', '/exe-legend.js', '/exe-muni-match.js', '/exe-points.js', '/liquid-glass.js', '/lens-map.js', '/glass-lab.js',
     '/remote-bridge.js',
     '/vendor/fuse/fuse.mjs', '/vendor/qrcode/qrcode.mjs',
   ],

@@ -100,13 +100,15 @@ for (const m of MODES) {
   });
 }
 
-// Tema carmesí del control remoto del celular: redefine solo fondo, superficies, lineas y acento sobre el oscuro por omision.
+// Tema de vidrio líquido del control remoto del celular: redefine solo fondo, superficies, lineas y acento sobre el oscuro por omision.
 test('tema del control remoto: solo fondo, superficies, lineas y acento, con contraste AA', () => {
   const own = ALL.find((b) => b.selector === 'html[data-app="remote"]');
   assert.ok(own, 'falta el bloque html[data-app="remote"]');
   const allowed = ['--bg', '--bg-center', '--surface', '--surface-raised', '--card-btn', '--line', '--line-strong', '--edge-neon',
     '--accent', '--accent-3', '--accent-deep', '--accent-ink', '--glow', '--ink-muted',
-    '--remote-bg-img', '--remote-veil', '--remote-glass', '--remote-glass-strong', '--remote-glass-line', '--remote-glass-blur'];
+    '--remote-bg-img', '--remote-veil', '--remote-glass', '--remote-glass-strong', '--remote-glass-line', '--remote-glass-blur',
+    '--remote-glass-sheen', '--remote-glass-shine', '--remote-drop', '--remote-drop-edge',
+    '--lg-light', '--lg-refraction', '--lg-depth', '--lg-dispersion', '--lg-frost', '--lg-splay'];
   for (const k of own.vars.keys()) assert.ok(allowed.includes(k), `el tema del control redefine ${k}`);
   // el celular no pone data-theme ni data-mode: hereda el bloque por omision (:root = Burbujas oscuro) y las constantes
   const vars = new Map([...block('bubbles', 'dark').vars, ...own.vars]);

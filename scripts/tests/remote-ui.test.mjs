@@ -232,7 +232,13 @@ test('interfaz: fondo Simi Space con capa fija y vidrio con blur de 4 px (con pr
     assert.match(r, /[^-]backdrop-filter:\s*var\(--remote-glass-blur\)/, `${sel} sin backdrop-filter`);
     assert.match(r, /-webkit-backdrop-filter:\s*var\(--remote-glass-blur\)/, `${sel} sin -webkit-backdrop-filter`);
   }
-  assert.match(css, /\.tabs \[role="tab"\]\[aria-selected="true"\][^{]*\{[^}]*var\(--remote-glass-strong\)/);
+  // vidrio líquido: sin color de fondo; la opción activa (pestaña, dashboard, reposo, grabando) es una gota azul
+  for (const sel of ['.tabs [role="tab"][aria-selected="true"]', '.dc[aria-pressed="true"]', '.pwr[aria-pressed="true"]', '.rec[aria-pressed="true"]']) {
+    assert.match(rule(sel), /background:var\(--remote-drop\)/, `${sel} sin gota`);
+    assert.match(rule(sel), /var\(--remote-drop-edge\)/, `${sel} sin filo de gota`);
+  }
+  assert.doesNotMatch(css, /background:[^;]*var\(--accent-3\)|background:[^;]*var\(--accent-deep\)/, 'ningún componente lleva fondo de color');
+  for (const sel of ['.top', '.tabs-g', '.card', '.tl', '.ar', '.zm', '.dc', '.rec', '.primary']) assert.match(rule(sel), /var\(--remote-glass-shine\)/, `${sel} sin filos del vidrio`);
   const rt = css.slice(css.indexOf('@media (prefers-reduced-transparency: reduce)'));
   const none = (/\n\s*([^{}\n]+)\{[^}]*backdrop-filter:\s*none/.exec(rt) || ['', ''])[1].split(',').map((x) => x.trim());
   assert.ok(rt.startsWith('@media'), 'falta @media (prefers-reduced-transparency: reduce)');

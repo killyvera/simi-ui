@@ -4,6 +4,7 @@ import { createRemoteClient } from './remote-client.js';
 import { createRecorder, alSoltar, MAX_MS } from './remote-recorder.js';
 import { formatIndicator, kpiView, aplicarTarjeta, terminarConsulta, TARJETA_VACIA } from './remote-format.js';
 import { createGestureTracker, createGestureStream, panelKey } from './remote-touchpad.js';
+import { startGlass } from './remote-glass.js';
 
 const $ = (id) => document.getElementById(id);
 const client = createRemoteClient();
@@ -596,6 +597,7 @@ function leave() {
 }
 
 // ---- arranque ----
+startGlass();   // refracción del vidrio líquido (solo Chromium; en iOS queda el vidrio CSS)
 loadScreenName();
 const urlCode = new URLSearchParams(location.search).get('code');
 if (urlCode) history.replaceState(null, '', location.pathname);   // el código no se queda en la barra ni en el historial
