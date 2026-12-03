@@ -203,7 +203,7 @@ export function attachRemote(host, deps = {}) {
       return;
     }
     if (env.type === 'gesture' || env.type === 'fling') {   // panel táctil: en vivo, sin ack, sin exec y fuera de la cola; con el mapa cerrado se descarta
-      if (host.isMapOpen()) host[env.type](p);
+      try { if (host.isMapOpen()) host[env.type](p); } catch (_) { /* un gesto perdido no importa */ }
       return;
     }
     dispatch(env, bridgeHost, emit).then(() => pushState(false));

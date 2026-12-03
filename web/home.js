@@ -269,8 +269,7 @@ async function startRemote() {
     },
     nav: (action) => NAV[action]?.(),
     gesture(p) {
-      mapControl.pan(p.dx, p.dy);
-      if (p.scale !== 1) mapControl.zoomBy(Math.log2(p.scale));
+      mapControl.gesture(p.dx, p.dy, p.scale !== 1 ? Math.log2(p.scale) : 0);
     },
     fling: (p) => mapControl.fling(p.vx, p.vy),
     getMode: () => mapControl.mode(),

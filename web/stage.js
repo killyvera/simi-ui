@@ -770,6 +770,8 @@ function rowIso(row) {
   // del polígono (doc.iso) o de una unidad (doc.props.pais) según qué registro encontró primero el buscador
   return row.doc?.iso || row.doc?.props?.pais || '';
 }
+const GESTURE_MS = 60, FLING_MS = 600;
+let gesturePending = null;   // destino del gesto del panel táctil mientras su animación corre
 export const mapControl = {
   isOpen: () => globeActive,
   /** Espera a que el globo esté listo para recibir órdenes (false si se cerró o no llegó a tiempo). */
@@ -809,22 +811,32 @@ export const mapControl = {
     flyToCountry(mapInstance, FOCUS_COUNTRY);
   },
   zoom(dir) { mapInstance?.[dir > 0 ? 'zoomIn' : 'zoomOut']({ duration: reducedMotion() ? 0 : 600 }, { simiUser: true }); },
-  /** Panel táctil: el contenido sigue al dedo. fx, fy: fracción del ancho del lienzo (ambos ejes se escalan por el ancho). */
-  pan(fx, fy) {
-    if (!mapInstance) return;
-    const w = mapInstance.getCanvas().clientWidth * 0.5;
-    mapInstance.panBy([-fx * w, -fy * w], { duration: reducedMotion() ? 0 : 60, easing: (t) => t }, { simiUser: true });
+  /** Panel táctil, un solo movimiento: el contenido sigue al dedo (fx, fy: fracción del ancho del lienzo, ambos ejes por el ancho)
+   *  y dz acerca (>0) o aleja alrededor del centro. Un único easeTo lleva desplazamiento y zoom; si llega otro mensaje con el
+   *  anterior aún animándose, el delta se suma al destino pendiente (no a la cámara a medio camino), así no se pierde nada. */
+  gesture(fx, fy, dz = 0) {
+    if (!mapInstance || ![fx, fy, dz].every(Number.isFinite)) return;
+    const m = mapInstance;
+    const dur = reducedMotion() ? 0 : GESTURE_MS;
+    const now = performance.now();
+    if (!gesturePending || now > gesturePending.until) gesturePending = { center: m.getCenter(), zoom: m.getZoom(), until: 0 };
+    const g = gesturePending;
+    if (fx || fy) {
+      const w = m.getCanvas().clientWidth * 0.5, pt = m.project(g.center);
+      g.center = m.unproject([pt.x - fx * w, pt.y - fy * w]);
+    }
+    g.zoom = Math.min(m.getMaxZoom(), Math.max(m.getMinZoom(), g.zoom + dz));
+    g.until = now + dur;
+    m.easeTo({ center: g.center, zoom: g.zoom, duration: dur, easing: (t) => t }, { simiUser: true });
   },
-  /** Panel táctil: acerca (dz > 0) o aleja alrededor del centro; Mapbox respeta el zoom mínimo y máximo. */
-  zoomBy(dz) {
-    if (!mapInstance || !Number.isFinite(dz)) return;
-    mapInstance.zoomTo(mapInstance.getZoom() + dz, { duration: reducedMotion() ? 0 : 60, easing: (t) => t }, { simiUser: true });
-  },
-  /** Panel táctil: inercia al soltar el dedo; vx, vy en anchos de lienzo/2 por segundo. Sin movimiento reducido solamente. */
+  pan(fx, fy) { mapControl.gesture(fx, fy, 0); },
+  zoomBy(dz) { mapControl.gesture(0, 0, dz); },
+  /** Panel táctil: inercia al soltar el dedo; vx, vy en anchos de panel por segundo. Nada con movimiento reducido. */
   fling(vx, vy) {
     if (!mapInstance || reducedMotion()) return;
     const w = mapInstance.getCanvas().clientWidth * 0.5;
-    mapInstance.panBy([-vx * 0.3 * w, -vy * 0.3 * w], { duration: 600, easing: easeOutCubic }, { simiUser: true });
+    const k = FLING_MS / 3000;   // ease-out cúbico: arranca a 3·D/T, así la velocidad al soltar es continua
+    mapInstance.panBy([-vx * k * w, -vy * k * w], { duration: FLING_MS, easing: easeOutCubic }, { simiUser: true });
   },
   /** Regresar un nivel, como "Volver un nivel" de la ficha; a nivel país no hace nada. */
   back() {
