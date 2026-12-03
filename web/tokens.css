@@ -1272,3 +1272,14 @@ html[data-theme="glass"][data-mode="light"] {
 /* ---------- controles nativos (barras de desplazamiento, campos, selector de fecha) segun el modo resuelto ---------- */
 html[data-mode="light"] { color-scheme: light; }
 html[data-mode="dark"] { color-scheme: dark; }
+
+/* ---------- control remoto del celular (web/remote/, <html data-app="remote">): paleta morada del diseño del 2026-12-03.
+   Solo redefine fondo, superficies, líneas y acento sobre el oscuro por omisión (:root); el texto y los estados no cambian.
+   Va al final y con más especificidad que :root, así gana siempre. scripts/tests/tokens.test.mjs revisa su contraste. ---------- */
+html[data-app="remote"] {
+  --bg: #0b0614; --bg-center: #2a1352;
+  --surface: rgba(44, 26, 84, .55); --surface-raised: rgba(76, 46, 138, .6); --card-btn: rgb(22, 13, 42);
+  --line: rgba(186, 150, 255, .22); --line-strong: rgba(190, 156, 255, .44); --edge-neon: rgba(176, 130, 255, .4);
+  --accent: #b794ff; --accent-3: #9a6bff; --accent-ink: #12052a;
+  --glow: rgba(154, 107, 255, .42);
+}

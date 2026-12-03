@@ -1,6 +1,8 @@
-// Control remoto en el celular: emparejar, mandar consultas y comandos al mapa, ver el indicador. Sin service worker.
+// Control remoto en el celular: emparejar, pestañas (Buscar, Control, Dashboards), panel táctil, consultas y comandos al mapa,
+// ver el indicador. Sin service worker.
 import { createRemoteClient } from './remote-client.js';
 import { formatIndicator, kpiView } from './remote-format.js';
+import { createGestureTracker, createGestureStream, panelKey } from './remote-touchpad.js';
 
 const $ = (id) => document.getElementById(id);
 const client = createRemoteClient();
@@ -20,25 +22,56 @@ const PILL = {
 const EXEC_TIMEOUT_MS = 60000;
 const RESET_MSG = 'La pantalla se reinició o el enlace caducó; vuelve a emparejar.';
 
+// ---- pestañas (patrón de pestañas de WAI-ARIA: tabindex móvil, flechas, Inicio y Fin) ----
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const controlTab = $('tab-control');
+function selectTab(tab, focus) {
+  for (const t of tabs) {
+    const on = t === tab;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute('aria-controls')).hidden = !on;
+  }
+  if (tab !== controlTab) dropPointers();   // un gesto a medias no sigue con el panel oculto
+  if (focus) tab.focus();
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => selectTab(t, false));
+  t.addEventListener('keydown', (e) => {
+    const n = tabs.length;
+    const j = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+    if (j === undefined) return;
+    e.preventDefault();
+    selectTab(tabs[j], true);
+  });
+});
+
 const views = { pair: $('v-pair'), ctl: $('v-ctl'), taken: $('v-taken') };
-const headings = { pair: $('pair-h'), ctl: $('q-h'), taken: $('taken-h') };
+const headings = { pair: () => $('pair-h'), ctl: () => controlTab, taken: () => $('taken-h') };
 let current = '';
 function show(name) {
   for (const [k, el] of Object.entries(views)) el.hidden = k !== name;
-  if (name !== 'ctl') $('pill').hidden = true;
-  // al cambiar de vista el foco va a su título (lectores de pantalla y teclado no se quedan en un botón oculto)
-  if (current && name !== current) headings[name].focus();
+  if (name !== 'ctl') { $('pill').hidden = true; $('leave-x').hidden = true; }
+  else {
+    if (current !== 'ctl') selectTab(controlTab, false);   // al conectar se abre Control
+    renderPad();
+  }
+  // al cambiar de vista el foco va a su título (o a la pestaña Control): lectores de pantalla y teclado no se quedan en un botón oculto
+  if (current && name !== current) headings[name]().focus();
   current = name;
 }
 
-// ---- estado de la línea de estado y de las órdenes en curso ----
-const statusEl = $('status');
+// ---- líneas de estado (una por pestaña) y órdenes en curso ----
+const statusEls = { query: $('status'), nav: $('ctl-status'), mode: $('dash-status') };
 const qBtn = $('q-btn');
 const pending = new Map();   // ref -> { kind, timer }
-function setStatus(text, kind = '') {
-  statusEl.textContent = text;
-  if (kind) statusEl.dataset.k = kind; else delete statusEl.dataset.k;
+function setStatus(text, k = '', kind = 'query') {
+  const el = statusEls[kind];
+  el.textContent = text;
+  if (k) el.dataset.k = k; else delete el.dataset.k;
 }
+// estado de la conexión: sale en las tres pestañas
+function setAllStatus(text) { for (const kind of Object.keys(statusEls)) setStatus(text, '', kind); }
 function track(ref, kind) {
   const timer = setTimeout(() => { if (pending.delete(ref)) finish(kind, 'Error: sin respuesta de la pantalla', 'err'); }, EXEC_TIMEOUT_MS);
   pending.set(ref, { kind, timer });
@@ -46,13 +79,13 @@ function track(ref, kind) {
 }
 function finish(kind, text, k) {
   if (kind === 'query') qBtn.disabled = false;
-  setStatus(text, k);
+  setStatus(text, k, kind);
 }
 function clearPending() {
   for (const p of pending.values()) clearTimeout(p.timer);
   pending.clear();
   qBtn.disabled = false;
-  setStatus('');
+  setAllStatus('');
 }
 
 // ---- píldora de conexión ----
@@ -62,6 +95,7 @@ function renderPill() {
   const [d, text] = PILL[key];
   const pill = $('pill');
   pill.hidden = false;
+  $('leave-x').hidden = false;
   pill.dataset.s = d;
   $('pill-text').textContent = text;
 }
@@ -79,18 +113,22 @@ client.onStatus((s) => {
   show('ctl');
   renderPill();
   if (s === 'connected' && !wasConnected) client.send('sync', {});   // la primera vez; las siguientes las pide el cliente
+  if (s !== 'connected') mapOpen = null;   // el próximo state (sync) dice si el mapa sigue abierto
   wasConnected = s === 'connected' || (wasConnected && s === 'lost');
-  if (s === 'lost') setStatus('Reconectando…');
-  else if (s === 'connected' && /^(Re)?[Cc]onectando…$/.test(statusEl.textContent)) setStatus('');
+  if (s === 'lost') setAllStatus('Reconectando…');
+  else if (s === 'connected') {
+    for (const [kind, el] of Object.entries(statusEls)) if (/^(Re)?[Cc]onectando…$/.test(el.textContent)) setStatus('', '', kind);
+  }
+  renderPad();
 });
-client.on('peer', renderPill);
+client.on('peer', () => { renderPill(); renderPad(); });
 
 // ---- mensajes de la pantalla ----
 client.on('exec', (env) => {
   const p = env.payload || {};
   const item = pending.get(p.ref);
   if (!item) return;
-  if (p.status === 'running') { setStatus('Ejecutando…'); return; }
+  if (p.status === 'running') { setStatus('Ejecutando…', '', item.kind); return; }
   clearTimeout(item.timer);
   pending.delete(p.ref);
   if (p.status === 'done') finish(item.kind, p.reply ? 'Listo · ' + p.reply : 'Listo', 'ok');
@@ -98,7 +136,7 @@ client.on('exec', (env) => {
 });
 client.on('ack', (env) => {
   const item = pending.get(env.payload && env.payload.ref);
-  if (item && statusEl.textContent === 'Enviando…') setStatus('Ejecutando…');
+  if (item && statusEls[item.kind].textContent === 'Enviando…') setStatus('Ejecutando…', '', item.kind);
 });
 
 function setMode(mode) {
@@ -110,11 +148,14 @@ function setMode(mode) {
 }
 let lastInd = null;
 let mode = 'ventas';
+let mapOpen = null;   // último state de la pantalla: true, false o null (aún no se sabe)
 client.on('state', (env) => {
   const p = env.payload || {};
   mode = p.indicator === 'exe' ? 'exe' : 'ventas';
   if (!p.open) lastInd = null;
+  mapOpen = !!p.open;
   setMode(mode);
+  renderPad();
 });
 
 function setDelta(el, text, raw) {
@@ -147,8 +188,8 @@ client.on('indicator', (env) => {
 // ---- acciones ----
 // Sin conexión con la pantalla no se envía: el aviso sale al instante en vez de esperar el tiempo de respuesta.
 function sendCmd(kind, type, payload) {
-  if (client.status !== 'connected' || !client.screenOnline) { setStatus('Sin conexión con la pantalla', 'err'); return; }
-  setStatus('Enviando…');
+  if (client.status !== 'connected' || !client.screenOnline) { setStatus('Sin conexión con la pantalla', 'err', kind); return; }
+  setStatus('Enviando…', '', kind);
   track(client.send(type, payload), kind);
 }
 $('q-form').addEventListener('submit', (e) => {
@@ -163,6 +204,98 @@ for (const b of document.querySelectorAll('[data-nav]')) {
 for (const b of document.querySelectorAll('[data-mode]')) {
   b.addEventListener('click', () => sendCmd('mode', 'mode', { indicator: b.dataset.mode }));
 }
+
+// ---- panel táctil: Pointer Events -> reconocedor -> stream (un envío a la vez) ----
+const tp = $('tp');
+const padArea = $('pad-area');
+const padOff = $('pad-off');
+const tracker = createGestureTracker();
+const stream = createGestureStream((type, payload) => client.sendNow(type, payload));
+const pointers = new Set();   // dedos que el reconocedor está siguiendo
+
+// 'ok' (se mandan gestos), 'closed' (mapa cerrado) o el texto de por qué no hay conexión
+function padState() {
+  if (client.status === 'connecting') return 'Conectando…';
+  if (client.status !== 'connected') return 'Reconectando…';
+  if (!client.screenOnline) return 'Pantalla desconectada';
+  return mapOpen === false ? 'closed' : 'ok';
+}
+const canGesture = () => padState() === 'ok';
+
+// Suelta los dedos en curso sin fling ni toques (pestaña oculta, conexión perdida, mapa cerrado).
+function dropPointers() {
+  for (const id of pointers) {
+    tracker.cancel(id);
+    try { tp.releasePointerCapture(id); } catch { /* ya no la tenía */ }
+  }
+  pointers.clear();
+}
+
+function renderPad() {
+  const st = padState();
+  const off = st !== 'ok';
+  if (off) { stream.reset(); dropPointers(); }   // RF-214: nada se acumula para después
+  // si el foco estaba en el panel o sus botones, pasa al aviso (inert lo dejaría en el cuerpo de la página)
+  const hadFocus = off && padArea.contains(document.activeElement);
+  padArea.inert = off;
+  padOff.hidden = !off;
+  $('pad-off-t').textContent = st === 'closed' ? 'El mapa no está abierto' : off ? st : '';
+  $('pad-show').hidden = st !== 'closed';
+  if (hadFocus) (st === 'closed' ? $('pad-show') : $('tab-control')).focus();
+}
+
+function feed(events) {
+  if (!events.length) return;
+  if (!canGesture()) { stream.reset(); return; }
+  for (const ev of events) {
+    if (ev.type === 'move') stream.push(ev);
+    else if (ev.type === 'fling') stream.fling(ev);
+    else if (ev.type === 'doubleTap') sendCmd('nav', 'nav', { action: 'zoomIn' });
+    else if (ev.type === 'twoFingerTap') sendCmd('nav', 'nav', { action: 'zoomOut' });
+  }
+}
+const outside = (e) => {
+  const r = tp.getBoundingClientRect();
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+};
+tp.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (!canGesture()) return;
+  tracker.setWidth(tp.clientWidth);
+  try { tp.setPointerCapture(e.pointerId); } catch { /* sin captura sigue funcionando dentro del panel */ }
+  pointers.add(e.pointerId);
+  feed(tracker.down(e.pointerId, e.clientX, e.clientY));
+});
+tp.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  // un dedo que sale del panel termina el gesto como si se hubiera soltado
+  if (outside(e)) { endPointer(e); return; }
+  feed(tracker.move(e.pointerId, e.clientX, e.clientY));
+});
+function endPointer(e) {
+  if (!pointers.delete(e.pointerId)) return;
+  feed(tracker.up(e.pointerId, e.clientX, e.clientY));
+  try { tp.releasePointerCapture(e.pointerId); } catch { /* ya la soltó */ }
+}
+tp.addEventListener('pointerup', endPointer);
+function cancelPointer(e) {
+  if (!pointers.delete(e.pointerId)) return;
+  tracker.cancel(e.pointerId);
+}
+tp.addEventListener('pointercancel', cancelPointer);
+tp.addEventListener('lostpointercapture', cancelPointer);
+// sin menú contextual ni arrastre de imagen al mantener el dedo
+tp.addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('resize', () => tracker.setWidth(tp.clientWidth));
+
+// teclado con el panel enfocado: flechas, + y −
+tp.addEventListener('keydown', (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const action = panelKey(e.key);
+  if (!action) return;
+  e.preventDefault();
+  if (!e.repeat || action.startsWith('pan')) sendCmd('nav', 'nav', { action });
+});
 
 // ---- emparejar ----
 const codeEl = $('code');
@@ -187,18 +320,33 @@ $('pair-form').addEventListener('submit', (e) => {
   pair(code);
 });
 $('repair').addEventListener('click', () => { show('pair'); codeEl.focus(); });
-$('leave').addEventListener('click', () => {
+
+// ---- desconectar: X del encabezado -> confirmación ----
+const leaveDlg = $('leave-dlg');
+$('leave-x').addEventListener('click', () => {
+  leaveDlg.returnValue = '';
+  if (typeof leaveDlg.showModal === 'function') leaveDlg.showModal();
+  else if (confirm('¿Desconectar de la pantalla?')) leave();   // navegador sin <dialog>
+});
+// el submit del formulario (method="dialog") sale siempre al tocar un botón; el evento close no llega en todos los navegadores
+leaveDlg.querySelector('form').addEventListener('submit', (e) => {
+  if (!e.submitter || e.submitter.value !== 'ok') return;   // Cancelar: el diálogo se cierra solo
+  e.preventDefault();
+  leaveDlg.close('ok');
+  leave();
+});
+function leave() {
   hadSession = false;   // desconexión a propósito: no es "la pantalla se reinició"
   client.disconnect();
   pairErr.textContent = 'Te desconectaste. Para volver, escribe el código que aparece en la pantalla.';
-});
+}
 
 // ---- arranque ----
 const urlCode = new URLSearchParams(location.search).get('code');
 if (urlCode) history.replaceState(null, '', location.pathname);   // el código no se queda en la barra ni en el historial
 if (urlCode && /^\d{6}$/.test(urlCode.replace(/\s/g, ''))) {
   show('ctl');
-  setStatus('Conectando…');
+  setAllStatus('Conectando…');
   pair(urlCode.replace(/\s/g, ''));
 } else if (!client.resume()) {
   show('pair');

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-app="remote">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#02060f">
+<meta name="theme-color" content="#0b0614">
 <title>Mapa BI · Control remoto</title>
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="remote.css">
@@ -13,10 +13,22 @@
   <defs>
     <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4Zm0 0v13m6-10v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m10 8.5 6 3.5-6 3.5v-7Z" fill="currentColor"/></symbol>
-    <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4.4-4.4M11 8.5v5M8.5 11h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
-    <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4.4-4.4M8.5 11h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4.4-4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-pad" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 9h1.5M9.5 9H11M13 9h1.5M16.5 9H18M6 12h1.5M9.5 12H11M13 12h1.5M16.5 12H18M8 15.5h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5V11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
     <symbol id="i-frame" viewBox="0 0 24 24"><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></symbol>
+    <symbol id="i-ch-l" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-ch-r" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-ch-u" viewBox="0 0 24 24"><path d="m6 14.5 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-ch-d" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-zin" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-zout" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-tap" viewBox="0 0 24 24"><path d="M6.2 9.5a5.8 5.8 0 1 1 10.3 3.6M8.6 9.5a3.4 3.4 0 1 1 6.3 1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M11.7 21.5 8.2 17.6a1.4 1.4 0 0 1 2-2l1.1 1V9.6a1.3 1.3 0 0 1 2.6 0v4.6l3.6.6a2 2 0 0 1 1.7 2.3l-.6 3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bars" viewBox="0 0 24 24"><rect x="4" y="13" width="4" height="7" rx="1.2" fill="currentColor" opacity=".55"/><rect x="10" y="9" width="4" height="11" rx="1.2" fill="currentColor" opacity=".8"/><rect x="16" y="4" width="4" height="16" rx="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-kit" viewBox="0 0 24 24"><path d="M9 6.5V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="6.5" width="18" height="14" rx="3" fill="currentColor" opacity=".35"/><rect x="3" y="6.5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 10v7M8.5 13.5h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </defs>
@@ -24,6 +36,7 @@
 
 <main class="app">
   <header class="top">
+    <button id="leave-x" type="button" class="x" aria-label="Desconectar de la pantalla" hidden><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
     <span class="tile" aria-hidden="true"><svg class="ic"><use href="#i-map"/></svg></span>
     <div class="ttl"><h1>Mapa BI</h1><p>Control remoto</p></div>
     <span id="pill" class="pill" role="status" hidden><i class="dot" aria-hidden="true"></i><span id="pill-text"></span></span>
@@ -41,49 +54,90 @@
     </form>
   </section>
 
-  <!-- 2. Control -->
+  <!-- 2. Control: tres pestañas (Buscar, Control, Dashboards) -->
   <div id="v-ctl" hidden>
-    <section class="card" aria-labelledby="q-h">
-      <h2 id="q-h" class="sr" tabindex="-1">Consulta</h2>
-      <form id="q-form">
-        <label for="q">Consulta para el mapa</label>
-        <textarea id="q" class="field" rows="2" maxlength="500" placeholder="Ej. muéstrame Jalisco" enterkeyhint="send"></textarea>
-        <button id="q-btn" type="submit" class="primary"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Aplicar en el Mapa</span></button>
-      </form>
-      <p id="status" class="status" aria-live="polite"></p>
-    </section>
-
-    <section class="grid" aria-label="Navegación del mapa">
-      <button type="button" class="sq" data-nav="zoomIn"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Acercar</span></button>
-      <button type="button" class="sq" data-nav="zoomOut"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg><span>Alejar</span></button>
-      <button type="button" class="sq" data-nav="home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Volver al país</span></button>
-      <button type="button" class="sq" data-nav="frame"><svg class="ic" aria-hidden="true"><use href="#i-frame"/></svg><span>Encuadrar</span></button>
-    </section>
-
-    <div class="seg" role="group" aria-label="Indicador">
-      <button type="button" data-mode="ventas" aria-pressed="true">Ventas</button>
-      <button type="button" data-mode="exe" aria-pressed="false">ExE</button>
+    <div class="tabs" role="tablist" aria-label="Secciones del control">
+      <button id="tab-buscar" type="button" role="tab" aria-selected="false" aria-controls="p-buscar" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Buscar</span></button>
+      <button id="tab-control" type="button" role="tab" aria-selected="true" aria-controls="p-control" tabindex="0"><svg class="ic" aria-hidden="true"><use href="#i-pad"/></svg><span>Control</span></button>
+      <button id="tab-dash" type="button" role="tab" aria-selected="false" aria-controls="p-dash" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span>Dashboards</span></button>
     </div>
 
-    <section id="kpi" class="card kpi" aria-labelledby="kpi-t">
-      <h2 id="kpi-t" class="kpi-t">Indicador</h2>
-      <p id="kpi-empty" class="help">Abre una ficha en el mapa para ver su indicador aquí.</p>
-      <div id="kpi-body" hidden>
-        <p id="k-title" class="k-title"></p>
-        <p class="lbl">Importe proyectado</p>
-        <p id="k-proj" class="big"></p>
-        <p class="lbl">Meta <b id="k-goal"></b></p>
-        <div id="k-track" class="bar" role="progressbar" aria-label="Cumplimiento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="k-bar"></i></div>
-        <p class="lbl">Cumplimiento <b id="k-cump"></b></p>
-        <dl class="deltas">
-          <div><dt>Diferencia vs. meta</dt><dd id="k-gap"><svg class="ic sm" aria-hidden="true"><use href="#i-down"/></svg><span></span></dd></div>
-          <div><dt>Vs. mes anterior</dt><dd id="k-prev"><svg class="ic sm" aria-hidden="true"><use href="#i-up"/></svg><span></span></dd></div>
-        </dl>
-      </div>
-      <p id="kpi-exe" class="help" hidden>Detalle de ExE en la pantalla</p>
+    <!-- Buscar: consulta de texto y ficha del indicador (comportamiento de la especificación 001) -->
+    <section id="p-buscar" class="tabp" role="tabpanel" aria-labelledby="tab-buscar" hidden>
+      <section class="card" aria-labelledby="q-h">
+        <h2 id="q-h" class="sr" tabindex="-1">Consulta</h2>
+        <form id="q-form">
+          <label for="q">Consulta para el mapa</label>
+          <textarea id="q" class="field" rows="2" maxlength="500" placeholder="Ej. muéstrame Jalisco" enterkeyhint="send"></textarea>
+          <button id="q-btn" type="submit" class="primary"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Aplicar en el Mapa</span></button>
+        </form>
+        <p id="status" class="status" aria-live="polite"></p>
+      </section>
+
+      <section id="kpi" class="card kpi" aria-labelledby="kpi-t">
+        <h2 id="kpi-t" class="kpi-t">Indicador</h2>
+        <p id="kpi-empty" class="help">Abre una ficha en el mapa para ver su indicador aquí.</p>
+        <div id="kpi-body" hidden>
+          <p id="k-title" class="k-title"></p>
+          <p class="lbl">Importe proyectado</p>
+          <p id="k-proj" class="big"></p>
+          <p class="lbl">Meta <b id="k-goal"></b></p>
+          <div id="k-track" class="bar" role="progressbar" aria-label="Cumplimiento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="k-bar"></i></div>
+          <p class="lbl">Cumplimiento <b id="k-cump"></b></p>
+          <dl class="deltas">
+            <div><dt>Diferencia vs. meta</dt><dd id="k-gap"><svg class="ic sm" aria-hidden="true"><use href="#i-down"/></svg><span></span></dd></div>
+            <div><dt>Vs. mes anterior</dt><dd id="k-prev"><svg class="ic sm" aria-hidden="true"><use href="#i-up"/></svg><span></span></dd></div>
+          </dl>
+        </div>
+        <p id="kpi-exe" class="help" hidden>Detalle de ExE en la pantalla</p>
+      </section>
     </section>
 
-    <button id="leave" type="button" class="ghost">Desconectar de la pantalla</button>
+    <!-- Control: botones de navegación y panel táctil -->
+    <section id="p-control" class="tabp" role="tabpanel" aria-labelledby="tab-control">
+      <div class="row3">
+        <button type="button" class="tl" data-nav="back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>Regresar</span></button>
+        <button type="button" class="tl" data-nav="home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Inicio</span></button>
+        <button type="button" class="tl" data-nav="showMap"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span>Ver mapa</span></button>
+      </div>
+
+      <div id="pad" class="pad">
+        <div id="pad-area" class="pad-area">
+          <div id="tp" class="tp" role="application" aria-roledescription="panel táctil" tabindex="0"
+               aria-label="Panel táctil. Desliza para mover el mapa; pellizca con dos dedos para acercar o alejar. Con el teclado: flechas para mover, más y menos para acercar o alejar.">
+            <svg class="tp-ic" aria-hidden="true"><use href="#i-tap"/></svg>
+            <p class="tp-t" aria-hidden="true">Panel táctil</p>
+            <p class="tp-s" aria-hidden="true">Desliza para mover el mapa</p>
+          </div>
+          <button type="button" class="ar ar-u" data-nav="panUp" aria-label="Mover hacia arriba"><svg class="ic" aria-hidden="true"><use href="#i-ch-u"/></svg></button>
+          <button type="button" class="ar ar-d" data-nav="panDown" aria-label="Mover hacia abajo"><svg class="ic" aria-hidden="true"><use href="#i-ch-d"/></svg></button>
+          <button type="button" class="ar ar-l" data-nav="panLeft" aria-label="Mover a la izquierda"><svg class="ic" aria-hidden="true"><use href="#i-ch-l"/></svg></button>
+          <button type="button" class="ar ar-r" data-nav="panRight" aria-label="Mover a la derecha"><svg class="ic" aria-hidden="true"><use href="#i-ch-r"/></svg></button>
+          <button type="button" class="zm zm-out" data-nav="zoomOut" aria-label="Alejar"><svg class="ic" aria-hidden="true"><use href="#i-zout"/></svg></button>
+          <button type="button" class="zm zm-in" data-nav="zoomIn" aria-label="Acercar"><svg class="ic" aria-hidden="true"><use href="#i-zin"/></svg></button>
+        </div>
+        <div id="pad-off" class="pad-off" hidden>
+          <p id="pad-off-t" class="pad-off-t"></p>
+          <button id="pad-show" type="button" class="primary sm" data-nav="showMap" hidden><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span>Ver mapa</span></button>
+        </div>
+      </div>
+
+      <div class="row1">
+        <button type="button" class="tl" data-nav="frame"><svg class="ic" aria-hidden="true"><use href="#i-frame"/></svg><span>Ajustar vista</span></button>
+      </div>
+      <p id="ctl-status" class="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Dashboards: solo los que el mapa ya tiene -->
+    <section id="p-dash" class="tabp" role="tabpanel" aria-labelledby="tab-dash" hidden>
+      <h2 class="dash-h">Dashboards</h2>
+      <p class="dash-s">Selecciona un dashboard para visualizar en el mapa</p>
+      <div class="cards" role="group" aria-label="Dashboard del mapa">
+        <button type="button" class="dc" data-mode="ventas" aria-pressed="true"><span class="dc-ic" aria-hidden="true"><svg class="ic"><use href="#i-bars"/></svg></span><span class="dc-t">Ventas</span><svg class="ic dc-ch" aria-hidden="true"><use href="#i-ch-r"/></svg></button>
+        <button type="button" class="dc" data-mode="exe" aria-pressed="false"><span class="dc-ic" aria-hidden="true"><svg class="ic"><use href="#i-kit"/></svg></span><span class="dc-t">ExE</span><svg class="ic dc-ch" aria-hidden="true"><use href="#i-ch-r"/></svg></button>
+      </div>
+      <p id="dash-status" class="status" aria-live="polite"></p>
+    </section>
   </div>
 
   <!-- 3. Toma de control -->
@@ -93,6 +147,18 @@
     <button id="repair" type="button" class="primary">Volver a emparejar</button>
   </section>
 </main>
+
+<!-- Confirmación de la X del encabezado -->
+<dialog id="leave-dlg" class="dlg" aria-labelledby="leave-h" aria-describedby="leave-p">
+  <form method="dialog">
+    <h2 id="leave-h">¿Desconectar de la pantalla?</h2>
+    <p id="leave-p" class="help">Para volver a controlarla tendrás que escribir el código que aparece en la pantalla.</p>
+    <div class="dlg-btns">
+      <button type="submit" value="cancel" class="ghost" autofocus>Cancelar</button>
+      <button type="submit" value="ok" class="primary">Desconectar</button>
+    </div>
+  </form>
+</dialog>
 <script type="module" src="remote.js"></script>
 </body>
 </html>

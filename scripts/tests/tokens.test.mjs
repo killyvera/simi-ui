@@ -100,6 +100,29 @@ for (const m of MODES) {
   });
 }
 
+// Tema morado del control remoto del celular: redefine solo fondo, superficies, lineas y acento sobre el oscuro por omision.
+test('tema del control remoto: solo fondo, superficies, lineas y acento, con contraste AA', () => {
+  const own = ALL.find((b) => b.selector === 'html[data-app="remote"]');
+  assert.ok(own, 'falta el bloque html[data-app="remote"]');
+  const allowed = ['--bg', '--bg-center', '--surface', '--surface-raised', '--card-btn', '--line', '--line-strong', '--edge-neon',
+    '--accent', '--accent-3', '--accent-ink', '--glow'];
+  for (const k of own.vars.keys()) assert.ok(allowed.includes(k), `el tema del control redefine ${k}`);
+  // el celular no pone data-theme ni data-mode: hereda el bloque por omision (:root = Burbujas oscuro) y las constantes
+  const vars = new Map([...block('bubbles', 'dark').vars, ...own.vars]);
+  for (const [fg, min] of [['--ink', 4.5], ['--ink-muted', 4.5], ['--ink-soft', 4.5], ['--accent', 3]]) {
+    const c = contrast(vars, fg);
+    assert.ok(c >= min, `control remoto: ${fg} sobre --surface = ${c.toFixed(2)} (< ${min})`);
+  }
+  // texto del boton principal y de la tarjeta activa sobre el degradado del acento (sus dos extremos)
+  for (const bg of ['--accent', '--accent-3']) {
+    const c = ratio(parseColor(vars.get('--accent-ink')), parseColor(vars.get(bg)));
+    assert.ok(c >= 4.5, `control remoto: --accent-ink sobre ${bg} = ${c.toFixed(2)} (< 4.5)`);
+  }
+  // subtitulo de Dashboards en el color del acento, sobre el fondo
+  const onBg = ratio(parseColor(vars.get('--accent')), parseColor(vars.get('--bg')));
+  assert.ok(onBg >= 4.5, `control remoto: --accent sobre --bg = ${onBg.toFixed(2)} (< 4.5)`);
+});
+
 test('las constantes viven una sola vez en :root, no en los bloques por modo', () => {
   for (const name of CONSTANTS) {
     assert.ok(rootVars.has(name), `falta la constante ${name} en :root`);

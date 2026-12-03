@@ -54,3 +54,92 @@ test('kpiView: ventas+indicador -> ExE -> ventas+indicador termina solo con el c
   assert.deepEqual(steps[1], { empty: false, body: false, exeNote: true });
   assert.deepEqual(steps[2], { empty: false, body: true, exeNote: false });
 });
+
+// ---- estructura de la interfaz del celular (index.html y remote.css, leídos como texto) ----
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { panelKey } from '../../web/remote/remote-touchpad.js';
+
+const REMOTE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'remote');
+const html = fs.readFileSync(path.join(REMOTE, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+const css = fs.readFileSync(path.join(REMOTE, 'remote.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+
+const attr = (tag, name) => { const m = new RegExp(String.raw`\s${name}="([^"]*)"`).exec(tag); return m ? m[1] : null; };
+const text = (s) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+/** Botones: { tag (etiqueta de apertura), name (aria-label o texto visible) }. */
+const buttons = [...html.matchAll(/(<button\b[^>]*>)([\s\S]*?)<\/button>/g)].map((m) => ({ tag: m[1], name: attr(m[1], 'aria-label') || text(m[2]) }));
+const byId = (id) => { const m = new RegExp(String.raw`<[a-z]+\b[^>]*\sid="${id}"[^>]*>`).exec(html); return m && m[0]; };
+
+test('interfaz: tres pestañas (Buscar, Control, Dashboards) con aria-controls válidos y Control por omisión', () => {
+  assert.match(html, /role="tablist"/);
+  const tabs = buttons.filter((b) => attr(b.tag, 'role') === 'tab');
+  assert.deepEqual(tabs.map((t) => t.name), ['Buscar', 'Control', 'Dashboards']);
+  for (const t of tabs) {
+    const panel = byId(attr(t.tag, 'aria-controls'));
+    assert.ok(panel, `${t.name}: aria-controls no apunta a nada`);
+    assert.equal(attr(panel, 'role'), 'tabpanel');
+    assert.equal(attr(panel, 'aria-labelledby'), attr(t.tag, 'id'));
+    const on = t.name === 'Control';
+    assert.equal(attr(t.tag, 'aria-selected'), String(on));
+    assert.equal(attr(t.tag, 'tabindex'), on ? '0' : '-1');
+    assert.equal(/\shidden(\s|>)/.test(panel), !on, `${t.name}: panel visible solo si está seleccionada`);
+  }
+});
+
+test('interfaz: panel táctil enfocable con nombre, botones de navegación y zoom con nombre accesible', () => {
+  const tp = byId('tp');
+  assert.ok(tp, 'falta el panel #tp');
+  assert.ok(attr(tp, 'aria-label'), 'el panel necesita aria-label');
+  assert.equal(attr(tp, 'tabindex'), '0');
+  const nav = (action) => buttons.filter((b) => attr(b.tag, 'data-nav') === action).map((b) => b.name);
+  assert.ok(nav('back').includes('Regresar'));
+  assert.ok(nav('home').includes('Inicio'));
+  assert.ok(nav('showMap').includes('Ver mapa'));
+  assert.ok(nav('frame').includes('Ajustar vista'));
+  assert.ok(nav('zoomIn').includes('Acercar'));
+  assert.ok(nav('zoomOut').includes('Alejar'));
+  for (const a of ['panLeft', 'panRight', 'panUp', 'panDown']) {
+    assert.equal(nav(a).length, 1, `falta la flecha ${a}`);
+    assert.ok(nav(a)[0].length > 3, `la flecha ${a} no tiene nombre accesible`);
+  }
+  // aviso del mapa cerrado (RF-214) y estado de los comandos en la pestaña Control
+  assert.match(byId('ctl-status'), /aria-live="polite"/);
+  assert.ok(byId('pad-off') && byId('pad-show'));
+});
+
+test('interfaz: Dashboards con tarjetas Ventas y ExE (aria-pressed) y nada fuera de alcance (RF-215)', () => {
+  const cards = buttons.filter((b) => attr(b.tag, 'data-mode'));
+  assert.deepEqual(cards.map((c) => [attr(c.tag, 'data-mode'), c.name]), [['ventas', 'Ventas'], ['exe', 'ExE']]);
+  for (const c of cards) assert.match(attr(c.tag, 'aria-pressed'), /^(true|false)$/);
+  for (const word of ['micr[oó]fono', 'Filtros', 'Actualizar', 'Pantalla completa', 'SIMIPET', 'Cafeter[ií]as', 'Log[ií]stica', 'Metas']) {
+    assert.doesNotMatch(html, new RegExp(word, 'i'), `${word} está fuera de alcance`);
+  }
+});
+
+test('interfaz: la X del encabezado abre un <dialog> de confirmación; ya no hay botón #leave suelto', () => {
+  const x = buttons.find((b) => b.name === 'Desconectar de la pantalla');
+  assert.ok(x, 'falta la X "Desconectar de la pantalla"');
+  assert.equal(attr(x.tag, 'id'), 'leave-x');
+  assert.match(html, /<dialog\b[^>]*id="leave-dlg"[\s\S]*¿Desconectar de la pantalla\?[\s\S]*Cancelar[\s\S]*Desconectar[\s\S]*<\/dialog>/);
+  assert.equal(byId('leave'), null);
+});
+
+test('interfaz: tema morado y panel sin gestos del navegador', () => {
+  assert.match(html, /<html\b[^>]*data-app="remote"/);
+  const rule = (sel) => { const m = new RegExp(String.raw`(?:^|\})\s*${sel.replace(/[.[\]]/g, '\\$&')}\s*\{([^}]*)\}`, 'm').exec(css); return m ? m[1] : ''; };
+  const tp = rule('.tp');
+  for (const d of ['touch-action:none', 'overscroll-behavior:none', 'user-select:none']) assert.ok(tp.replace(/\s/g, '').includes(d), `.tp sin ${d}`);
+  // objetivos táctiles >= 44 px (WCAG 2.5.8 con margen): toda altura mínima en px
+  const mins = [...css.matchAll(/min-height:\s*(\d+)px/g)].map((m) => Number(m[1]));
+  assert.ok(mins.length > 5);
+  for (const v of mins) assert.ok(v >= 44, `min-height ${v}px < 44`);
+  for (const sel of ['.tl', '.ar', '.zm', '.dc', '.x', '.tabs [role="tab"]']) assert.match(rule(sel), /min-height:\s*(4[4-9]|[5-9]\d|\d{3})px/, `${sel} sin min-height >= 44px`);
+});
+
+test('panelKey: flechas mueven la vista hacia la flecha; + y − acercan y alejan', () => {
+  assert.deepEqual(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].map(panelKey), ['panLeft', 'panRight', 'panUp', 'panDown']);
+  assert.deepEqual(['+', '=', '-', '−'].map(panelKey), ['zoomIn', 'zoomIn', 'zoomOut', 'zoomOut']);
+  assert.equal(panelKey('a'), null);
+  assert.equal(panelKey('toString'), null);
+});

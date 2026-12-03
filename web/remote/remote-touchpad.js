@@ -204,3 +204,14 @@ export function createGestureStream(sendNow, { now = () => Date.now(), setTimeou
     },
   };
 }
+
+// Teclado con el panel enfocado (RF-206): la acción de nav de cada tecla, o null si la tecla no es del panel.
+// Las flechas mueven la vista hacia la flecha (← muestra lo que está a la izquierda).
+const PANEL_KEYS = {
+  ArrowLeft: 'panLeft', ArrowRight: 'panRight', ArrowUp: 'panUp', ArrowDown: 'panDown',
+  '+': 'zoomIn', '=': 'zoomIn', Add: 'zoomIn',
+  '-': 'zoomOut', '−': 'zoomOut', '_': 'zoomOut', Subtract: 'zoomOut',
+};
+export function panelKey(key) {
+  return Object.prototype.hasOwnProperty.call(PANEL_KEYS, key) ? PANEL_KEYS[key] : null;
+}
