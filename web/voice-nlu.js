@@ -101,6 +101,18 @@ function hintIntent(t, intent) {
   return intent;
 }
 
+const PIEZAS_DATOS = ['negocio', 'desglose', 'periodo', 'canal', 'medida'];
+/** Entidades de una consulta de datos → { negocio, desglose, periodo, canal, medida } (la primera de cada una; medida: todas). */
+export function piezasDatos(entities) {
+  const out = {};
+  for (const e of entities) {
+    if (!PIEZAS_DATOS.includes(e.entity) || e.accuracy < 0.8) continue;
+    if (e.entity === 'medida') (out.medida ||= []).includes(e.option) || out.medida.push(e.option);
+    else out[e.entity] ||= e.option;
+  }
+  return out;
+}
+
 /**
  * Qué se pidió, sin ejecutar nada: { intent, score, estado, estadoIso, pais, clave, slot, resto }.
  * intent 'None' = no es para el mapa. clave: la de una unidad dicha ("fc0411", "473"). resto: el slot sin el país/estado nombrado.
@@ -138,6 +150,8 @@ export async function understand(text) {
     text: clean, dictado, intent, score: +res.score.toFixed(3),
     estado: eEstado?.option || '', estadoIso: eEstado ? estados.get(eEstado.option) : '', pais: ePais?.option || '',
     clave, claveSuelta: clave ? '' : k, slot, slotLargo, resto,
+    // consultas de datos (voice-nlu-datos.js): { negocio, desglose, periodo, canal, medida } con lo que se nombró
+    datos: intent.startsWith('datos.') ? piezasDatos(entities) : null,
   };
 }
 
@@ -507,7 +521,8 @@ export function attachMapMic(host) {
   };
   const setState = (st) => { if (st) el.dataset.state = st; else delete el.dataset.state; };
   const speak = (reply, clip, then) => {
-    show(reply.replace(/\[[^\]]*\]/g, '').trim(), then ? 9000 : 4500);   // sin la expresión ([feliz]…), que es para Simi
+    const texto = reply.replace(/\[[^\]]*\]/g, '').trim();   // sin la expresión ([feliz]…), que es para Simi
+    show(texto, Math.max(then ? 9000 : 4500, texto.length * 75));   // las respuestas de datos son largas: que alcance a leerse
     sayWithClip(mic.host.simi, clip, reply, () => { mic.host.simi?.expr?.('neutro'); then?.(); });
   };
   /** text: lo dictado o sus interpretaciones (la más probable primero; ver mapCommand). */
@@ -517,6 +532,10 @@ export function attachMapMic(host) {
     show('«' + alts[0] + '»');
     let res = null;
     try { res = await mapCommand(alts, { closeMap: mic.host.closeMap }); } catch (e) { console.warn('[simi-nlu]', e); }
+    // no es una orden del mapa: ¿una consulta de venta que el atajo contesta sin el LLM? (voice-datos.js)
+    if (!res) {
+      try { res = await (await import('./voice-datos.js')).datosCommand(alts, understand); } catch (e) { console.warn('[simi-datos]', e); }
+    }
     setState('');
     // si Simi preguntó cuál ("¿de qué estado?"), vuelve a escuchar al terminar de decirlo
     const reescucha = res?.pregunta && LISTEN_AFTER_QUESTION ? () => { if (!mic.rec) listen(); } : null;

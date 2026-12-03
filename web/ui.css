@@ -300,6 +300,22 @@ html[data-hover] .ent-x:hover, html[data-hover] .ent-close:hover { background:co
 .ent-crumbs button { min-height:28px; padding:2px 6px; border:0; border-radius:8px; background:none; color:var(--ink-soft-2); font:inherit; cursor:pointer; text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--card-accent) 35%, transparent); text-underline-offset:3px; }
 html[data-hover] .ent-crumbs button:hover, .ent-crumbs button:focus-visible { background:color-mix(in srgb, var(--card-accent) 14%, transparent); color:var(--ink); text-decoration-color:currentColor; }
 .ent-crumbs i { font-style:normal; opacity:.6; }
+/* la misma ruta arriba a la izquierda, sobre el mapa (map-entidades.js): País › Estado y, debajo, el tipo y el nombre del lugar */
+#globe .map-ruta { position:absolute; top:max(16px, env(safe-area-inset-top)); left:max(16px, env(safe-area-inset-left)); z-index:4; zoom:var(--mz);
+  max-width:min(340px, calc(100vw - 32px)); padding:8px 14px 10px; border-radius:16px; color:var(--ink);
+  background:linear-gradient(155deg, color-mix(in srgb, var(--card-hi) 70%, transparent), color-mix(in srgb, var(--card-lo) 82%, transparent));
+  border:1px solid color-mix(in srgb, var(--card-accent) 22%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  animation:mapRutaIn .35s cubic-bezier(.2,.8,.2,1); }
+#globe .map-ruta[hidden], #globe.exe-on .map-ruta { display:none; }
+#globe .map-ruta .ent-crumbs { margin:0 0 2px -6px; }
+.map-ruta-kicker { display:block; font-size:.72rem; color:var(--card-muted); }
+.map-ruta-kicker:empty { display:none; }
+.map-ruta-title { display:block; font-size:1.35rem; line-height:1.15; font-weight:800; letter-spacing:.02em; text-transform:uppercase; overflow-wrap:anywhere; }
+@keyframes mapRutaIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
+/* en celular la ficha cubre casi toda la pantalla y ya trae su ruta: la flotante solo se ve con la ficha oculta */
+@media (max-width:760px) { #globe .map-ruta { top:calc(max(12px, env(safe-area-inset-top)) + 72px); padding:6px 12px 8px; } .map-ruta-title { font-size:1.1rem; }
+  #globe:not(.card-hidden) .map-ruta { display:none; } }
+@media (prefers-reduced-motion:reduce) { #globe .map-ruta { animation:none; } }
 .ent-rows { margin-top:12px; transition:opacity .22s ease; }
 .ent-rows p { display:flex; justify-content:space-between; gap:12px; margin:0; padding:6px 0; border-top:1px solid color-mix(in srgb, var(--card-accent) 12%, transparent); font-size:.8rem; }
 .ent-rows b:last-child { font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }

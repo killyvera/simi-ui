@@ -69,8 +69,9 @@ export const INTENTS = {
   ],
   // lo que no es un comando del mapa: sigue al chat como siempre
   None: [
-    'qué hora es', 'cómo estás', 'hola simi', 'cuéntame un chiste', 'cuánto vendimos este mes', 'gracias', 'cuál es el cumplimiento',
-    'qué es el kpi de ticket promedio', 'quién eres', 'dame un resumen', 'cómo va la meta', 'qué estrategias recomiendas',
+    // las consultas de datos (venta, cuota, top…) tienen sus propias intenciones datos.*: voice-nlu-datos.js
+    'qué hora es', 'cómo estás', 'hola simi', 'cuéntame un chiste', 'gracias',
+    'qué es el kpi de ticket promedio', 'quién eres', 'dame un resumen', 'qué estrategias recomiendas',
     'explícame el reporte', 'buenos días',
   ],
 };
