@@ -12,7 +12,8 @@
 //                                "santiago" en México es Santiago Ixcuintla, no la Región Metropolitana)
 //        lo demás              → los nombres del buscador del mapa (map-buscador.js catalogo), SOLO en el país activo,
 //                                calificados por parecido escrito y por sonido (voice-fuzzy.js): se arma un top de
-//                                candidatos y gana el mejor ("razón social si amo" → FARMACIAS SIHAMO)
+//                                candidatos y gana el mejor ("razón social si amo" → FARMACIAS SIHAMO). Con el país dicho junto
+//                                al nombre ("san felipe 2 chile"), el nombre se busca en ese país, sin pasar a otros
 //      y se ejecuta con las mismas acciones que el buscador (stage.js mapControl), con su vuelo suave.
 //   4. Simi responde con frases armadas de trozos pregrabados ("Te muestro" + "el estado de" + "Morelos", voice-clips.js).
 // Prueba en la consola: simiNlu('muéstrame jalisco') → lo que entendió, sin mover el mapa; con el mapa abierto,
@@ -34,9 +35,117 @@ import {
 const nlpModule = (name) => import(`https://cdn.jsdelivr.net/npm/@nlpjs/${name}@${NLP_VERSION}/+esm`);
 const PREENTRENADO = true;   // false: entrena siempre en el navegador, como antes
 const MIN_SCORE = 0.6;   // por debajo, no es una orden del mapa
+// controles del mapa: si NLP.js los dice pero lo dicho es el nombre exacto de un lugar o una unidad, gana el nombre ("general
+// escobedo 41", "centro", "ixtapan de la sal")
+const CONTROL_MAPA = new Set(['mapa.pais', 'mapa.cerrar', 'mapa.encuadrar', 'mapa.abrir', 'mapa.acercar', 'mapa.alejar']);
+// la palabra sin la que no se pidió el control: "sal" es parte de "ixtapan de la sal"; "centro" no es "centra"
+const PALABRA_CONTROL = {
+  'mapa.cerrar': /\b(mapa|globo|cierr\w*|esconde|oculta|quita|inicio)\b/,
+  'mapa.encuadrar': /\b(centra|centrar|centrame|centrarme|recentra|recentrar|encuadra|encuadrar|reencuadra|acomoda|ajusta)\b/,
+  // "quita la búsqueda", "cierra el buscador": sin esa palabra ("los mochis 25 sin") no se pidió; es un nombre
+  'mapa.cerrar_buscador': /\b(busqueda|buscador|filtros?)\b/,
+};
+const LUGAR_O_UNIDAD = new Set(['UNIDADES', 'ESTADOS', 'MUNICIPIOS', 'CIUDADES']);
+// lo dicho con "unidad" (o sucursal, farmacia) es una unidad; con "municipio", "ciudad", "estado" o "alcaldía", un lugar
+const PALABRA_UNIDAD = /\b(unidad|unidades|sucursal|farmacia|drogueria)\b/;
+const PALABRA_LUGAR = /\b(municipio|alcaldia|ciudad|estado|entidad)\b/;
+// las unidades llevan su abreviatura de estado al final ("CELAYA 43, GTO", "ACACOYAGUA, CHS"): "celaya 43 gto" es esa unidad
+/** "75520-CELAYA 43, GTO " → { base: 'celaya 43', suf: 'gto' } (normalizados); sin coma, suf ''. */
+function partesUnidad(name) {
+  const m = /^(?:[^-]*-)?(.*),([^,]*)$/.exec(String(name ?? ''));
+  return m ? { base: norm(m[1]), suf: norm(m[2]) } : { base: norm(String(name ?? '')), suf: '' };
+}
+let indiceP = null;
+/** Las unidades por "nombre|abreviatura" ('celaya 43|gto') y las abreviaturas que usan (de 2 a 4 letras). */
+function indiceUnidades() {
+  if (indiceP?.porBaseSuf.size) return indiceP;
+  const porBaseSuf = new Map(), abrev = new Set();
+  for (const u of unidadesDeGlobo()) {
+    const { base, suf } = partesUnidad(u.properties?.name);
+    if (!suf) continue;
+    const k = `${base}|${suf}`;
+    if (!porBaseSuf.has(k)) porBaseSuf.set(k, []);
+    porBaseSuf.get(k).push(u);
+    if (/^[a-z]{2,4}$/.test(suf)) abrev.add(suf);
+  }
+  indiceP = { porBaseSuf, abrev };
+  return indiceP;
+}
+/** La unidad llamada `texto` con esa abreviatura al final, en el país `iso` ('' = cualquiera); null si no hay. */
+function unidadPorSufijo(texto, abr, iso) {
+  const u = (indiceUnidades().porBaseSuf.get(`${norm(texto)}|${norm(abr)}`) || []).find((x) => !iso || x.properties.pais === iso);
+  if (!u) return null;
+  const p = u.properties;
+  return { section: 'UNIDADES', label: p.name, doc: { props: p, coords: u.geometry.coordinates, cve: p.cve }, field: 'unidad' };
+}
+/** Una unidad dicha con un sufijo de varias palabras: { texto: su nombre, abr: el sufijo } o null. Prueba cada corte del texto
+ *  ("san felipe de jesus 3 g a madero" → "san felipe de jesus 3" + "g a madero"). */
+function unidadConSufijo(ws) {
+  const { porBaseSuf } = indiceUnidades();
+  const w = norm(ws.join(' ')).split(' ').filter(Boolean);
+  for (let i = 0; i < w.length - 1; i++) {
+    for (let j = w.length - 1; j > i; j--) {
+      const texto = w.slice(i, j).join(' '), abr = w.slice(j).join(' ');
+      if (porBaseSuf.has(`${texto}|${abr}`)) return { texto, abr };
+    }
+  }
+  return null;
+}
+/** Si lo dicho entero es el nombre exacto de algo del léxico (una unidad, un lugar, un contacto…). */
+async function nombreEnLexico(texto) {
+  const lex = await lexico();
+  return (lex.exacto.get(consulta(texto).junto) || []).length > 0;
+}
+/** { intent, texto }: 'mapa.unidad' o 'mapa.mostrar' si una parte final de lo dicho es el nombre exacto de una unidad o de un lugar
+ *  (texto: ese nombre); si no, null. */
+async function nombreExacto(ws) {
+  const lex = await lexico();
+  for (let i = Math.max(0, ws.length - 6); i < ws.length; i++) {   // la frase más larga que sea un nombre: "muestra ixtapan de la sal" → "ixtapan de la sal"
+    const texto = ws.slice(i).join(' ');
+    const secs = (lex.exacto.get(consulta(texto).junto) || []).map((f) => f.row.section).filter((s) => LUGAR_O_UNIDAD.has(s));
+    if (secs.length) return { intent: secs.every((s) => s === 'UNIDADES') ? 'mapa.unidad' : 'mapa.mostrar', texto, unidad: secs.includes('UNIDADES') };
+  }
+  return null;
+}
 
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const FILLER_SET = new Set(FILLER.map(norm));
+// Palabras de consulta de datos ("venta", "cuota", "top", "diagnóstico"…). Dichas fuera del nombre, la frase es una pregunta de datos y
+// el nombre no manda (ver understand). Sin lugares, unidades ni verbos del mapa: ni "general" ni "real" ni "ver", y "va" solo en
+// "cómo va" / "qué tal va" (DATOS_CONSULTA_FRASE): "va a chiapas" es ir.
+const DATOS_CONSULTA = new Set(`venta ventas vende vendio vendimos venden vendido vendidos vender vendieron llevamos facturo facturacion
+  proyeccion proyectada proyectado estimada cuanto cuanta cuantos cuantas crecimiento crecimos crecio crecen crecemos creciendo
+  incremento rentabilidad rentable rentables margen ganancia ganancias utilidad diagnostico diagnosticos promedio meta metas cuota
+  cuotas cumplimiento cumplio cumplieron cumplido alcanzada alcanzadas alcanzamos alcanzo nivel falta top ranking mejores mayor primeros
+  desglosa desglosalo resumen reporte tendencia comparativo compara comparalo comparala comparado comparar comparacion versus vs contra
+  diferencia variacion ayer hoy semana dia dias diaria diarias pasado anterior periodo actual ultimos mes ano anio anual activas activo
+  activos activa clientes cliente consultas casos ticket tickets piezas pieza producto productos linea familia franquicias precio pesos
+  dolares codigo existencias inventario paracetamol amoxicilina ibuprofeno losartan faringitis covid diarrea`.split(/\s+/).filter(Boolean));
+const DATOS_CONSULTA_FRASE = /\b(como|tal) va\b/;
+// palabras de conexión que sobran al quitar el país de un nombre: "san felipe 2 de chile" → "san felipe 2"
+const CONECTORES = new Set(['de', 'del', 'en', 'a', 'al', 'la', 'el', 'y', 'los', 'las']);
+function sinConectores(ws) {
+  let i = 0, j = ws.length;
+  while (i < j && CONECTORES.has(ws[i])) i++;
+  while (j > i && CONECTORES.has(ws[j - 1])) j--;
+  return ws.slice(i, j);
+}
+/** El nombre dicho en las palabras `ws` (con su abreviatura de estado, si la trae): { nombre, abrev }. Ver understand. */
+async function nombreDicho(ws, dictado) {
+  let nombre = null, abrev = '';
+  const con = unidadConSufijo(ws);
+  if (con && (!PALABRA_LUGAR.test(dictado) || PALABRA_LUGAR.test(con.texto))) { nombre = { intent: 'mapa.unidad', texto: con.texto, unidad: true }; abrev = con.abr; }
+  // si no, lo dicho como nombre exacto de un lugar o una unidad (la frase más larga que sea un nombre)
+  nombre ||= await nombreExacto(ws);
+  // sin la abreviatura de estado del final, si la trae: "celaya 43 gto" es la unidad "celaya 43" (se llama "CELAYA 43, GTO");
+  // con un tipo de lugar dicho ("el municipio de general enrique estrada zac") la abreviatura solo se quita; si esa palabra es parte
+  // del nombre de la unidad ("ciudad del maiz 1 slp", "heroica ciudad de tlaxiaco 2 oax") la abreviatura cuenta
+  if (!nombre && ws.length > 1 && indiceUnidades().abrev.has(ws[ws.length - 1])) {
+    nombre = await nombreExacto(ws.slice(0, -1));
+    if (nombre && (!PALABRA_LUGAR.test(dictado) || PALABRA_LUGAR.test(nombre.texto))) abrev = ws[ws.length - 1];
+  }
+  return { nombre, abrev };
+}
 
 let modelP = null;
 /** Carga NLP.js y entrena (una vez; las siguientes llamadas reutilizan el modelo). */
@@ -123,7 +232,10 @@ export async function understand(text) {
   const dictado = normalizarDictado(clean);
   const res = await nlp.process('es', clean);
   const { entities = [] } = await nlp.extractEntities('es', clean);
-  const found = pruneOverlaps(entities.filter((e) => (e.entity === 'estado' || e.entity === 'pais') && e.accuracy >= 0.8));
+  // con "ciudad", "municipio", "alcaldía" o "estado" dichos, un estado solo cuenta si el nombre es exacto: "la ciudad de mérida"
+  // no es "la ciudad de méxico" (el NER lo daba con 0,81)
+  const geo = /\b(ciudad|municipio|alcaldia|estado|entidad)\b/.test(dictado);
+  const found = pruneOverlaps(entities.filter((e) => (e.entity === 'estado' || e.entity === 'pais') && (e.accuracy >= 0.95 || (e.accuracy >= 0.8 && !geo))));
   const eEstado = found.find((e) => e.entity === 'estado');
   const ePais = found.find((e) => e.entity === 'pais');
   let intent = res.score >= MIN_SCORE ? res.intent : 'None';
@@ -137,10 +249,56 @@ export async function understand(text) {
   const ws = dictado.split(' ').filter(Boolean);
   let i0 = 0;
   while (i0 < ws.length && FILLER_SET.has(ws[i0]) && ws[i0] !== 'ciudad') i0++;
-  const slotLargo = ws.slice(i0).join(' ');
+  let slotLargo = ws.slice(i0).join(' ');
+  // un control del mapa sin su palabra no se pidió. Y un nombre exacto del mapa dicho sin verbo, o con una intención dudosa, es ese
+  // lugar o esa unidad y no "ninguno" ni un dato ("apodaca 56", "chihuahua 83", "acatlán de juárez"). Un datos.* confiable (≥ 0,9) no se toca.
+  if (PALABRA_CONTROL[intent] && !PALABRA_CONTROL[intent].test(dictado)) intent = 'None';
+  // una unidad dicha con su sufijo al final ("celaya 43 gto", "san felipe de jesus 3 g a madero", "estado de mexico nezahualcoyotl"),
+  // antes que un nombre más corto que cabe en ella ("madero", "ayutla 2"); con un tipo de lugar dicho, solo si esa palabra es su nombre
+  // (nombreDicho). Si no hay nombre y se nombró un país, se busca sin él: "san felipe 2 chile" es "san felipe 2", y el país va en pais
+  let { nombre, abrev } = await nombreDicho(ws, dictado);
+  // sin el país, tal cual ("la serena": el artículo es del nombre); y si no, sin las palabras de conexión que sobran ("san felipe 2 de chile")
+  const sinPaisTal = ePais ? ws.filter((w) => !norm(ePais.utteranceText || ePais.sourceText || '').split(' ').includes(w)) : [];
+  const sinPais = sinConectores(sinPaisTal);
+  if (!nombre && sinPaisTal.length && sinPaisTal.length < ws.length) ({ nombre, abrev } = await nombreDicho(sinPaisTal, dictado));
+  if (!nombre && sinPais.length && sinPais.length < sinPaisTal.length) ({ nombre, abrev } = await nombreDicho(sinPais, dictado));
+  // una unidad: su nombre, o su nombre con la abreviatura que lleva ("acacoyagua chs", aunque también haya un municipio así)
+  const lugarDicho = PALABRA_LUGAR.test(dictado);
+  // con un tipo de lugar dicho, es unidad solo si esa palabra es parte de su nombre y el nombre lleva número o sufijo ("ciudad del
+  // maiz 1" sí; "ciudad insurgentes", que es una ciudad, no)
+  const lugarEnNombre = !!nombre && PALABRA_LUGAR.test(nombre.texto) && (/\b\d+\b/.test(nombre.texto) || !!abrev);
+  const esUnidad = !!nombre && (PALABRA_UNIDAD.test(dictado) ? nombre.unidad : (!lugarDicho || lugarEnNombre) && (nombre.intent === 'mapa.unidad' || (!!abrev && !!unidadPorSufijo(nombre.texto, abrev, ''))));
+  // y todo lo dicho es ese nombre, sin verbo ni otra palabra: NLP.js a veces lo toma por un dato ("atoyac de alvarez 4")
+  // y todo lo dicho es ese nombre, con palabras de relleno antes ("la unidad estado de mexico", "muéstrame atoyac de alvarez 4")
+  const cola = nombre ? (nombre.texto + (abrev ? ' ' + abrev : '')).split(' ') : [];
+  const soloNombre = cola.length > 0 && cola.length <= ws.length && ws.slice(-cola.length).join(' ') === cola.join(' ') && ws.slice(0, ws.length - cola.length).every((w) => FILLER_SET.has(w) || w === clave);
+  // una orden de mostrar: "muéstrame el municipio de X" no es un dato aunque NLP.js lo crea así
+  const orden = /^(muestra|muestrame|ensena|ensename|lleva|llevame|ve|vete|vamos|ubica|busca|pon|ponme)\b/.test(dictado);
+  // el nombre dicho entero (o con su abreviatura) se busca primero, exacto, al resolver; un tramo final no basta ("… g a madero")
+  // el nombre dicho entero (o con su abreviatura) se busca primero, exacto, al resolver; un tramo final no basta ("… g a madero").
+  // Una unidad dicha al final con otras palabras delante ("cuánto vendió temuco 7") también, salvo que lo dicho entero ya sea un
+  // nombre ("san pedro y san pablo ayutla 2", más de seis palabras: no lo recorta "ayutla 2")
+  if (nombre && (soloNombre || abrev)) slotLargo = nombre.texto;
+  else if (nombre?.unidad && !lugarDicho && /[a-z]/.test(nombre.texto) && !(await nombreEnLexico(slotLargo))) slotLargo = nombre.texto;
+  // una pregunta de datos con el nombre de un lugar o una unidad ("cuota de antioquia", "diagnóstico de merida 100"): si trae una
+  // palabra de consulta fuera del nombre, no es una orden del mapa, aunque el nombre exista y NLP.js dude. Una frase que nombra el
+  // mapa ("abre el mapa de ventas") es del mapa aunque traiga esa palabra
+  const nombreTok = new Set(nombre ? norm(nombre.texto + ' ' + abrev).split(' ') : []);
+  const datoEnTexto = !/\bmapa\b/.test(dictado) && (DATOS_CONSULTA_FRASE.test(dictado) || ws.some((w) => DATOS_CONSULTA.has(w) && !nombreTok.has(w)));
+  const datoDudoso = intent.startsWith('datos.') && !datoEnTexto && (res.score < 0.9 || (soloNombre && (esUnidad || orden)));
+  // una unidad con nombre de lugar manda sobre un "mostrar" genérico ("muéstrame acula ver" → ACULA, VER)
+  if (nombre && !datoEnTexto && (intent === 'None' || datoDudoso || CONTROL_MAPA.has(intent) || (esUnidad && intent === 'mapa.mostrar'))) intent = esUnidad ? 'mapa.unidad' : nombre.intent === 'mapa.unidad' ? 'mapa.mostrar' : nombre.intent;
+  // lo que NLP.js toma por un mapa con poca seguridad, con una palabra de datos ("cuánto facturó la farmacia merida 100", 0,83), es
+  // una pregunta de datos: no se contesta en el mapa (el atajo de datos o el chat la responden)
+  if (datoEnTexto && intent.startsWith('mapa.') && res.score < 0.9) intent = 'None';
+  // un país dicho solo ("chile", "méxico"): NLP.js lo toma por un dato o por nada; el país es la orden
+  if (ePais && !sinEntidad(slot, ePais).trim() && (intent === 'None' || datoDudoso)) intent = 'mapa.mostrar';
   // "muéstrame jalisco" con poca confianza: un lugar o una unidad tras un verbo de mostrar sigue siendo una orden
-  if (intent === 'None' && (eEstado || ePais || clave) && /\b(muestra|ensena|lleva|ve|vamos|ver|abre|busca|pon|ubica|donde)/.test(dictado)) intent = 'mapa.mostrar';
-  intent = hintIntent(dictado, intent);
+  if (intent === 'None' && !datoEnTexto && (eEstado || ePais || clave) && /\b(muestra|ensena|lleva|ve|vamos|ver|abre|busca|pon|ubica|donde)/.test(dictado)) intent = 'mapa.mostrar';
+  // y una orden que empieza con verbo de mostrar y trae un nombre que el modelo no conoce ("muéstrame playa del carmen")
+  if (intent === 'None' && !datoEnTexto && slot && /^(muestra|muestrame|ensena|ensename|lleva|llevame|ve|vete|vamos|ubica|busca|pon|ponme)\b/.test(dictado)) intent = 'mapa.mostrar';
+  // (las pistas de palabra clave —cerrar buscador, razón social, contacto, unidad— tampoco mandan sobre una pregunta de datos)
+  intent = datoEnTexto ? intent : hintIntent(dictado, intent);
   // NLP.js clasifica por verbos; con pocas palabras se confunde ("muéstrame la 473" ≈ "muéstrame el mapa"). Lo que se nombró
   // manda: una clave es una unidad; un estado o país nombrado no es "abrir el mapa" ni "volver al país"
   if (clave && ['mapa.mostrar', 'mapa.abrir', 'mapa.pais'].includes(intent)) intent = 'mapa.unidad';
@@ -149,7 +307,9 @@ export async function understand(text) {
   return {
     text: clean, dictado, intent, score: +res.score.toFixed(3),
     estado: eEstado?.option || '', estadoIso: eEstado ? estados.get(eEstado.option) : '', pais: ePais?.option || '',
-    clave, claveSuelta: clave ? '' : k, slot, slotLargo, resto,
+    clave, claveSuelta: clave ? '' : k, slot, slotLargo, abrev, resto,
+    // lo dicho sin el país nombrado ("san felipe 2 chile" → "san felipe 2"); sin país, lo mismo que slot y slotLargo
+    slotSinPais: ePais ? sinEntidad(slot, ePais) : slot, slotLargoSinPais: ePais ? sinEntidad(slotLargo, ePais) : slotLargo,
     // consultas de datos (voice-nlu-datos.js): { negocio, desglose, periodo, canal, medida } con lo que se nombró
     datos: intent.startsWith('datos.') ? piezasDatos(entities) : null,
   };
@@ -163,6 +323,20 @@ const SECTION_FOR = {
   // un lugar: primero lo que se navega (municipio), luego ciudad, unidad y los filtros
   'mapa.mostrar': ['ESTADOS', 'MUNICIPIOS', 'CIUDADES', 'UNIDADES', 'CONTACTOS', 'RAZON SOCIAL', 'DIRECCIONES'],
 };
+
+const LUGARES = ['ESTADOS', 'MUNICIPIOS', 'CIUDADES'];
+/**
+ * Dónde buscar un "mostrar", según lo dicho (dictado normalizado). Un nombre con número es una unidad ("insurgentes 1",
+ * "ciudad obregón 5"): unidades primero. "ciudad", "municipio", "alcaldía" o "estado" dichos: solo lugares de ese tipo, aunque el
+ * nombre también sea de una unidad. Sin nada de eso: todo, en el orden de siempre.
+ */
+function seccionesDeLugar(dictado) {
+  const d = dictado.trim();
+  if (/\b\d+\b/.test(d)) return ['UNIDADES', ...SECTION_FOR['mapa.mostrar'].filter((s) => s !== 'UNIDADES')];
+  const tipo = /\b(municipio|alcaldia)\b/.test(d) ? 'MUNICIPIOS' : /\bciudad\b/.test(d) ? 'CIUDADES' : /\b(estado|entidad)\b/.test(d) ? 'ESTADOS' : '';
+  if (tipo) return [tipo, ...LUGARES.filter((s) => s !== tipo)];
+  return SECTION_FOR['mapa.mostrar'];
+}
 
 /** Qué tan bien coincide una etiqueta con lo dicho (0 = nada). */
 function matchScore(label, q) {
@@ -190,7 +364,7 @@ function paisDeFila(title, doc) {
 // lo aproximado empataba en 1 y ganaba el nombre más corto, por eso "shiamo" no llegaba a SIHAMO.
 const BUSQUEDA_FONETICA = true;
 const MIN_SIM = 0.72;          // parecido mínimo (0..1) para aceptar un candidato cuando se busca en varias secciones
-const MIN_SIM_SECCION = 0.62;  // … cuando se pidió una sección concreta ("razón social …", "contacto …", "unidad …")
+const MIN_SIM_SECCION = 0.7;   // … cuando se pidió una sección concreta ("razón social …", "contacto …", "unidad …"); 0,62 aceptaba "zorro 7" = TORRE 7
 const EMPATE = 0.02;           // candidatos de la misma sección a menos de esto del mejor: se pregunta cuál
 const TOP = 5;
 
@@ -209,18 +383,23 @@ export function lexico() {
  * La fila trae sim (0..1), score (= sim × 4, la escala de antes), como (exacto | sonido | parecido), top (los mejores
  * candidatos, para la consola) y, si varios de la misma sección empatan, opciones: todas las filas empatadas (Benito Juárez
  * está en 7 estados). Con un estado abierto en el mapa (ent) gana el de ese estado sin preguntar.
+ * sinOtros: el país se dijo junto al nombre ("san felipe 2 chile"): no se busca en otros países aunque el activo no tenga nada.
  */
-async function resolve(slot, sections, iso, ent = '', largo = '') {
+async function resolve(slot, sections, iso, ent = '', largo = '', { sinOtros = false } = {}) {
   if (!BUSQUEDA_FONETICA) return resolveFuse(slot, sections, iso);
   if (!slot || slot.length < 2) return null;
   const lex = await lexico();
   const q = consulta(slot);
   let cands = buscarCands(lex, q, slot, sections, iso, largo);
   const minSim = sections.length === 1 ? MIN_SIM_SECCION : MIN_SIM;
-  // nada en el país activo: se busca en los demás ("razón social líderes" estando en Chile → México); pick cambia de país
-  if (OTROS_PAISES && iso && !(cands[0]?.sim >= minSim)) {
-    const fuera = buscarCands(lex, q, slot, sections, '', largo);
-    if (fuera[0]?.sim >= minSim) cands = fuera;
+  // nada en el país activo: se busca en los demás ("razón social líderes" estando en Chile → México); pick cambia de país.
+  // Y un parecido de este país no gana a un nombre exacto de otro ("armenia" dicho en México es la ciudad de Colombia, no ARMERIA)
+  if (OTROS_PAISES && iso && !sinOtros) {
+    const aqui = cands[0];
+    if (!(aqui?.sim >= minSim) || aqui.como === 'parecido') {
+      const fuera = buscarCands(lex, q, slot, sections, '', largo);
+      if (fuera[0]?.sim >= minSim && (!(aqui?.sim >= minSim) || fuera[0].como === 'exacto')) cands = fuera;
+    }
   }
   const best = cands[0];
   console.info(`[simi-nlu] candidatos para "${slot}" (${best?.como || 'nada'}):`, cands.slice(0, TOP).map((c) => `${c.f.row.section} ${c.f.row.label} ${paisDeFila(c.f.row.section, c.f.row.doc)} ${c.sim.toFixed(2)}`));
@@ -242,6 +421,19 @@ async function resolve(slot, sections, iso, ent = '', largo = '') {
 // false: como antes, la voz solo busca en el país activo
 const OTROS_PAISES = true;
 
+const numCache = new Map();
+/** Los números de un texto o de una fila, sin ceros a la izquierda y sin el código de la unidad ("F0268-TEMUCO 7" → "7"). */
+function numerosDe(texto) {
+  let n = numCache.get(texto);
+  if (n === undefined) {
+    n = norm(String(texto ?? '').replace(/^\s*[A-Za-z]{0,3}\d+\s*-\s*/, '')).split(' ')
+      .filter((w) => /^\d+$/.test(w)).map((w) => w.replace(/^0+(?=\d)/, '')).join(' ');
+    if (numCache.size > 50000) numCache.clear();
+    numCache.set(texto, n);
+  }
+  return n;
+}
+
 /** Candidatos ordenados (mejor primero) para lo dicho en las secciones dadas; iso '' = todos los países. */
 function buscarCands(lex, q, slot, sections, iso, largo) {
   const rankDe = (f) => {
@@ -250,8 +442,13 @@ function buscarCands(lex, q, slot, sections, iso, largo) {
     const p = paisDeFila(f.row.section, f.row.doc);
     return iso && p && p !== iso ? -1 : rank;   // solo el país pedido
   };
+  // si el nombre trae números, tienen que ser los dichos: "el oro 3" no es EL ORO 2 (el sonido y el parecido los dejaban pasar).
+  // Un lugar sin números no se descarta ("top 10 de cartagena" sigue siendo CARTAGENA; "el oro 3" → el municipio EL ORO), pero una
+  // unidad sin número no es la que se dijo con número ("el oro 3" no es EL ORO, DURANGO)
+  const numeros = numerosDe(q.texto);
+  const numerosOk = (f) => { if (!numeros) return true; const nf = numerosDe(f.row.label); return nf ? nf === numeros : f.row.section !== 'UNIDADES'; };
   let cands = [];
-  const de = (lista, sim, como) => { for (const f of lista || []) { const rank = rankDe(f); if (rank >= 0) cands.push({ f, rank, sim, como }); } };
+  const de = (lista, sim, como) => { for (const f of lista || []) { if (!numerosOk(f)) continue; const rank = rankDe(f); if (rank >= 0) cands.push({ f, rank, sim, como }); } };
   // el nombre completo como se dijo primero ("ciudad obregon"), luego sin palabras de relleno
   if (largo && largo !== slot) de(lex.exacto.get(consulta(largo).junto), 1, 'exacto');
   if (!cands.length) de(lex.exacto.get(q.junto), 1, 'exacto');
@@ -259,7 +456,7 @@ function buscarCands(lex, q, slot, sections, iso, largo) {
   if (!cands.length) {
     for (const f of lex.filas) {
       const rank = rankDe(f);
-      if (rank < 0) continue;
+      if (rank < 0 || !numerosOk(f)) continue;
       let sim = 0;
       for (const forma of f.formas) { const s = similitud(q, forma); if (s > sim) sim = s; }
       if (sim >= 0.5) cands.push({ f, rank, sim, como: 'parecido' });
@@ -337,6 +534,7 @@ export async function mapCommand(input, host = {}) {
   // ¿responde a la pregunta de antes?
   if (pendiente && Date.now() - pendiente.t < PENDIENTE_MS) {
     const row = respuestaAPendiente(alts);
+    if (row?.aclarar) return preguntar(row.aclarar);   // la respuesta no basta: se pregunta de nuevo, entre menos opciones
     if (row) { pendiente = null; return irA(row); }
   }
   let best = null;
@@ -366,8 +564,11 @@ export async function mapCommand(input, host = {}) {
     default: break;
   }
   if (!row) {
-    const dicho = u.clave ? 'la unidad ' + u.clave.toUpperCase() : (u.slot || u.text);
-    return R(`[pensativo] No encontré ${dicho} en ${PAISES_HABLADOS[iso] || 'el mapa'}. ¿Me lo dices de otra forma?`, { clip: 'no_encontre' });
+    const conPais = !!u.pais && u.slotSinPais !== u.slot;   // el país dicho junto al nombre: se buscó en ese país
+    // lo buscado sin ese país; si lo que queda es solo un número, el país era parte del nombre ("mexico 1")
+    const buscado = conPais && /[a-z]/.test(u.slotSinPais) ? u.slotSinPais : u.slot;
+    const dicho = u.clave ? 'la unidad ' + u.clave.toUpperCase() : buscado || u.text;
+    return R(`[pensativo] No encontré ${dicho} en ${PAISES_HABLADOS[isoDelNombre(u, iso)] || 'el mapa'}. ¿Me lo dices de otra forma?`, { clip: 'no_encontre' });
   }
   if (row.opciones) return preguntar(row.opciones);
   return irA(row);
@@ -385,12 +586,23 @@ async function irA(row) {
 const PENDIENTE_MS = 45000;   // la pregunta vale este tiempo
 let pendiente = null;         // { opciones: [fila], t }
 const PLURAL = { MUNICIPIOS: 'municipios', CIUDADES: 'ciudades', UNIDADES: 'unidades', CONTACTOS: 'contactos', 'RAZON SOCIAL': 'razones sociales', DIRECCIONES: 'direcciones', ESTADOS: 'estados' };
-/** Cómo se distingue una opción al decirla: el nombre y, si es municipio, su estado. */
-const textoOpcion = (r) => {
-  const n = r.section === 'UNIDADES' ? nombreUnidad(r.label, r.doc?.props?.cve) : nombreBonito(r.label).replace(/[.,\s]+$/, '');
+/** Cómo se distingue una opción al decirla: el nombre y, si es municipio, su estado. Una unidad lleva su estado ("San Felipe 2
+ *  (Baja California)") y, si las opciones son de varios países, el suyo ("San Felipe 2 (Valparaíso, Chile)"). conClave: además
+ *  su clave, para dos opciones que dirían lo mismo ("Colima 5 (Colima, clave 1450)"). */
+const textoOpcion = (r, variosPaises = false, conClave = false) => {
+  if (r.section === 'UNIDADES') {
+    const nombre = nombreUnidad(r.label, r.doc?.props?.cve);
+    const cve = r.doc?.props?.cve;
+    const lugar = [r.doc?.props?.estado ? entidadHablada(r.doc.props.estado).nombre : '', variosPaises ? PAISES_HABLADOS[r.doc?.props?.pais] || '' : '', conClave && cve ? `clave ${cve}` : '']
+      .filter(Boolean).join(', ');
+    // sin la abreviatura de estado del nombre, con o sin su código entre paréntesis ("…, BC", "…, Bc (Fp)")
+    return lugar ? `${nombre.replace(/,\s*[^,(]{2,4}(\s*\([^)]*\))?\s*$/, '')} (${lugar})` : nombre;
+  }
+  const n = nombreBonito(r.label).replace(/[.,\s]+$/, '');
   return r.section === 'MUNICIPIOS' && r.doc?.ent ? `${n}, ${entidadHablada(r.doc.ent).nombre}` : n;
 };
-const listaY = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' o ' + xs[xs.length - 1] : xs[0] || '');
+// con comas dentro de una opción ("Granjas México 1, Iztacalco (Ciudad de México)") las opciones se separan con punto y coma
+const listaY = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(xs.some((x) => x.includes(',')) ? '; ' : ', ') + ' o ' + xs[xs.length - 1] : xs[0] || '');
 
 /** Varias filas empatan: Simi pregunta y guarda las opciones para la siguiente frase. */
 function preguntar(opciones) {
@@ -403,29 +615,80 @@ function preguntar(opciones) {
     return R(`[pensativo] Hay ${opciones.length} municipios que se llaman ${nombreBonito(opciones[0].label)}. ¿De qué estado?${lista}`, { clip: 'de_que_estado', pregunta: true });
   }
   if (opciones.length <= 3) {
-    return R(`[pensativo] Encontré ${listaY(opciones.map(textoOpcion))}. ¿Cuál quieres?`, { clip: 'cual_quieres', pregunta: true });
+    const variosPaises = new Set(opciones.map((r) => paisDeFila(r.section, r.doc))).size > 1;
+    const textos = opciones.map((r) => textoOpcion(r, variosPaises));
+    // dos opciones que dirían lo mismo (la misma unidad en el mismo estado) se distinguen con su clave
+    const finales = textos.map((t, i) => (textos.some((x, j) => j !== i && norm(x) === norm(t)) ? textoOpcion(opciones[i], variosPaises, true) : t));
+    return R(`[pensativo] Encontré ${listaY(finales)}. ¿Cuál quieres?`, { clip: 'cual_quieres', pregunta: true });
   }
-  const pista = sec === 'CONTACTOS' ? ' por ejemplo el apellido' : sec === 'UNIDADES' ? ' por ejemplo el número o la colonia' : '';
-  return R(`[pensativo] Encontré ${opciones.length} ${PLURAL[sec] || 'resultados'} con ese nombre. Dime un poco más,${pista}.`, { clip: 'dime_mas', pregunta: true });
+  const pista = sec === 'CONTACTOS' ? ', por ejemplo el apellido' : sec === 'UNIDADES' ? ', por ejemplo el número o la colonia' : '';
+  return R(`[pensativo] Encontré ${opciones.length} ${PLURAL[sec] || 'resultados'} con ese nombre. Dime un poco más${pista}.`, { clip: 'dime_mas', pregunta: true });
 }
 
 const ORDINAL = [/\b(primer[oa]?|uno|una|1)\b/, /\b(segund[oa]|dos|2)\b/, /\b(tercer[oa]?|tres|3)\b/, /\b(cuart[oa]|cuatro|4)\b/];
-/** La opción que eligió la respuesta ("la segunda", "la de Quintana Roo", "Vallejo"), o null si no responde a la pregunta. */
+/** La abreviatura de estado que lleva el nombre de una unidad ("San Felipe 2, GTO" → "gto"), o ''. */
+const abreviaturaDe = (r) => norm(r.label?.match(/,\s*([^,]{2,4})\s*$/)?.[1] || '');
+/** Palabras que pueden ir junto a la respuesta sin cambiar la opción: "la segunda opción", "la segunda, por favor". */
+const RELLENO_RESPUESTA = new Set(['opcion', 'opciones', 'favor', 'porfa', 'porfavor']);
+/** Lo que una opción puede decir de sí misma al responder, además de su nombre: su abreviatura de estado, su estado y su país
+ *  ("gto", "guanajuato", "chile"). Sin su nombre: "san felipe" repetido no es una respuesta. */
+function pistasDe(r) {
+  const p = r.doc?.props || {};
+  const partes = [abreviaturaDe(r), p.estado, p.estado && entidadHablada(p.estado).nombre, r.doc?.ent, r.doc?.ent && entidadHablada(r.doc.ent).nombre, PAISES_HABLADOS[paisDeFila(r.section, r.doc)]];
+  return new Set(partes.filter(Boolean).flatMap((x) => norm(x).split(' ')));
+}
+/** Las palabras que dicen de sí todas las opciones (el país de un pendiente entre municipios de México): no separan a ninguna. */
+function pistasComunes(opciones) {
+  if (opciones.length < 2) return [];
+  const [primera, ...otras] = opciones.map((r) => pistasDe(r));
+  return [...primera].filter((w) => otras.every((p) => p.has(w)));
+}
+/** Si lo que queda de la respuesta (`resto`, sin el ordinal) no dice más que la opción `r`: nada, relleno o lo que solo ella dice de
+ *  sí. Las palabras `comunes` (ver pistasComunes) no cuentan: no separan la opción de las demás. */
+function restoDeRespuesta(resto, r, comunes = []) {
+  if (!resto) return true;
+  const pistas = pistasDe(r);
+  for (const w of comunes) pistas.delete(w);
+  return resto.split(' ').every((w) => RELLENO_RESPUESTA.has(w) || pistas.has(w));
+}
+/** La opción que eligió la respuesta ("la segunda", "la de Quintana Roo", "Vallejo"); { aclarar } si dice un número que no basta
+ *  para elegir ("el número 2" con dos ACAPULCO 2); o null si no responde a la pregunta. */
 function respuestaAPendiente(alts) {
   const { opciones } = pendiente;
   for (const t of alts) {
     const d = normalizarDictado(t);
-    if (/\bultim[oa]\b/.test(d)) return opciones[opciones.length - 1];
+    // "la última", o "la última de chile" si lo que sigue no dice otra opción
+    if (/\bultim[oa]\b/.test(d) && restoDeRespuesta(slotText(d.replace(/\bultim[oa]\b/, ' ')), opciones[opciones.length - 1])) return opciones[opciones.length - 1];
+    // "el número 2" es el número de la unidad ("ACAPULCO 2"), no la segunda opción: la que lo lleve, si hay una sola
+    if (/\bnumero\b/.test(d) && /\b\d+\b/.test(d)) {
+      const n = String(Number(d.match(/\b(\d+)\b/)[1]));
+      const conNumero = opciones.filter((r) => numerosDe(r.label) === n);
+      if (conNumero.length === 1) return conNumero[0];
+      // dos con ese número, o ninguna: no se elige en silencio (ni se toma como clave); se pregunta de nuevo
+      return { aclarar: conNumero.length > 1 ? conNumero : opciones };
+    }
     const k = ORDINAL.findIndex((re) => re.test(d));
-    if (k >= 0 && k < opciones.length && d.split(' ').length <= 4) return opciones[k];
+    // el ordinal solo, o con palabras que no cambian la opción ("la segunda opción", "la primera de chile"; "dos", "1 bc"). Un
+    // número dentro de un nombre no cuenta: "san felipe 2" no elige la segunda opción. Un número suelto es poca prueba: en "la unidad
+    // mexico 1" pregunta por otra unidad, no por la primera opción de un pendiente de México, así que lo que dicen todas no cuenta
+    const resto = k >= 0 ? slotText(d.replace(ORDINAL[k], ' ')) : '';
+    const numeroSuelto = k >= 0 && /\d/.test(d.match(ORDINAL[k])[0]);
+    if (k >= 0 && k < opciones.length && d.split(' ').length <= 4 && restoDeRespuesta(resto, opciones[k], numeroSuelto ? pistasComunes(opciones) : [])) return opciones[k];
+    // la clave de la unidad: "la clave 1450", "fc0392", "863"
+    const clave = partesClave(claveEnTexto(slotText(d)));
+    const porClave = clave ? opciones.filter((r) => { const p = partesClave(r.doc?.props?.cve || r.doc?.cve); return !!p && p.num === clave.num && p.letras === clave.letras; }) : [];
+    if (porClave.length === 1) return porClave[0];
     const slot = slotText(d);
     if (!slot) continue;
+    // un número que ninguna opción lleva no responde a la pregunta: "la unidad mexico 1" con dos La Paz es otra orden
+    if (!slot.split(' ').filter((w) => /^\d+$/.test(w)).every((w) => opciones.some((r) => numerosDe(r.label).split(' ').includes(String(Number(w)))))) continue;
     const q = consulta(slot);
     const sims = opciones.map((r) => {
-      const formas = [...formasHabladas(r.section, r.label, r.doc?.props?.cve || r.doc?.cve), textoOpcion(r)];
+      const formas = [...formasHabladas(r.section, r.label, r.doc?.props?.cve || r.doc?.cve), textoOpcion(r), textoOpcion(r, true), abreviaturaDe(r)];
       if (r.doc?.ent) formas.push(r.doc.ent, entidadHablada(r.doc.ent).nombre);
-      if (r.doc?.props?.estado) formas.push(r.doc.props.estado);
-      return Math.max(...formas.map((f) => similitud(q, f)));
+      if (r.doc?.props?.estado) formas.push(r.doc.props.estado, entidadHablada(r.doc.props.estado).nombre);
+      if (r.doc?.props?.pais) formas.push(PAISES_HABLADOS[r.doc.props.pais]);   // "la de Chile"
+      return Math.max(...formas.filter(Boolean).map((f) => similitud(q, f)));
     });
     const max = Math.max(...sims);
     const cuantos = sims.filter((s) => s >= max - 0.03).length;
@@ -435,30 +698,61 @@ function respuestaAPendiente(alts) {
 }
 
 /** Qué fila del mapa corresponde a lo entendido (ver el orden arriba). */
+/** El país en el que se busca el nombre: el que se dijo junto a él ("san felipe 2 chile"), o el activo. */
+const isoDelNombre = (u, iso) => (u.pais && u.slotSinPais !== u.slot ? u.pais : iso);
+
 async function elegir(u, iso) {
+  const isoNombre = isoDelNombre(u, iso);
+  // una unidad con esa abreviatura de estado: "acacoyagua chs" es ACACOYAGUA, CHS, no el municipio del mismo nombre
+  if (u.abrev && (u.intent === 'mapa.unidad' || u.intent === 'mapa.mostrar')) {
+    const porSufijo = unidadPorSufijo(u.slotLargo, u.abrev, isoNombre);
+    if (porSufijo) return { ...porSufijo, sim: 1 };
+  }
   if (u.clave && (u.intent === 'mapa.unidad' || u.intent === 'mapa.mostrar')) {
-    const byKey = unidadPorClave(u.clave, iso);
+    const byKey = unidadPorClave(u.clave, isoNombre);
     if (byKey) return { ...byKey, sim: 1 };
   }
   if (u.intent === 'mapa.mostrar' || u.intent === 'mapa.unidad') {
     // país nombrado y nada más ("muéstrame colombia"): ese país; el activo vuelve a su vista general
     if (u.pais && !u.estado && !u.resto) return { section: 'PAÍSES', label: u.pais, doc: { iso: u.pais }, field: 'pais', sim: 1 };
-    if (u.estado && u.intent === 'mapa.mostrar') {
+    // el estado dicho no manda si la orden trae número (una unidad: "chihuahua 83", "ensenada 39 bc") o si el tipo es municipio o
+    // ciudad ("el municipio de aguascalientes"); con "estado" o "entidad" dichos, sí
+    const conNumero = /\b\d+\b/.test(u.dictado);
+    const municipioOCiudad = /\b(municipio|alcaldia|ciudad)\b/.test(u.dictado) && !/\b(estado|entidad)\b/.test(u.dictado);
+    if (u.estado && u.intent === 'mapa.mostrar' && !conNumero && !municipioOCiudad && (!u.pais || u.pais === u.estadoIso)) {
       const estadoRow = { section: 'ESTADOS', label: u.estado, doc: { iso: u.estadoIso }, field: 'estado', sim: 1 };
-      if (u.estadoIso === iso) return estadoRow;
+      // con el país dicho ("valparaiso chile"), ese estado, no un municipio del país activo con el mismo nombre
+      if (u.estadoIso === iso || u.pais) return estadoRow;
       // estado de otro país: antes, ¿lo dicho existe en el país activo? ("santiago" en México)
-      const local = await resolve(u.slot, ['MUNICIPIOS', 'CIUDADES', 'ESTADOS'], iso, mapControl.focusEnt?.(), u.slotLargo);
+      // con "estado" dicho, solo otro estado de este país con ese nombre cuenta, no un municipio o una ciudad ("el estado de los lagos")
+      const local = await resolve(u.slot, /\b(estado|entidad)\b/.test(u.dictado) ? ['ESTADOS'] : ['MUNICIPIOS', 'CIUDADES', 'ESTADOS'], iso, mapControl.focusEnt?.(), u.slotLargo);
       return local && (local.sim ?? local.score / 4) >= 0.95 ? local : estadoRow;
     }
+    // "el estado de X" sin un estado de este país que se llame X: el estado de otro país antes que un municipio o una ciudad con
+    // ese nombre ("el estado de los lagos" es la región de Chile, no Lagos de Moreno)
+    if (u.intent === 'mapa.mostrar' && /\b(estado|entidad)\b/.test(u.dictado) && !conNumero) {
+      const deEstado = await resolve(u.slot, ['ESTADOS'], iso, '', u.slotLargo);
+      if (deEstado) return deEstado;
+    }
   }
-  let sections = SECTION_FOR[u.intent] || SECTION_FOR['mapa.mostrar'];
-  // "el municipio de…" / "la ciudad de…": esa sección primero
-  const first = /\bmunicipio\b/.test(u.dictado) ? 'MUNICIPIOS' : /\bciudad\b/.test(u.dictado) ? 'CIUDADES' : '';
-  if (first && u.intent === 'mapa.mostrar') sections = [first, ...sections.filter((s) => s !== first)];
-  const row = await resolve(u.slot, sections, iso, mapControl.focusEnt?.(), u.slotLargo);
-  // "la unidad mérida 81" no se encontró como nombre: el número como clave, por si acaso
-  if (!row && u.claveSuelta && (u.intent === 'mapa.unidad' || u.intent === 'mapa.mostrar')) {
-    const byKey = unidadPorClave(u.claveSuelta, iso);
+  const sections = u.intent === 'mapa.mostrar' ? seccionesDeLugar(u.dictado) : SECTION_FOR[u.intent] || SECTION_FOR['mapa.mostrar'];
+  let row;
+  if (u.pais && u.slotSinPais !== u.slot) {
+    // el país dicho junto al nombre: lo dicho entero si es un nombre exacto; o si el país es parte del nombre ("mexico 1" es
+    // AV. MEXICO 1: lo que queda sin el país es solo un número); o si no queda nada más ("razón social farmacias chile"). Si no,
+    // el nombre sin el país, en ese país y no en otros
+    const entero = await resolve(u.slot, sections, u.pais, mapControl.focusEnt?.(), '');
+    const palabraPais = norm(PAISES_HABLADOS[u.pais] || '');
+    const paisEnNombre = !!palabraPais && entero?.section === 'UNIDADES' && /^\d+$/.test(u.slotSinPais) && norm(entero.label).includes(palabraPais);
+    row = !u.slotSinPais || entero?.como === 'exacto' || paisEnNombre ? entero : await resolve(u.slotSinPais, sections, u.pais, '', u.slotLargoSinPais, { sinOtros: true });
+  } else {
+    row = await resolve(u.slot, sections, iso, mapControl.focusEnt?.(), u.slotLargo);
+  }
+  // "la unidad mérida 81" no se encontró como nombre: el número como clave, por si acaso. Pero "el oro 3" no es la unidad 03: sin
+  // una palabra de unidad, un nombre dicho no se descarta por un número
+  const hayNombre = u.dictado.split(' ').some((w) => !/\d/.test(w) && !FILLER_SET.has(w));
+  if (!row && u.claveSuelta && (u.intent === 'mapa.unidad' || u.intent === 'mapa.mostrar') && (PALABRA_UNIDAD.test(u.dictado) || !hayNombre)) {
+    const byKey = unidadPorClave(u.claveSuelta, isoNombre);
     if (byKey) return { ...byKey, sim: 0.8 };
   }
   return row;
@@ -610,3 +904,9 @@ export function listenMapCommand() { mic?.toggle(); }
 window.simiNlu = (t) => understand(t);
 // consola: el top de candidatos para un nombre, sin mover el mapa. simiTop('si amo', 'RAZON SOCIAL') · simiTop('coyoacan')
 window.simiTop = async (t, seccion) => (await resolve(slotText(normalizarDictado(t)), seccion ? [seccion] : SECTION_FOR['mapa.mostrar'], mapControl.focusIso()))?.top || [];
+// consola: adónde iría la orden, sin mover el mapa. simiDestino('muéstrame la ciudad de jalisco') → intención, sección y fila
+window.simiDestino = async (t) => {
+  const u = await understand(t);
+  const row = FILA_INTENTS.has(u.intent) ? await elegir(u, mapControl.focusIso()) : null;
+  return { intent: u.intent, estado: u.estado, pais: u.pais, clave: u.clave, slot: u.slot, seccion: row?.section ?? null, etiqueta: row?.label ?? null, sim: row ? +(row.sim ?? 0).toFixed(2) : null, empates: row?.opciones?.length ?? 0, opciones: (row?.opciones || []).map((o) => o.label) };
+};

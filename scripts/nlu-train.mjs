@@ -40,6 +40,6 @@ fs.writeFileSync(path.join(WEB, 'voice/nlu-model.json'), JSON.stringify(out));
 
 // prueba rápida del modelo recién guardado
 const check = async (t) => { const r = await nlp.process('es', t); return `${t} → ${r.intent} ${r.score.toFixed(2)}`; };
-for (const t of ['muéstrame jalisco', 'acércate', 'razón social sihamo', 'cierra el mapa', 'qué hora es']) console.log(' ', await check(t));
+for (const t of ['muéstrame jalisco', 'acércate', 'razón social sihamo', 'cierra el mapa', 'qué hora es', 'insurgentes 1', 'ciudad insurgentes', 'estado insurgentes']) console.log(' ', await check(t));
 const kb = (fs.statSync(path.join(WEB, 'voice/nlu-model.json')).size / 1024).toFixed(0);
 console.log(`modelo NLP.js ${T.NLP_VERSION} entrenado en ${(performance.now() - t0).toFixed(0)} ms → web/voice/nlu-model.json (${kb} KB, huella ${out.huella})`);

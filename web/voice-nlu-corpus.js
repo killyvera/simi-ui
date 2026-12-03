@@ -16,6 +16,9 @@ export const INTENTS = {
     'muéstrame la región de %lugar%', 'muéstrame la región del %lugar%', 've a la región de %lugar%', 'llévame a la región de %lugar%',
     'muéstrame el departamento de %lugar%', 've al departamento de %lugar%', 'llévame al departamento de %lugar%',
     'muéstrame el país %lugar%', 'cámbiate a %lugar%', 'cambia a %lugar%', 'pásate a %lugar%',
+    // el tipo de lugar dicho: "ciudad X" o "estado X" es un lugar aunque X también sea el nombre de una unidad
+    'ciudad %lugar%', 'la ciudad %lugar%', 'en la ciudad %lugar%', 'municipio %lugar%', 'el municipio %lugar%', 'alcaldía %lugar%',
+    'estado %lugar%', 'el estado %lugar%', 'en el estado %lugar%', 'entidad %lugar%', 'la entidad %lugar%',
   ],
   // una farmacia (unidad) por su clave o su nombre
   'mapa.unidad': [
@@ -23,6 +26,8 @@ export const INTENTS = {
     'muéstrame la farmacia %lugar%', 'abre la farmacia %lugar%', 'dónde está la farmacia %lugar%', 'llévame a la farmacia %lugar%',
     'muéstrame la sucursal %lugar%', 'abre la sucursal %lugar%', 've a la sucursal %lugar%', 'busca la sucursal %lugar%',
     'quiero ver la unidad %lugar%', 'la unidad número %lugar%', 'farmacia número %lugar%', 'sucursal %lugar%',
+    // un nombre con número y sin palabra de unidad: "insurgentes 1" es la unidad 1 de ese nombre
+    '%lugar% 1', '%lugar% 2', '%lugar% 3', '%lugar% 5', '%lugar% 7', '%lugar% 10', 'unidad %lugar%', 'farmacia %lugar%',
   ],
   // las unidades de una razón social, juntas
   'mapa.agrupar_razon': [
@@ -65,7 +70,7 @@ export const INTENTS = {
   ],
   'mapa.cerrar': [
     'cierra el mapa', 'quita el mapa', 'sal del mapa', 'cierra el globo', 'ya no quiero ver el mapa', 'esconde el mapa',
-    'regresa al inicio', 'oculta el mapa',
+    'regresa al inicio', 'oculta el mapa', 'cerrar el mapa', 'cerrar mapa', 'deja de mostrar el mapa', 'ya no muestres el mapa',
   ],
   // lo que no es un comando del mapa: sigue al chat como siempre
   None: [
