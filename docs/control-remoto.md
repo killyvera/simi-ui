@@ -51,7 +51,9 @@ El celular tiene tres pestañas: **Buscar**, **Control** (la que se abre al cone
 - **Alternativas de un solo toque:** las **flechas** del panel mueven la vista hacia donde apunta la flecha, y los botones **Acercar** y **Alejar** del panel hacen el zoom.
 - **Teclado** (con el panel enfocado): flechas para mover, **+** para acercar y **−** para alejar.
 - **Regresar** sube un nivel; **Inicio** vuelve al país; **Ver mapa** abre el mapa en la pantalla; **Ajustar vista** encuadra lo seleccionado.
-- **Con el mapa cerrado o sin conexión**, el panel muestra "El mapa no está abierto" con el botón **Ver mapa** y no envía nada: los gestos no se acumulan para ejecutarse después.
+- **Con el mapa cerrado**, el panel muestra "El mapa no está abierto" con el botón **Ver mapa**.
+- **Sin conexión**, el panel muestra el estado de la conexión ("Conectando…", "Reconectando…" o "Pantalla desconectada"), sin botón **Ver mapa**.
+- En ambos casos el panel no envía nada: los gestos no se acumulan para ejecutarse después.
 
 ### Pestaña Dashboards
 

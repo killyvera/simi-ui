@@ -51,7 +51,12 @@ const headings = { pair: () => $('pair-h'), ctl: () => controlTab, taken: () => 
 let current = '';
 function show(name) {
   for (const [k, el] of Object.entries(views)) el.hidden = k !== name;
-  if (name !== 'ctl') { $('pill').hidden = true; $('leave-x').hidden = true; }
+  if (name !== 'ctl') {
+    $('pill').hidden = true; $('leave-x').hidden = true;
+    // takenOver / unpaired con la confirmación abierta: se cierra sin 'ok' (no desconecta ni pisa el aviso de la vista nueva)
+    const dlg = $('leave-dlg');
+    if (dlg.open) dlg.close();
+  }
   else {
     if (current !== 'ctl') selectTab(controlTab, false);   // al conectar se abre Control
     renderPad();
@@ -215,8 +220,8 @@ const pointers = new Set();   // dedos que el reconocedor está siguiendo
 
 // 'ok' (se mandan gestos), 'closed' (mapa cerrado) o el texto de por qué no hay conexión
 function padState() {
-  if (client.status === 'connecting') return 'Conectando…';
-  if (client.status !== 'connected') return 'Reconectando…';
+  if (client.status === 'connecting' || client.status === 'unpaired') return 'Conectando…';   // 'unpaired' mientras empareja (?code=)
+  if (client.status !== 'connected') return 'Reconectando…';   // solo 'lost'
   if (!client.screenOnline) return 'Pantalla desconectada';
   return mapOpen === false ? 'closed' : 'ok';
 }
@@ -294,7 +299,11 @@ tp.addEventListener('keydown', (e) => {
   const action = panelKey(e.key);
   if (!action) return;
   e.preventDefault();
-  if (!e.repeat || action.startsWith('pan')) sendCmd('nav', 'nav', { action });
+  if (e.repeat) {
+    // mantener una flecha: solo se repite si el anterior ya recibió respuesta (no se encolan tras una consulta larga)
+    if (!action.startsWith('pan') || [...pending.values()].some((p) => p.kind === 'nav')) return;
+  }
+  sendCmd('nav', 'nav', { action });
 });
 
 // ---- emparejar ----

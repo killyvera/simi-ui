@@ -106,6 +106,7 @@ test('interfaz: panel táctil enfocable con nombre, botones de navegación y zoo
   // aviso del mapa cerrado (RF-214) y estado de los comandos en la pestaña Control
   assert.match(byId('ctl-status'), /aria-live="polite"/);
   assert.ok(byId('pad-off') && byId('pad-show'));
+  assert.match(byId('pad-off'), /role="status"/);   // el aviso se anuncia
 });
 
 test('interfaz: Dashboards con tarjetas Ventas y ExE (aria-pressed) y nada fuera de alcance (RF-215)', () => {

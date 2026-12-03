@@ -805,12 +805,13 @@ export const mapControl = {
   /** Vuelve al país enfocado desde cualquier nivel (como "País" en la ruta de la ficha). */
   home() {
     if (!mapInstance) return;
+    gesturePending = null;
     if (!unidadesGrupoFijo()) { grupoBounds = null; setUnidadesGrupo(null); }   // el filtro del buscador abierto se queda
     entCard?.hide();
     clearEntidadSelection(mapInstance);
     flyToCountry(mapInstance, FOCUS_COUNTRY);
   },
-  zoom(dir) { mapInstance?.[dir > 0 ? 'zoomIn' : 'zoomOut']({ duration: reducedMotion() ? 0 : 600 }, { simiUser: true }); },
+  zoom(dir) { gesturePending = null; mapInstance?.[dir > 0 ? 'zoomIn' : 'zoomOut']({ duration: reducedMotion() ? 0 : 600 }, { simiUser: true }); },
   /** Panel táctil, un solo movimiento: el contenido sigue al dedo (fx, fy: fracción del ancho del lienzo, ambos ejes por el ancho)
    *  y dz acerca (>0) o aleja alrededor del centro. Un único easeTo lleva desplazamiento y zoom; si llega otro mensaje con el
    *  anterior aún animándose, el delta se suma al destino pendiente (no a la cámara a medio camino), así no se pierde nada. */
@@ -834,6 +835,7 @@ export const mapControl = {
   /** Panel táctil: inercia al soltar el dedo; vx, vy en anchos de panel por segundo. Nada con movimiento reducido. */
   fling(vx, vy) {
     if (!mapInstance || reducedMotion()) return;
+    gesturePending = null;   // un gesto que llegue a los 60 ms parte de la cámara real, no de un destino viejo
     const w = mapInstance.getCanvas().clientWidth * 0.5;
     const k = FLING_MS / 3000;   // ease-out cúbico: arranca a 3·D/T, así la velocidad al soltar es continua
     mapInstance.panBy([-vx * k * w, -vy * k * w], { duration: FLING_MS, easing: easeOutCubic }, { simiUser: true });
@@ -846,6 +848,7 @@ export const mapControl = {
   },
   frame() {
     if (!mapInstance) return;
+    gesturePending = null;
     if (frameGrupo(mapInstance) || frameMunicipio(mapInstance) || frameEntidadSel(mapInstance)) return;
     mapInstance.stop();
     mapInstance.flyTo({ ...focusCamera(mapInstance), pitch: 0, bearing: 0, duration: reducedMotion() ? 0 : 1200, essential: true });

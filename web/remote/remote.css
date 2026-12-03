@@ -59,10 +59,12 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
 .tl:active { background:var(--surface-raised); }
 
 /* ---- panel táctil ---- */
-.pad { position:relative; height:clamp(260px, 46dvh, 420px); }
+.pad { position:relative; height:clamp(260px, 46vh, 420px); height:clamp(260px, 46dvh, 420px); }
 .pad-area, .tp, .pad-off { position:absolute; inset:0; border-radius:26px; }
 .tp { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:56px; text-align:center; cursor:grab;
   touch-action:none; overscroll-behavior:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  border:1.5px solid var(--accent);
+  background:var(--bg-center);
   border:1.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
   background:
     radial-gradient(circle, var(--line) 1px, transparent 1.6px) 0 0 / 18px 18px,
@@ -128,7 +130,7 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
 
 /* celular en horizontal: el panel cabe sin desplazar tanto la página */
 @media (orientation: landscape) and (max-height: 520px) {
-  .pad { height:clamp(200px, 62dvh, 340px); }
+  .pad { height:clamp(200px, 62vh, 340px); height:clamp(200px, 62dvh, 340px); }
   .tp-ic { width:44px; height:44px; }
   .tl { min-height:56px; }
 }
