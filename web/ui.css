@@ -212,13 +212,20 @@ html[data-hover] .cl-bands li:hover { background:color-mix(in srgb, var(--fill) 
   width:40px; height:40px; border-radius:50%; display:grid; place-items:center; cursor:pointer; color:var(--ink);
   background:color-mix(in srgb, var(--card-lo) 88%, transparent); border:1px solid color-mix(in srgb, var(--card-accent) 40%, transparent); }
 #globe:not(.card-hidden) .globe-x, #globe.exe-on .globe-x { display:none; }
-/* modo reposo (stage.js, botón de apagar del celular): fuera todo menos el mapa y la ficha del país; la ficha pierde sus botones.
+/* modo reposo (stage.js, botón de apagar del celular): fuera todo menos el mapa y la leyenda de % de cumplimiento (plegada por
+   stage.js, sin su botón); la ficha del país también se va. Un velo cae sobre el mapa como si anocheciera.
    Lo de fuera del globo (Simi, barras de chat y voz, panel; el QR/insignia .rb se queda: otro celular puede tomar el control) se oculta con la clase de <html>. Tocar la
    pantalla sale: el mapa no recibe el toque (el globo lo atrapa) */
-#globe.reposo > :not(#globeMap):not(.ent-card) { display:none !important; }
+#globe.reposo > :not(#globeMap):not(.cump-legend) { display:none !important; }
 #globe.reposo #globeMap, #globe.reposo .mapboxgl-control-container { pointer-events:none; }
-#globe.reposo .ent-card .ent-views, #globe.reposo .ent-card .ent-views3d, #globe.reposo .ent-card button, #globe.reposo .ent-card .ent-crumbs, #globe.reposo .ent-card .exe-diag, #globe.reposo .ent-card .exe-diag-pop { display:none !important; }
-#globe.reposo .ent-card.on { pointer-events:none; }
+#globe.reposo .cump-legend, #globe.reposo .cump-legend * { pointer-events:none !important; }
+#globe.reposo .cump-legend .cl-toggle { display:none !important; }
+/* noche: el velo oscurece el mapa (más en las orillas); la leyenda queda encima (z-index 3), legible. Entra y sale despacio */
+#globe::after { content:""; position:absolute; inset:0; z-index:2; pointer-events:none; opacity:0; transition:opacity 1.6s ease;
+  background:radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--map-space) 18%, transparent) 30%, color-mix(in srgb, var(--shade-k) 62%, transparent) 100%),
+    color-mix(in srgb, var(--map-space) 34%, transparent); }
+#globe.reposo::after { opacity:1; }
+@media (prefers-reduced-motion: reduce) { #globe::after { transition:none; } }
 html.simi-reposo canvas#stage, html.simi-reposo .chatBar, html.simi-reposo .chatChips, html.simi-reposo .voiceBar, html.simi-reposo #pane, html.simi-reposo .sum-icons3d { visibility:hidden !important; }
 /* control del mapa por voz (voice-nlu.js): micrófono abajo a la derecha, a la izquierda de Simi; lo oído y la respuesta en una
    burbuja sobre él. Solo existe dentro del globo y no en ExE */

@@ -864,7 +864,7 @@ export const mapControl = {
     // toggleExe no lanza (sin mapa sale callado; un fallo queda en un toast): se comprueba que la vista sí cambió
     if (mapControl.mode() !== kind) throw new Error(kind === 'exe' ? 'No se pudo cambiar a ExE.' : 'No se pudo volver a Ventas.');
   },
-  /** Modo reposo (el botón de apagar del celular): sin menús, solo la ficha del país, el globo lejano y girando. */
+  /** Modo reposo (el botón de apagar del celular): sin menús ni ficha; la leyenda de cumplimiento plegada, velo de noche y el globo lejano girando. */
   sleep: setReposo,
   isAsleep: () => asleep,
   /** Abre el buscador del mapa (el mismo de la lupa de la ficha); el resultado elegido muestra su ficha. */
@@ -1092,7 +1092,7 @@ async function toggleExe(tab) {
 }
 
 // ---- modo reposo (botón de apagar del celular): la pantalla grande queda como un protector. Fuera todos los menús y controles
-// (CSS: #globe.reposo y html.simi-reposo), solo la ficha del país; el globo se aleja hasta ocupar REPOSO_FILL del lado corto y
+// y la ficha (CSS: #globe.reposo y html.simi-reposo); solo la leyenda de % de cumplimiento, plegada, y un velo de noche. El globo se aleja hasta ocupar REPOSO_FILL del lado corto y
 // gira despacio. Tocar la pantalla (o apagar de nuevo desde el celular) lo restaura. En ExE el reposo se superpone: la ficha
 // de ExE se queda como está y al salir sigue en ExE. Los vuelos de aquí no llevan { simiUser } (no son gestos del usuario:
 // no sueltan estado ni municipio) y el giro es un jumpTo del centro, que no dispara 'zoom' ni 'drag'.
@@ -1133,11 +1133,25 @@ function onWakeTouch(e) {
   setReposo(false);
 }
 
+/** En reposo la leyenda de cumplimiento se pliega (título, franja de rangos y avance); al despertar vuelve como estaba. */
+function plegarLeyendas(on) {
+  for (const lg of globe?.querySelectorAll('.cump-legend') || []) {
+    if (on) {
+      if (!('reposoAbierta' in lg.dataset)) lg.dataset.reposoAbierta = lg.classList.contains('collapsed') ? '' : '1';
+      lg.classList.add('collapsed');
+    } else if ('reposoAbierta' in lg.dataset) {
+      if (lg.dataset.reposoAbierta) lg.classList.remove('collapsed');
+      delete lg.dataset.reposoAbierta;
+    }
+  }
+}
+
 /** Quita lo del reposo (clases, giro, escucha del toque) sin tocar la cámara. */
 function clearReposo() {
   asleep = false;
   sleepSeq++;
   stopSpin();
+  plegarLeyendas(false);
   globe?.classList.remove('reposo');
   document.documentElement.classList.remove('simi-reposo');
   if (wakeBound) { removeEventListener('pointerdown', onWakeTouch, true); wakeBound = false; }
@@ -1176,6 +1190,7 @@ async function setReposo(on) {
     revealEntidades(map);
     entCard?.reveal();
   }
+  plegarLeyendas(true);
   globe.classList.add('reposo');
   document.documentElement.classList.add('simi-reposo');
   addEventListener('pointerdown', onWakeTouch, true);
