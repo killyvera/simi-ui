@@ -235,3 +235,34 @@ test('disconnect: avisa al hub con el token, olvida la sesión y no vuelve a lat
   t.advance(5000);
   assert.equal(t.calls.filter((c) => c.url.endsWith('/api/remote/beat')).length, 0);
 });
+
+test('sendNow: hace POST a /api/remote/send, devuelve la promesa y no registra latencia', async () => {
+  const { client, calls, sources } = mk();
+  await client.pair('123456');
+  sources[0].open();
+  const p = client.sendNow('gesture', { dx: 0.1, dy: 0, scale: 1 });
+  assert.ok(p && typeof p.then === 'function');
+  await p;
+  const c = calls.filter((x) => x.url.endsWith('/api/remote/send')).pop();
+  assert.equal(c.body.token, 'T1');
+  assert.equal(c.body.msg.type, 'gesture');
+  assert.equal(c.body.msg.v, 1);
+  assert.deepEqual(c.body.msg.payload, { dx: 0.1, dy: 0, scale: 1 });
+  assert.ok(c.body.msg.id);
+  // un ack con ese id no fija latencia
+  sources[0].emit('ack', { ref: c.body.msg.id });
+  assert.equal(client.lastLatencyMs, null);
+});
+
+test('sendNow: sin sesión resuelve sin llamar a fetch; un 401 olvida la sesión; un error de red no rechaza', async () => {
+  const a = mk();
+  await a.client.sendNow('gesture', {});
+  assert.equal(a.calls.length, 0);
+  const b = mk({ sendResp: async () => ({ ok: false, status: 401, json: async () => ({}) }) });
+  await b.client.pair('123456');
+  await b.client.sendNow('fling', { vx: 1, vy: 0 });
+  assert.equal(b.client.status, 'unpaired');
+  const c = mk({ sendResp: async () => { throw new Error('red'); } });
+  await c.client.pair('123456');
+  await c.client.sendNow('fling', { vx: 1, vy: 0 });
+});

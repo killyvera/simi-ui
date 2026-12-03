@@ -156,6 +156,14 @@ export function createRemoteClient({
     return id;
   };
 
+  // Como send, pero devuelve la promesa del POST (siempre se resuelve, nunca rechaza) y no registra latencia.
+  // Lo usa el stream de gestos para saber cuándo mandar el siguiente.
+  client.sendNow = (type, payload = {}) => {
+    if (!session) return Promise.resolve();
+    const id = prefix + (++counter);
+    return post({ v: 1, type, id, ts: now(), payload });
+  };
+
   client.on = (type, fn) => {
     if (!handlers.has(type)) handlers.set(type, new Set());
     handlers.get(type).add(fn);
