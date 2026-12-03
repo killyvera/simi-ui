@@ -12,9 +12,8 @@ import { lensMapData } from '../lens-map.js';
 const NS = 'http://www.w3.org/2000/svg';
 /** Componentes de vidrio (los de dentro de una tarjeta no llevan otro vidrio). */
 export const GLASS = '.top, .tabs-g, .card, .tl, .tp, .ar, .zm, .dc, .rec, .primary, .dlg, .toast, .pad-off';
-/** Gota de agua azul (lente esférica con el índice del agua): reposo activo y micrófono de la barra grabando.
- *  La pestaña elegida es una perilla casi opaca: no lleva lente. */
-export const DROP = '.pwr[aria-pressed="true"], #tab-mic[data-rec]';
+/** Gotas (lente esférica con el índice del agua): pestaña elegida (transparente), reposo activo y micrófono grabando. */
+export const DROP = '.tabs [role="tab"][aria-selected="true"], .pwr[aria-pressed="true"], #tab-mic[data-rec]';
 const WATER_IOR = 1.33;
 
 export const SETTINGS_DEFAULTS = Object.freeze({ refraction: 26, dispersion: 16, frost: 4, splay: 24 });

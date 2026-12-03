@@ -35,5 +35,5 @@ test('isChromium: Chromium sí; Safari, Firefox e iOS (aunque sea Chrome en iPho
 test('selectores: vidrio en los componentes y gota en la opción activa', () => {
   for (const s of ['.top', '.tabs-g', '.card', '.tl', '.tp', '.dc', '.rec', '.primary']) assert.ok(GLASS.split(', ').includes(s), s);
   assert.match(DROP, /#tab-mic\[data-rec\]/);
-  assert.doesNotMatch(DROP, /aria-selected/);   // la pestaña elegida es perilla, no gota
+  assert.match(DROP, /aria-selected="true"/);   // la pestaña elegida es una gota transparente con lente
 });

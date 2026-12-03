@@ -1311,13 +1311,14 @@ html[data-app="remote"] {
     linear-gradient(180deg, rgba(10, 132, 255, .52), rgba(0, 88, 208, .66));
   --remote-drop-edge: inset 0 1px 1px rgba(255, 255, 255, .85), inset 0 -3px 6px rgba(0, 40, 120, .45), inset 0 0 0 1px rgba(255, 255, 255, .38),
     inset 0 0 14px rgba(150, 210, 255, .35), 0 6px 16px rgba(10, 132, 255, .42), 0 1px 2px rgba(0, 0, 0, .4);
-  /* pestaña elegida de la barra: perilla de vidrio esmerilado monocromo (blancos y grises suaves): aro claro con filo gris,
-     disco interior apenas más hondo, luz arriba y sombra suave debajo; el ícono va oscuro encima */
-  --remote-knob: radial-gradient(70% 45% at 50% 18%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 70%),
-    radial-gradient(circle closest-side, rgba(218, 220, 226, .97) 0 76%, rgba(238, 239, 243, .97) 80% 93%, rgba(196, 199, 207, .97) 97% 100%);
-  --remote-knob-edge: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -2px 3px rgba(0, 0, 0, .14), 0 0 0 1px rgba(150, 154, 164, .55),
+  /* pestaña elegida de la barra: gota de vidrio transparente (sin relleno): luz arriba, aro fino en el filo, cáustica tenue
+     abajo y sombra suave; el fondo se ve a través (y en Chromium se dobla como en una lente de agua) */
+  --remote-knob: radial-gradient(70% 45% at 50% 16%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 70%),
+    radial-gradient(60% 30% at 50% 92%, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 100%),
+    radial-gradient(circle closest-side, rgba(255, 255, 255, 0) 0 88%, rgba(255, 255, 255, .22) 94%, rgba(255, 255, 255, .06) 100%);
+  --remote-knob-edge: inset 0 1px 1px rgba(255, 255, 255, .75), inset 0 -2px 4px rgba(0, 0, 0, .22), 0 0 0 1px rgba(255, 255, 255, .3),
     0 8px 18px rgba(0, 0, 0, .38), 0 2px 4px rgba(0, 0, 0, .24);
-  --remote-knob-ink: #1c1d22;
+  --remote-knob-ink: #ffffff;
 }
 /* sin transparencia (preferencia del sistema): superficies opacas, sin desenfoque ni refracción */
 @media (prefers-reduced-transparency: reduce) {
@@ -1328,6 +1329,6 @@ html[data-app="remote"] {
     --remote-glass-line: rgb(112, 118, 132);
     --remote-glass-blur: none;
     --remote-drop: rgb(0, 88, 208);
-    --remote-knob: rgb(226, 228, 233);
+    --remote-knob: rgb(52, 56, 68);
   }
 }
