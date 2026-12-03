@@ -11,10 +11,10 @@ body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:n
 .ic { width:24px; height:24px; flex:none; }
 .ic.sm { width:16px; height:16px; }
 
-.top { display:flex; align-items:center; gap:10px; padding:4px 10px; border-radius:20px; background:var(--remote-glass); border:1px solid var(--remote-glass-line); backdrop-filter:var(--remote-glass-blur); -webkit-backdrop-filter:var(--remote-glass-blur); }
+.top { display:flex; align-items:center; gap:4px; padding:4px 6px; border-radius:20px; background:var(--remote-glass); border:1px solid var(--remote-glass-line); backdrop-filter:var(--remote-glass-blur); -webkit-backdrop-filter:var(--remote-glass-blur); }
 .x { flex:none; width:44px; height:44px; min-height:44px; display:grid; place-items:center; border:0; border-radius:14px; background:transparent; color:var(--ink); cursor:pointer; }
 .x:active { background:var(--remote-glass-strong); }
-.name { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 10px; border:0; border-radius:14px; background:transparent; color:var(--ink-strong); font:inherit; font-size:20px; font-weight:700; cursor:pointer; }
+.name { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:0 4px; border:0; border-radius:14px; background:transparent; color:var(--ink-strong); font:inherit; font-size:18px; font-weight:700; cursor:pointer; }
 .name:active { background:var(--remote-glass-strong); }
 .name-t { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .caret { width:18px; height:18px; color:var(--ink); }
@@ -59,7 +59,7 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
 .tabs [role="tab"][aria-selected="true"] .ic { color:var(--accent); filter:drop-shadow(0 0 6px var(--glow)); }
 .tabs [role="tab"][aria-selected="true"]::after { content:""; position:absolute; left:22%; right:22%; bottom:3px; height:3px; border-radius:3px; background:linear-gradient(90deg, var(--accent-3), var(--accent)); box-shadow:0 0 10px var(--glow); }
 .tabs [role="tab"]:focus-visible { outline-offset:-3px; }
-@media (max-width: 360px) { .tabs [role="tab"] { font-size:11px; } }
+@media (max-width: 400px) { .tabs { padding:2px; gap:0; } .tabs [role="tab"] { font-size:11px; padding-left:0; padding-right:0; } }
 @media (max-width: 340px) { .tabs { padding:2px; gap:0; } .tabs [role="tab"] { font-size:10px; } }
 
 /* ---- botones de navegación (Regresar, Inicio, Ver mapa, Ajustar vista) ---- */
@@ -118,6 +118,7 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
 .dc-t { flex:1; min-width:0; }
 .dc-ch { width:20px; height:20px; color:var(--ink-muted); }
 .dc:active { background:var(--remote-glass-strong); }
+.dc:disabled { opacity:.5; cursor:default; }
 .dc[aria-pressed="true"] { border:1.5px solid var(--accent); background:linear-gradient(135deg, color-mix(in srgb, var(--accent-3) 40%, transparent), color-mix(in srgb, var(--accent-3) 14%, transparent)), var(--remote-glass-strong); box-shadow:0 0 22px var(--glow), inset 0 0 18px color-mix(in srgb, var(--accent) 22%, transparent); }
 .dc[aria-pressed="true"] .dc-ic { color:var(--accent-ink); background:linear-gradient(135deg, var(--accent), var(--accent-3)); }
 .dc[aria-pressed="true"] .dc-ch { color:var(--ink); }

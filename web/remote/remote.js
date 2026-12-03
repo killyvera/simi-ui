@@ -54,12 +54,13 @@ tabs.forEach((t, i) => {
 // ---- aviso "Próximamente": una sola región aria-live compartida ----
 const soonEl = $('soon');
 let soonTimer = 0;
-function soon() {
+function avisar(text) {
   clearTimeout(soonTimer);
   soonEl.textContent = '';   // vacía primero: el mismo texto se vuelve a anunciar
-  setTimeout(() => { soonEl.textContent = 'Próximamente'; }, 30);
+  setTimeout(() => { soonEl.textContent = text; }, 30);
   soonTimer = setTimeout(() => { soonEl.textContent = ''; }, SOON_MS);
 }
+function soon() { avisar('Próximamente'); }
 for (const b of document.querySelectorAll('[data-soon]')) b.addEventListener('click', soon);
 
 // nombre de la pantalla (configurable en el servidor); si no responde se queda el de por omisión
@@ -99,6 +100,8 @@ const qBtn = $('q-btn');
 const pending = new Map();   // ref -> { kind, timer }
 function setStatus(text, k = '', kind = 'query') {
   const el = statusEls[kind];
+  // la respuesta de Control (p. ej. apagar) también se ve y se anuncia desde otra pestaña, en la región compartida
+  if (kind === 'nav' && text && !/…$/.test(text) && controlTab.getAttribute('aria-selected') !== 'true') avisar(text);
   el.textContent = text;
   if (k) el.dataset.k = k; else delete el.dataset.k;
 }
@@ -334,8 +337,8 @@ async function finishRecInner(run) {
   renderRec();
   if (run !== recRun) return;
   recBtn.disabled = false;
-  if (!blob) { recMsg('No se grabó audio. Vuelve a intentar.', 'err'); recAnnounce('No se grabó audio'); return; }
-  if (blob.size > MAX_BYTES) { recMsg(TRANSCRIBE_ERRORS.audio_demasiado_grande, 'err'); recAnnounce('Grabación detenida'); return; }
+  if (!blob) { recMsg('No se grabó audio. Vuelve a intentar.', 'err'); return; }
+  if (blob.size > MAX_BYTES) { recMsg(TRANSCRIBE_ERRORS.audio_demasiado_grande, 'err'); return; }
   recAnnounce('Grabación detenida. Transcribiendo.');
   recMsg('Transcribiendo…');
   recBtn.disabled = true;
@@ -353,7 +356,6 @@ async function finishRecInner(run) {
     recMsg('No se entendió el audio. Vuelve a intentar.', 'err');
   } else {
     recMsg(TRANSCRIBE_ERRORS[r.error] || TRANSCRIBE_ERRORS.motor_fallo, r.error === 'no_disponible' ? '' : 'err');
-    recAnnounce(TRANSCRIBE_ERRORS[r.error] || TRANSCRIBE_ERRORS.motor_fallo);
   }
 }
 // Descarta la grabación en curso (y la transcripción pendiente) sin enviar nada.
@@ -418,6 +420,7 @@ function soltarRec(e) {
 }
 recBtn.addEventListener('pointerup', soltarRec);
 recBtn.addEventListener('pointercancel', soltarRec);
+recBtn.addEventListener('lostpointercapture', soltarRec);   // sin pointerup (p. ej. el sistema retiró el puntero): no deja el toque ignorado para siempre
 recBtn.addEventListener('contextmenu', (e) => e.preventDefault());   // sin menú al mantener el dedo
 recBtn.addEventListener('click', () => {
   if (Date.now() < ignoreClickUntil) return;
@@ -485,7 +488,7 @@ function renderPad() {
   $('pad-off-t').textContent = st === 'closed' ? 'El mapa no está abierto' : st === 'asleep' ? 'Pantalla en reposo' : off ? st : '';
   $('pad-show').hidden = st !== 'closed';
   // en reposo: Regresar, Inicio y Ajustar vista no hacen nada; el botón de apagar refleja el estado
-  for (const b of document.querySelectorAll('[data-nav="back"], [data-nav="home"], [data-nav="frame"]')) b.disabled = st === 'asleep';
+  for (const b of document.querySelectorAll('[data-nav="back"], [data-nav="home"], [data-nav="frame"], [data-mode]')) b.disabled = st === 'asleep';
   const power = $('power');
   power.setAttribute('aria-pressed', String(asleep));
   if (hadFocus) (st === 'closed' ? $('pad-show') : st === 'asleep' ? power : $('tab-control')).focus();

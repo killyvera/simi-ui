@@ -6,7 +6,7 @@ const BEAT_MS = 1000;
 // tope de espera de un POST de gesto: si no responde, la promesa de sendNow se cierra para no frenar el stream
 const SEND_NOW_TIMEOUT_MS = 2500;
 // tope de espera de la transcripción (subida + motor): pasado este tiempo se da por perdida
-const TRANSCRIBE_TIMEOUT_MS = 30000;
+const TRANSCRIBE_TIMEOUT_MS = 40000;
 
 export function createRemoteClient({
   baseUrl = '',

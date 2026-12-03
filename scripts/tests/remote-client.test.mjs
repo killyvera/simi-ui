@@ -325,8 +325,8 @@ test('transcribe: un servidor que no responde se da por perdido a los 30 s (tiem
   });
   client.resume();
   const p = client.transcribe(new Blob(['x'], { type: 'audio/webm' }));
-  const t = timers.find((x) => x.ms === 30000);
-  assert.ok(t, 'falta el tope de 30 000 ms');
+  const t = timers.find((x) => x.ms === 40000);
+  assert.ok(t, 'falta el tope de 40 000 ms');
   t.fn();
   assert.equal(signal.aborted, true);
   assert.deepEqual(await p, { ok: false, error: 'tiempo_agotado' });

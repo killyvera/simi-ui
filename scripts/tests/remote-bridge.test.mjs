@@ -2,7 +2,7 @@
 // Ejecutar: node --test scripts/tests/remote-bridge.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dispatch, toIndicator, attachRemote } from '../../web/remote-bridge.js';
+import { dispatch, toIndicator, attachRemote, acotarTarjeta } from '../../web/remote-bridge.js';
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -622,4 +622,43 @@ test('un nav distinto de sleep/wake en reposo despierta antes', async () => {
   const { emit } = recorder();
   await dispatch(msg('nav', { action: 'home' }, 'n1'), host, emit);
   assert.deepEqual(host.calls, ['nav:wake', 'nav:home']);
+});
+
+test('un mode en reposo despierta antes de setMode', async () => {
+  const host = fakeHost();
+  host.state.asleep = true;
+  const { emit } = recorder();
+  await dispatch(msg('mode', { indicator: 'exe' }, 'm1'), host, emit);
+  assert.deepEqual(host.calls, ['nav:wake', 'setMode:exe']);
+});
+
+test('un mode con la pantalla despierta no llama wake', async () => {
+  const host = fakeHost();
+  const { emit } = recorder();
+  await dispatch(msg('mode', { indicator: 'exe' }, 'm1'), host, emit);
+  assert.deepEqual(host.calls, ['setMode:exe']);
+});
+
+test('acotarTarjeta: quita voz y recorta texto y nota a 4000', () => {
+  const m = { ref: 'q1', estado: 'lista', tarjeta: { titulo: 'T', texto: 'a'.repeat(9000), nota: 'b'.repeat(5000), voz: 'x'.repeat(100) } };
+  const o = acotarTarjeta(m);
+  assert.equal(o.tarjeta.voz, undefined);
+  assert.equal(o.tarjeta.texto.length, 4000);
+  assert.equal(o.tarjeta.nota.length, 4000);
+});
+
+test('acotarTarjeta: una tarjeta enorme se cambia por una corta de respaldo', () => {
+  const filas = Array.from({ length: 400 }, (_, i) => ({ etiqueta: 'fila ' + i + 'x'.repeat(40), valor: i }));
+  const m = { ref: 'q1', estado: 'lista', tarjeta: { titulo: 'Grande', tabla: { filas } } };
+  const o = acotarTarjeta(m);
+  assert.deepEqual(o, { ref: 'q1', estado: 'lista', tarjeta: { titulo: 'Grande', texto: 'La respuesta es demasiado larga para el celular' } });
+});
+
+test('la tarjeta que se emite desde la consulta va acotada (cabe en 16 KB)', async () => {
+  const host = fakeHost({ runQuery: (text, o) => { o.onTarjeta({ titulo: 'G', texto: 'z'.repeat(50000), voz: 'v'.repeat(20000) }); return { reply: 'ok' }; } });
+  const { out, emit } = recorder();
+  await dispatch(msg('query', { text: 'x' }, 'q1'), host, emit);
+  const tj = out.find((m) => m.type === 'tarjeta');
+  assert.ok(JSON.stringify(tj.payload).length < 16000);
+  assert.equal(tj.payload.tarjeta.voz, undefined);
 });

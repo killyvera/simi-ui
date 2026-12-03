@@ -38,6 +38,7 @@ const types = {
   '.json': 'application/json',
   '.geojson': 'application/geo+json; charset=utf-8',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.webmanifest': 'application/manifest+json',
   '.ico': 'image/x-icon',

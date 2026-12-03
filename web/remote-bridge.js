@@ -65,19 +65,37 @@ function withTimeout(promise, ms, message) {
   return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
 }
 
+const TEXTO_MAX = 4000;
+const TARJETA_MAX_BYTES = 14000;
+const TARJETA_RESPALDO = 'La respuesta es demasiado larga para el celular';
+/** Acota la carga de una tarjeta lista para que quepa en un mensaje (tope 16 KB): sin voz, texto y nota recortados; si aun así no cabe, tarjeta corta. */
+export function acotarTarjeta(m) {
+  if (!m || m.estado !== 'lista' || !m.tarjeta || typeof m.tarjeta !== 'object') return m;
+  const t = { ...m.tarjeta };
+  if (!t.texto && typeof t.voz === 'string') t.texto = t.voz;   // la tarjeta usa voz como texto de respaldo
+  delete t.voz;
+  for (const k of ['texto', 'nota']) if (typeof t[k] === 'string' && t[k].length > TEXTO_MAX) t[k] = t[k].slice(0, TEXTO_MAX);
+  const out = { ...m, tarjeta: t };
+  let bytes;
+  try { bytes = new TextEncoder().encode(JSON.stringify(out)).length; } catch (_) { bytes = Infinity; }
+  if (bytes <= TARJETA_MAX_BYTES) return out;
+  return { ...m, tarjeta: { titulo: t.titulo || '', texto: TARJETA_RESPALDO } };
+}
+
 async function runCommand(type, p, ref, host, emit, queryTimeoutMs) {
   try {
     if (type === 'nav' && !NAV.includes(p.action)) throw new Error('acción desconocida');
     if (type === 'mode' && !MODES.includes(p.indicator)) throw new Error('indicador desconocido');
     if (type === 'query') emit('exec', { ref, status: 'running' });
     if (!host.isMapOpen()) await host.openMap();   // cualquier comando con el mapa cerrado lo abre antes
+    // cualquier comando (menos dormir/despertar) despierta la pantalla en reposo antes de ejecutarse
+    if (!(type === 'nav' && (p.action === 'sleep' || p.action === 'wake')) && host.isAsleep && host.isAsleep()) await host.nav('wake');
     if (type === 'query') {
-      if (host.isAsleep && host.isAsleep()) await host.nav('wake');   // una consulta en reposo despierta la pantalla antes
       tarjetas.delete(host);   // la tarjeta de la consulta anterior ya no vale
       const mio = (turnos.get(host) || 0) + 1;
       turnos.set(host, mio);
       const vigente = () => turnos.get(host) === mio;
-      const envia = (m) => { if (!vigente()) return; tarjetas.set(host, m); try { emit('tarjeta', m); } catch (_) { /* la respuesta hablada no depende de esto */ } };
+      const envia = (m0) => { if (!vigente()) return; const m = acotarTarjeta(m0); tarjetas.set(host, m); try { emit('tarjeta', m); } catch (_) { /* la respuesta hablada no depende de esto */ } };
       // la tarjeta de una consulta del celular va al celular, no a la pantalla (remoto:true)
       const remoto = {
         remoto: true,
@@ -96,7 +114,6 @@ async function runCommand(type, p, ref, host, emit, queryTimeoutMs) {
       return;
     }
     if (type === 'nav') {
-      if (p.action !== 'sleep' && p.action !== 'wake' && host.isAsleep && host.isAsleep()) await host.nav('wake');   // navegar despierta la pantalla
       await host.nav(p.action);
     }   // showMap: el mapa ya se abrió arriba y en home.js no hace nada
     else if (type === 'mode') await host.setMode(p.indicator);

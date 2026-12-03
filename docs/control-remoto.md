@@ -86,7 +86,7 @@ El celular tiene cinco pestañas: **Buscar**, **Micrófono**, **Control** (la qu
 - El encabezado muestra el **nombre de la pantalla** (por defecto "Mapa Presidencia", máximo 40 caracteres; se cambia con `REMOTE_SCREEN_NAME` en `.env`), su estado de conexión, la **X** para desconectar y el botón de **apagar**. El triángulo junto al nombre (selector de pantallas) responde "Próximamente".
 - **Modo reposo:** el botón de apagar pone la pantalla en reposo ("Pantalla en reposo": el mapa se aleja a un globo lento) y el celular lo refleja. Se sale con el mismo botón, **tocando la pantalla**, o con cualquier consulta del celular, que la despierta primero. Con "reducir movimiento" activado en el sistema, el globo no gira.
 - **Próximamente:** Ajustes, Actualizar, Filtros, Pantalla completa y el selector de pantallas ya se muestran y avisan "Próximamente" al usarse (antes se ocultaban).
-- **Fondo y vidrio:** el celular usa el mismo fondo espacial que el mapa, con paneles de vidrio. Con "reducir transparencia" activado en el sistema, el vidrio pasa a superficies sólidas.
+- **Fondo y vidrio:** el celular usa su propia imagen Simi Space de fondo, con paneles de vidrio. Con "reducir transparencia" activado en el sistema, el vidrio pasa a superficies sólidas.
 
 Si alguien toca la pantalla directamente, el celular se actualiza en unos **2 s**.
 
