@@ -315,3 +315,14 @@ test('transcribe: el motor falla → 502 motor_fallo; URL externa → sin motor 
     assert.equal(r2.status, 501);
   } finally { c.kill(); c2.kill(); w.close(); }
 });
+
+test('transcribe: motor colgado → 502 motor_fallo (REMOTE_WHISPER_TIMEOUT_MS)', async () => {
+  const colgado = http.createServer(() => { /* nunca responde */ });
+  await new Promise((ok) => colgado.listen(0, '127.0.0.1', ok));
+  const P = PORT + 7;
+  const c = await startServer({ PORT: String(P), LAN: '1', HOST: '127.0.0.1', REMOTE_WHISPER_URL: 'http://127.0.0.1:' + colgado.address().port, REMOTE_WHISPER_TIMEOUT_MS: '200' });
+  try {
+    const r = await rawPost(P, '/api/remote/transcribe', { body: Buffer.from([1]), type: 'audio/webm', token: await pareado(P) });
+    assert.equal(r.status, 502); assert.equal(r.json.error, 'motor_fallo');
+  } finally { c.kill(); colgado.closeAllConnections(); colgado.close(); }
+});

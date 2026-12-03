@@ -16,14 +16,20 @@ function isLocalUrl(url) {
   return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }
 
-function createTranscriber({ url, fetch: doFetch } = {}) {
+function createTranscriber({ url, fetch: doFetch, timeoutMs = 30000 } = {}) {
   const f = doFetch || (typeof fetch === 'function' ? fetch : null);
   const available = !!(url && f && isLocalUrl(url));
   async function transcribe(buffer, mime) {
     if (!available) throw new Error('no_disponible');
-    const res = await f(url, { method: 'POST', headers: { 'Content-Type': mime }, body: buffer });
-    if (!res.ok) throw new Error('motor_http_' + res.status);
-    const data = await res.json();
+    // límite de tiempo (también para leer la respuesta) y sin redirecciones: el audio no debe salir del motor local
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(new Error('motor_timeout')), timeoutMs);
+    let data;
+    try {
+      const res = await f(url, { method: 'POST', headers: { 'Content-Type': mime }, body: buffer, redirect: 'error', signal: ac.signal });
+      if (!res.ok) throw new Error('motor_http_' + res.status);
+      data = await res.json();
+    } finally { clearTimeout(timer); }
     if (!data || typeof data.text !== 'string') throw new Error('motor_respuesta_invalida');
     return { texto: data.text.trim() };
   }

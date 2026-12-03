@@ -309,7 +309,7 @@ const hub = createHub();
 const REMOTE_MAX_BODY = 16 * 1024;
 const REMOTE_MAX_AUDIO = 2097152;   // 2 MB de audio como máximo
 const REMOTE_AUDIO_TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg'];
-const transcriber = createTranscriber({ url: process.env.REMOTE_WHISPER_URL });
+const transcriber = createTranscriber({ url: process.env.REMOTE_WHISPER_URL, timeoutMs: Number(process.env.REMOTE_WHISPER_TIMEOUT_MS) || undefined });
 const SCREEN_NAME = (process.env.REMOTE_SCREEN_NAME || '').trim().slice(0, 40).trim() || 'Mapa Presidencia';
 const PAIR_MAX_FAILS = 5, PAIR_WINDOW_MS = 60000;
 const pairFails = new Map();   // ip -> marcas de tiempo de intentos fallidos

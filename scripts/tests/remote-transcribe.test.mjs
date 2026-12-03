@@ -6,11 +6,11 @@ const require = createRequire(import.meta.url);
 const { createTranscriber, isLocalUrl } = require('../../server/remote-transcribe.js');
 
 test('isLocalUrl acepta hosts propios', () => {
-  for (const u of ['http://127.0.0.1:9000', 'http://192.168.1.5/x', 'http://whisper.local', 'http://10.0.0.2', 'http://172.16.0.1', 'http://172.31.255.1', 'http://localhost:8080']) assert.equal(isLocalUrl(u), true, u);
+  for (const u of ['http://127.0.0.1:9000', 'http://192.168.1.5/x', 'http://whisper.local', 'http://10.0.0.2', 'http://172.16.0.1', 'http://172.31.255.1', 'http://localhost:8080', 'http://[::1]:9000']) assert.equal(isLocalUrl(u), true, u);
 });
 
 test('isLocalUrl rechaza hosts externos y valores inválidos', () => {
-  for (const u of ['https://api.openai.com', 'http://8.8.8.8', 'http://172.32.0.1', 'http://192.169.1.1', 'http://evil.local.example.com', 'ftp://127.0.0.1', 'no es url', '', undefined]) assert.equal(isLocalUrl(u), false, String(u));
+  for (const u of ['https://api.openai.com', 'http://8.8.8.8', 'http://172.32.0.1', 'http://192.169.1.1', 'http://evil.local.example.com', 'ftp://127.0.0.1', 'http://127.0.0.1.evil.com', 'http://192.168.1.1@evil.com', 'no es url', '', undefined]) assert.equal(isLocalUrl(u), false, String(u));
 });
 
 test('sin url o con url externa no hay motor', () => {
@@ -36,4 +36,12 @@ test('el motor falla (HTTP de error o respuesta sin text) → rechaza', async ()
   await assert.rejects(t1.transcribe(Buffer.from([1]), 'audio/ogg'));
   const t2 = createTranscriber({ url: 'http://127.0.0.1:9000', fetch: async () => ({ ok: true, json: async () => ({}) }) });
   await assert.rejects(t2.transcribe(Buffer.from([1]), 'audio/ogg'));
+});
+
+test('el motor no responde → rechaza por tiempo límite; fetch recibe redirect:error y una señal', async () => {
+  let init;
+  const colgado = (u, i) => { init = i; return new Promise((_, rej) => i.signal.addEventListener('abort', () => rej(i.signal.reason))); };
+  const t = createTranscriber({ url: 'http://127.0.0.1:9000', fetch: colgado, timeoutMs: 50 });
+  await assert.rejects(t.transcribe(Buffer.from([1]), 'audio/webm'));
+  assert.equal(init.redirect, 'error');
 });
