@@ -88,6 +88,10 @@
         <p id="status" class="status" aria-live="polite"></p>
       </section>
 
+      <!-- cifras de la consulta: la zona viva solo anuncia "Consultando…" y el título; la tarjeta no se relee entera -->
+      <p id="card-live" class="sr" aria-live="polite"></p>
+      <section id="card" class="card datos-card" aria-label="Respuesta de la consulta" hidden></section>
+
       <section id="kpi" class="card kpi" aria-labelledby="kpi-t">
         <h2 id="kpi-t" class="kpi-t">Indicador</h2>
         <p id="kpi-empty" class="help">Abre una ficha en el mapa para ver su indicador aquí.</p>

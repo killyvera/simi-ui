@@ -1,7 +1,7 @@
 // Control remoto en el celular: emparejar, pestañas (Buscar, Micrófono, Control, Dashboards, Ajustes), panel táctil, consultas y comandos al mapa,
 // ver el indicador. Sin service worker.
 import { createRemoteClient } from './remote-client.js';
-import { formatIndicator, kpiView } from './remote-format.js';
+import { formatIndicator, kpiView, aplicarTarjeta, terminarConsulta, TARJETA_VACIA } from './remote-format.js';
 import { createGestureTracker, createGestureStream, panelKey } from './remote-touchpad.js';
 
 const $ = (id) => document.getElementById(id);
@@ -102,7 +102,11 @@ function setStatus(text, k = '', kind = 'query') {
 // estado de la conexión: sale en las tres pestañas
 function setAllStatus(text) { for (const kind of Object.keys(statusEls)) setStatus(text, '', kind); }
 function track(ref, kind) {
-  const timer = setTimeout(() => { if (pending.delete(ref)) finish(kind, 'Error: sin respuesta de la pantalla', 'err'); }, EXEC_TIMEOUT_MS);
+  const timer = setTimeout(() => {
+    if (!pending.delete(ref)) return;
+    if (kind === 'query') setTarjeta(terminarConsulta(tarjeta, ref));
+    finish(kind, 'Error: sin respuesta de la pantalla', 'err');
+  }, EXEC_TIMEOUT_MS);
   pending.set(ref, { kind, timer });
   if (kind === 'query') qBtn.disabled = true;
 }
@@ -115,7 +119,28 @@ function clearPending() {
   pending.clear();
   qBtn.disabled = false;
   setAllStatus('');
+  ultimoRef = null;
+  setTarjeta(TARJETA_VACIA);
 }
+
+// ---- tarjeta de la consulta (zona de Buscar) ----
+let tarjeta = TARJETA_VACIA;
+let ultimoRef = null;   // id del último query enviado; null = aún ninguno en esta carga (se adopta el que reenvía la pantalla en sync)
+function renderTarjeta() {
+  $('card').innerHTML = tarjeta.html;
+  $('card').hidden = !tarjeta.html;
+  $('card-live').textContent = tarjeta.anuncio;
+}
+function setTarjeta(next) {
+  if (next === tarjeta) return;
+  tarjeta = next;
+  renderTarjeta();
+}
+client.on('tarjeta', (env) => {
+  const next = aplicarTarjeta(tarjeta, env.payload, ultimoRef);
+  if (ultimoRef == null && next !== tarjeta) ultimoRef = next.ref;
+  setTarjeta(next);
+});
 
 // ---- píldora de conexión ----
 function renderPill() {
@@ -157,6 +182,8 @@ client.on('exec', (env) => {
   if (p.status === 'running') { setStatus('Ejecutando…', '', item.kind); return; }
   clearTimeout(item.timer);
   pending.delete(p.ref);
+  // la consulta terminó sin tarjeta: "Consultando…" no se queda colgado
+  if (item.kind === 'query') setTarjeta(terminarConsulta(tarjeta, p.ref));
   if (p.status === 'done') finish(item.kind, p.reply ? 'Listo · ' + p.reply : 'Listo', 'ok');
   else finish(item.kind, 'Error: ' + (p.error || 'no se pudo ejecutar'), 'err');
 });
@@ -218,7 +245,9 @@ client.on('indicator', (env) => {
 function sendCmd(kind, type, payload) {
   if (client.status !== 'connected' || !client.screenOnline) { setStatus('Sin conexión con la pantalla', 'err', kind); return; }
   setStatus('Enviando…', '', kind);
-  track(client.send(type, payload), kind);
+  const ref = client.send(type, payload);
+  if (kind === 'query') { ultimoRef = ref; setTarjeta(TARJETA_VACIA); }   // la tarjeta anterior ya no corresponde
+  track(ref, kind);
 }
 $('q-form').addEventListener('submit', (e) => {
   e.preventDefault();

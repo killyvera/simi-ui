@@ -1,5 +1,6 @@
 // Formato del indicador para el celular. Módulo puro (sin DOM): lo usan remote.js y las pruebas.
 import { formatMoney } from '../money.js';
+import { tarjetaHtml, cargandoHtml } from '../datos-tarjeta-html.js';
 
 const DASH = '—';
 const MINUS = '−';
@@ -34,4 +35,30 @@ export function formatIndicator(ind) {
 export function kpiView({ exe, hasIndicator }) {
   if (exe) return { empty: false, body: false, exeNote: true };
   return { empty: !hasIndicator, body: !!hasIndicator, exeNote: false };
+}
+
+// ---- tarjeta de la consulta (mensaje 'tarjeta' de la pantalla) ----
+// Vigencia: solo vale la tarjeta del último query enviado (ref). Una tarjeta vieja que llega tarde no pisa a la actual.
+// anuncio: lo único que lee la zona aria-live (no se vuelve a leer la tabla entera).
+export const TARJETA_VACIA = Object.freeze({ ref: null, estado: 'vacia', html: '', anuncio: '' });
+
+/** Estado nuevo de la zona de tarjeta al llegar `msg` ({ ref, estado, pregunta?, lento?, tarjeta? }).
+ *  ultimoRef = id del último query enviado desde este celular; null (recién recargado) adopta el de la pantalla. */
+export function aplicarTarjeta(estadoActual, msg, ultimoRef) {
+  const actual = estadoActual || TARJETA_VACIA;
+  if (!msg || typeof msg.ref !== 'string') return actual;
+  if (ultimoRef != null && msg.ref !== ultimoRef) return actual;
+  if (msg.estado === 'cargando') {
+    return { ref: msg.ref, estado: 'cargando', html: cargandoHtml(msg.pregunta || '', { lento: !!msg.lento }), anuncio: 'Consultando…' };
+  }
+  if (msg.estado === 'lista' && msg.tarjeta && typeof msg.tarjeta === 'object') {
+    return { ref: msg.ref, estado: 'lista', html: tarjetaHtml(msg.tarjeta), anuncio: msg.tarjeta.titulo || 'Respuesta' };
+  }
+  return actual;
+}
+
+/** La consulta `ref` terminó (exec done/error o sin respuesta): si seguía en "Consultando…" y no llegó tarjeta, la zona se vacía. */
+export function terminarConsulta(estadoActual, ref) {
+  const actual = estadoActual || TARJETA_VACIA;
+  return actual.estado === 'cargando' && actual.ref === ref ? TARJETA_VACIA : actual;
 }

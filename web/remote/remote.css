@@ -148,3 +148,29 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
   *, *::before, *::after { transition:none !important; animation:none !important; }
   .primary:active:not(:disabled) { transform:none; }
 }
+
+/* ---- tarjeta de la consulta (marcado compartido con la pantalla: datos-tarjeta-html.js) ---- */
+.datos-card header { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:8px; }
+.datos-card h3 { margin:2px 0 0; font-size:18px; line-height:1.2; color:var(--ink-strong); }
+.datos-card header small { display:block; margin-top:2px; font-size:14px; color:var(--ink-muted); }
+.datos-kicker { display:block; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; color:var(--ink-muted); }
+.datos-x { display:none; }   /* en el celular la tarjeta se reemplaza con la siguiente consulta */
+.datos-cifra small { display:block; font-size:14px; color:var(--ink-muted); }
+.datos-cifra strong { display:block; font-size:30px; line-height:1.15; font-weight:700; font-variant-numeric:tabular-nums; color:var(--ink-strong); overflow-wrap:anywhere; }
+.datos-sec { display:grid; gap:6px; margin:10px 0 0; }
+.datos-sec div { display:flex; justify-content:space-between; gap:12px; font-size:15px; }
+.datos-sec dt { color:var(--ink-muted); }
+.datos-sec dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; text-align:right; }
+.datos-tabla { margin-top:12px; overflow-x:auto; }
+.datos-tabla table { width:100%; border-collapse:collapse; font-size:14px; }
+.datos-tabla th { text-align:left; font-weight:600; color:var(--ink-muted); padding:6px; border-bottom:1px solid var(--line); }
+.datos-tabla td { padding:6px; border-bottom:1px solid var(--line); }
+.datos-tabla td.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.datos-tabla small { display:block; margin-top:6px; font-size:13px; color:var(--ink-muted); }
+.datos-nota, .datos-texto { margin:12px 0 0; font-size:15px; line-height:1.4; color:var(--ink); white-space:pre-line; }
+.datos-pregunta { margin:0; font-style:italic; color:var(--ink-muted); }
+.datos-espera { display:flex; align-items:center; gap:8px; margin:10px 0 0; font-size:15px; color:var(--ink-muted); }
+.datos-pulso { width:10px; height:10px; border-radius:50%; background:var(--accent); animation:datosPulso 1s ease-in-out infinite; }
+.datos-chart { display:block; max-width:100%; margin-top:12px; border-radius:12px; }
+@keyframes datosPulso { 50% { opacity:.3; } }
+@media (prefers-reduced-motion: reduce) { .datos-pulso { animation:none; } }

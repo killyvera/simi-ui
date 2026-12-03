@@ -169,3 +169,44 @@ test('panelKey: flechas mueven la vista hacia la flecha; + y − acercan y aleja
   assert.equal(panelKey('a'), null);
   assert.equal(panelKey('toString'), null);
 });
+
+// ---- tarjeta de la consulta: vigencia por ref ----
+import { aplicarTarjeta, terminarConsulta, TARJETA_VACIA } from '../../web/remote/remote-format.js';
+
+const TJ = { titulo: 'Venta Jalisco', cifra: { etiqueta: 'Venta', valor: 1000, moneda: 'MXN' } };
+
+test('aplicarTarjeta: cargando muestra "Consultando…" y lo anuncia', () => {
+  const s = aplicarTarjeta(TARJETA_VACIA, { ref: 'q1', estado: 'cargando', pregunta: 'venta' }, 'q1');
+  assert.equal(s.estado, 'cargando');
+  assert.equal(s.anuncio, 'Consultando…');
+  assert.match(s.html, /Consultando…/);
+});
+
+test('aplicarTarjeta: lista pone el HTML y anuncia solo el título', () => {
+  const s = aplicarTarjeta(TARJETA_VACIA, { ref: 'q1', estado: 'lista', tarjeta: TJ }, 'q1');
+  assert.equal(s.estado, 'lista');
+  assert.equal(s.anuncio, 'Venta Jalisco');
+  assert.match(s.html, /datos-cifra/);
+});
+
+test('aplicarTarjeta: la tarjeta de un ref viejo se ignora', () => {
+  const actual = aplicarTarjeta(TARJETA_VACIA, { ref: 'q2', estado: 'cargando', pregunta: 'b' }, 'q2');
+  assert.equal(aplicarTarjeta(actual, { ref: 'q1', estado: 'lista', tarjeta: TJ }, 'q2'), actual);
+});
+
+test('aplicarTarjeta: sin consulta enviada en esta carga adopta la que reenvía la pantalla', () => {
+  assert.equal(aplicarTarjeta(TARJETA_VACIA, { ref: 'q9', estado: 'lista', tarjeta: TJ }, null).ref, 'q9');
+});
+
+test('aplicarTarjeta: mensajes inválidos no cambian nada', () => {
+  assert.equal(aplicarTarjeta(TARJETA_VACIA, null, null), TARJETA_VACIA);
+  assert.equal(aplicarTarjeta(TARJETA_VACIA, { ref: 'q1', estado: 'lista' }, 'q1'), TARJETA_VACIA);
+});
+
+test('terminarConsulta: una consulta sin tarjeta vacía "Consultando…"; una tarjeta lista se queda', () => {
+  const carg = aplicarTarjeta(TARJETA_VACIA, { ref: 'q1', estado: 'cargando', pregunta: 'x' }, 'q1');
+  assert.equal(terminarConsulta(carg, 'q1'), TARJETA_VACIA);
+  assert.equal(terminarConsulta(carg, 'q0'), carg);
+  const lista = aplicarTarjeta(carg, { ref: 'q1', estado: 'lista', tarjeta: TJ }, 'q1');
+  assert.equal(terminarConsulta(lista, 'q1'), lista);
+});
