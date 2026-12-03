@@ -3,9 +3,11 @@
 // Solo memoria y lógica: sin red. serve.js lo conecta a SSE/HTTP.
 const crypto = require('node:crypto');
 
-const PHONE_TYPES = ['query', 'nav', 'mode', 'sync'];
+const PHONE_TYPES = ['query', 'nav', 'mode', 'sync', 'gesture', 'fling'];
 const SCREEN_TYPES = ['ack', 'exec', 'state', 'indicator'];
 const MAX_QUERY = 500;
+// gestos continuos del panel táctil: deltas, escala y velocidad acotados
+const enRango = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
 // el celular late cada 1000 ms (remote-client.js, BEAT_MS); callado más de SILENT_MS, la pantalla lo da por perdido.
 // Se revisa cada CHECK_MS: peor caso SILENT_MS + CHECK_MS = 3000 ms (CE-004: ≤ 3 s), y un latido perdido
 // (2000 ms sin señal) aún deja 500 ms de margen antes del aviso.
@@ -126,6 +128,8 @@ function createHub(opts = {}) {
     const payload = msg.payload === undefined ? {} : msg.payload;
     if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) return { ok: false, error: 'mensaje_invalido' };
     if (msg.type === 'query' && (typeof payload.text !== 'string' || payload.text.length > MAX_QUERY)) return { ok: false, error: 'mensaje_invalido' };
+    if (msg.type === 'gesture' && !(enRango(payload.dx, -2, 2) && enRango(payload.dy, -2, 2) && enRango(payload.scale, 0.25, 4))) return { ok: false, error: 'mensaje_invalido' };
+    if (msg.type === 'fling' && !(enRango(payload.vx, -20, 20) && enRango(payload.vy, -20, 20))) return { ok: false, error: 'mensaje_invalido' };
     const room = rooms.get(a.roomId);
     if (!room) return { ok: false, error: 'no_autorizado' };
     if (a.role === 'phone') phoneSeen(room);

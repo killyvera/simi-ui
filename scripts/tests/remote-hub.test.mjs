@@ -271,3 +271,49 @@ test('leave: el token del celular deja de valer, se cierra su canal y la pantall
   assert.equal(hub.leave(p.phoneToken).ok, false);
   assert.equal(hub.leave(s.screenToken).ok, false);   // la pantalla no puede "salir" como celular
 });
+
+// --- gestos del panel táctil (gesture / fling) ---
+function pareado() {
+  const { hub } = mk();
+  const s = hub.openScreen();
+  const scr = sink();
+  hub.attach(s.screenToken, scr.send);
+  const p = hub.pair(s.code);
+  return { hub, s, p, scr };
+}
+
+test('gesture válido se reenvía a la pantalla', () => {
+  const { hub, p, scr } = pareado();
+  const payload = { dx: 0.1, dy: -0.2, scale: 1.1 };
+  assert.deepEqual(hub.relay(p.phoneToken, { v: 1, type: 'gesture', payload }), { ok: true });
+  const m = scr.msgs.find((x) => x.type === 'gesture');
+  assert.ok(m);
+  assert.deepEqual(m.payload, payload);
+});
+
+test('fling válido se reenvía', () => {
+  const { hub, p, scr } = pareado();
+  assert.deepEqual(hub.relay(p.phoneToken, { v: 1, type: 'fling', payload: { vx: 3, vy: -1 } }), { ok: true });
+  assert.deepEqual(scr.msgs.find((x) => x.type === 'fling').payload, { vx: 3, vy: -1 });
+});
+
+test('gesture/fling con valores inválidos → mensaje_invalido', () => {
+  const { hub, p, scr } = pareado();
+  const bad = { ok: false, error: 'mensaje_invalido' };
+  const g = (payload) => hub.relay(p.phoneToken, { v: 1, type: 'gesture', payload });
+  const f = (payload) => hub.relay(p.phoneToken, { v: 1, type: 'fling', payload });
+  assert.deepEqual(g({ dx: NaN, dy: 0, scale: 1 }), bad);
+  assert.deepEqual(g({ dx: '1', dy: 0, scale: 1 }), bad);
+  assert.deepEqual(g({ dx: 3, dy: 0, scale: 1 }), bad);
+  assert.deepEqual(g({ dx: 0, dy: 0, scale: 0 }), bad);
+  assert.deepEqual(g({ dx: 0, dy: 0, scale: 5 }), bad);
+  assert.deepEqual(g({ dx: 0, scale: 1 }), bad);
+  assert.deepEqual(f({ vx: 21, vy: 0 }), bad);
+  assert.deepEqual(f({ vx: 0 }), bad);
+  assert.equal(scr.msgs.filter((x) => x.type === 'gesture' || x.type === 'fling').length, 0);
+});
+
+test('la pantalla no puede enviar gesture', () => {
+  const { hub, s } = pareado();
+  assert.deepEqual(hub.relay(s.screenToken, { v: 1, type: 'gesture', payload: { dx: 0, dy: 0, scale: 1 } }), { ok: false, error: 'tipo_no_permitido' });
+});
