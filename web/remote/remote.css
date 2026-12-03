@@ -40,6 +40,9 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
 .primary:disabled { opacity:.6; cursor:default; }
 .ghost { width:100%; min-height:48px; border-radius:16px; background:var(--remote-glass); border:1px solid var(--remote-glass-line); backdrop-filter:var(--remote-glass-blur); -webkit-backdrop-filter:var(--remote-glass-blur); color:var(--ink-soft); font:inherit; font-size:16px; font-weight:600; cursor:pointer; }
 .ghost:active { background:var(--remote-glass-strong); }
+/* dentro de una tarjeta de vidrio: solo borde, para no apilar dos capas de vidrio (el contraste se calculó con una) */
+.card .ghost { background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.card .ghost:active { background:var(--remote-glass-strong); }
 .primary:active:not(:disabled) { transform:scale(.98); }
 .status { min-height:1.4em; margin:10px 0 0; font-size:15px; color:var(--ink-muted); }
 .status[data-k="ok"] { color:var(--up-ink); }
