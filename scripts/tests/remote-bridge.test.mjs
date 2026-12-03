@@ -15,9 +15,10 @@ function fakeHost({ open = true, runQuery } = {}) {
     state,
     async openMap() { calls.push('openMap'); state.open = true; },
     isMapOpen: () => state.open,
-    async runQuery(text) {
+    async runQuery(text, opts) {
       calls.push('runQuery:' + text);
-      return runQuery ? runQuery(text) : { reply: 'Listo: ' + text };
+      host.lastOpts = opts;
+      return runQuery ? runQuery(text, opts) : { reply: 'Listo: ' + text };
     },
     nav(action) { calls.push('nav:' + action); },
     gesture(p) { calls.push('gesture:' + JSON.stringify(p)); },
@@ -474,4 +475,45 @@ test('nav panLeft/back/showMap llegan a host.nav con ack y exec done; showMap co
     assert.deepEqual(out, [{ type: 'ack', payload: { ref: 'n1' } }, { type: 'exec', payload: { ref: 'n1', status: 'done' } }]);
     assert.deepEqual(host.calls, action === 'showMap' ? ['openMap', 'nav:showMap'] : ['nav:' + action]);
   }
+});
+
+// ---- tarjeta de la consulta del celular: va al celular, no a la pantalla ----
+const TARJ = { titulo: 'Venta', cifra: { etiqueta: 'Venta', valor: 10, moneda: 'MXN' } };
+
+test('query pide runQuery con remoto:true y emite la tarjeta con el ref del query', async () => {
+  const host = fakeHost({ runQuery: (text, o) => { o.onCargando('venta', { lento: false }); o.onTarjeta(TARJ); return { reply: 'ok' }; } });
+  const { out, emit } = recorder();
+  await dispatch(msg('query', { text: 'venta' }, 'q1'), host, emit);
+  assert.equal(host.lastOpts.remoto, true);
+  assert.deepEqual(out.filter((m) => m.type === 'tarjeta'), [
+    { type: 'tarjeta', payload: { ref: 'q1', estado: 'cargando', pregunta: 'venta', lento: false } },
+    { type: 'tarjeta', payload: { ref: 'q1', estado: 'lista', tarjeta: TARJ } },
+  ]);
+});
+
+test('sync reenvía la última tarjeta lista', async () => {
+  const host = fakeHost({ runQuery: (t, o) => { o.onTarjeta(TARJ); return { reply: 'ok' }; } });
+  await dispatch(msg('query', { text: 'venta' }, 'q1'), host, () => {});
+  const { out, emit } = recorder();
+  await dispatch(msg('sync', {}, 's1'), host, emit);
+  assert.deepEqual(out.filter((m) => m.type === 'tarjeta'), [{ type: 'tarjeta', payload: { ref: 'q1', estado: 'lista', tarjeta: TARJ } }]);
+});
+
+test('una consulta nueva sin tarjeta borra la vieja: sync no la reenvía', async () => {
+  let con = true;
+  const host = fakeHost({ runQuery: (t, o) => { if (con) o.onTarjeta(TARJ); return { reply: 'ok' }; } });
+  await dispatch(msg('query', { text: 'venta' }, 'q1'), host, () => {});
+  con = false;
+  await dispatch(msg('query', { text: 'jalisco' }, 'q2'), host, () => {});
+  const { out, emit } = recorder();
+  await dispatch(msg('sync', {}, 's1'), host, emit);
+  assert.deepEqual(out.filter((m) => m.type === 'tarjeta'), []);
+});
+
+test('una consulta que sigue en "cargando" no se reenvía en sync como lista', async () => {
+  const host = fakeHost({ runQuery: (t, o) => { o.onCargando('venta', { lento: true }); return { reply: 'ok' }; } });
+  await dispatch(msg('query', { text: 'venta' }, 'q1'), host, () => {});
+  const { out, emit } = recorder();
+  await dispatch(msg('sync', {}, 's1'), host, emit);
+  assert.deepEqual(out.filter((m) => m.type === 'tarjeta'), []);
 });

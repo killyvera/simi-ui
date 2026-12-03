@@ -25,7 +25,7 @@ export const MIGRATED = [
   'boot.js', 'boot-progress.js', 'assets.js', 'app-files.js', 'pwa.js', 'sw.js', 'home.js', 'home-layouts.js', 'themes.js', 'theme-tokens.js', 'ui-mode.js', 'settings.js',
   // inicio, chat, escena y personaje
   'home-assistant.js', 'icon3d.js', 'radial-menu.js', 'stage.js', 'simi-lite.js', 'simi-springs.js', 'simi-gaze.js', 'simi-input.js', 'simi-interaction-log.js', 'simi-scale.js',
-  'helmet.js', 'voice.js', 'voice-nlu.js', 'voice-nlu-corpus.js', 'voice-clips.js', 'voice-speech.js', 'voice-fuzzy.js', 'voice-lexicon.js', 'voice-nlu-train.js', 'voice-nlu-datos.js', 'voice-datos.js', 'map-datos-card.js', 'map-hold-menu.js', 'chat.js', 'chat-data.js',
+  'helmet.js', 'voice.js', 'voice-nlu.js', 'voice-nlu-corpus.js', 'voice-clips.js', 'voice-speech.js', 'voice-fuzzy.js', 'voice-lexicon.js', 'voice-nlu-train.js', 'voice-nlu-datos.js', 'voice-datos.js', 'datos-tarjeta-html.js', 'map-datos-card.js', 'map-hold-menu.js', 'chat.js', 'chat-data.js',
   // paneles: resumen, KPI, estrategias, graficas, reporte, sentiment
   'deck.js', 'kpi.js', 'kpi-data.js', 'summary.js', 'strategies.js', 'viz.js', 'report-data.js', 'money.js', 'report-panel.js', 'report-sections.js', 'report-map.js', 'street-map.js', 'warmup.js',
   'sentiment.js', 'sentiment-phone.js', 'sentiment-feed.js', 'sentiment-fx.js',

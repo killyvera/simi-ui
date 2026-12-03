@@ -819,8 +819,10 @@ export function attachMapMic(host) {
     show(texto, Math.max(then ? 9000 : 4500, texto.length * 75));   // las respuestas de datos son largas: que alcance a leerse
     sayWithClip(mic.host.simi, clip, reply, () => { mic.host.simi?.expr?.('neutro'); then?.(); });
   };
-  /** text: lo dictado o sus interpretaciones (la más probable primero; ver mapCommand). */
-  async function run(text) {
+  /** text: lo dictado o sus interpretaciones (la más probable primero; ver mapCommand).
+   *  opts.remoto: la consulta viene del celular; su tarjeta no se monta en la pantalla, va a opts.onCargando(pregunta, {lento})
+   *  y opts.onTarjeta(tarjeta) (remote-bridge.js la manda al celular). Lo demás (voz, estado) no cambia. */
+  async function run(text, opts = {}) {
     const alts = Array.isArray(text) ? text : [text];
     setState('thinking');
     show('«' + alts[0] + '»');
@@ -838,11 +840,12 @@ export function attachMapMic(host) {
         let turnoCard = 0;
         res = await datosCommand(alts, understand, {
           espera: (pregunta, { lento }) => {
-            turnoCard = card.cargando(pregunta, { lento });
+            if (opts.remoto) opts.onCargando?.(pregunta, { lento });
+            else turnoCard = card.cargando(pregunta, { lento });
             if (lento) speak('[pensativo] Déjame revisar…', null);   // n8n tarda: que se note que sí escuchó
           },
         });
-        if (res?.tarjeta) card.mostrar(res.tarjeta, turnoCard);
+        if (res?.tarjeta) { if (opts.remoto) opts.onTarjeta?.(res.tarjeta); else card.mostrar(res.tarjeta, turnoCard); }
       } catch (e) { console.warn('[simi-datos]', e); }
     }
     setState('');
@@ -893,7 +896,7 @@ export function attachMapMic(host) {
   said.addEventListener('click', () => { if (mic.rec) { stop(); show(''); } });   // tocar "Te escucho…" cancela
   mic.toggle = toggle;
   // consola: simiMapa('muéstrame jalisco') ejecuta la orden como si se dictara (con el mapa abierto)
-  window.simiMapa = (t) => run(t);   // también una lista: simiMapa(['razón social sí, amo', 'razón social si amo'])
+  window.simiMapa = (t, opts) => run(t, opts);   // también una lista: simiMapa(['razón social sí, amo', 'razón social si amo'])
   lexico().catch(() => {});          // el léxico hablado se arma mientras tanto (~0.2 s), no en la primera orden
 }
 

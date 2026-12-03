@@ -31,6 +31,8 @@ export function toIndicator(detail) {
 
 // cola por host: los comandos se aplican uno a la vez y en el orden en que llegaron (el ack sale antes, de inmediato)
 const queues = new WeakMap();
+// última tarjeta lista de una consulta del celular (por host): sync la reenvía; una consulta nueva la borra
+const tarjetas = new WeakMap();
 
 /** Atiende un sobre del celular. emit(type, payload) envía la respuesta. Devuelve una promesa que se cumple al terminar.
  *  opts.queryTimeoutMs: tope de una consulta (30 s; las pruebas lo acortan). */
@@ -43,6 +45,8 @@ export async function dispatch(msg, host, emit, opts = {}) {
     emit('state', host.getState());
     const ind = host.lastIndicator ? host.lastIndicator() : null;
     if (ind) emit('indicator', ind);
+    const tj = tarjetas.get(host);
+    if (tj) emit('tarjeta', tj);
     return;
   }
   const job = (queues.get(host) || Promise.resolve()).then(() => runCommand(msg.type, p, ref, host, emit, opts.queryTimeoutMs || QUERY_TIMEOUT_MS));
@@ -64,7 +68,14 @@ async function runCommand(type, p, ref, host, emit, queryTimeoutMs) {
     if (type === 'query') emit('exec', { ref, status: 'running' });
     if (!host.isMapOpen()) await host.openMap();   // cualquier comando con el mapa cerrado lo abre antes
     if (type === 'query') {
-      const res = await withTimeout(Promise.resolve().then(() => host.runQuery(String(p.text || ''))), queryTimeoutMs, 'La consulta tardó demasiado.');
+      tarjetas.delete(host);   // la tarjeta de la consulta anterior ya no vale
+      // la tarjeta de una consulta del celular va al celular, no a la pantalla (remoto:true)
+      const remoto = {
+        remoto: true,
+        onCargando: (pregunta, { lento = false } = {}) => emit('tarjeta', { ref, estado: 'cargando', pregunta, lento }),
+        onTarjeta: (tarjeta) => { const m = { ref, estado: 'lista', tarjeta }; tarjetas.set(host, m); emit('tarjeta', m); },
+      };
+      const res = await withTimeout(Promise.resolve().then(() => host.runQuery(String(p.text || ''), remoto)), queryTimeoutMs, 'La consulta tardó demasiado.');
       emit('exec', { ref, status: 'done', reply: plain(res && res.reply ? res.reply : NOT_UNDERSTOOD) });
       return;
     }

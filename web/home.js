@@ -263,9 +263,9 @@ async function startRemote() {
       if (!(await mapControl.ready())) throw new Error('el mapa no está listo');
     },
     isMapOpen: () => mapControl.isOpen(),
-    runQuery: async (text) => {
+    runQuery: async (text, opts) => {
       if (!window.simiMapa) throw new Error('el mapa no está listo');
-      return window.simiMapa(text);
+      return window.simiMapa(text, opts);
     },
     nav: (action) => NAV[action]?.(),
     gesture(p) {
