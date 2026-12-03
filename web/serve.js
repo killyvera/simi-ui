@@ -391,6 +391,30 @@ function remoteApi(req, res, urlPath) {
 }
 
 // Consultas de venta por voz: { q, params } → SQL armado en lib/datos-core.mjs → webhook n8n de ExE. El SQL nunca viene del navegador.
+// Preguntas de ventas por voz que el atajo no contesta: { pregunta, sessionId } → flujo n8n SIMIBOT-UI → tarjeta (lib/simibot-core.mjs).
+let simibotCore;
+function simibot(req, res) {
+  const chunks = []; let size = 0, tooBig = false;
+  req.on('data', (c) => {
+    size += c.length;
+    if (size > 4 * 1024) { tooBig = true; sendJson(res, 413, { error: 'cuerpo demasiado grande' }); req.destroy(); }
+    else chunks.push(c);
+  });
+  req.on('end', async () => {
+    if (tooBig) return;
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return sendJson(res, 400, { error: 'el cuerpo no es JSON' }); }
+    try {
+      simibotCore = simibotCore || await import(pathToFileURL(path.join(root, '..', 'netlify', 'functions', 'lib', 'simibot-core.mjs')).href);
+      sendJson(res, 200, await simibotCore.askSimibot(body), { 'Cache-Control': 'no-store' });
+    } catch (e) {
+      const status = e && [400, 504].includes(e.status) ? e.status : 502;
+      if (status !== 400) console.error('[simibot]', (e && e.message) || e);
+      sendJson(res, status, { error: status === 400 ? e.message : 'sin respuesta' });
+    }
+  });
+}
+
 let datosCore;
 function datos(req, res) {
   const chunks = []; let size = 0, tooBig = false;
@@ -487,6 +511,14 @@ createServer((req, res) => {
       return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
     }
     return sentimiento(req, res);
+  }
+  if (urlPath === '/api/simibot') {
+    if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });
+    if (req.method !== 'POST') return sendJson(res, 405, { ok: false, error: 'método no permitido' });
+    if (req.headers.origin !== undefined && !ALLOWED_ORIGINS.has(req.headers.origin)) {
+      return sendJson(res, 403, { ok: false, error: 'origen no permitido' });
+    }
+    return simibot(req, res);
   }
   if (urlPath === '/api/datos') {
     if (!ALLOWED_HOSTS.has(req.headers.host)) return sendJson(res, 403, { ok: false, error: 'host no permitido' });

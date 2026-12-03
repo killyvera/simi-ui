@@ -88,3 +88,23 @@ test('servidor: SQL de venta respeta las reglas del negocio', () => {
   assert.match(usa, /SUM\(t\.imp\)/);
   assert.match(buildDatosSql('venta', sanitizeDatosParams('venta', { negocio: 'SIMIPET' }, TECHO), TECHO), /SUM\(t\.total_acum\)/);
 });
+
+test('tarjeta del atajo: venta, desglose y cuota con el mismo formato que n8n', async () => {
+  const { datosATarjeta } = await import('../../web/voice-datos.js');
+  const venta = datosATarjeta({ q: 'venta', params: { negocio: 'MEX' } },
+    { rows: [{ periodo: 202611, proyeccion: 7564000183.23, acumulado: 6938346925.28, filas: '75870' }], meta: { moneda: 'MXN', params: { negocio: 'MEX', periodo: 'actual' } } });
+  assert.equal(venta.fuente, 'sql');
+  assert.equal(venta.titulo, 'Venta de México');
+  assert.equal(venta.periodo, 'Noviembre 2026');
+  assert.deepEqual(venta.cifra, { etiqueta: 'Proyección', valor: 7564000183.23, moneda: 'MXN' });
+  assert.equal(venta.secundarias[0].etiqueta, 'Acumulado');
+  assert.doesNotMatch(venta.voz, /\[/, 'la voz va sin la expresión de Simi');
+  const usa = datosATarjeta({ q: 'desglose', params: { por: 'canal' } },
+    { rows: [{ periodo: 202611, etiqueta: 'CVS', proyeccion: 295000 }, { periodo: 202611, etiqueta: 'EVENTO', proyeccion: null, acumulado: 1200 }], meta: { moneda: 'USD', params: { por: 'canal' } } });
+  assert.equal(usa.titulo, 'Estados Unidos por canal');
+  assert.deepEqual(usa.tabla.filas, [['Cvs', '$295,000 USD'], ['Evento', '$1,200 USD (acumulado)']]);
+  const cuota = datosATarjeta({ q: 'cuota', params: {} }, { rows: [{ periodo: 202611, proyeccion: 7564000183.23 }],
+    meta: { moneda: 'MXN', params: { periodo: 'actual' }, cuota: cuotaAlcanzada({ proyeccion: 7564000183.23, baja: 6.8e9, media: 7.1e9, alta: 7.4e9, super: 7.7e9 }) } });
+  assert.match(cuota.nota, /Cuota alta · 98\.2 % de la cuota super/);
+  assert.equal(cuota.secundarias[0].etiqueta, 'Falta para super');
+});

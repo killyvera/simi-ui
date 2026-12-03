@@ -531,10 +531,25 @@ export function attachMapMic(host) {
     setState('thinking');
     show('«' + alts[0] + '»');
     let res = null;
-    try { res = await mapCommand(alts, { closeMap: mic.host.closeMap }); } catch (e) { console.warn('[simi-nlu]', e); }
-    // no es una orden del mapa: ¿una consulta de venta que el atajo contesta sin el LLM? (voice-datos.js)
+    // una pregunta de ventas ("dame la venta de Jalisco") va a datos aunque nombre un lugar: si no, el mapa vuela a Jalisco y no
+    // contesta. Lo decide la interpretación más probable; las demás solo cuentan si el mapa no entendió nada.
+    let u0 = null;
+    try { u0 = await understand(alts[0]); } catch (e) { /* sin NLP.js: mapCommand lo dirá */ }
+    const deDatos = !!u0?.intent?.startsWith('datos.');
+    if (!deDatos) { try { res = await mapCommand(alts, { closeMap: mic.host.closeMap }); } catch (e) { console.warn('[simi-nlu]', e); } }
+    // consulta de ventas: el atajo SQL (rápido) o n8n SIMIBOT-UI; la respuesta va en la tarjeta del mapa (map-datos-card.js)
     if (!res) {
-      try { res = await (await import('./voice-datos.js')).datosCommand(alts, understand); } catch (e) { console.warn('[simi-datos]', e); }
+      try {
+        const [{ datosCommand }, card] = await Promise.all([import('./voice-datos.js'), import('./map-datos-card.js')]);
+        let turnoCard = 0;
+        res = await datosCommand(alts, understand, {
+          espera: (pregunta, { lento }) => {
+            turnoCard = card.cargando(pregunta, { lento });
+            if (lento) speak('[pensativo] Déjame revisar…', null);   // n8n tarda: que se note que sí escuchó
+          },
+        });
+        if (res?.tarjeta) card.mostrar(res.tarjeta, turnoCard);
+      } catch (e) { console.warn('[simi-datos]', e); }
     }
     setState('');
     // si Simi preguntó cuál ("¿de qué estado?"), vuelve a escuchar al terminar de decirlo

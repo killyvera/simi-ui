@@ -312,6 +312,43 @@ html[data-hover] .ent-crumbs button:hover, .ent-crumbs button:focus-visible { ba
 .map-ruta-kicker:empty { display:none; }
 .map-ruta-title { display:block; font-size:1.35rem; line-height:1.15; font-weight:800; letter-spacing:.02em; text-transform:uppercase; overflow-wrap:anywhere; }
 @keyframes mapRutaIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
+/* tarjeta de ventas por voz (map-datos-card.js): bajo la ruta, arriba a la izquierda; la ficha de entidad sigue a la derecha */
+#globe .datos-card { position:absolute; top:calc(max(16px, env(safe-area-inset-top)) + 104px); left:max(16px, env(safe-area-inset-left)); z-index:5; zoom:var(--mz);
+  width:min(360px, calc(100vw - 32px)); max-height:calc(100vh - 160px); overflow:auto; padding:12px 14px 14px; border-radius:18px; color:var(--ink);
+  background:linear-gradient(155deg, color-mix(in srgb, var(--card-hi) 82%, transparent), color-mix(in srgb, var(--card-lo) 92%, transparent));
+  border:1px solid color-mix(in srgb, var(--card-accent) 28%, transparent); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  animation:mapRutaIn .35s cubic-bezier(.2,.8,.2,1); }
+#globe .datos-card[hidden] { display:none; }
+#globe.exe-on .datos-card { display:none; }
+.datos-card header { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:8px; }
+.datos-card h3 { margin:2px 0 0; font-size:1.05rem; line-height:1.2; }
+.datos-card header small { display:block; margin-top:2px; font-size:.72rem; color:var(--card-muted); }
+.datos-kicker { display:block; font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; font-weight:600; color:var(--card-muted); }
+.datos-x { width:36px; height:36px; margin:-4px -6px 0 0; flex:none; border-radius:50%; border:1px solid color-mix(in srgb, var(--card-accent) 35%, transparent);
+  background:color-mix(in srgb, var(--fill) 6%, transparent); color:var(--ink); cursor:pointer; display:grid; place-items:center; }
+html[data-hover] .datos-x:hover, .datos-x:focus-visible { background:color-mix(in srgb, var(--card-accent) 18%, transparent); }
+.datos-cifra small { display:block; font-size:.72rem; color:var(--card-muted); }
+.datos-cifra strong { display:block; font-size:1.55rem; line-height:1.15; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.datos-sec { display:grid; gap:4px; margin:8px 0 0; }
+.datos-sec div { display:flex; justify-content:space-between; gap:12px; font-size:.82rem; }
+.datos-sec dt { color:var(--card-muted); }
+.datos-sec dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
+.datos-tabla { margin-top:10px; overflow-x:auto; }
+.datos-tabla table { width:100%; border-collapse:collapse; font-size:.78rem; }
+.datos-tabla th { text-align:left; font-weight:600; color:var(--card-muted); padding:4px 6px; border-bottom:1px solid color-mix(in srgb, var(--card-accent) 22%, transparent); }
+.datos-tabla td { padding:4px 6px; border-bottom:1px solid color-mix(in srgb, var(--card-accent) 10%, transparent); }
+.datos-tabla td.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.datos-tabla small { display:block; margin-top:4px; font-size:.7rem; color:var(--card-muted); }
+.datos-nota, .datos-texto { margin:10px 0 0; font-size:.82rem; line-height:1.4; color:var(--ink-soft-2); white-space:pre-line; }
+.datos-pregunta { margin:0; font-style:italic; color:var(--ink-soft-2); }
+.datos-espera { display:flex; align-items:center; gap:8px; margin:10px 0 0; font-size:.82rem; color:var(--card-muted); }
+.datos-pulso { width:10px; height:10px; border-radius:50%; background:var(--card-accent); animation:datosPulso 1s ease-in-out infinite; }
+.datos-card[data-estado=error] h3 { color:var(--card-muted); }
+.datos-chart { display:block; width:100%; margin-top:10px; border-radius:10px; }
+@keyframes datosPulso { 0%, 100% { opacity:.3; transform:scale(.8); } 50% { opacity:1; transform:scale(1); } }
+@media (prefers-reduced-motion:reduce) { #globe .datos-card, .datos-pulso { animation:none; } }
+/* en celular: abajo, a lo ancho, sobre la ficha */
+@media (max-width:760px) { #globe .datos-card { top:auto; bottom:max(16px, env(safe-area-inset-bottom)); max-height:55vh; z-index:6; } }
 /* en celular la ficha cubre casi toda la pantalla y ya trae su ruta: la flotante solo se ve con la ficha oculta */
 @media (max-width:760px) { #globe .map-ruta { top:calc(max(12px, env(safe-area-inset-top)) + 72px); padding:6px 12px 8px; } .map-ruta-title { font-size:1.1rem; }
   #globe:not(.card-hidden) .map-ruta { display:none; } }

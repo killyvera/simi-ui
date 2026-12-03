@@ -1,10 +1,11 @@
 // voice-datos.js: atajo de voz para consultas de venta. Lo que el NLU clasifica como datos.* (voice-nlu-datos.js) y se puede
 // contestar con certeza se pide a /api/datos (consultas con nombre: netlify/functions/lib/datos-core.mjs) y Simi lo dice, sin
-// pasar por el LLM. Si la pregunta trae algo que el atajo no sabe (una unidad, un producto, "ayer", "año anterior"…) devuelve null
-// y sigue el camino de siempre: mejor no contestar que contestar otra cosa.
+// pasar por el LLM. Si la pregunta trae algo que el atajo no sabe (una unidad, un producto, "ayer", "año anterior"…) el plan es
+// null y la pregunta va a n8n (SIMIBOT-UI, vía /api/simibot): mejor tardar que contestar otra cosa. Las dos rutas dan la misma tarjeta.
 //   planDatos(u, prev)   → { q, params, sujeto… } | null        (puro: lo que se va a pedir)
 //   hablarDatos(plan, r) → texto para Simi                       (puro: cifras como se dicen)
-//   datosCommand(alts)   → { reply } | null                      (understand + fetch + texto)
+//   datosATarjeta(plan, r) → tarjeta del mapa                     (puro: map-datos-card.js)
+//   datosCommand(alts)   → { reply, tarjeta } | null             (understand + fetch; lo que el atajo no sabe va a n8n SIMIBOT-UI)
 import { DATOS_ENTIDADES } from './voice-nlu-datos.js';
 import { ESTADO_ALIAS, PAIS_ALIAS, FILLER } from './voice-nlu-corpus.js';
 import { entidadHablada } from './voice-speech.js';
@@ -230,6 +231,65 @@ export function hablarDatos(plan, r) {
   return '';
 }
 
+// ---- tarjeta del mapa (map-datos-card.js; mismo formato que n8n SIMIBOT-UI: netlify/functions/lib/tarjeta-core.mjs) ----
+const periodoTexto = (p) => (p ? `${titulo(mesDe(p))} ${Math.floor(p / 100)}` : '');
+const pct1 = (v) => `${fmt(v, 1)} %`;
+const sinExpresion = (s) => String(s).replace(/\[[^\]]*\]\s*/g, '').trim();
+
+/** Respuesta del atajo → tarjeta. plan y r como en hablarDatos. */
+export function datosATarjeta(plan, r) {
+  const voz = sinExpresion(hablarDatos(plan, r));
+  const base = { ok: true, fuente: 'sql', titulo: '', periodo: '', cifra: null, secundarias: [], tabla: null, voz, texto: voz, chart: null };
+  const { q, params } = plan;
+  if (q === 'comparar') {
+    const a = r.actual.rows[0], b = r.anterior.rows[0], m = r.actual.meta.moneda;
+    if (!a?.proyeccion || !b?.proyeccion) return { ...base, titulo: `Venta de ${sujetoDe(params)}` };
+    return {
+      ...base, titulo: `${sujetoDe(params)}: ${mesDe(a.periodo)} contra ${mesDe(b.periodo)}`, periodo: periodoTexto(a.periodo),
+      cifra: { etiqueta: `Proyección de ${mesDe(a.periodo)}`, valor: a.proyeccion, moneda: m },
+      secundarias: [{ etiqueta: `Venta de ${mesDe(b.periodo)}`, valor: b.proyeccion, moneda: m }, { etiqueta: 'Diferencia', valor: a.proyeccion - b.proyeccion, moneda: m }],
+      nota: `${a.proyeccion >= b.proyeccion ? '+' : '−'}${pct1(Math.abs((a.proyeccion / b.proyeccion - 1) * 100))} contra el mes anterior`,
+    };
+  }
+  const { rows, meta } = r;
+  const m = meta.moneda;
+  const x = rows[0];
+  const periodo = periodoTexto(x?.periodo);
+  if (q === 'venta') {
+    const cerrado = meta.params.periodo !== 'actual';
+    if (!x || !Number(x.filas) || x.proyeccion == null) return { ...base, titulo: `Venta de ${sujetoDe(meta.params)}` };
+    return {
+      ...base, titulo: `Venta de ${sujetoDe(meta.params)}`, periodo,
+      cifra: { etiqueta: cerrado ? 'Venta del mes' : 'Proyección', valor: x.proyeccion, moneda: m },
+      secundarias: cerrado ? [] : [{ etiqueta: 'Acumulado', valor: x.acumulado, moneda: m }],
+      nota: meta.params.negocio === 'USA' && !cerrado ? 'Sin el canal evento en la proyección del mes en curso.' : '',
+    };
+  }
+  if (q === 'desglose' || q === 'top') {
+    const por = meta.params.por;
+    const monedaDe = (e) => (por === 'pais' ? (e === 'MEX' ? 'MXN' : 'USD') : m);
+    const cabeza = { estado: 'Estado', pais: 'País', division: 'División', canal: 'Canal', unidad: 'Unidad' }[por] || '';
+    const filas = rows.map((f) => [etiquetaHablada(q, por, f.etiqueta).replace(/^la (\d+), /, '$1 '),
+      formatoImporte(f.proyeccion ?? f.acumulado, monedaDe(f.etiqueta)) + (f.proyeccion == null ? ' (acumulado)' : '')]);
+    const tituloT = q === 'top' ? `Top ${rows.length} ${por === 'estado' ? 'estados' : 'unidades'}`
+      : { estado: 'Venta por estado', pais: 'Venta por país', division: 'Venta por división', canal: 'Estados Unidos por canal' }[por];
+    return { ...base, titulo: tituloT, periodo, tabla: rows.length ? { columnas: [cabeza, 'Proyección'], filas: filas.slice(0, 10), total: filas.length } : null };
+  }
+  if (q === 'cuota') {
+    const c = meta.cuota;
+    if (!x || !c?.nivel) return { ...base, titulo: 'Cuota' };
+    const nota = c.nivel === 'SIN CUOTA' ? 'Sin cuota todavía.'
+      : `Cuota ${c.nivel.toLowerCase()}${c.siguiente && c.coherente ? ` · ${pct1(c.pct)} de la cuota ${c.siguiente.toLowerCase()}` : ''}`;
+    return {
+      ...base, titulo: `Cuota de ${mesDe(x.periodo)}`, periodo, cifra: { etiqueta: 'Proyección de México', valor: x.proyeccion, moneda: 'MXN' },
+      secundarias: c.siguiente && c.coherente ? [{ etiqueta: `Falta para ${c.siguiente.toLowerCase()}`, valor: c.falta, moneda: 'MXN' }] : [], nota,
+    };
+  }
+  return base;
+}
+const formatoImporte = (v, moneda) => (Number.isFinite(Number(v)) && v != null
+  ? `$${Number(v).toLocaleString('es-MX', { maximumFractionDigits: 0 })} ${moneda}` : '—');
+
 // ---- consulta ----
 async function pedir(q, params, signal) {
   const res = await fetch('/api/datos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, params }), signal });
@@ -242,19 +302,57 @@ const TIMEOUT_MS = 45000;   // el n8n de desarrollo arranca en frío: la primera
 let ultimo = null;          // { plan, t }: la pregunta anterior, para "y de Chile", "del mes anterior"
 const VIGENCIA_MS = 5 * 60 * 1000;
 
+const SIMIBOT_TIMEOUT_MS = 65000;   // el servidor corta a los 60 s: esto solo cubre que la red se quede colgada
+const SESION = 'mapa-' + Math.random().toString(36).slice(2, 10);   // la memoria de la conversación en n8n, por pestaña
+
+/** Pregunta a n8n (SIMIBOT-UI, vía /api/simibot) lo que el atajo no contesta. Devuelve la tarjeta. */
+async function preguntarSimibot(pregunta) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), SIMIBOT_TIMEOUT_MS);
+  try {
+    const res = await fetch('/api/simibot', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pregunta, sessionId: SESION }), signal: ctl.signal,
+    });
+    const t = await res.json().catch(() => null);
+    if (!res.ok || !t || !('voz' in t)) throw Object.assign(new Error((t && t.error) || res.status), { status: res.status });
+    return t;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const tarjetaFallo = (texto) => ({ ok: false, fuente: 'error', titulo: 'Sin respuesta', periodo: '', cifra: null, secundarias: [], tabla: null, voz: texto, texto, chart: null });
+
 /**
  * Contesta por voz una consulta de datos. alts: lo dictado (la interpretación más probable primero). understand: la de
- * voice-nlu.js (se pasa para no importar en círculo). null = no es una consulta que el atajo conteste.
+ * voice-nlu.js (se pasa para no importar en círculo). hooks.espera(pregunta, { lento }) avisa que empezó la consulta (la tarjeta
+ * pone "Consultando…" y, si va a n8n, Simi dice que está revisando). Devuelve { reply, tarjeta } o null si no es de datos.
+ * Primero el atajo SQL (rápido, solo lo que sabe contestar con certeza); lo demás de ventas va a n8n (SIMIBOT-UI).
  */
-export async function datosCommand(alts, understand) {
+export async function datosCommand(alts, understand, hooks = {}) {
   const prev = ultimo && Date.now() - ultimo.t < VIGENCIA_MS ? ultimo.plan : null;
   let plan = null;
+  let esDatos = false;
   for (const text of alts) {
     const u = await understand(text);
+    esDatos ||= !!u?.intent?.startsWith('datos.');
     plan = planDatos(u, prev);
     if (plan) { console.info('[simi-datos]', u, plan); break; }
   }
-  if (!plan) return null;
+  if (!plan && !esDatos) return null;
+  const viaSimibot = async () => {
+    hooks.espera?.(alts[0], { lento: true });
+    try {
+      const tarjeta = await preguntarSimibot(alts[0]);
+      return { reply: (tarjeta.ok === false ? '[triste] ' : '[feliz] ') + tarjeta.voz, tarjeta };
+    } catch (e) {
+      console.warn('[simi-datos] SIMIBOT-UI', e);
+      const texto = e.status === 504 ? 'Simi tardó demasiado en contestar. Intenta otra vez.' : 'No pude consultar los datos en este momento. Intenta otra vez en un momento.';
+      return { reply: '[triste] ' + texto, tarjeta: tarjetaFallo(texto) };
+    }
+  };
+  if (!plan) return viaSimibot();
+  hooks.espera?.(alts[0], { lento: false });
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
@@ -264,11 +362,12 @@ export async function datosCommand(alts, understand) {
       r = { actual, anterior };
     } else r = await pedir(plan.q, plan.params, ctl.signal);
     ultimo = { plan: plan.q === 'comparar' ? { q: 'venta', params: plan.params } : plan, t: Date.now() };
-    return { reply: hablarDatos(plan, r), datos: { plan, r } };
+    return { reply: hablarDatos(plan, r), tarjeta: datosATarjeta(plan, r), datos: { plan, r } };
   } catch (e) {
     console.warn('[simi-datos]', plan, e);
-    if (e.status === 400) return null;   // el servidor no la acepta: que siga el camino de siempre
-    return { reply: '[triste] No pude consultar los datos en este momento. Intenta otra vez en un momento.' };
+    if (e.status === 400) return viaSimibot();   // el servidor no acepta la consulta del atajo: que la conteste Simi
+    const texto = 'No pude consultar los datos en este momento. Intenta otra vez en un momento.';
+    return { reply: '[triste] ' + texto, tarjeta: tarjetaFallo(texto) };
   } finally {
     clearTimeout(timer);
   }
