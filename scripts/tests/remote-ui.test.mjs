@@ -74,7 +74,7 @@ const byId = (id) => { const m = new RegExp(String.raw`<[a-z]+\b[^>]*\sid="${id}
 test('interfaz: cinco pestañas (Buscar, Micrófono, Control, Dashboards, Ajustes) con aria-controls válidos y Control por omisión', () => {
   assert.match(html, /role="tablist"/);
   const tabs = buttons.filter((b) => attr(b.tag, 'role') === 'tab');
-  assert.deepEqual(tabs.map((t) => t.name), ['Buscar', 'Micrófono', 'Control', 'Dashboards', 'Ajustes']);
+  assert.deepEqual(tabs.map((t) => t.name), ['Buscar', 'Control', 'Dashboards', 'Ajustes', 'Micrófono']);
   for (const t of tabs) {
     const panel = byId(attr(t.tag, 'aria-controls'));
     assert.ok(panel, `${t.name}: aria-controls no apunta a nada`);
@@ -233,7 +233,7 @@ test('interfaz: fondo Simi Space con capa fija y vidrio con blur de 4 px (con pr
     assert.match(r, /-webkit-backdrop-filter:\s*var\(--remote-glass-blur\)/, `${sel} sin -webkit-backdrop-filter`);
   }
   // vidrio líquido: sin color de fondo; la opción activa (pestaña, dashboard, reposo, grabando) es una gota azul
-  for (const sel of ['.tabs [role="tab"][aria-selected="true"]', '.dc[aria-pressed="true"]', '.pwr[aria-pressed="true"]', '.rec[aria-pressed="true"]']) {
+  for (const sel of ['#tab-mic[data-rec]', '.dc[aria-pressed="true"]', '.pwr[aria-pressed="true"]', '.rec[aria-pressed="true"]']) {
     assert.match(rule(sel), /background:var\(--remote-drop\)/, `${sel} sin gota`);
     assert.match(rule(sel), /var\(--remote-drop-edge\)/, `${sel} sin filo de gota`);
   }
@@ -248,10 +248,16 @@ test('interfaz: fondo Simi Space con capa fija y vidrio con blur de 4 px (con pr
   assert.match(rule('.pwr'), /color:\s*var\(--bad\)/, 'el botón de apagar sigue rojo');
 });
 
-test('pestañas: menú inferior fijo en dos píldoras (izquierda Buscar/Micrófono/Control, derecha Dashboards/Ajustes)', () => {
+test('pestañas: barra inferior fija (Buscar, Control, Dashboards, Ajustes) y micrófono aparte a la derecha', () => {
   const lista = html.slice(html.indexOf('role="tablist"'));
-  const grupos = lista.split('class="tabs-g"').slice(1).map((g) => [...g.matchAll(/id="(tab-[a-z]+)"/g)].map((m) => m[1]));
-  assert.deepEqual(grupos.slice(0, 2), [['tab-buscar', 'tab-mic', 'tab-control'], ['tab-dash', 'tab-ajustes']]);
+  const grupos = lista.split('class="tabs-g').slice(1).map((g) => [...g.matchAll(/id="(tab-[a-z]+)"/g)].map((m) => m[1]));
+  assert.deepEqual(grupos.slice(0, 2), [['tab-buscar', 'tab-control', 'tab-dash', 'tab-ajustes'], ['tab-mic']]);
+  assert.match(html, /class="tabs-g tabs-mic"/);
+  // la pestaña elegida es una perilla de vidrio monocromo
+  assert.match(css, /\.tabs \[role="tab"\]\[aria-selected="true"\] \{[^}]*var\(--remote-knob\)[^}]*var\(--remote-knob-edge\)/);
+  // el micrófono se mantiene pulsado: sin gestos del navegador ni menú
+  assert.match(css, /#tab-mic \{[^}]*touch-action:none/);
+  assert.match(byId('tab-mic'), /aria-describedby="tab-mic-hint"/);
   // el menú va después de los paneles (orden de lectura) y queda fijo abajo
   assert.ok(html.indexOf('role="tablist"') > html.lastIndexOf('role="tabpanel"'), 'el tablist va después de los paneles');
   assert.match(css, /\.tabs \{[^}]*position:fixed[^}]*bottom:0/);

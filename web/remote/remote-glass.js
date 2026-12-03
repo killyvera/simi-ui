@@ -12,8 +12,9 @@ import { lensMapData } from '../lens-map.js';
 const NS = 'http://www.w3.org/2000/svg';
 /** Componentes de vidrio (los de dentro de una tarjeta no llevan otro vidrio). */
 export const GLASS = '.top, .tabs-g, .card, .tl, .tp, .ar, .zm, .dc, .rec, .primary, .dlg, .toast, .pad-off';
-/** Opción activa: gota de agua (lente esférica con el índice del agua). */
-export const DROP = '.tabs [role="tab"][aria-selected="true"], .pwr[aria-pressed="true"]';
+/** Gota de agua azul (lente esférica con el índice del agua): reposo activo y micrófono de la barra grabando.
+ *  La pestaña elegida es una perilla casi opaca: no lleva lente. */
+export const DROP = '.pwr[aria-pressed="true"], #tab-mic[data-rec]';
 const WATER_IOR = 1.33;
 
 export const SETTINGS_DEFAULTS = Object.freeze({ refraction: 26, dispersion: 16, frost: 4, splay: 24 });
@@ -123,7 +124,7 @@ export function startGlass(doc = document) {
   }
   const schedule = () => { if (!raf) raf = win.requestAnimationFrame(scan); };
   // la opción activa cambia de dueño (pestaña elegida, reposo) y aparecen tarjetas: se vuelve a revisar en el siguiente cuadro
-  new win.MutationObserver(schedule).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected', 'aria-pressed', 'hidden', 'open'] });
+  new win.MutationObserver(schedule).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected', 'aria-pressed', 'hidden', 'open', 'data-rec'] });
   for (const q of ['(prefers-reduced-transparency: reduce)', '(prefers-contrast: more)']) {
     try { win.matchMedia(q).addEventListener('change', schedule); } catch (e) { /* sin esa consulta */ }
   }

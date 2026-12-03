@@ -295,6 +295,7 @@ function renderRec() {
   recBtn.setAttribute('aria-pressed', String(on));
   $('rec-label').textContent = on ? 'Detener' : 'Grabar';
   $('rec-time').textContent = fmtT(recorder.elapsedMs) + ' / ' + recLimit;
+  micTab.toggleAttribute('data-rec', on);   // el micrófono de la barra muestra que se está grabando
 }
 function stopTick() { clearInterval(recTick); recTick = 0; }
 const recorder = createRecorder({
@@ -428,6 +429,43 @@ recBtn.addEventListener('click', () => {
   if (recorder.estado === 'grabando') finishRec();
   else if (recorder.estado === 'inactivo') iniciarRec();
 });
+// Micrófono de la barra: un toque abre la sección; mantenerlo pulsado (MIC_HOLD_MS) abre la sección y graba hasta soltar.
+// El click que sigue a una pulsación larga se ignora (si no, volvería a seleccionar la pestaña, que ya lo está).
+const MIC_HOLD_MS = 350;
+let micHoldTimer = 0;
+let micHolding = false;   // la grabación en curso empezó manteniendo el micrófono de la barra
+let micIgnoreClick = false;
+micTab.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  micIgnoreClick = false;
+  try { micTab.setPointerCapture(e.pointerId); } catch { /* sin captura sigue funcionando sobre el botón */ }
+  clearTimeout(micHoldTimer);
+  micHoldTimer = setTimeout(async () => {
+    micHoldTimer = 0;
+    micIgnoreClick = true;
+    selectTab(micTab, false);
+    if (!micSeguro || recBtn.disabled || recorder.estado !== 'inactivo' || finalizando) return;   // el panel explica por qué
+    micHolding = true;
+    await iniciarRec();
+    if (!micHolding && recorder.estado === 'grabando') finishRec();   // lo soltó mientras el navegador pedía permiso
+  }, MIC_HOLD_MS);
+}, { capture: true });
+function soltarMic(e) {
+  if (micHoldTimer) { clearTimeout(micHoldTimer); micHoldTimer = 0; return; }   // toque corto: el click abre la sección
+  if (!micHolding) return;
+  micHolding = false;
+  if (e.type === 'pointercancel' && recorder.estado === 'grabando') { cancelRec('Grabación cancelada.'); return; }
+  if (recorder.estado === 'grabando') finishRec();
+}
+micTab.addEventListener('pointerup', soltarMic);
+micTab.addEventListener('pointercancel', soltarMic);
+micTab.addEventListener('lostpointercapture', soltarMic);
+micTab.addEventListener('contextmenu', (e) => e.preventDefault());   // sin menú al mantener el dedo
+micTab.addEventListener('click', (e) => {
+  if (!micIgnoreClick) return;
+  micIgnoreClick = false;
+  e.stopImmediatePropagation();
+}, true);
 recForm.addEventListener('submit', (e) => {
   e.preventDefault();
   if (!enviarConsulta(recText.value)) {   // sin conexión u otra consulta en curso: el texto editado se queda

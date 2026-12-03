@@ -56,13 +56,15 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
 
 /* ---- pestañas ---- */
 /* menú inferior: dos píldoras de vidrio fijas abajo (izquierda y derecha), solo íconos; la barra deja pasar los toques entre ellas */
-.tabs { position:fixed; left:0; right:0; bottom:0; z-index:20; max-width:480px; margin:0 auto; display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding:10px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); pointer-events:none; }
+.tabs { position:fixed; left:0; right:0; bottom:0; z-index:20; max-width:480px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); pointer-events:none; }
 .tabs-g { pointer-events:auto; display:flex; gap:4px; padding:5px; border-radius:999px; background:var(--remote-glass-sheen), var(--remote-glass); border:1px solid var(--remote-glass-line); backdrop-filter:var(--remote-glass-blur) saturate(1.4); -webkit-backdrop-filter:var(--remote-glass-blur) saturate(1.4); box-shadow:var(--remote-glass-shine); }
 .tabs [role="tab"] { position:relative; display:grid; place-items:center; width:56px; height:56px; min-height:56px; padding:0; border:0; border-radius:999px; background:transparent; color:var(--ink-muted); font:inherit; cursor:pointer; transition:background .2s, color .2s; }
 .tabs [role="tab"] .ic { width:24px; height:24px; }
-/* pestaña activa: gota de agua azul (relieve, reflejo y cáustica: se distingue por forma, no solo por color) */
-.tabs [role="tab"][aria-selected="true"] { color:var(--accent-ink); background:var(--remote-drop); box-shadow:var(--remote-drop-edge); }
-.tabs [role="tab"][aria-selected="true"] .ic { filter:drop-shadow(0 1px 2px var(--glow)); }
+/* pestaña elegida: perilla de vidrio esmerilado (aro, disco y sombra: se distingue por forma y relieve, no solo por color) */
+.tabs [role="tab"][aria-selected="true"] { color:var(--remote-knob-ink); background:var(--remote-knob); box-shadow:var(--remote-knob-edge); }
+/* micrófono aparte: se mantiene pulsado para grabar (sin selección de texto ni menú del sistema); grabando = gota azul que late */
+#tab-mic { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+#tab-mic[data-rec] { color:var(--accent-ink); background:var(--remote-drop); box-shadow:var(--remote-drop-edge); animation:rec-borde 1.2s ease-in-out infinite; }
 .tabs [role="tab"]:focus-visible { outline-offset:-3px; }
 @media (max-width: 340px) { .tabs { gap:8px; } .tabs-g { gap:2px; padding:4px; } .tabs [role="tab"] { width:48px; height:48px; min-height:48px; } }
 

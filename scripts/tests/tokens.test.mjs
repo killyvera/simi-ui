@@ -107,7 +107,7 @@ test('tema del control remoto: solo fondo, superficies, lineas y acento, con con
   const allowed = ['--bg', '--bg-center', '--surface', '--surface-raised', '--card-btn', '--line', '--line-strong', '--edge-neon',
     '--accent', '--accent-3', '--accent-deep', '--accent-ink', '--glow', '--ink-muted',
     '--remote-bg-img', '--remote-veil', '--remote-glass', '--remote-glass-strong', '--remote-glass-line', '--remote-glass-blur',
-    '--remote-glass-sheen', '--remote-glass-shine', '--remote-drop', '--remote-drop-edge',
+    '--remote-glass-sheen', '--remote-glass-shine', '--remote-drop', '--remote-drop-edge', '--remote-knob', '--remote-knob-edge', '--remote-knob-ink',
     '--lg-light', '--lg-refraction', '--lg-depth', '--lg-dispersion', '--lg-frost', '--lg-splay'];
   for (const k of own.vars.keys()) assert.ok(allowed.includes(k), `el tema del control redefine ${k}`);
   // el celular no pone data-theme ni data-mode: hereda el bloque por omision (:root = Burbujas oscuro) y las constantes

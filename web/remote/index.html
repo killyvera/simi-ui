@@ -67,7 +67,7 @@
     <!-- Micrófono: graba hasta 30 s y manda el audio solo al servidor local para transcribirlo -->
     <section id="p-mic" class="tabp" role="tabpanel" aria-labelledby="tab-mic" hidden>
       <h2 class="dash-h">Micrófono</h2>
-      <p id="rec-help" class="dash-s">Toca para grabar tu consulta (hasta 30 segundos) y toca otra vez para terminar.</p>
+      <p id="rec-help" class="dash-s">Toca para grabar tu consulta (hasta 30 segundos) y toca otra vez para terminar. También puedes mantener pulsado el micrófono de la barra.</p>
       <button id="rec-btn" type="button" class="rec" aria-pressed="false" aria-describedby="rec-help">
         <svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>
         <span id="rec-label" class="rec-l">Grabar</span>
@@ -171,19 +171,21 @@
       <h2 class="dash-h">Ajustes</h2>
       <p class="dash-s">Próximamente</p>
     </section>
-    <!-- pestañas abajo, en dos píldoras de vidrio: izquierda (Buscar, Micrófono, Control) y derecha (Dashboards, Ajustes);
+    <!-- pestañas abajo: una barra de vidrio (Buscar, Control, Dashboards, Ajustes) y el micrófono aparte a la derecha;
          solo íconos a la vista, el nombre queda para lectores de pantalla. Van después de los paneles: el orden del teclado sigue al visual -->
     <div class="tabs" role="tablist" aria-label="Secciones del control">
       <div class="tabs-g" role="none">
         <button id="tab-buscar" type="button" role="tab" aria-selected="false" aria-controls="p-buscar" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="sr">Buscar</span></button>
-        <button id="tab-mic" type="button" role="tab" aria-selected="false" aria-controls="p-mic" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="sr">Micrófono</span></button>
         <button id="tab-control" type="button" role="tab" aria-selected="true" aria-controls="p-control" tabindex="0"><svg class="ic" aria-hidden="true"><use href="#i-pad"/></svg><span class="sr">Control</span></button>
-      </div>
-      <div class="tabs-g" role="none">
         <button id="tab-dash" type="button" role="tab" aria-selected="false" aria-controls="p-dash" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-grid"/></svg><span class="sr">Dashboards</span></button>
         <button id="tab-ajustes" type="button" role="tab" aria-selected="false" aria-controls="p-ajustes" tabindex="-1" data-soon><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span class="sr">Ajustes</span></button>
       </div>
+      <!-- micrófono aparte: es el único que se mantiene pulsado para grabar -->
+      <div class="tabs-g tabs-mic" role="none">
+        <button id="tab-mic" type="button" role="tab" aria-selected="false" aria-controls="p-mic" aria-describedby="tab-mic-hint" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="sr">Micrófono</span></button>
+      </div>
     </div>
+    <span id="tab-mic-hint" hidden>Mantén pulsado para grabar; suelta para terminar.</span>
     <p id="soon" class="toast" role="status" aria-live="polite"></p>
   </div>
 
