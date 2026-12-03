@@ -306,3 +306,28 @@ test('transcribe: POST binario a /api/remote/transcribe con Bearer y el tipo del
   status = 501;
   assert.deepEqual(await client.transcribe(blob), { ok: false, error: 'no_disponible' });
 });
+
+test('transcribe: un servidor que no responde se da por perdido a los 30 s (tiempo_agotado) y aborta la subida', async () => {
+  const store = new Map([['simi-remote', JSON.stringify({ roomId: 'r', phoneToken: 'TT', expiresAt: 9e9 })]]);
+  const timers = [];
+  let signal = null;
+  const client = createRemoteClient({
+    storage: { getItem: (k) => store.get(k) ?? null, setItem() {}, removeItem: (k) => store.delete(k) },
+    EventSource: class { close() {} },
+    now: () => 0,
+    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+    clearTimeout: () => {},
+    fetch: (url, opts) => new Promise((_, reject) => {
+      if (!url.endsWith('/transcribe')) return;
+      signal = opts.signal;
+      signal.addEventListener('abort', () => reject(new Error('abort')));
+    }),
+  });
+  client.resume();
+  const p = client.transcribe(new Blob(['x'], { type: 'audio/webm' }));
+  const t = timers.find((x) => x.ms === 30000);
+  assert.ok(t, 'falta el tope de 30 000 ms');
+  t.fn();
+  assert.equal(signal.aborted, true);
+  assert.deepEqual(await p, { ok: false, error: 'tiempo_agotado' });
+});

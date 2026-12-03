@@ -178,6 +178,7 @@ label { display:block; margin:0 0 6px; font-size:14px; color:var(--ink-soft); }
 /* ---- micrófono ---- */
 .rec { display:flex; align-items:center; justify-content:center; gap:12px; width:100%; min-height:88px; margin:8px 0 0; border:2px solid var(--line-strong); border-radius:24px; background:var(--card-btn); color:var(--ink-strong); font:inherit; font-size:20px; font-weight:700; cursor:pointer; }
 .rec .ic { width:36px; height:36px; }
+.rec { touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 .rec:disabled { opacity:.6; cursor:default; }
 .rec[aria-pressed="true"] { border-color:var(--bad); background:color-mix(in srgb, var(--bad) 22%, transparent); box-shadow:0 0 0 4px color-mix(in srgb, var(--bad) 30%, transparent); }
 .rec[aria-pressed="true"] .ic { color:var(--bad); animation:rec-pulso 1.2s ease-in-out infinite; }

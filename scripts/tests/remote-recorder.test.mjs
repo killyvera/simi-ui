@@ -90,3 +90,60 @@ test('si el sistema corta la grabación (permiso retirado) se descarta y se avis
   assert.equal(rec.estado, 'inactivo');
   assert.equal(tracks[0].stopped, true);
 });
+
+import { alSoltar } from '../../web/remote/remote-recorder.js';
+
+test('alSoltar: ≥ 500 ms es mantener (detiene); menos es toque (sigue grabando)', () => {
+  assert.equal(alSoltar(499), 'seguir');
+  assert.equal(alSoltar(500), 'detener');
+  assert.equal(alSoltar(4000), 'detener');
+  assert.equal(alSoltar(NaN), 'seguir');
+});
+
+test('dos start() seguidos mientras se pide permiso abren un solo micrófono y comparten resultado', async () => {
+  let calls = 0;
+  let release;
+  const tracks = [{ stopped: false, stop() { this.stopped = true; } }];
+  class MR { constructor() { this.state = 'inactive'; } start() {} stop() {} }
+  const rec = createRecorder({ MediaRecorder: MR, getUserMedia: () => { calls++; return new Promise((r) => { release = () => r({ getTracks: () => tracks }); }); } });
+  const a = rec.start();
+  const b = rec.start();
+  assert.equal(rec.estado, 'iniciando');
+  assert.equal(a, b);
+  release();
+  assert.deepEqual(await a, { ok: true });
+  assert.equal(calls, 1);
+  assert.equal(rec.estado, 'grabando');
+});
+
+test('cancel mientras se pide permiso suelta el micrófono cuando llega', async () => {
+  let release;
+  const tracks = [{ stopped: false, stop() { this.stopped = true; } }];
+  class MR { constructor() { this.state = 'inactive'; } start() {} stop() {} }
+  const rec = createRecorder({ MediaRecorder: MR, getUserMedia: () => new Promise((r) => { release = () => r({ getTracks: () => tracks }); }) });
+  const p = rec.start();
+  rec.cancel();
+  release();
+  assert.equal((await p).ok, false);
+  assert.equal(tracks[0].stopped, true);
+  assert.equal(rec.estado, 'inactivo');
+});
+
+test('pista terminada (permiso retirado) → descarta, suelta y avisa una sola vez', async () => {
+  const { rec, tracks, events } = mk();
+  await rec.start();
+  tracks[0].onended();
+  assert.equal(events.interrumpida, 1);
+  assert.equal(rec.estado, 'inactivo');
+  assert.equal(tracks[0].stopped, true);
+  assert.equal(await rec.stop(), null);
+});
+
+test('error del grabador → descarta, suelta y avisa', async () => {
+  const { rec, made, tracks, events } = mk();
+  await rec.start();
+  made[0].onerror({});
+  assert.equal(events.interrumpida, 1);
+  assert.equal(rec.estado, 'inactivo');
+  assert.equal(tracks[0].stopped, true);
+});

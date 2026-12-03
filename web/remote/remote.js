@@ -1,7 +1,7 @@
 // Control remoto en el celular: emparejar, pestañas (Buscar, Micrófono, Control, Dashboards, Ajustes), panel táctil, consultas y comandos al mapa,
 // ver el indicador. Sin service worker.
 import { createRemoteClient } from './remote-client.js';
-import { createRecorder, MAX_MS } from './remote-recorder.js';
+import { createRecorder, alSoltar, MAX_MS } from './remote-recorder.js';
 import { formatIndicator, kpiView, aplicarTarjeta, terminarConsulta, TARJETA_VACIA } from './remote-format.js';
 import { createGestureTracker, createGestureStream, panelKey } from './remote-touchpad.js';
 
@@ -255,18 +255,18 @@ client.on('indicator', (env) => {
 // ---- acciones ----
 // Sin conexión con la pantalla no se envía: el aviso sale al instante en vez de esperar el tiempo de respuesta.
 function sendCmd(kind, type, payload) {
-  if (client.status !== 'connected' || !client.screenOnline) { setStatus('Sin conexión con la pantalla', 'err', kind); return; }
+  if (client.status !== 'connected' || !client.screenOnline) { setStatus('Sin conexión con la pantalla', 'err', kind); return false; }
   setStatus('Enviando…', '', kind);
   const ref = client.send(type, payload);
   if (kind === 'query') { ultimoRef = ref; setTarjeta(TARJETA_VACIA); }   // la tarjeta anterior ya no corresponde
   track(ref, kind);
+  return true;
 }
-// Única vía para mandar una consulta (la usan Buscar y el texto transcrito del micrófono). Devuelve true si se envió.
+// Única vía para mandar una consulta (la usan Buscar y el texto transcrito del micrófono). Devuelve true solo si se envió.
 function enviarConsulta(raw) {
   const text = String(raw).trim();
   if (!text || qBtn.disabled) return false;
-  sendCmd('query', 'query', { text: text.slice(0, 500) });
-  return true;
+  return sendCmd('query', 'query', { text: text.slice(0, 500) });
 }
 $('q-form').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -280,6 +280,7 @@ const recForm = $('rec-form');
 const recText = $('rec-text');
 let recTick = 0;
 let transcribiendo = false;
+let finalizando = false;   // stop + subida en curso: evita un segundo envío del mismo audio
 let recRun = 0;   // número de grabación vigente: un resultado tardío de una cancelada se ignora
 const fmtT = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const recLimit = fmtT(MAX_MS);
@@ -295,7 +296,7 @@ function stopTick() { clearInterval(recTick); recTick = 0; }
 const recorder = createRecorder({
   onLimite: () => finishRec(),   // tope de 30 s: se detiene sola y se manda lo grabado
   onInterrumpida: () => {        // permiso retirado o micrófono tomado: se descarta sin enviar
-    recRun++; stopTick(); renderRec();
+    recRun++; stopTick(); finalizando = false; recBtn.disabled = !micSeguro; renderRec();
     recMsg('La grabación se interrumpió y se descartó. Vuelve a grabar.', 'err');
     recAnnounce('Grabación interrumpida');
   },
@@ -312,6 +313,7 @@ const TRANSCRIBE_ERRORS = {
   tipo_no_admitido: 'Este navegador grabó en un formato que no se puede transcribir.',
   motor_fallo: 'No se pudo transcribir el audio. Inténtalo de nuevo.',
   sin_conexion: 'No se pudo enviar el audio. Revisa la conexión.',
+  tiempo_agotado: 'La transcripción tardó demasiado. Inténtalo de nuevo.',
   sin_sesion: 'No se pudo enviar el audio. Vuelve a emparejar.',
 };
 const micSeguro = typeof isSecureContext === 'boolean' && isSecureContext && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -321,7 +323,12 @@ if (!micSeguro) {
   recMsg('El micrófono solo funciona en una conexión segura: abre el control con https (por ejemplo https://' + location.hostname + ':8443).', 'err');
 }
 async function finishRec() {
+  if (finalizando) return;
+  finalizando = true;
   const run = recRun;
+  try { await finishRecInner(run); } finally { if (run === recRun) finalizando = false; }
+}
+async function finishRecInner(run) {
   stopTick();
   const blob = await recorder.stop();
   renderRec();
@@ -355,6 +362,7 @@ function cancelRec(text = '') {
   const busy = transcribiendo;
   recRun++;
   transcribiendo = false;
+  finalizando = false;
   stopTick();
   recorder.cancel();
   recBtn.disabled = !micSeguro;
@@ -369,8 +377,8 @@ function resetRec() {
   recText.value = '';
   if (micSeguro) recMsg('');
 }
-recBtn.addEventListener('click', async () => {
-  if (recorder.estado === 'grabando') { finishRec(); return; }
+async function iniciarRec() {
+  if (recorder.estado !== 'inactivo' || finalizando) return;
   recRun++;
   recForm.hidden = true;
   recText.value = '';
@@ -382,10 +390,46 @@ recBtn.addEventListener('click', async () => {
   recAnnounce('Grabando');
   renderRec();
   recTick = setInterval(renderRec, 250);
+}
+// Un solo botón, dos formas de usarlo (como pide la especificación):
+//  - mantener: al apretar empieza; si se suelta después de HOLD_MS, se detiene al soltar;
+//  - tocar: si se suelta antes, sigue grabando y el siguiente toque la detiene.
+// Con teclado (Enter o Espacio) siempre es alternar. El click que sigue a un pointerdown que ya inició se ignora.
+let ptrDown = false;
+let holdSince = 0;
+let ignoreClickUntil = 0;
+recBtn.addEventListener('pointerdown', async (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (recBtn.disabled || recorder.estado !== 'inactivo' || finalizando) return;   // grabando: el toque que detiene llega por click
+  ptrDown = true;
+  holdSince = 0;
+  ignoreClickUntil = Infinity;
+  try { recBtn.setPointerCapture(e.pointerId); } catch { /* sin captura sigue funcionando sobre el botón */ }
+  await iniciarRec();
+  // si ya lo soltó mientras el navegador pedía permiso, queda en modo toque
+  if (ptrDown && recorder.estado === 'grabando') holdSince = Date.now();
+});
+function soltarRec(e) {
+  if (!ptrDown) return;
+  ptrDown = false;
+  ignoreClickUntil = e.type === 'pointercancel' ? 0 : Date.now() + 400;
+  if (holdSince && recorder.estado === 'grabando' && alSoltar(Date.now() - holdSince) === 'detener') finishRec();
+  holdSince = 0;
+}
+recBtn.addEventListener('pointerup', soltarRec);
+recBtn.addEventListener('pointercancel', soltarRec);
+recBtn.addEventListener('contextmenu', (e) => e.preventDefault());   // sin menú al mantener el dedo
+recBtn.addEventListener('click', () => {
+  if (Date.now() < ignoreClickUntil) return;
+  if (recorder.estado === 'grabando') finishRec();
+  else if (recorder.estado === 'inactivo') iniciarRec();
 });
 recForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  if (!enviarConsulta(recText.value)) return;
+  if (!enviarConsulta(recText.value)) {   // sin conexión u otra consulta en curso: el texto editado se queda
+    recMsg('No se pudo enviar ahora. Revisa la conexión con la pantalla e inténtalo de nuevo.', 'err');
+    return;
+  }
   recForm.hidden = true;
   recText.value = '';
   recMsg('');

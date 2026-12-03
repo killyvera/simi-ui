@@ -5,6 +5,8 @@ const LOST_MS = 3000;
 const BEAT_MS = 1000;
 // tope de espera de un POST de gesto: si no responde, la promesa de sendNow se cierra para no frenar el stream
 const SEND_NOW_TIMEOUT_MS = 2500;
+// tope de espera de la transcripción (subida + motor): pasado este tiempo se da por perdida
+const TRANSCRIBE_TIMEOUT_MS = 30000;
 
 export function createRemoteClient({
   baseUrl = '',
@@ -178,17 +180,22 @@ export function createRemoteClient({
     if (!session) return { ok: false, error: 'sin_sesion' };
     const token = session.phoneToken;
     const type = blob && blob.type ? blob.type : 'audio/webm';
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let agotado = false;
+    const timer = setT(() => { agotado = true; if (ctl) ctl.abort(); }, TRANSCRIBE_TIMEOUT_MS);
     let res;
+    let data = null;
     try {
       res = await fetchFn(`${baseUrl}/api/remote/transcribe`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': type },
         body: blob,
+        ...(ctl ? { signal: ctl.signal } : {}),
       });
-    } catch { return { ok: false, error: 'sin_conexion' }; }   // incluye el corte que hace el servidor al pasarse de tamaño
+      try { data = await res.json(); } catch { /* sin cuerpo JSON */ }
+    } catch { return { ok: false, error: agotado ? 'tiempo_agotado' : 'sin_conexion' }; }   // incluye el corte que hace el servidor al pasarse de tamaño
+    finally { clearT(timer); }
     if (res.status === 401 && session && session.phoneToken === token) forget('unpaired');
-    let data = null;
-    try { data = await res.json(); } catch { /* sin cuerpo JSON */ }
     if (res.ok && data && typeof data.texto === 'string') return { ok: true, texto: data.texto };
     return { ok: false, error: (data && data.error) || (res.status === 501 ? 'no_disponible' : res.status === 413 ? 'audio_demasiado_grande' : 'error') };
   };
