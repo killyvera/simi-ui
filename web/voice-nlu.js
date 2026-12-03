@@ -116,11 +116,11 @@ const FILLER_SET = new Set(FILLER.map(norm));
 const DATOS_CONSULTA = new Set(`venta ventas vende vendio vendimos venden vendido vendidos vender vendieron llevamos facturo facturacion
   proyeccion proyectada proyectado estimada cuanto cuanta cuantos cuantas crecimiento crecimos crecio crecen crecemos creciendo
   incremento rentabilidad rentable rentables margen ganancia ganancias utilidad diagnostico diagnosticos promedio meta metas cuota
-  cuotas cumplimiento cumplio cumplieron cumplido alcanzada alcanzadas alcanzamos alcanzo nivel falta top ranking mejores mayor primeros
+  cuotas cumplimiento cumplio cumplieron cumplido alcanzada alcanzadas alcanzamos alcanzo nivel falta top ranking mejores primeros
   desglosa desglosalo resumen reporte tendencia comparativo compara comparalo comparala comparado comparar comparacion versus vs contra
-  diferencia variacion ayer hoy semana dia dias diaria diarias pasado anterior periodo actual ultimos mes ano anio anual activas activo
-  activos activa clientes cliente consultas casos ticket tickets piezas pieza producto productos linea familia franquicias precio pesos
-  dolares codigo existencias inventario paracetamol amoxicilina ibuprofeno losartan faringitis covid diarrea`.split(/\s+/).filter(Boolean));
+  diferencia variacion ayer semana dia dias diaria diarias pasado anterior periodo actual ultimos mes ano anio anual activas
+  activos clientes cliente consultas casos ticket tickets piezas pieza producto productos linea familia franquicias precio pesos
+  dolares existencias inventario paracetamol amoxicilina ibuprofeno losartan faringitis covid diarrea`.split(/\s+/).filter(Boolean));
 const DATOS_CONSULTA_FRASE = /\b(como|tal) va\b/;
 // palabras de conexión que sobran al quitar el país de un nombre: "san felipe 2 de chile" → "san felipe 2"
 const CONECTORES = new Set(['de', 'del', 'en', 'a', 'al', 'la', 'el', 'y', 'los', 'las']);
@@ -210,6 +210,10 @@ function hintIntent(t, intent) {
   return intent;
 }
 
+// Alias que NLP.js no conoce. "vende a X" / "vende en X" es "cuánto vende X" (vende = ventas; si no, NLP.js la toma por "ve a X",
+// el mapa, con 0,50). Y no hay clientes, solo contactos: en una orden de mostrar sin palabras de datos, "cliente" es "contacto" ("muéstrame el cliente X").
+const ORDEN_MOSTRAR = /^(muestra|muestrame|ensena|ensename|lleva|llevame|ve|vete|vamos|ubica|busca|pon|ponme)\b/;
+const alias = (t) => { const r = t.replace(/^vende\s+(a|en|de)\s+/i, 'cuánto vende '); const sinDatos = norm(r).split(' ').every((w) => !DATOS_CONSULTA.has(w) || /^clientes?$/.test(w)); return ORDEN_MOSTRAR.test(norm(r)) && sinDatos ? r.replace(/\bclientes?\b/gi, 'contacto') : r; };
 const PIEZAS_DATOS = ['negocio', 'desglose', 'periodo', 'canal', 'medida'];
 /** Entidades de una consulta de datos → { negocio, desglose, periodo, canal, medida } (la primera de cada una; medida: todas). */
 export function piezasDatos(entities) {
@@ -228,7 +232,7 @@ export function piezasDatos(entities) {
  */
 export async function understand(text) {
   const { nlp, estados } = await loadNlu();
-  const clean = String(text).replace(/^\s*(oye\s+)?(dr\.?|doctor)?\s*simi[\s,.:]*/i, '').trim();
+  const clean = alias(String(text).replace(/^\s*(oye\s+)?(dr\.?|doctor)?\s*simi[\s,.:]*/i, '').trim());
   const dictado = normalizarDictado(clean);
   const res = await nlp.process('es', clean);
   const { entities = [] } = await nlp.extractEntities('es', clean);
@@ -282,15 +286,18 @@ export async function understand(text) {
   else if (nombre?.unidad && !lugarDicho && /[a-z]/.test(nombre.texto) && !(await nombreEnLexico(slotLargo))) slotLargo = nombre.texto;
   // una pregunta de datos con el nombre de un lugar o una unidad ("cuota de antioquia", "diagnóstico de merida 100"): si trae una
   // palabra de consulta fuera del nombre, no es una orden del mapa, aunque el nombre exista y NLP.js dude. Una frase que nombra el
-  // mapa ("abre el mapa de ventas") es del mapa aunque traiga esa palabra
+  // mapa, el buscador o la razón social ("abre el mapa de ventas", "quita la búsqueda de cuotas") es del mapa aunque traiga esa palabra
   const nombreTok = new Set(nombre ? norm(nombre.texto + ' ' + abrev).split(' ') : []);
-  const datoEnTexto = !/\bmapa\b/.test(dictado) && (DATOS_CONSULTA_FRASE.test(dictado) || ws.some((w) => DATOS_CONSULTA.has(w) && !nombreTok.has(w)));
+  const datoEnTexto = !/\b(mapa|buscador|busqueda|razon social)\b/.test(dictado) && (DATOS_CONSULTA_FRASE.test(dictado) || ws.some((w) => DATOS_CONSULTA.has(w) && !nombreTok.has(w)));
   const datoDudoso = intent.startsWith('datos.') && !datoEnTexto && (res.score < 0.9 || (soloNombre && (esUnidad || orden)));
   // una unidad con nombre de lugar manda sobre un "mostrar" genérico ("muéstrame acula ver" → ACULA, VER)
   if (nombre && !datoEnTexto && (intent === 'None' || datoDudoso || CONTROL_MAPA.has(intent) || (esUnidad && intent === 'mapa.mostrar'))) intent = esUnidad ? 'mapa.unidad' : nombre.intent === 'mapa.unidad' ? 'mapa.mostrar' : nombre.intent;
   // lo que NLP.js toma por un mapa con poca seguridad, con una palabra de datos ("cuánto facturó la farmacia merida 100", 0,83), es
   // una pregunta de datos: no se contesta en el mapa (el atajo de datos o el chat la responden)
   if (datoEnTexto && intent.startsWith('mapa.') && res.score < 0.9) intent = 'None';
+  // una pregunta de ventas por semana ("ventas de caldas la semana pasada") el modelo no la conoce (no tiene semanas): es de datos.
+  // El atajo no la contesta ("semana" no está en su vocabulario) y va a n8n.
+  if (intent === 'None' && datoEnTexto && /\bsemana\b/.test(dictado) && /\b(ventas?|vende|vendio|vendimos|vendido)\b/.test(dictado)) intent = 'datos.venta';
   // un país dicho solo ("chile", "méxico"): NLP.js lo toma por un dato o por nada; el país es la orden
   if (ePais && !sinEntidad(slot, ePais).trim() && (intent === 'None' || datoDudoso)) intent = 'mapa.mostrar';
   // "muéstrame jalisco" con poca confianza: un lugar o una unidad tras un verbo de mostrar sigue siendo una orden
